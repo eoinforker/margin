@@ -97,6 +97,10 @@ struct FocusView: View {
             monitors = []
         }
         .onChange(of: store.entry(id: entryID) == nil) { gone in if gone { close() } }
+        // An edit being made for the archive: say how it's going.
+        .onReceive(NotificationCenter.default.publisher(for: AppliedEdits.said)) { note in
+            if let line = note.object as? String { show(line) }
+        }
     }
 
     /// Window width below which the details sit under the media: a bit over

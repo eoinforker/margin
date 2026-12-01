@@ -527,7 +527,8 @@ private struct LoopingPlayer: View {
     var body: some View {
         Group {
             if let aspect {
-                PlayerView(url: url).aspectRatio(aspect, contentMode: .fit)
+                // A new file (an edit applied) is a new player.
+                PlayerView(url: url).id(url).aspectRatio(aspect, contentMode: .fit)
             } else {
                 Color.clear // a moment, while the recording's size is read
             }

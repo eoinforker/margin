@@ -110,11 +110,17 @@ struct ExportStudio: View {
                 .padding(.trailing, F.trailing)
         }
         .overlay(alignment: .topTrailing) {
-            NavIcon(symbol: "xmark", action: close)
-                .pointingHand()
-                .help("Back to the capture (esc)")
-                .padding(.top, F.navTop)
-                .padding(.trailing, F.navTrailing)
+            HStack(spacing: 2) {
+                NavIcon(symbol: "arrow.uturn.backward", action: revertAll)
+                    .pointingHand()
+                    .toolTip("Undo all edits", "Back to the capture as it was", align: .trailing)
+                    .disabled(!hasEdits)
+                NavIcon(symbol: "xmark", action: close)
+                    .pointingHand()
+                    .help("Back to the capture (esc)")
+            }
+            .padding(.top, F.navTop)
+            .padding(.trailing, F.navTrailing)
         }
         .background(Archive.paper, in: shape)
         .clipShape(shape)
@@ -155,21 +161,39 @@ struct ExportStudio: View {
     private var look: EditLook { EditLook(style: style, crop: crop, edit: edit) }
     private var isEdited: Bool { store.entries.first { $0.id == entry.id }?.original != nil }
 
-    /// Leaving with a new look: the archive shows the capture as edited.
+    /// Whether this capture has been edited: changed now, or edits kept
+    /// from before (a crop, a cut, its own look).
+    private var hasEdits: Bool {
+        look != opened || crop != ExportCrops.full || (duration > 0 && !edit.isEmpty(duration))
+            || ExportLooks.style(for: entry.id) != nil || isEdited
+    }
+
+    /// Leaving: when the archive doesn't show this look yet, it will.
     private func showEditInArchive() {
-        guard look != opened else { return }
+        guard hasEdits, look.signature != ExportLooks.shown(for: entry.id) else { return }
         ExportLooks.set(style, for: entry.id)
         var setup = setup
         if isVideo, duration > 0, !edit.keepsTime(duration) { setup.map = TimeMap(edit: edit, duration: duration) }
         AppliedEdits.apply(entryID: entry.id, store: store, source: source, videoSource: videoSource, isVideo: isVideo,
-                           style: style, crop: crop, setup: setup)
+                           style: style, crop: crop, setup: setup, signature: look.signature)
     }
 
-    /// Back to the capture as it was, in the archive.
-    private func showOriginal() {
+    /// Every edit undone: the capture as it was, here and in the archive.
+    private func revertAll() {
+        player.pause()
+        remember()
+        withAnimation(Theme.Motion.settle) {
+            selection = nil
+            cropping = false
+            edit = ClipEdit()
+            crop = ExportCrops.full
+            style = ExportStyle.saved
+        }
+        ExportLooks.set(nil, for: entry.id)
+        ExportLooks.setShown(nil, for: entry.id)
         store.revertEdit(entry.id)
-        opened = look
-        show("The archive shows the original again")
+        opened = EditLook(style: ExportStyle.saved, crop: ExportCrops.full, edit: ClipEdit())
+        show("Back to the original")
     }
 
     // MARK: The preview
@@ -517,19 +541,12 @@ struct ExportStudio: View {
                 group("Motion") { motion }
             }
             VStack(alignment: .leading, spacing: Theme.Space.x2) {
-                if look != opened || isEdited {
-                    Text(look != opened ? "The archive shows your edit when you close this." : "The archive shows this edit.")
+                if hasEdits {
+                    Text("The archive shows your edit when you close this.")
                         .font(Theme.Typography.ui(Theme.Typography.caption))
                         .foregroundStyle(Theme.Palette.ink3)
                 }
                 HStack(spacing: Theme.Space.x3) {
-                    if isEdited {
-                        Button("Show the original") { showOriginal() }
-                            .buttonStyle(.plain)
-                            .font(Theme.Typography.ui(Theme.Typography.caption, .medium))
-                            .foregroundStyle(Theme.Palette.ink2)
-                            .pointingHand()
-                    }
                     if style != ExportStyle() {
                         Button("Reset to default") { withAnimation(Theme.Motion.settle) { style = ExportStyle() } }
                             .buttonStyle(.plain)
