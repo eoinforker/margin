@@ -135,7 +135,7 @@ final class EntryStore: ObservableObject {
         save()
         // Its files go after it's saved without them, and only those no
         // other capture still shows.
-        var files = [entry.imageFile, entry.mediaFile]
+        var files = [entry.imageFile, entry.mediaFile, entry.original?.image, entry.original?.media]
         for frame in entry.frames ?? [] { files += [frame.imageFile, frame.mediaFile] }
         for file in Set(files.compactMap { $0 }) { removeUnusedFile(file) }
     }
@@ -153,6 +153,60 @@ final class EntryStore: ObservableObject {
     /// The recording or rich text file of an entry.
     func mediaURL(for entry: Entry) -> URL? {
         entry.mediaFile.map { located($0) }
+    }
+
+    /// Before any edit: the picture and the recording as they were captured.
+    func originalImageURL(for entry: Entry) -> URL? {
+        (entry.original.map { $0.image } ?? entry.imageFile).map { located($0) }
+    }
+
+    func originalMediaURL(for entry: Entry) -> URL? {
+        (entry.original.map { $0.media } ?? entry.mediaFile).map { located($0) }
+    }
+
+    // MARK: Edits
+
+    /// Shows an edit in place of the capture: its picture and, for a
+    /// recording, its video. The capture's own files are kept the first
+    /// time; an earlier edit's files go.
+    func applyEdit(_ id: UUID, image: String?, media: String?, duration: Double?) {
+        reloadIfChanged()
+        guard let index = entries.firstIndex(where: { $0.id == id }) else {
+            for file in [image, media].compactMap({ $0 }) { removeUnusedFile(file) }
+            return
+        }
+        var entry = entries[index]
+        let original = entry.original ?? OriginalFiles(image: entry.imageFile, media: entry.mediaFile, duration: entry.duration)
+        var stale: [String] = []
+        if entry.original != nil {
+            if let old = entry.imageFile, old != original.image { stale.append(old) }
+            if let old = entry.mediaFile, old != original.media { stale.append(old) }
+        }
+        entry.original = original
+        if let image { entry.imageFile = image }
+        if let media {
+            entry.mediaFile = media
+            entry.duration = duration ?? entry.duration
+        }
+        entries[index] = entry
+        save()
+        for file in stale where file != image && file != media { removeUnusedFile(file) }
+        MarginLog.info("Edit shown for \(id)")
+    }
+
+    /// Back to the capture as it was; the edit's files go.
+    func revertEdit(_ id: UUID) {
+        reloadIfChanged()
+        guard let index = entries.firstIndex(where: { $0.id == id }), let original = entries[index].original else { return }
+        var entry = entries[index]
+        let stale = [entry.imageFile, entry.mediaFile].compactMap { $0 }.filter { $0 != original.image && $0 != original.media }
+        entry.imageFile = original.image
+        entry.mediaFile = original.media
+        entry.duration = original.duration
+        entry.original = nil
+        entries[index] = entry
+        save()
+        for file in stale { removeUnusedFile(file) }
     }
 
     /// A file in the archive's images; while the archive is still coming
@@ -208,6 +262,7 @@ final class EntryStore: ObservableObject {
         reloadIfChanged()
         let inUse = entries.contains { entry in
             entry.imageFile == file || entry.mediaFile == file
+                || entry.original?.image == file || entry.original?.media == file
                 || (entry.frames ?? []).contains { $0.imageFile == file || $0.mediaFile == file }
         }
         guard !inUse else {

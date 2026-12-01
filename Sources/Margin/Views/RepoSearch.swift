@@ -44,8 +44,13 @@ struct FilterOptions {
     var tabs: [String]
     var suggested: [(name: String, count: Int)]
     var tags: [(name: String, count: Int)]
+    /// How many are starred; offered first when there are any.
+    var favorites = 0
 
-    var allNames: [String] { tabs + suggested.map(\.name) + tags.map(\.name) }
+    /// The filter that keeps only the starred.
+    static let favoritesName = "Favorites"
+
+    var allNames: [String] { (favorites > 0 ? [Self.favoritesName] : []) + tabs + suggested.map(\.name) + tags.map(\.name) }
 }
 
 /// A magnifier at the end of the header row. Clicked, it grows to the left
@@ -329,6 +334,10 @@ struct FilterMenu: View {
     private var items: [(name: String, count: Int?)] {
         var seen = Set<String>()
         var all: [(name: String, count: Int?)] = []
+        if options.favorites > 0 {
+            all.append((FilterOptions.favoritesName, options.favorites))
+            seen.insert(FilterOptions.favoritesName.lowercased())
+        }
         let tagged = options.suggested + options.tags
         let counts = Dictionary(tagged.map { ($0.name.lowercased(), $0.count) }, uniquingKeysWith: max)
         for tab in options.tabs where seen.insert(tab.lowercased()).inserted {
@@ -382,6 +391,12 @@ private struct FilterRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
+                if name == FilterOptions.favoritesName {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(Archive.ink)
+                        .padding(.trailing, -3)
+                }
                 Text(name)
                     .font(Archive.sans(12))
                     .foregroundStyle(Archive.ink)

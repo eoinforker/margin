@@ -639,7 +639,7 @@ struct RepoView: View {
             .sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
             .prefix(16)
             .map { (name: $0.key, count: $0.value) }
-        return FilterOptions(tabs: tabs, suggested: suggested, tags: tags)
+        return FilterOptions(tabs: tabs, suggested: suggested, tags: tags, favorites: entries.filter(\.favorite).count)
     }
 
     private func pick(_ name: String) {
@@ -682,6 +682,7 @@ struct RepoView: View {
 
     /// Whether a moment carries a filter: as its tab, Margin's topic or a tag.
     static func matches(_ entry: Entry, filter: String, confirmed: Set<String>) -> Bool {
+        if filter == FilterOptions.favoritesName { return entry.favorite }
         func same(_ value: String?) -> Bool { value.map { $0.caseInsensitiveCompare(filter) == .orderedSame } ?? false }
         if same(entry.effectiveTab(confirmed: confirmed)) { return true }
         if entry.tab == nil, same(entry.ai?.topic) { return true }

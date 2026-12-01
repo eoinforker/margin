@@ -1309,6 +1309,7 @@ private struct CanvasArtifact: View {
     var floats = true
     @State private var bob = false
     @State private var full: NSImage?
+    @State private var fullFile: String?
 
     var body: some View {
         picture
@@ -1331,8 +1332,11 @@ private struct CanvasArtifact: View {
                 }
             }
             .help(entry.displayTitle)
-            .task(id: sharp) {
+            .task(id: "\(sharp)|\(entry.imageFile ?? "")") {
+                // An edit shows a new picture: draw that one.
+                if fullFile != entry.imageFile { full = nil }
                 guard sharp, full == nil, let file = entry.imageFile else { return }
+                fullFile = file
                 if entry.kind == .text, let rich = store.mediaURL(for: entry) {
                     // A text capture's picture is drawn from its words: draw it again, finer.
                     full = SharpImages.shared.text(file: file, rich: rich, dark: scheme == .dark)
@@ -1365,6 +1369,9 @@ private struct CanvasArtifact: View {
         .frame(width: size.width, height: size.height)
         .clipped()
         .overlay(Rectangle().stroke(Archive.frame, lineWidth: 1).padding(-0.5))
+        .overlay(alignment: .topTrailing) {
+            if entry.favorite { FavoriteMark(size: size).scaleEffect(1 / max(zoom, 0.6), anchor: .topTrailing) }
+        }
         .background(
             Rectangle()
                 .fill(Archive.paper)

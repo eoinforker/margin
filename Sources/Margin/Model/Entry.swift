@@ -121,6 +121,13 @@ struct Entry: Identifiable, Codable, Hashable {
     /// the same as this entry's own image; the rest stack behind it.
     var frames: [FrameRef]?
 
+    /// Kept close to find again: starred.
+    var favorite = false
+    /// Edited in the export studio: what it was before. The edit is what
+    /// shows (`imageFile`, `mediaFile`); this is kept to edit again from,
+    /// or to go back to.
+    var original: OriginalFiles?
+
     /// What Margin saw in this capture. Facts only, never the designer's words.
     var ai: CaptureNote?
     /// The tab the designer filed this under (accepted from a suggestion or chosen).
@@ -190,6 +197,7 @@ struct Entry: Identifiable, Codable, Hashable {
         case label, mediaFile, duration
         case prompt, summary, expectation, verdict, codeRoot, snapshot, baseSnapshot, diffStat, agent, sessionID, previewURL
         case frames, snapshotSource, ai, tab, siteFolder, sitePage
+        case favorite, original
     }
 
     init(from decoder: Decoder) throws {
@@ -228,6 +236,8 @@ struct Entry: Identifiable, Codable, Hashable {
         tab = try c.decodeIfPresent(String.self, forKey: .tab)
         siteFolder = try c.decodeIfPresent(String.self, forKey: .siteFolder)
         sitePage = try c.decodeIfPresent(String.self, forKey: .sitePage)
+        favorite = (try? c.decodeIfPresent(Bool.self, forKey: .favorite)) ?? false
+        original = try? c.decodeIfPresent(OriginalFiles.self, forKey: .original)
     }
 
     /// The tab this moment shows under: the designer's, or a confirmed tab its
@@ -244,6 +254,13 @@ struct Entry: Identifiable, Codable, Hashable {
     var verdictLabel: String? {
         verdict.flatMap { id in Self.verdicts.first { $0.id == id }?.label }
     }
+}
+
+/// A capture's own files from before it was edited.
+struct OriginalFiles: Codable, Hashable {
+    var image: String?
+    var media: String?
+    var duration: Double?
 }
 
 /// One frame of a multi-frame capture.

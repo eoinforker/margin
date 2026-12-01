@@ -17,8 +17,12 @@ struct ExportStudio: View {
 
     enum Format: String { case mp4, gif }
 
-    @State private var style = ExportStyle.saved
+    @EnvironmentObject private var store: EntryStore
+    @State private var style: ExportStyle
     @State private var crop: CGRect
+    /// The look when the studio opened (or was last put back): leaving with
+    /// a different one shows the edit in the archive.
+    @State private var opened: EditLook
     @State private var cropping = false
     @State private var format: Format = Format(rawValue: UserDefaults.standard.string(forKey: "exportFormat") ?? "") ?? .mp4
 
@@ -55,8 +59,13 @@ struct ExportStudio: View {
         self.entry = entry
         self.source = source
         self.close = close
-        _crop = State(initialValue: ExportCrops.crop(for: entry.id))
-        _edit = State(initialValue: ExportEdits.edit(for: entry.id))
+        let style = ExportLooks.style(for: entry.id) ?? ExportStyle.saved
+        let crop = ExportCrops.crop(for: entry.id)
+        let edit = ExportEdits.edit(for: entry.id)
+        _style = State(initialValue: style)
+        _crop = State(initialValue: crop)
+        _edit = State(initialValue: edit)
+        _opened = State(initialValue: EditLook(style: style, crop: crop, edit: edit))
     }
 
     private var isVideo: Bool { ["mp4", "mov", "m4v"].contains(source.pathExtension.lowercased()) }
@@ -135,7 +144,32 @@ struct ExportStudio: View {
         .onChange(of: edit) { new in editChanged(new) }
         .onChange(of: selection) { new in selectionChanged(new) }
         .background { if isVideo { editKeys } }
-        .onDisappear { player.stop() }
+        .onDisappear {
+            player.stop()
+            showEditInArchive()
+        }
+    }
+
+    // MARK: The edit, in the archive
+
+    private var look: EditLook { EditLook(style: style, crop: crop, edit: edit) }
+    private var isEdited: Bool { store.entries.first { $0.id == entry.id }?.original != nil }
+
+    /// Leaving with a new look: the archive shows the capture as edited.
+    private func showEditInArchive() {
+        guard look != opened else { return }
+        ExportLooks.set(style, for: entry.id)
+        var setup = setup
+        if isVideo, duration > 0, !edit.keepsTime(duration) { setup.map = TimeMap(edit: edit, duration: duration) }
+        AppliedEdits.apply(entryID: entry.id, store: store, source: source, videoSource: videoSource, isVideo: isVideo,
+                           style: style, crop: crop, setup: setup)
+    }
+
+    /// Back to the capture as it was, in the archive.
+    private func showOriginal() {
+        store.revertEdit(entry.id)
+        opened = look
+        show("The archive shows the original again")
     }
 
     // MARK: The preview
@@ -482,13 +516,29 @@ struct ExportStudio: View {
             if isVideo, track != nil {
                 group("Motion") { motion }
             }
-            if style != ExportStyle() {
-                Button("Reset to default") { withAnimation(Theme.Motion.settle) { style = ExportStyle() } }
-                    .buttonStyle(.plain)
-                    .font(Theme.Typography.ui(Theme.Typography.caption))
-                    .foregroundStyle(Theme.Palette.ink3)
-                    .pointingHand()
-                    .transition(.opacity)
+            VStack(alignment: .leading, spacing: Theme.Space.x2) {
+                if look != opened || isEdited {
+                    Text(look != opened ? "The archive shows your edit when you close this." : "The archive shows this edit.")
+                        .font(Theme.Typography.ui(Theme.Typography.caption))
+                        .foregroundStyle(Theme.Palette.ink3)
+                }
+                HStack(spacing: Theme.Space.x3) {
+                    if isEdited {
+                        Button("Show the original") { showOriginal() }
+                            .buttonStyle(.plain)
+                            .font(Theme.Typography.ui(Theme.Typography.caption, .medium))
+                            .foregroundStyle(Theme.Palette.ink2)
+                            .pointingHand()
+                    }
+                    if style != ExportStyle() {
+                        Button("Reset to default") { withAnimation(Theme.Motion.settle) { style = ExportStyle() } }
+                            .buttonStyle(.plain)
+                            .font(Theme.Typography.ui(Theme.Typography.caption))
+                            .foregroundStyle(Theme.Palette.ink3)
+                            .pointingHand()
+                            .transition(.opacity)
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

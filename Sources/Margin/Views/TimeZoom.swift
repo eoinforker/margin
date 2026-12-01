@@ -1329,6 +1329,9 @@ private struct ZoomThumb: View {
         }
         .frame(width: size.width, height: size.height)
         .clipped()
+        .overlay(alignment: .topTrailing) {
+            if entry.favorite { FavoriteMark(size: size) }
+        }
         // The same for every artifact, whatever its pixels: a hairline just
         // outside its edge and no shadow, so a row of work reads as work on
         // a table, not as cards. On hover the hairline darkens a step:
@@ -1377,6 +1380,27 @@ private struct ZoomThumb: View {
         .onDisappear { pendingHover?.cancel() }
         // No hover title: the day scale writes it under the picture, and a
         // system tooltip here was the one grey tooltip among Margin's ink ones.
+    }
+}
+
+/// A favourite, in the corner of its picture: a small ink star on paper.
+/// Left off pictures too small to carry it.
+struct FavoriteMark: View {
+    let size: CGSize
+
+    var body: some View {
+        if min(size.width, size.height) >= 36 {
+            let side: CGFloat = size.height < 70 ? 14 : 17
+            Image(systemName: "star.fill")
+                .font(.system(size: side * 0.5, weight: .semibold))
+                .foregroundStyle(Archive.ink)
+                .frame(width: side, height: side)
+                .background(Circle().fill(Archive.paper))
+                .overlay(Circle().strokeBorder(Archive.frame, lineWidth: 0.5))
+                .padding(side < 15 ? 3 : 5)
+                .allowsHitTesting(false)
+                .accessibilityLabel("Favorite")
+        }
     }
 }
 

@@ -241,6 +241,7 @@ struct FocusView: View {
         if why.trimmed.isEmpty {
             Button("Add Why") { whyFocused = true }
         }
+        Button(entry.favorite ? "Remove from Favorites" : "Add to Favorites") { toggleFavorite(entry) }
         Button("Copy") { copy(entry) }
         Button("Show in Finder") { if let file { NSWorkspace.shared.activateFileViewerSelecting([file]) } }
             .disabled(file == nil)
@@ -266,12 +267,13 @@ struct FocusView: View {
     }
 
     /// What the export studio dresses: a single picture or a recording.
+    /// Always the capture as it was, so an edit is made again from the start.
     private func exportSource(_ entry: Entry) -> URL? {
-        if let media = store.mediaURL(for: entry) {
+        if let media = store.originalMediaURL(for: entry) {
             return ["mp4", "mov", "m4v"].contains(media.pathExtension.lowercased()) ? media : nil
         }
         // A website or prototype too: its screenshot.
-        guard (entry.frames?.count ?? 0) <= 1, let url = store.imageURL(for: entry),
+        guard (entry.frames?.count ?? 0) <= 1, let url = store.originalImageURL(for: entry),
               ["png", "jpg", "jpeg", "heic", "tiff", "gif", "webp"].contains(url.pathExtension.lowercased()) else { return nil }
         return url
     }
@@ -474,6 +476,10 @@ struct FocusView: View {
                     Image(systemName: "folder").font(.system(size: 13))
                 }
             }
+            HeaderTool(help: entry.favorite ? "Remove from favorites" : "Add to favorites", detail: "Find it again under Favorites in search",
+                       active: entry.favorite, action: { toggleFavorite(entry) }) {
+                Image(systemName: entry.favorite ? "star.fill" : "star").font(.system(size: 13))
+            }
             if exportSource(entry) != nil {
                 HeaderTool(help: "Edit and export", detail: "Backdrop, padding, corners and shadow", action: {
                     stopTyping()
@@ -495,6 +501,10 @@ struct FocusView: View {
         }
         // The icons line up with the labels above; their hover pill reaches out.
         .padding(.leading, -(RepoHeader.toolWidth - 14) / 2)
+    }
+
+    private func toggleFavorite(_ entry: Entry) {
+        store.modify(entry.id) { $0.favorite.toggle() }
     }
 
     private func openInBrowser(_ entry: Entry) {
