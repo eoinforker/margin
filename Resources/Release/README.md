@@ -72,7 +72,8 @@ Margin lives in the menu bar (the bracket-and-dot icon).
   Click a cut, a speed or a zoom to change or remove it. ⌘Z undoes.
 - **Edits stay:** close the studio after changing something and the archive
   shows the capture as you edited it. The original is kept: the studio
-  always starts from it, and **Show the original** puts it back.
+  always starts from it, and the undo arrow at its top right undoes every
+  edit.
 - **Favorites:** the star above a capture's details (or right-click it)
   marks it. Favorites carry a small star in the archive; open search and
   pick **Favorites** to see only them.
