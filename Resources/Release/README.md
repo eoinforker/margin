@@ -70,6 +70,12 @@ Margin lives in the menu bar (the bracket-and-dot icon).
   the small bar above it. For a zoom, drag the box on the picture to frame
   it; drag its bar on the strip to move it or an end to change its length.
   Click a cut, a speed or a zoom to change or remove it. ⌘Z undoes.
+- **Edits stay:** close the studio after changing something and the archive
+  shows the capture as you edited it. The original is kept: the studio
+  always starts from it, and **Show the original** puts it back.
+- **Favorites:** the star above a capture's details (or right-click it)
+  marks it. Favorites carry a small star in the archive; open search and
+  pick **Favorites** to see only them.
 - **Bring files in:** drag any file onto a project. A short review shows what
   each becomes and when it happened; change either before you add it. HTML
   files and site folders become prototypes you can click through.
