@@ -1676,7 +1676,8 @@ private struct ColorChoices: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.x3) {
-            HStack(spacing: 6) {
+            // Two rows of five: it fits the panel's width.
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 5), alignment: .leading, spacing: 6) {
                 ForEach(Self.presets, id: \.self) { preset in
                     dot(Color(nsColor: ExportRenderer.color(preset)), chosen: color == preset) {
                         withAnimation(Theme.Motion.snappy) { color = preset }
@@ -1705,6 +1706,7 @@ private struct ColorChoices: View {
             .frame(width: 120, height: 28)
             .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(Theme.Palette.fill))
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear { hex = Self.hexString(color) }
         .onChange(of: color) { new in if !typing { hex = Self.hexString(new) } }
     }
