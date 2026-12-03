@@ -413,13 +413,24 @@ final class Intelligence: ObservableObject {
     }
 
     /// Keeps your headline for this period; empty goes back to Margin's.
-    func setHeadline(_ text: String?, project: String, level: String, period: Date) {
+    /// With an undo manager, Cmd-Z puts back what was there before (and
+    /// Shift-Cmd-Z does it again).
+    func setHeadline(_ text: String?, project: String, level: String, period: Date, undoManager: UndoManager? = nil) {
         let key = Self.headlineKey(project: project, level: level, period: period)
         let words = (text ?? "").trimmed.replacingOccurrences(of: "\n", with: " ")
         let new: String? = words.isEmpty ? nil : words
-        guard headlineEdits[key] != new else { return }
+        let old = headlineEdits[key]
+        guard old != new else { return }
         headlineEdits[key] = new
         saveHeadlineEdits()
+        if let undoManager {
+            undoManager.registerUndo(withTarget: self) { target in
+                MainActor.assumeIsolated {
+                    target.setHeadline(old, project: project, level: level, period: period, undoManager: undoManager)
+                }
+            }
+            undoManager.setActionName("Edit Headline")
+        }
     }
 
     private func loadHeadlineEdits() {
