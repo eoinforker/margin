@@ -1,0 +1,60 @@
+name: Preview build
+
+# Builds Margin.dmg for a pull request so you can try the change before
+# merging. Nothing is published: the disk image is attached to the run as
+# an artifact (Actions tab -> this run -> Artifacts -> Margin-preview).
+
+on:
+  pull_request:
+    paths:
+      - "Sources/**"
+      - "Resources/**"
+      - "Tests/**"
+      - "Package.swift"
+      - "scripts/**"
+      - ".github/workflows/preview.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dmg:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Version
+        run: |
+          # Numbered like a release, so the app doesn't offer to "update"
+          # back to the last release the moment it opens.
+          BASE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          VERSION="$BASE.$(git rev-list --count HEAD)"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Resources/Info.plist
+          echo "Preview of Margin $VERSION"
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Package
+        run: |
+          set -o pipefail
+          scripts/package-release.sh 2>&1 | tee package.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Margin-preview
+          path: dist/Margin.dmg
+          retention-days: 14
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-log
+          path: package.log
