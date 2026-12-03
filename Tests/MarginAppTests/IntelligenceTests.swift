@@ -134,6 +134,26 @@ final class IntelligenceTests: XCTestCase {
         XCTAssertEqual(again.summary(for: stretch)?.accepted, true)
     }
 
+    func testRewrittenHeadlinesStayWithTheirScaleAndPeriod() {
+        let store = EntryStore(baseURL: base)
+        let ai = Intelligence(store: store, config: AIConfig())
+        let week = Date(timeIntervalSince1970: 1_780_000_000)
+        ai.setHeadline("  Settled the filter\n", project: "Aura", level: "week", period: week)
+        XCTAssertEqual(ai.headlineEdit(project: "Aura", level: "week", period: week), "Settled the filter")
+        // Another scale over the same start, another period or project: untouched.
+        XCTAssertNil(ai.headlineEdit(project: "Aura", level: "month", period: week))
+        XCTAssertNil(ai.headlineEdit(project: "Aura", level: "week", period: week.addingTimeInterval(7 * 86_400)))
+        XCTAssertNil(ai.headlineEdit(project: "Umbrella", level: "week", period: week))
+
+        // Saved to disk and read back by a new instance (an app restart).
+        let again = Intelligence(store: store, config: AIConfig())
+        XCTAssertEqual(again.headlineEdit(project: "Aura", level: "week", period: week), "Settled the filter")
+
+        // Cleared: back to Margin's own.
+        again.setHeadline("", project: "Aura", level: "week", period: week)
+        XCTAssertNil(Intelligence(store: store, config: AIConfig()).headlineEdit(project: "Aura", level: "week", period: week))
+    }
+
     func testOffWithoutAKey() {
         let ai = Intelligence(store: EntryStore(baseURL: base), config: AIConfig())
         XCTAssertFalse(ai.canRun)

@@ -55,6 +55,9 @@ struct TimeLayout {
         let wantsAI: Bool
         /// The time span, shown under the date where there's no AI line.
         var span: String? = nil
+        /// Where the period starts: with the scale, where a headline you
+        /// rewrote is kept.
+        var period: Date? = nil
     }
 
     var scale: TimeScale = .day
@@ -155,7 +158,7 @@ struct TimeLayout {
             layout.labels.append(Label(
                 id: "g\(s)-\(group.key)", kind: .group, title: group.title,
                 frame: CGRect(x: contentX, y: y, width: available, height: headlineHeight),
-                entries: group.entries, wantsAI: true
+                entries: group.entries, wantsAI: true, period: group.start
             ))
             // The section's tick on the line, level with its date.
             for entry in group.entries { layout.dayAnchors[calendar.startOfDay(for: entry.createdAt)] = y + tick }
@@ -201,7 +204,11 @@ struct TimeLayout {
     }
 
     struct Row { var key: String; var title: String; var entries: [Entry] }
-    struct Group { var key: String; var title: String; var rows: [Row]; var entries: [Entry] }
+    struct Group {
+        var key: String; var title: String; var rows: [Row]; var entries: [Entry]
+        /// The start of the day, week or month.
+        var start: Date? = nil
+    }
 
     /// Groups and rows, newest first; entries in a row oldest first.
     static func groups(_ entries: [Entry], scale: TimeScale, calendar: Calendar) -> [Group] {
@@ -233,7 +240,7 @@ struct TimeLayout {
                     Row(key: key(session.start), title: span(of: session.entries) ?? "", entries: session.entries)
                 }
             }
-            return Group(key: key(groupStart), title: groupTitle(groupStart, unit: groupUnit, calendar: calendar, showsYear: showsYear), rows: rows, entries: members)
+            return Group(key: key(groupStart), title: groupTitle(groupStart, unit: groupUnit, calendar: calendar, showsYear: showsYear), rows: rows, entries: members, start: groupStart)
         }
     }
 
@@ -760,7 +767,8 @@ struct TimeZoomView: View {
             TimeRail(low: blend.low, high: blend.high, fraction: blend.fraction, offset: model.offset)
                 .frame(width: size.width, height: size.height)
             ForEach(labels, id: \.label.id) { item in
-                TimeLabel(label: item.label, scale: item.scale)
+                // Only words fully in view can be rewritten, never ones fading mid-zoom.
+                TimeLabel(label: item.label, scale: item.scale, editable: interactive && !canvasUp && item.opacity > 0.99)
                     .frame(width: item.label.frame.width, height: item.label.frame.height, alignment: .topLeading)
                     .offset(x: item.label.frame.minX, y: item.label.frame.minY - model.offset)
                     .opacity(item.opacity)
@@ -1186,18 +1194,60 @@ private struct TimeLabel: View {
     @EnvironmentObject private var intelligence: Intelligence
     let label: TimeLayout.Label
     let scale: TimeScale
+    /// Double-click rewrites the headline (off mid-zoom, under the canvas).
+    var editable = false
+    /// Rewriting the headline, like renaming an artifact on its page.
+    @State private var editing = false
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+    /// While rewriting: a click anywhere but a text field ends it, as on an
+    /// artifact's page.
+    @State private var clickAway: Any?
 
     var body: some View {
         switch label.kind {
         case .group:
             // What happened in this period, level with its date.
             // Sentence case, as written: it reads as a line, not a label.
-            Text(headline ?? "")
-                .font(Archive.headline(Archive.Size.headline))
-                .foregroundStyle(Archive.ink)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if editing {
+                // Return or clicking away keeps it; Esc leaves it as it was;
+                // clear it to go back to Margin's.
+                TextField(generated ?? "Headline", text: $draft)
+                    .textFieldStyle(.plain)
+                    .font(Archive.headline(Archive.Size.headline))
+                    .foregroundStyle(Archive.ink)
+                    .lineLimit(1)
+                    .focused($focused)
+                    .onSubmit { focused = false }
+                    .onExitCommand {
+                        editing = false
+                        focused = false
+                    }
+                    .onChange(of: focused) { now in if !now { commit() } }
+                    .onAppear {
+                        DispatchQueue.main.async { focused = true }
+                        watchClicks()
+                    }
+                    // Zoomed away mid-edit: keep what was typed.
+                    .onDisappear {
+                        stopWatchingClicks()
+                        commit()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text(headline ?? "")
+                    .font(Archive.headline(Archive.Size.headline))
+                    .foregroundStyle(Archive.ink)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    // Only the words take the double-click: the rest of the
+                    // line still clears a selection or starts a box.
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) { startEditing() }
+                    .help(editable && key != nil ? "Double-click to rewrite" : "")
+                    .allowsHitTesting(editable && key != nil)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         case .row:
             // The date, and how many artifacts it holds.
             VStack(alignment: .trailing, spacing: TimeLayout.dateToCount) {
@@ -1217,9 +1267,58 @@ private struct TimeLabel: View {
         }
     }
 
+    /// Where your headline for this period at this scale is kept.
+    private var key: (project: String, level: String, period: Date)? {
+        guard let period = label.period, let project = label.entries.first?.project else { return nil }
+        return (project, scale.level, period)
+    }
+
+    private func startEditing() {
+        guard editable, key != nil else { return }
+        draft = headline ?? ""
+        editing = true
+    }
+
+    private func watchClicks() {
+        stopWatchingClicks()
+        clickAway = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+            guard let window = event.window, let content = window.contentView else { return event }
+            let hit = content.hitTest(content.convert(event.locationInWindow, from: nil))
+            if !(hit is NSText || hit is NSTextField) {
+                window.makeFirstResponder(nil)
+                focused = false
+            }
+            return event
+        }
+    }
+
+    private func stopWatchingClicks() {
+        if let clickAway { NSEvent.removeMonitor(clickAway) }
+        clickAway = nil
+    }
+
+    /// Keeps the rewritten headline. Left as Margin wrote it, nothing is kept,
+    /// so a better summary can still replace it later.
+    private func commit() {
+        guard editing else { return }
+        editing = false
+        guard let key else { return }
+        let words = draft.trimmed
+        if intelligence.headlineEdit(project: key.project, level: key.level, period: key.period) == nil, words == (generated ?? "").trimmed { return }
+        intelligence.setHeadline(words, project: key.project, level: key.level, period: key.period)
+    }
+
+    /// Yours where you rewrote it; otherwise Margin's.
+    private var headline: String? {
+        if let key, let mine = intelligence.headlineEdit(project: key.project, level: key.level, period: key.period) {
+            return mine
+        }
+        return generated
+    }
+
     /// Margin's summary title once it's written; until then the topics it
     /// noted most, or the designer's first words in the period.
-    private var headline: String? {
+    private var generated: String? {
         // Each zoom level has its own title: a day names its move, a week its
         // step, a month its phase.
         if let summary = intelligence.summary(for: label.entries, level: scale.level), !summary.hidden, !summary.title.isEmpty {

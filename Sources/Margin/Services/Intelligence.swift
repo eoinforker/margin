@@ -29,6 +29,9 @@ final class Intelligence: ObservableObject {
     }
     @Published private(set) var summaries: [String: ChapterSummary] = [:]
     @Published private(set) var summarizing: Set<String> = []
+    /// Headlines the designer rewrote on the timeline, by `headlineKey`:
+    /// shown in place of Margin's own, whatever it writes later.
+    @Published private(set) var headlineEdits: [String: String] = [:]
     @Published private(set) var dismissedTabs: [String: Set<String>] = [:]
     /// The patterns Margin sees across each project (cluster view), by project.
     @Published private(set) var patterns: [String: ProjectPatterns] = [:]
@@ -44,6 +47,7 @@ final class Intelligence: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
     private let summariesURL: URL
     private let patternsURL: URL
+    private let headlinesURL: URL
     /// The cluster view's maps: captures read into vectors on this Mac as
     /// they come in, maps built ahead, groups named once by the model.
     private(set) lazy var maps: ProjectMaps = ProjectMaps(
@@ -74,11 +78,13 @@ final class Intelligence: ObservableObject {
         self.isEnabled = UserDefaults.standard.object(forKey: Keys.enabled) as? Bool ?? false
         self.summariesURL = store.baseURL.appendingPathComponent("summaries.json")
         self.patternsURL = store.baseURL.appendingPathComponent("patterns.json")
+        self.headlinesURL = store.baseURL.appendingPathComponent("headlines.json")
         if let data = UserDefaults.standard.dictionary(forKey: Keys.dismissed) as? [String: [String]] {
             dismissedTabs = data.mapValues(Set.init)
         }
         loadSummaries()
         loadPatterns()
+        loadHeadlineEdits()
         refreshStatus()
     }
 
@@ -388,6 +394,44 @@ final class Intelligence: ObservableObject {
         change(&summary)
         summaries[key] = summary
         saveSummaries()
+    }
+
+    // MARK: Your headlines
+
+    /// Where a rewritten headline is kept: one project, one zoom level
+    /// ("day", "week", "month") and the start of that period. Not the
+    /// captures in it, so the words stay put when you add to the period or
+    /// Margin writes a fresh summary, and come back whenever you return to
+    /// that level and period.
+    static func headlineKey(project: String, level: String, period: Date) -> String {
+        "\(project)|\(level)|\(Int(period.timeIntervalSince1970))"
+    }
+
+    /// The headline you wrote for this period, if you rewrote it.
+    func headlineEdit(project: String, level: String, period: Date) -> String? {
+        headlineEdits[Self.headlineKey(project: project, level: level, period: period)]
+    }
+
+    /// Keeps your headline for this period; empty goes back to Margin's.
+    func setHeadline(_ text: String?, project: String, level: String, period: Date) {
+        let key = Self.headlineKey(project: project, level: level, period: period)
+        let words = (text ?? "").trimmed.replacingOccurrences(of: "\n", with: " ")
+        let new: String? = words.isEmpty ? nil : words
+        guard headlineEdits[key] != new else { return }
+        headlineEdits[key] = new
+        saveHeadlineEdits()
+    }
+
+    private func loadHeadlineEdits() {
+        if let data = try? Data(contentsOf: headlinesURL), let saved = try? JSONDecoder().decode([String: String].self, from: data) {
+            headlineEdits = saved
+        }
+    }
+
+    private func saveHeadlineEdits() {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try? encoder.encode(headlineEdits).write(to: headlinesURL, options: .atomic)
     }
 
     private func loadSummaries() {

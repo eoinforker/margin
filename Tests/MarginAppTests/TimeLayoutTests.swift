@@ -37,6 +37,21 @@ final class TimeLayoutTests: XCTestCase {
         }
     }
 
+    func testHeadlinesKnowWhereTheirPeriodStarts() {
+        let entries = sampleEntries()
+        let calendar = Calendar.current
+        let units: [TimeScale: Calendar.Component] = [.day: .day, .days: .day, .weeks: .weekOfYear, .months: .month]
+        for scale in TimeScale.allCases {
+            let layout = TimeLayout.make(entries, scale: scale, width: 1000)
+            for label in layout.labels where label.kind == .group {
+                let period = try! XCTUnwrap(label.period, "\(scale)")
+                for entry in label.entries {
+                    XCTAssertEqual(calendar.dateInterval(of: units[scale]!, for: entry.createdAt)?.start, period, "\(scale)")
+                }
+            }
+        }
+    }
+
     func testZoomingOutShrinksCapturesAndShortensTheTimeline() {
         let entries = sampleEntries()
         let layouts = TimeScale.allCases.map { TimeLayout.make(entries, scale: $0, width: 1000) }
