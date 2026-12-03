@@ -1192,34 +1192,47 @@ struct TimeRail: View {
 /// most often.
 private struct TimeLabel: View {
     @EnvironmentObject private var intelligence: Intelligence
-    @Environment(\.undoManager) private var undoManager
     let label: TimeLayout.Label
     let scale: TimeScale
     /// Double-click rewrites the headline (off mid-zoom, under the canvas).
     var editable = false
+    /// Rewriting the headline, like renaming an artifact on its page.
+    @State private var editing = false
 
     var body: some View {
         switch label.kind {
         case .group:
             // What happened in this period, level with its date.
             // Sentence case, as written: it reads as a line, not a label.
-            // One text field shows it and edits it, so the words don't move
-            // when you start typing. Double-click to rewrite, like renaming
-            // an artifact; Return or clicking away keeps it, Esc leaves it
-            // as it was, clearing it goes back to Margin's.
-            HeadlineField(
-                text: headline ?? "",
-                placeholder: generated ?? "Headline",
-                font: Archive.nsHeadline(Archive.Size.headline),
-                color: NSColor(Archive.ink),
-                editable: editable && key != nil,
-                commit: committer()
-            )
-            .help(editable && key != nil ? "Double-click to rewrite" : "")
-            // AppKit draws a text field's words 2 pt in from its edge; this
-            // keeps them on the pictures' left edge, where they always were.
-            .padding(.leading, -2)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(headline ?? "")
+                .font(Archive.headline(Archive.Size.headline))
+                .foregroundStyle(Archive.ink)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                // While you rewrite it the words are the editor's, set on
+                // these to the pixel; this keeps the line's place.
+                .opacity(editing ? 0 : 1)
+                // Only the words take the double-click: the rest of the
+                // line still clears a selection or starts a box.
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { if editable, key != nil { editing = true } }
+                .help(editable && key != nil && !editing ? "Double-click to rewrite" : "")
+                .allowsHitTesting(editable && key != nil && !editing)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // The whole line's width to type in, from the words' top left.
+                .overlay(alignment: .topLeading) {
+                    if editing {
+                        // Return or clicking away keeps it; Esc leaves it as
+                        // it was; clear it to go back to Margin's.
+                        HeadlineEditor(
+                            text: headline ?? "",
+                            font: Archive.nsHeadline(Archive.Size.headline),
+                            color: Theme.Palette.inkNS,
+                            commit: committer(),
+                            cancel: { editing = false }
+                        )
+                    }
+                }
         case .row:
             // The date, and how many artifacts it holds.
             VStack(alignment: .trailing, spacing: TimeLayout.dateToCount) {
@@ -1249,9 +1262,11 @@ private struct TimeLabel: View {
     /// so a better summary can still replace it later. Cmd-Z takes it back.
     /// Built while the view is live: it can still run once the headline has
     /// zoomed away mid-edit.
-    private func committer() -> @MainActor (String) -> Void {
-        let intelligence = intelligence, undoManager = undoManager, key = key, generated = (generated ?? "").trimmed
-        return { draft in
+    private func committer() -> @MainActor (String, UndoManager?) -> Void {
+        let intelligence = intelligence, key = key, generated = (generated ?? "").trimmed
+        let editing = $editing
+        return { draft, undoManager in
+            editing.wrappedValue = false
             guard let key else { return }
             let words = draft.trimmed
             if intelligence.headlineEdit(project: key.project, level: key.level, period: key.period) == nil, words == generated { return }
@@ -1290,149 +1305,6 @@ private struct TimeLabel: View {
         let counts = Dictionary(grouping: topics, by: { $0 }).mapValues(\.count)
         let top = counts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.prefix(2).map(\.key)
         return top.isEmpty ? nil : top.joined(separator: " · ")
-    }
-}
-
-/// A timeline headline: shown and rewritten in the same AppKit text field,
-/// so starting to type never moves the words (a SwiftUI `Text` swapped for a
-/// `TextField` sits a couple of points off).
-@MainActor
-private struct HeadlineField: NSViewRepresentable {
-    let text: String
-    let placeholder: String
-    let font: NSFont
-    let color: NSColor
-    /// Double-click starts rewriting.
-    let editable: Bool
-    /// What was typed, when Return or a click elsewhere ends it (not Esc).
-    let commit: @MainActor (String) -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeNSView(context: Context) -> Field {
-        let field = Field()
-        field.isBordered = false
-        field.isBezeled = false
-        field.drawsBackground = false
-        field.focusRingType = .none
-        field.isEditable = false
-        field.isSelectable = false
-        field.usesSingleLineMode = true
-        field.maximumNumberOfLines = 1
-        field.lineBreakMode = .byTruncatingTail
-        field.cell?.truncatesLastVisibleLine = true
-        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        field.delegate = context.coordinator
-        context.coordinator.field = field
-        field.onDoubleClick = { [weak coordinator = context.coordinator] in coordinator?.begin() }
-        return field
-    }
-
-    func updateNSView(_ field: Field, context: Context) {
-        let coordinator = context.coordinator
-        coordinator.commit = commit
-        field.canEdit = editable
-        field.font = font
-        field.textColor = color
-        field.placeholderString = placeholder
-        if !coordinator.editing, field.stringValue != text { field.stringValue = text }
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: Field, context: Context) -> CGSize? {
-        let height = ceil(nsView.cell?.cellSize.height ?? nsView.fittingSize.height)
-        return CGSize(width: proposal.width ?? nsView.fittingSize.width, height: height)
-    }
-
-    /// Zoomed or scrolled away mid-edit: keep what was typed.
-    static func dismantleNSView(_ field: Field, coordinator: Coordinator) {
-        coordinator.finish(keep: true)
-    }
-
-    final class Field: NSTextField {
-        var canEdit = false
-        var onDoubleClick: (() -> Void)?
-
-        /// Out of the way of clicks and box selection unless it can be
-        /// rewritten or is being rewritten.
-        override func hitTest(_ point: NSPoint) -> NSView? {
-            guard canEdit || currentEditor() != nil else { return nil }
-            return super.hitTest(point)
-        }
-
-        override func mouseDown(with event: NSEvent) {
-            guard currentEditor() == nil else { return super.mouseDown(with: event) }
-            if event.clickCount == 2, canEdit { onDoubleClick?() }
-        }
-    }
-
-    @MainActor
-    final class Coordinator: NSObject, NSTextFieldDelegate {
-        weak var field: Field?
-        var commit: @MainActor (String) -> Void = { _ in }
-        private(set) var editing = false
-        private var cancelled = false
-        private var clicks: Any?
-        /// The words before rewriting, for Esc.
-        private var original = ""
-
-        func begin() {
-            guard let field, !editing, let window = field.window else { return }
-            editing = true
-            cancelled = false
-            original = field.stringValue
-            field.isEditable = true
-            field.isSelectable = true
-            window.makeFirstResponder(field)
-            field.currentEditor()?.selectAll(nil)
-            // A click anywhere but a text field ends it, as on an artifact's page.
-            clicks = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
-                MainActor.assumeIsolated {
-                    guard let self, let field = self.field, event.window == field.window,
-                          let content = event.window?.contentView else { return }
-                    let hit = content.hitTest(content.convert(event.locationInWindow, from: nil))
-                    if !(hit is NSText || hit is NSTextField) { field.window?.makeFirstResponder(nil) }
-                }
-                return event
-            }
-        }
-
-        /// Return keeps it; Esc puts the words back as they were.
-        func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-            switch selector {
-            case #selector(NSResponder.insertNewline(_:)):
-                control.window?.makeFirstResponder(nil)
-                return true
-            case #selector(NSResponder.cancelOperation(_:)):
-                cancelled = true
-                control.window?.makeFirstResponder(nil)
-                return true
-            default:
-                return false
-            }
-        }
-
-        func controlTextDidEndEditing(_ note: Notification) {
-            finish(keep: !cancelled)
-        }
-
-        func finish(keep: Bool) {
-            guard editing else { return }
-            editing = false
-            if let clicks { NSEvent.removeMonitor(clicks) }
-            clicks = nil
-            guard let field else { return }
-            let typed = field.stringValue
-            if field.currentEditor() != nil { field.abortEditing() }
-            field.isEditable = false
-            field.isSelectable = false
-            if keep {
-                field.stringValue = typed.trimmed
-                commit(typed)
-            } else {
-                field.stringValue = original
-            }
-        }
     }
 }
 
