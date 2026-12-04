@@ -1198,6 +1198,9 @@ private struct TimeLabel: View {
     var editable = false
     /// Rewriting the headline, like renaming an artifact on its page.
     @State private var editing = false
+    /// Where the click that started it landed, for the caret.
+    @State private var clickedAt: CGPoint?
+    @State private var iBeam = false
 
     var body: some View {
         switch label.kind {
@@ -1212,11 +1215,22 @@ private struct TimeLabel: View {
                 // While you rewrite it the words are the editor's, set on
                 // these to the pixel; this keeps the line's place.
                 .opacity(editing ? 0 : 1)
-                // Only the words take the double-click: the rest of the
-                // line still clears a selection or starts a box.
+                // Only the words take the click: the rest of the line still
+                // clears a selection or starts a box. Like an artifact's
+                // title, one click puts the caret where you clicked.
                 .contentShape(Rectangle())
-                .onTapGesture(count: 2) { if editable, key != nil { editing = true } }
-                .help(editable && key != nil && !editing ? "Double-click to rewrite" : "")
+                .gesture(SpatialTapGesture().onEnded { value in
+                    guard editable, key != nil else { return }
+                    clickedAt = value.location
+                    editing = true
+                })
+                // The text cursor over words you can rewrite, as over a title.
+                .onHover { inside in
+                    let want = inside && editable && key != nil
+                    if want, !iBeam { NSCursor.iBeam.push(); iBeam = true }
+                    if !want, iBeam { NSCursor.pop(); iBeam = false }
+                }
+                .help(editable && key != nil && !editing ? "Click to rewrite" : "")
                 .allowsHitTesting(editable && key != nil && !editing)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // The whole line's width to type in, from the words' top left.
@@ -1228,6 +1242,7 @@ private struct TimeLabel: View {
                             text: headline ?? "",
                             font: Archive.nsHeadline(Archive.Size.headline),
                             color: Theme.Palette.inkNS,
+                            caretAt: clickedAt,
                             commit: committer(),
                             cancel: { editing = false }
                         )

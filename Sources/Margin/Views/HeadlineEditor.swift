@@ -15,6 +15,9 @@ struct HeadlineEditor: NSViewRepresentable {
     let text: String
     let font: NSFont
     let color: NSColor
+    /// Where the click that started editing landed, in the headline's own
+    /// coordinates: the caret goes there, as in an artifact's title.
+    var caretAt: CGPoint? = nil
     /// Return or a click elsewhere: what was typed, and the window's undo
     /// manager for Cmd-Z.
     let commit: @MainActor (String, UndoManager?) -> Void
@@ -29,9 +32,10 @@ struct HeadlineEditor: NSViewRepresentable {
         coordinator.line = line
         coordinator.commit = commit
         coordinator.cancel = cancel
+        coordinator.caretAt = caretAt
         line.textView.delegate = coordinator
         line.onEnd = { [weak coordinator] keep in coordinator?.finish(keep: keep) }
-        // In once it's in its window: every word selected, the line at its start.
+        // In once it's in its window: the caret where you clicked, the line at its start.
         line.onWindow = { [weak coordinator] in coordinator?.begin() }
         return line
     }
@@ -165,24 +169,43 @@ struct HeadlineEditor: NSViewRepresentable {
         weak var line: Line?
         var commit: @MainActor (String, UndoManager?) -> Void = { _, _ in }
         var cancel: @MainActor () -> Void = {}
+        var caretAt: CGPoint?
         private var editing = false
         private var clicks: Any?
 
         func begin() {
             guard let line, !editing, let window = line.window else { return }
             editing = true
-            window.makeFirstResponder(line.textView)
-            line.textView.selectAll(nil)
+            let words = line.textView
+            window.makeFirstResponder(words)
+            // The caret where you clicked; nothing selected, so you can just type.
+            let length = (words.string as NSString).length
+            var index = length
+            if let point = caretAt {
+                line.layoutSubtreeIfNeeded()
+                index = min(max(0, words.characterIndexForInsertion(at: words.convert(point, from: line))), length)
+            }
+            words.setSelectedRange(NSRange(location: index, length: 0))
             line.keepCaretInSight()
-            // A click anywhere but a text field ends it, as on an artifact's page.
+            // Clicks on the line go straight to the words (placing the caret,
+            // drag-selecting, double-click for a word), whatever sits over or
+            // under it; a click anywhere but a text field ends it, as on an
+            // artifact's page.
             clicks = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
-                MainActor.assumeIsolated {
+                MainActor.assumeIsolated { () -> NSEvent? in
                     guard let self, let line = self.line, event.window == line.window,
-                          let content = event.window?.contentView else { return }
+                          let content = event.window?.contentView else { return event }
+                    let point = line.convert(event.locationInWindow, from: nil)
+                    if line.bounds.contains(point) {
+                        let words = line.textView
+                        if line.window?.firstResponder !== words { line.window?.makeFirstResponder(words) }
+                        words.mouseDown(with: event)
+                        return nil
+                    }
                     let hit = content.hitTest(content.convert(event.locationInWindow, from: nil))
                     if !(hit is NSText || hit is NSTextField) { line.window?.makeFirstResponder(nil) }
+                    return event
                 }
-                return event
             }
         }
 
