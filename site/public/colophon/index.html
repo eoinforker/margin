@@ -31,7 +31,8 @@
 <header class="bar">
   <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="24" height="24" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
   <nav class="bar-pills" aria-label="Site">
-    <a class="pill" href="/manifesto/">Manifesto</a>
+    <a class="bar-word" href="/manifesto/">Manifesto</a>
+    <a class="bar-word" href="/pricing/">Pricing</a>
     <a class="pill go" href="/download/" data-get>Get Ghast</a>
   </nav>
 </header>
@@ -57,7 +58,7 @@
       <li><b>Instrument Serif</b>, by Instrument. It argues: the manifesto&rsquo;s statements, set upright. Its italic has one job only, the words a person wrote. When a line is in that italic, someone typed it.</li>
       <li><b>Geist</b> and <b>Geist Mono</b>, by Vercel. Geist is the interface: buttons, links, small print. Geist Mono is kept for things a machine wrote: a file name, an address, a tool&rsquo;s name.</li>
     </ul>
-    <p>The app itself is set in Geist, with Newsreader (by Production Type) for its few big words and the italic of your whys.</p>
+    <p>The app uses the same four: Bricolage Grotesque for what it says large, Instrument Serif for statements and, in italic, your words, Geist for the interface, Geist Mono for machine data.</p>
 
     <h2>Pictures</h2>
     <p>Every picture of the app on this site was taken from the app itself, by a script in the source that opens it, drives it and photographs it. The example project in those pictures ships with the app, so you can open the same screens. Nothing here is a mock-up.</p>
@@ -82,12 +83,10 @@
 </main>
 
 <footer class="foot">
-  <p class="foot-note">Made by a designer who kept losing the why. How it is made is on the <a href="/colophon/">colophon</a>.</p>
-  <div class="foot-panel">
-    <div class="foot-top">
-      <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="28" height="28" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg></a>
-      <span class="foot-word">Ghast</span>
-      <span class="foot-pills"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill go" href="/download/">Get Ghast</a></span>
+  <div class="foot-main">
+    <div class="foot-brand">
+      <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="24" height="24" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
+      <p class="foot-note">Made by a designer who kept losing the why. How it is made is on the <a href="/colophon/">colophon</a>.</p>
     </div>
     <nav class="foot-cols" aria-label="Everything on this site">
       <ul>
@@ -107,16 +106,16 @@
         <li><a href="/compare/">How is it different?</a></li>
       </ul>
       <ul>
-        <li><a href="https://github.com/eoinforker/margin">GitHub</a></li>
+        <li><a href="https://github.com/eoinforker/margin">Source</a></li>
         <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
       </ul>
     </nav>
-    <div class="foot-end">
-      <p class="foot-set">Set in Bricolage Grotesque, for what Ghast says, and Instrument Serif, for what it argues and for the words you write. <a href="/colophon/#type">Why these</a>.</p>
-      <label class="theme">Theme <select data-theme-pick aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    </div>
-    <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
   </div>
+  <div class="foot-end">
+    <p class="foot-set">Set in Bricolage Grotesque, for what Ghast says, and Instrument Serif, for what it argues and for the words you write. <a href="/colophon/#type">Why these</a>.</p>
+    <label class="theme">Theme <select data-theme-pick aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  </div>
+  <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
 </footer>
 <script src="/assets/site.js" defer></script>
 </body>

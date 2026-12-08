@@ -31,7 +31,8 @@
 <header class="bar">
   <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="24" height="24" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
   <nav class="bar-pills" aria-label="Site">
-    <a class="pill" href="/manifesto/">Manifesto</a>
+    <a class="bar-word" href="/manifesto/">Manifesto</a>
+    <a class="bar-word" href="/pricing/">Pricing</a>
     <a class="pill go" href="/download/" data-get>Get Ghast</a>
   </nav>
 </header>
@@ -41,30 +42,37 @@
   <h1>Free, for everyone. Teams are in preview.</h1>
   <p class="lede">Everything Ghast does for one person is free, and stays free. The only thing Ghast will ever charge for is a team, and while teams are in preview nothing is charged at all.</p>
 </section>
-<div class="plans">
-  <div class="plan">
-    <div><h2>You</h2><span class="price">Free, forever</span></div>
-    <a class="pill go big" href="/download/">Get Ghast</a>
-    <ul>
-      <li>The archive on your computer, and privately in your account</li>
-      <li>The whys, directions and the decision log</li>
-      <li>Design memory for your agents, with tokens you can revoke</li>
-      <li>The verified process</li>
-      <li>Rooms and projects shared by link or publicly</li>
-    </ul>
-  </div>
-  <div class="plan">
-    <div><h2>Teams</h2><span class="price">Free while in preview</span></div>
-    <a class="pill big" href="#preview">What the preview is</a>
-    <ul>
-      <li>A shared space for the projects, rooms and directions its people choose to bring in</li>
-      <li>The team&rsquo;s design memory for its agents</li>
-      <li>Roles and invitations</li>
-      <li>A record of every read, and how long it is kept</li>
-      <li>Single sign-on</li>
-    </ul>
-  </div>
+<div class="price-list">
+  <ul class="prices">
+    <li><span><b>Ghast</b> Every individual</span><b>Free, forever</b></li>
+    <li><span><b>Teams</b> In preview: no price set, nothing charged</span><b>Free while in preview</b></li>
+  </ul>
 </div>
+<section class="includes" aria-labelledby="inc-h">
+  <h2 id="inc-h">What each includes</h2>
+  <div class="inc-cols">
+    <div>
+      <h3>Ghast, for you</h3>
+      <ul>
+        <li>The archive on your computer, and privately in your account</li>
+        <li>The whys, directions and the decision log</li>
+        <li>Design memory for your agents, with tokens you can revoke</li>
+        <li>The verified process</li>
+        <li>Rooms and projects shared by link or publicly</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Teams, <a href="#preview">in preview</a></h3>
+      <ul>
+        <li>A shared space for the projects, rooms and directions its people choose to bring in</li>
+        <li>The team&rsquo;s design memory for its agents</li>
+        <li>Roles and invitations</li>
+        <li>A record of every read, and how long it is kept</li>
+        <li>Single sign-on</li>
+      </ul>
+    </div>
+  </div>
+</section>
 <section class="page">
   <div class="prose">
     <h2>What being free means</h2>
@@ -86,15 +94,17 @@
     <p>The <a href="/privacy/">privacy draft</a> and the <a href="/terms/">terms draft</a> cover the service a team lives on.</p>
   </div>
 </section>
+<section class="call last" aria-label="Get Ghast">
+  <a class="soft" href="/download/"><img class="soft-ph" src="/photos/garnier.webp" width="1000" height="746" alt="" loading="lazy" decoding="async"><span>Get Ghast</span></a>
+  <p>Free for one person, forever.</p>
+</section>
 </main>
 
 <footer class="foot">
-  <p class="foot-note">Made by a designer who kept losing the why. How it is made is on the <a href="/colophon/">colophon</a>.</p>
-  <div class="foot-panel">
-    <div class="foot-top">
-      <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="28" height="28" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg></a>
-      <span class="foot-word">Ghast</span>
-      <span class="foot-pills"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill go" href="/download/">Get Ghast</a></span>
+  <div class="foot-main">
+    <div class="foot-brand">
+      <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="24" height="24" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
+      <p class="foot-note">Made by a designer who kept losing the why. How it is made is on the <a href="/colophon/">colophon</a>.</p>
     </div>
     <nav class="foot-cols" aria-label="Everything on this site">
       <ul>
@@ -114,16 +124,16 @@
         <li><a href="/compare/">How is it different?</a></li>
       </ul>
       <ul>
-        <li><a href="https://github.com/eoinforker/margin">GitHub</a></li>
+        <li><a href="https://github.com/eoinforker/margin">Source</a></li>
         <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
       </ul>
     </nav>
-    <div class="foot-end">
-      <p class="foot-set">Set in Bricolage Grotesque, for what Ghast says, and Instrument Serif, for what it argues and for the words you write. <a href="/colophon/#type">Why these</a>.</p>
-      <label class="theme">Theme <select data-theme-pick aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    </div>
-    <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
   </div>
+  <div class="foot-end">
+    <p class="foot-set">Set in Bricolage Grotesque, for what Ghast says, and Instrument Serif, for what it argues and for the words you write. <a href="/colophon/#type">Why these</a>.</p>
+    <label class="theme">Theme <select data-theme-pick aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  </div>
+  <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
 </footer>
 <script src="/assets/site.js" defer></script>
 </body>

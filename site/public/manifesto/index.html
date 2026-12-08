@@ -31,7 +31,8 @@
 <header class="bar">
   <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="24" height="24" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
   <nav class="bar-pills" aria-label="Site">
-    <a class="pill" href="/manifesto/">Manifesto</a>
+    <a class="bar-word" href="/manifesto/">Manifesto</a>
+    <a class="bar-word" href="/pricing/">Pricing</a>
     <a class="pill go" href="/download/" data-get>Get Ghast</a>
   </nav>
 </header>
@@ -48,6 +49,7 @@
     <p class="first">A finished design is the last frame of a long film. Everyone sees the frame. Almost nobody, a year later, can say why the button moved, what was tried before it, or which Tuesday the whole idea turned.</p>
     <p>Designers are asked for that film all the time: in a critique, in a case study, in an interview, by a new teammate, and now by the agents that build from our work. We answer from memory, and memory flatters. It keeps the result and tidies away the path.</p>
     <p class="say">The work survives. The reasons do not.</p>
+    <p>We used to keep them in sketchbooks, then in files called final_v7. Now they are spread across chats, comments and a version history nobody opens twice. For a while, the work explained itself. Then the reasons fell away, and we rebuilt ideas that had already failed because nobody wrote down why.</p>
     <p>Ghast is a small attempt to keep the path. It sits beside your tools. When something is worth keeping, you double-tap a key, and it asks one question: why.</p>
     <p>That one line is the point. A picture says what you made. The line says what you were thinking, which is the part you cannot get back later, and the part another person, or a tool, most needs.</p>
     <p>Kept for long enough, those lines add up to something a designer rarely has in one place: their own standards. The principles they keep coming back to, the colours and type they keep choosing, the calls they made and the dead ends they will not walk into twice. A company can pay for a home for its brand&rsquo;s standards. One designer, or a few working together, should have one too, written by the work itself rather than filled into a template.</p>
@@ -70,6 +72,8 @@
     <h3>Quiet, mostly.</h3>
     <p>There is a ghost. It is the logo, and it winks once when something is kept. The rest of the time it gets out of the way, because the interesting thing on the screen is what you are making.</p>
 
+    <p>Think of the wall in a studio, covered in prints, with a note on every pin. That is the place Ghast is trying to be.</p>
+
     <p class="say big">Keep the why.</p>
     <p class="center">For the day you need to tell the story of a project and find that it is already written down, in the order it happened, in your own words.</p>
   </div>
@@ -81,12 +85,10 @@
 </main>
 
 <footer class="foot">
-  <p class="foot-note">Made by a designer who kept losing the why. How it is made is on the <a href="/colophon/">colophon</a>.</p>
-  <div class="foot-panel">
-    <div class="foot-top">
-      <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="28" height="28" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg></a>
-      <span class="foot-word">Ghast</span>
-      <span class="foot-pills"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill go" href="/download/">Get Ghast</a></span>
+  <div class="foot-main">
+    <div class="foot-brand">
+      <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="24" height="24" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
+      <p class="foot-note">Made by a designer who kept losing the why. How it is made is on the <a href="/colophon/">colophon</a>.</p>
     </div>
     <nav class="foot-cols" aria-label="Everything on this site">
       <ul>
@@ -106,16 +108,16 @@
         <li><a href="/compare/">How is it different?</a></li>
       </ul>
       <ul>
-        <li><a href="https://github.com/eoinforker/margin">GitHub</a></li>
+        <li><a href="https://github.com/eoinforker/margin">Source</a></li>
         <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
       </ul>
     </nav>
-    <div class="foot-end">
-      <p class="foot-set">Set in Bricolage Grotesque, for what Ghast says, and Instrument Serif, for what it argues and for the words you write. <a href="/colophon/#type">Why these</a>.</p>
-      <label class="theme">Theme <select data-theme-pick aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    </div>
-    <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
   </div>
+  <div class="foot-end">
+    <p class="foot-set">Set in Bricolage Grotesque, for what Ghast says, and Instrument Serif, for what it argues and for the words you write. <a href="/colophon/#type">Why these</a>.</p>
+    <label class="theme">Theme <select data-theme-pick aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  </div>
+  <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
 </footer>
 <script src="/assets/site.js" defer></script>
 </body>

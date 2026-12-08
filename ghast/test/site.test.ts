@@ -356,15 +356,35 @@ describe('website', () => {
     expect(css).toMatch(/@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{/);
   });
 
+  it('asks for the download three times on the home page, and once at the end of every other page: no pill after every section', () => {
+    const home = read(path.join(pub, 'index.html'));
+    // The bar's pill, the agents' band and the one big soft button at the end. Nothing between.
+    const asks = [...home.matchAll(/<a class="(pill[^"]*|soft)" href="\/download\/"/g)].map(m => m[1]);
+    expect(asks).toEqual(['pill go', 'pill', 'soft']);
+    expect(home).toMatch(/<section class="f-agents"[\s\S]*<a class="pill" href="\/download\/">Get Ghast<\/a>[\s\S]*<\/section>/);
+    for (const f of pages.filter(f => /compare|pricing/.test(f))) {
+      const body = read(f).replace(/<header class="bar">[\s\S]*?<\/header>/, '');
+      expect([...body.matchAll(/<a class="pill[^"]*" href="\/download\/"/g)], path.relative(pub, f)).toHaveLength(0);
+      expect(body, path.relative(pub, f)).not.toMatch(/class="(tiles|plans|plan)"/);
+    }
+    // One headline in the hero; the outcome is the small line under the stone, not a second headline.
+    expect(home).not.toMatch(/<h1[\s\S]*<h1/);
+  });
+
+  it('draws one footer with no panel, and one bar with plain words and one pill', () => {
+    const css = read(path.join(pub, 'assets', 'site.css'));
+    for (const f of pages) { const h = read(f); expect(h, path.relative(pub, f)).not.toMatch(/foot-panel|foot-giant/); expect([...(h.match(/<header class="bar">[\s\S]*?<\/header>/)?.[0] ?? '').matchAll(/class="pill/g)], path.relative(pub, f)).toHaveLength(1); }
+    expect(css).not.toMatch(/\.foot-panel|\.foot-main[^{]*\{[^}]*background/);
+  });
+
   // The same check as site/scripts/overflow.cjs, where a Chromium is to hand (it is skipped where none is).
   const { browser, check } = require(path.join(site, 'scripts', 'overflow.cjs'));
-  // The home page gives each manifesto statement a screen of its own and holds the hero while the stone
-  // rises, Sublime's rhythm, then shows the four jobs, your standards and how people share; that needs about
-  // 15,860px at 1440. 16,000 is the ceiling (briefly raised to 17,000 in December 2026, then put back by
-  // folding the search into the capture job and leaving the beliefs to the manifesto): past it, cut, not pad.
-  it.skipIf(!browser())('never scrolls sideways, at any width from 320 to 1440, and the home page stays under 16,000px at 1440', async () => {
+  // The home page says each idea once: three statements in the manifesto (the rest is on /manifesto/), one
+  // headline, no pill after every section, then the four jobs, how people share, the film and one last call.
+  // That is about 10,700px at 1440, down from 15,860 in December 2026. 11,000 is the ceiling: past it, cut, not pad.
+  it.skipIf(!browser())('never scrolls sideways, at any width from 320 to 1440, and the home page stays under 11,000px at 1440', async () => {
     const { problems, heights } = await check({ schemes: ['light'] });
     expect(problems).toEqual([]);
-    expect(heights[1440]).toBeLessThan(16000);
+    expect(heights[1440]).toBeLessThan(11000);
   }, 300_000);
 });
