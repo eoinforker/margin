@@ -111,6 +111,8 @@ code { font-family: var(--mono); font-size: .88em; }
 .pill.big { height: 42px; padding: 0 19px; font-size: 15.5px; }
 .chip { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 999px; background: var(--fill); color: var(--ink-2); font: 500 14px/1 var(--sans); }
 .chip.file { font: 400 13px/1 var(--mono); letter-spacing: 0; color: var(--ink-3); }
+/* A file name is only there while it follows a pointer: never a still sticker, on a phone or with motion off. */
+.chip.file { display: none; } .motion .chip.file.follow { display: inline-flex; }
 .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: var(--fill); color: var(--ink-2); font: 500 12.5px/1 var(--sans); letter-spacing: 0; }
 .tag.dead { text-decoration: line-through; text-decoration-color: var(--ink-3); }
 
@@ -128,7 +130,7 @@ code { font-family: var(--mono); font-size: .88em; }
 .dec .why { color: #eef8f3; font-size: 19px; }
 
 /* One screen each, centred, with a lot of air. */
-.hero, .dream, .mani, .call, .turn, .feat, .film-sec, .close, .page-hero { padding-left: 20px; padding-right: 20px; text-align: center; }
+.hero, .mani, .call, .turn, .feat, .film-sec, .close, .page-hero { padding-left: 20px; padding-right: 20px; text-align: center; }
 
 /* The hero: the line, the stone under its last words, the ghost on the stone. */
 .stage { padding-top: clamp(40px, 7vh, 90px); }
@@ -143,15 +145,12 @@ code { font-family: var(--mono); font-size: .88em; }
 .sketch { width: 100%; height: auto; overflow: visible; }
 .sk-body { fill: var(--bg); stroke: var(--ink); stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; }
 .sk-eye { fill: var(--ink); transform-box: fill-box; transform-origin: center; }
-.hero .two { max-width: 16em; margin: 26px auto 0; color: var(--ink); font: 800 clamp(26px, 3.2vw, 48px)/1 var(--say); letter-spacing: -.045em; text-wrap: balance; }
-.hero .two + .lede { margin-top: 18px; }
+/* One headline. The outcome is the first line of the small caption under the stone, in ink; the lede follows it in grey. */
+.hero .two { max-width: 26em; margin: 24px auto 0; color: var(--ink); font: 500 18px/1.4 var(--sans); letter-spacing: -.015em; text-wrap: balance; }
+.hero .two + .lede { margin-top: 4px; }
 .lede { max-width: 30em; margin: 30px auto 0; color: var(--ink-3); font-size: clamp(18px, 1.5vw, 21px); line-height: 1.32; letter-spacing: -.02em; }
 .fine { margin-top: 14px; color: var(--ink-3); font-size: 14px; }
 
-.dream { padding-top: clamp(120px, 20vh, 220px); }
-.dream h2 { max-width: 9em; margin: 0 auto; font-size: clamp(44px, 6vw, 92px); line-height: .98; }
-.dream .object { width: min(380px, 66vw); margin-top: -.3em; }
-.dream .object .chip { right: 86%; top: 16%; }
 
 /* The manifesto: one narrow column; the reasons in the serif, and each statement alone on its screen. */
 .mani { max-width: calc(29rem + 40px); margin: 0 auto; padding-top: 22vh; }
@@ -163,7 +162,7 @@ code { font-family: var(--mono); font-size: .88em; }
 
 /* The big soft button: a photograph of a drafting room opens inside it where it is pointed at. */
 .call { padding-top: 120px; padding-bottom: 40px; }
-.soft { position: relative; display: inline-grid; place-items: center; overflow: hidden; isolation: isolate; padding: .14em .68em .2em; border-radius: var(--r); background: var(--soft); color: var(--soft-ink); font-size: clamp(44px, 5vw, 72px); font-weight: 800; letter-spacing: -.05em; line-height: 1.05; text-decoration: none; }
+.soft { position: relative; display: inline-grid; place-items: center; overflow: hidden; isolation: isolate; padding: .14em .68em .2em; border-radius: var(--r); background: var(--soft); color: var(--ink); font-size: clamp(44px, 5vw, 72px); font-weight: 800; letter-spacing: -.05em; line-height: 1.05; text-decoration: none; }
 .soft-ph { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; clip-path: circle(0 at var(--x, 50%) var(--y, 50%)); }
 .soft:hover, .soft:focus-visible { color: #fff; }
 .soft:hover .soft-ph, .soft:focus-visible .soft-ph { clip-path: circle(150% at var(--x, 50%) var(--y, 50%)); filter: brightness(.55); }
@@ -171,7 +170,7 @@ code { font-family: var(--mono); font-size: .88em; }
 .call.last { padding-top: 120px; padding-bottom: 120px; }
 
 .turn { display: grid; place-items: center; min-height: 80svh; }
-.turn p { max-width: 15em; margin: 0 auto; color: var(--ink-3); font-size: clamp(34px, 4vw, 60px); font-weight: 800; line-height: .98; letter-spacing: -.05em; }
+.turn p { max-width: 15em; margin: 0 auto; color: var(--ink-3); font-size: clamp(34px, 4vw, 60px); font-weight: 500; line-height: .98; letter-spacing: -.05em; }
 
 /* A feature: a heading in the middle, real blocks around it, and a pill. */
 .feat { position: relative; padding-top: 120px; overflow: hidden; }
@@ -487,7 +486,6 @@ code { font-family: var(--mono); font-size: .88em; }
   .hero .object { width: 84vw; }
   .chip-at { right: 0; top: 1.05em; }
   .perch .sketch { width: .62em; top: .12em; left: .1em; }
-  .dream .object .chip { right: auto; left: -12%; top: 0; }
   .plans { grid-template-columns: 1fr; }
   .foot-main { grid-template-columns: minmax(0, 1fr); }
   .foot-cols { grid-template-columns: repeat(2, max-content); justify-content: start; }
