@@ -7,11 +7,11 @@
 .memory .focus-top .btn.primary { display: inline-flex; align-items: center; gap: 7px; }
 
 .mem-head { position: relative; display: grid; gap: 8px; padding: 6px 0 22px; margin-bottom: 36px; border-bottom: 1px solid var(--edge); color: var(--ink); }
-.mem-head h1 { display: flex; align-items: center; gap: 12px; font: 500 38px/1.08 var(--display); letter-spacing: -.022em; margin: 0; color: inherit; }
+.mem-head h1 { display: flex; align-items: center; gap: 12px; font: 650 38px/1.08 var(--display); letter-spacing: -.022em; margin: 0; color: inherit; }
 .mem-head p { max-width: 62ch; line-height: 1.5; font-size: 14.5px; color: var(--ink2); }
 .mem-head .ex-tag { position: absolute; top: 10px; right: 0; color: var(--ink3); box-shadow: none; }
 
-.memory .set-main section > h2 { font: 500 22px/1.2 var(--display); letter-spacing: -.01em; }
+.memory .set-main section > h2 { font: 650 22px/1.2 var(--display); letter-spacing: -.01em; }
 .mem-none { color: var(--ink2); margin-top: 12px; font-size: 13.5px; }
 .said { font: italic 16px/1.4 var(--serif); color: var(--ink); }
 .said.quiet { color: var(--ink2); font-size: 15px; }
@@ -19,7 +19,7 @@
 
 /* Principles: cards on the paper, the pinned ones marked in the garden's colour. */
 .mem-principles { list-style: none; display: grid; gap: 12px; margin-top: 16px; padding: 0; }
-.mem-p { background: var(--card); border-radius: var(--r-l); padding: 16px 18px 14px; box-shadow: var(--sh-1), var(--rim); display: grid; gap: 8px; }
+.mem-p { background: var(--card); border-radius: var(--r); padding: 16px 18px 14px; box-shadow: var(--sh-1), var(--rim); display: grid; gap: 8px; }
 .mem-p.pinned { box-shadow: var(--sh-1), var(--rim), inset 3px 0 0 var(--g-deep); }
 .mem-p.struck { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .mem-p.struck p { color: var(--ink3); }
@@ -27,7 +27,7 @@
 .mem-p-head p { flex: 1; min-width: 0; }
 .mem-p-head p.ghast { font: 500 16px/1.4 var(--sans); letter-spacing: -.01em; }
 .mem-p-head p.said.big { font-size: 19px; line-height: 1.35; }
-.mem-p-head textarea { flex: 1; font: italic 18px/1.4 var(--serif); background: var(--fill); border: 0; border-radius: 10px; padding: 8px 10px; resize: none; field-sizing: content; }
+.mem-p-head textarea { flex: 1; font: italic 18px/1.4 var(--serif); background: var(--fill); border: 0; border-radius: var(--r); padding: 8px 10px; resize: none; field-sizing: content; }
 .mem-p-acts { display: flex; gap: 2px; flex: none; }
 .mem-p-acts .btn { padding: 4px 9px; font-size: 12px; }
 .mem-p-acts .btn.on { color: var(--g-deep); font-weight: 500; }
@@ -38,7 +38,7 @@
 /* Where a claim comes from: date, the block's title, the person's words. */
 .mem-cites { list-style: none; padding: 0; margin: 2px 0 0; display: grid; gap: 2px; border-top: 1px solid var(--line); padding-top: 8px; }
 .mem-cites li { display: flex; align-items: baseline; gap: 8px; }
-.mem-cite { flex: 1; min-width: 0; display: grid; grid-template-columns: 78px minmax(0, 1fr); column-gap: 10px; row-gap: 1px; text-align: left; padding: 4px 6px; margin-left: -6px; border-radius: 8px; }
+.mem-cite { flex: 1; min-width: 0; display: grid; grid-template-columns: 78px minmax(0, 1fr); column-gap: 10px; row-gap: 1px; text-align: left; padding: 4px 6px; margin-left: -6px; border-radius: var(--r); }
 .mem-cite:hover { background: var(--fill); }
 .mem-cite .mem-ct { font-size: 12.5px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mem-cite .said { grid-column: 2; font-size: 14.5px; }
@@ -52,7 +52,7 @@
 .mem-add { display: flex; gap: 8px; margin-top: 14px; }
 .mem-again { margin-top: 14px; }
 .mem-again .set-note { margin: 6px 0 0; }
-.mem-add input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; background: var(--fill); border: 0; font-size: 14px; }
+.mem-add input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: var(--r); background: var(--fill); border: 0; font-size: 14px; }
 
 /* Rows: decisions, dead ends, references, type, never share. */
 .mem-rows { list-style: none; padding: 0; margin-top: 14px; border-top: 1px solid var(--edge); }
@@ -62,7 +62,7 @@
 .mem-title { text-align: left; font-weight: 500; font-size: 14px; } .mem-title:hover { text-decoration: underline; text-underline-offset: 2px; }
 .mem-kind { font: 10.5px var(--mono); color: var(--ink3); text-transform: none; letter-spacing: 0; }
 .mem-alt { display: flex; gap: 8px; align-items: baseline; } .mem-alt b { font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); flex: none; }
-.mem-tag.pivot { font: normal 500 10px var(--mono); text-transform: none; letter-spacing: 0; background: var(--mark); color: var(--mark-ink); padding: 2px 6px; border-radius: 4px; justify-self: start; }
+.mem-tag.pivot { font: normal 500 10px var(--mono); text-transform: none; letter-spacing: 0; background: var(--mark); color: var(--mark-ink); padding: 2px 6px; border-radius: var(--r); justify-self: start; }
 .mem-host { font: 11px var(--mono); color: var(--ink3); }
 .mem-face { font-weight: 500; }
 .mem-rows .mem-cites { border-top: 0; padding-top: 0; }
@@ -72,7 +72,7 @@
 .mem-chip b { font-weight: 500; } .mem-chip em { font: normal 11px var(--mono); color: var(--ink3); }
 
 .mem-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
-.mem-swatch { margin: 0; background: var(--card); border-radius: var(--r-l); overflow: hidden; box-shadow: var(--sh-1), var(--rim); }
+.mem-swatch { margin: 0; background: var(--card); border-radius: var(--r); overflow: hidden; box-shadow: var(--sh-1), var(--rim); }
 .mem-swatch > span { display: block; height: 72px; }
 .mem-swatch figcaption { padding: 10px 12px 8px; display: grid; gap: 4px; }
 .mem-swatch code { font: 12px var(--mono); }
@@ -103,19 +103,19 @@
 .mem-connect { display: grid; gap: 14px; }
 .mem-connect .set-note { color: var(--ink2); line-height: 1.5; }
 .mem-connect .row { display: flex; gap: 8px; flex-wrap: wrap; }
-.mem-form { display: grid; gap: 12px; padding: 14px; border-radius: var(--r-l); background: var(--fill); }
+.mem-form { display: grid; gap: 12px; padding: 14px; border-radius: var(--r); background: var(--fill); }
 .mem-form > label { display: flex; align-items: center; gap: 12px; } .mem-form > label > span { width: 64px; color: var(--ink2); font-size: 12.5px; }
-.mem-form input[type="text"], .mem-form > label > input { flex: 1; padding: 7px 10px; border-radius: 8px; border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); }
+.mem-form input[type="text"], .mem-form > label > input { flex: 1; padding: 7px 10px; border-radius: var(--r); border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); }
 .mem-form .btn.primary { justify-self: start; }
 .mem-scope { display: flex; flex-wrap: wrap; gap: 8px 18px; padding-left: 76px; font-size: 13px; }
 .mem-projects { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 0 0; }
-.mem-made { display: grid; gap: 8px; padding: 14px; border-radius: var(--r-l); background: var(--g-tint); justify-items: start; }
+.mem-made { display: grid; gap: 8px; padding: 14px; border-radius: var(--r); background: var(--g-tint); justify-items: start; }
 .mem-made p { color: var(--ink2); font-size: 12.5px; }
 .mem-token, .mem-config, .mem-preview pre { font: 11.5px/1.5 var(--mono); user-select: text; overflow-wrap: anywhere; white-space: pre-wrap; }
-.mem-token { padding: 8px 10px; border-radius: 8px; background: var(--card); max-width: 100%; }
+.mem-token { padding: 8px 10px; border-radius: var(--r); background: var(--card); max-width: 100%; }
 .mem-where { color: var(--ink2); font-size: 12.5px; margin-top: -4px; }
-.mem-config { margin: 0; padding: 12px 14px; border-radius: var(--r-l); background: var(--fill); max-height: 220px; overflow: auto; }
-.mem-preview { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r-l); box-shadow: inset 0 0 0 1px var(--edge); }
+.mem-config { margin: 0; padding: 12px 14px; border-radius: var(--r); background: var(--fill); max-height: 220px; overflow: auto; }
+.mem-preview { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--edge); }
 .mem-preview .row { justify-content: space-between; align-items: center; }
 .mem-preview pre { margin: 0; max-height: 320px; overflow: auto; }
 

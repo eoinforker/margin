@@ -124,7 +124,7 @@ export function TeamSpaces({ state, onOpen }: { state: AppState; onOpen: (id: st
       <div className="team-cards">
         {teams.map(t => (
           <button key={t.id} className="chan-card cover-card team-card" onClick={() => onOpen(t.id)}>
-            <CoverArt seed={t.name} files={[]} />
+            <CoverArt seed={t.name} files={[]} say={t.name} />
             <span className="cc-body"><b>{t.name}</b><span className="cc-meta">{plural(t.people, 'person').replace('persons', 'people')} · {plural(t.shares, 'share')}</span><em>{roleWord(t.role)}</em></span>
           </button>
         ))}

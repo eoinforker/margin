@@ -115,6 +115,66 @@ describe('Brand v6: made by people', () => {
     expect(found).toEqual([]);
   });
 
+  // The system (docs/BRAND.md, "The system"): held for the app and the web app, whose sheets are all in src/.
+  const app = sheets;
+  it('has two radii: --r (10px) and round; a capture keeps its square corners', () => {
+    const defs = app.flatMap(f => [...strip(read(f)).matchAll(/--r(-[a-z]+)?\s*:\s*([^;}]+)/g)].map(m => `${rel(f)} --r${m[1] ?? ''}: ${m[2].trim()}`));
+    expect(defs).toEqual(['src/renderer/styles.css --r: 10px']);
+    const found: string[] = [];
+    for (const f of app) for (const d of declarations(read(f))) {
+      if (!/^border(-(top|bottom)-(left|right))?-radius$/.test(d.prop)) continue;
+      for (const t of d.value.replace(/\s*!important$/, '').split(/\s+/)) if (!['0', 'var(--r)', '999px', '50%', 'inherit'].includes(t)) found.push(`${rel(f)} ${d.sel.slice(0, 60)}: ${d.value}`);
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('has one shadow, --sh-3, and only for what floats; everything else is a hairline', () => {
+    // A layer with a blur is a shadow; a hairline is a ring with none.
+    const layers = (v: string) => { const out: string[] = []; let d = 0, cur = ''; for (const ch of v) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { out.push(cur.trim()); cur = ''; } else cur += ch; } return [...out, cur.trim()]; };
+    const blurred = (l: string) => { const n = l.replace(/(rgba?|color-mix|var)\((?:[^()]|\([^()]*\))*\)/g, 'C').replace(/inset/g, '').match(/-?\d*\.?\d+(?=px|\s|$)/g)?.map(Number) ?? []; return n.length >= 3 && n[2] > 0; };
+    const found: string[] = [];
+    for (const f of app) for (const d of declarations(read(f))) {
+      if (d.prop === 'text-shadow' && d.value !== 'none') found.push(`${rel(f)} ${d.sel}: text-shadow`);
+      if (d.prop === '--sh-3') { expect(layers(d.value).filter(blurred), `${rel(f)} --sh-3 is one shadow`).toHaveLength(1); continue; }
+      if (d.prop !== 'box-shadow' && !/^--sh-[12]$/.test(d.prop)) continue;
+      if (layers(d.value.replace(/\s*!important$/, '')).some(blurred)) found.push(`${rel(f)} ${d.sel.slice(0, 60)}: ${d.value}`);
+    }
+    expect(found).toEqual([]);
+    const defined = app.flatMap(f => declarations(read(f)).filter(d => d.prop === '--sh-3').map(() => rel(f)));
+    expect([...new Set(defined)].sort()).toEqual(['src/renderer/cover.css', 'src/web/web.css']);
+  });
+
+  it('has two faces with two jobs, Geist for the interface and Geist Mono for machine data, each with its licence', () => {
+    // Only these files are ever asked for, and every one ships beside its licence.
+    const files = new Set(app.flatMap(f => [...read(f).matchAll(/url\("fonts\/([^"]+)"\)/g)].map(m => m[1])));
+    for (const f of files) expect(f, 'a face of the system').toMatch(/^(sans-[456]00|mono-[45]00|bricolage-grotesque(-ext)?|instrument-serif(-italic)?(-ext)?)\.woff2$/);
+    expect([...files].some(f => f.startsWith('bricolage'))).toBe(true);
+    expect([...files].some(f => f.startsWith('instrument-serif'))).toBe(true);
+    const shipped = fs.readdirSync(path.join(root, 'assets', 'fonts'));
+    for (const lic of ['BricolageGrotesque-OFL.txt', 'InstrumentSerif-OFL.txt']) { expect(shipped).toContain(lic); expect(read(path.join(root, 'assets', 'fonts', lic))).toMatch(/SIL Open Font License, Version 1\.1/); }
+    expect(read(path.join(root, 'build.mjs'))).toMatch(/Geist-OFL\.txt/);
+    // The old book serif is gone from the app.
+    for (const f of [...app, ...code]) expect(read(f), rel(f)).not.toMatch(/Newsreader|serif-500|serif-400-italic|"Ghast Serif"/);
+    // Every face is named through the system's tokens, never by hand in a rule.
+    const found: string[] = [];
+    for (const f of app) for (const d of declarations(read(f))) {
+      if (d.sel.startsWith('@font-face') || !/^font(-family)?$/.test(d.prop)) continue;
+      const fam = d.prop === 'font-family' ? d.value : d.value.match(/var\(--[a-z]+\)|inherit|initial/)?.[0] ?? (/\d+px/.test(d.value) && /[a-z]{3,}/i.test(d.value.replace(/italic|normal|bold|small-caps|\d+px(\/[\d.]+(px)?)?|[\d.]+/g, '')) ? d.value : '');
+      if (fam && !/^(var\(--(display|argue|serif|sans|mono)\)|inherit|initial)(,.*)?$/.test(fam.trim())) found.push(`${rel(f)} ${d.sel.slice(0, 50)}: ${d.value}`);
+      // Bricolage has no italic, and the interface's italic is not a voice: italic words are the person's, in the serif.
+      if (/\bitalic\b/.test(d.value) && /var\(--(display|sans|mono)\)/.test(d.value)) found.push(`${rel(f)} ${d.sel.slice(0, 50)}: italic in ${d.value}`);
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('has one accent, flat: the add button, a switch that is on and a decision are the same green', () => {
+    const all = app.map(read).join('\n');
+    expect(all).toMatch(/\.fab \{ background: var\(--accent\)/);
+    expect(all).toMatch(/\.toggle\.on \{ background: var\(--accent\)/);
+    expect(all).toMatch(/\.b-words\.k-decision \{[^}]*background: var\(--decision\)/);
+    expect(all).not.toMatch(/\.toggle\.on \{ background: var\(--ink\)/);
+  });
+
   it('keeps the ghost to the logo and the one empty page where the window has nothing else to show', () => {
     // Where the drawn ghost (with eyes and moods) may appear; the flat mark (Mark) is the logo and goes where a logo goes.
     const allowed = new Map([

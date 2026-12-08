@@ -32,16 +32,16 @@ fs.writeFileSync(`${web}/index.html`, fs.readFileSync('src/web/index.html', 'utf
 for (const f of ['manifest.webmanifest', 'sw.js']) fs.copyFileSync(`src/web/${f}`, `${web}/${f}`);
 for (const f of fs.readdirSync('assets/web')) fs.copyFileSync(`assets/web/${f}`, `${web}/${f}`);
 fs.mkdirSync(`${web}/fonts`, { recursive: true });
-// Type: Geist and Geist Mono for the interface, Newsreader for a person's own words. All SIL OFL.
+// Type: Geist and Geist Mono for the interface and machine data (from npm), Bricolage Grotesque for what Ghast says
+// large, Instrument Serif for statements and, in italic, a person's own words (kept in assets/fonts with their licences).
+// All SIL OFL; each licence travels beside its fonts.
 const fonts = {
   'sans-400.woff2': '@fontsource/geist-sans/files/geist-sans-latin-400-normal.woff2',
   'sans-500.woff2': '@fontsource/geist-sans/files/geist-sans-latin-500-normal.woff2',
   'sans-600.woff2': '@fontsource/geist-sans/files/geist-sans-latin-600-normal.woff2',
   'mono-400.woff2': '@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff2',
   'mono-500.woff2': '@fontsource/geist-mono/files/geist-mono-latin-500-normal.woff2',
-  'serif-400-italic.woff2': '@fontsource/newsreader/files/newsreader-latin-400-italic.woff2',
-  'serif-500.woff2': '@fontsource/newsreader/files/newsreader-latin-500-normal.woff2',
   'Geist-OFL.txt': '@fontsource/geist-sans/LICENSE',
-  'Newsreader-OFL.txt': '@fontsource/newsreader/LICENSE',
 };
+for (const f of fs.readdirSync('assets/fonts')) for (const dir of [out, web]) fs.copyFileSync(path.join('assets/fonts', f), path.join(dir, 'fonts', f));
 for (const [to, from] of Object.entries(fonts)) for (const dir of [out, web]) fs.copyFileSync(path.join('node_modules', from), path.join(dir, 'fonts', to));

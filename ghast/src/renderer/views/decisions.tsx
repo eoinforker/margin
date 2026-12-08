@@ -83,8 +83,8 @@ export function CommitButton({ ids, toast }: { ids: string[]; toast: (t: string)
   );
 }
 
-// The italic serif is the person's (Ghast Display's italic); Ghast's own headlines are the upright serif (Ghast Serif).
-const SERIF = '"Ghast Display"', UPRIGHT = '"Ghast Serif"', SANS = '"Ghast Sans"', MONO = '"Ghast Label"';
+// The italic serif is the person's (Ghast Display's italic); Ghast's own headlines are Ghast Display upright (Bricolage).
+const SERIF = '"Ghast Display"', UPRIGHT = '"Ghast Display"', SANS = '"Ghast Sans"', MONO = '"Ghast Label"';
 async function bitmapOf(file: string): Promise<ImageBitmap | null> {
   try { const bytes = await call<Uint8Array | null>('readMedia', file); return bytes ? await createImageBitmap(new Blob([bytes as BlobPart])) : null; } catch { return null; }
 }

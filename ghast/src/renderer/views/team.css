@@ -9,15 +9,15 @@
 .pop.teams-pop .pop-row em { margin-left: auto; }
 .pop.teams-pop .side-new { margin: 2px 0; }
 .pop-note { font-size: 11.5px; line-height: 1.45; color: var(--ink3); padding: 4px 9px 6px; margin: 0; }
-.team-dot { width: 16px; height: 16px; border-radius: 6px; flex: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.team-dot { width: 16px; height: 16px; border-radius: var(--r); flex: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
 
 /* A team's page. */
 .team-page .focus-top { gap: 12px; }
 .team-page .focus-top .choose-btn { max-width: 240px; }
 .team-head { padding-bottom: 40px; }
-.team-swatch { width: 22px; height: 22px; border-radius: var(--r-s); flex: none; }
+.team-swatch { width: 22px; height: 22px; border-radius: var(--r); flex: none; }
 .team-head .team-plan { position: absolute; left: 0; bottom: 16px; font: 12px/1 var(--sans); color: var(--ink3); text-transform: none; letter-spacing: 0; opacity: .85; }
-.team-page .set-main section > h2 { font: 500 22px/1.2 var(--display); letter-spacing: -.01em; }
+.team-page .set-main section > h2 { font: 650 22px/1.2 var(--display); letter-spacing: -.01em; }
 .team-h3 { font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); margin: 26px 0 0; }
 .team-empty { margin-top: 12px; display: grid; gap: 6px; }
 .team-err { color: var(--danger); font-size: 13px; margin: 8px 0 0; }
@@ -41,10 +41,10 @@
 .space-log li b { font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
 .space-blocks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 14px; }
 .space-blocks li { display: grid; gap: 5px; align-content: end; min-width: 0; }
-.space-blocks img { width: 100%; height: 110px; object-fit: contain; object-position: left bottom; border-radius: 6px; }
+.space-blocks img { width: 100%; height: 110px; object-fit: contain; object-position: left bottom; border-radius: var(--r); }
 .space-blocks b { font-weight: 500; font-size: 13px; overflow-wrap: anywhere; }
 .space-blocks .said { font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.space-word { display: grid; place-items: end start; height: 110px; padding: 10px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-1), var(--rim); font: 10.5px var(--mono); text-transform: none; letter-spacing: 0; color: var(--ink3); }
+.space-word { display: grid; place-items: end start; height: 110px; padding: 10px; border-radius: var(--r); background: var(--card); box-shadow: var(--sh-1), var(--rim); font: 10.5px var(--mono); text-transform: none; letter-spacing: 0; color: var(--ink3); }
 .space-word.note { background: #fffdf7; }
 .space-word.decision { background: color-mix(in srgb, var(--g) 16%, var(--card)); color: var(--g-deep); }
 .space-detail > .btn { justify-self: start; }
@@ -66,11 +66,11 @@
 .tp-acts { display: flex; gap: 6px; align-items: center; margin-left: auto; }
 .team-invite { margin-top: 6px; }
 .ti-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
-.ti-row input { flex: 1; min-width: 180px; padding: 9px 12px; border-radius: 10px; background: var(--fill); border: 0; font-size: 14px; }
+.ti-row input { flex: 1; min-width: 180px; padding: 9px 12px; border-radius: var(--r); background: var(--fill); border: 0; font-size: 14px; }
 .ti-guest { display: grid; gap: 6px; margin-top: 10px; }
 .ti-guest label { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
 .ti-guest em { font: 11px var(--mono); font-style: normal; color: var(--ink3); }
-.ti-made { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
+.ti-made { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border-radius: var(--r); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
 .ti-made .path { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 11.5px/1.5 var(--mono); }
 .ti-made em { font-size: 12px; color: var(--ink3); font-style: normal; width: 100%; }
 .ti-made.token { display: grid; justify-items: start; }
@@ -78,13 +78,13 @@
 
 /* Settings: single sign-on's fields, and the plan said as a chip, never a price. */
 .team-sso { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; align-items: center; padding: 4px 0 14px; border-bottom: 1px solid var(--line); }
-.team-sso input { padding: 9px 12px; border-radius: 10px; background: var(--fill); border: 0; font-size: 13.5px; min-width: 0; }
+.team-sso input { padding: 9px 12px; border-radius: var(--r); background: var(--fill); border: 0; font-size: 13.5px; min-width: 0; }
 .ts-req { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .team-plan-chip { font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; padding: 5px 10px; border-radius: 999px; color: var(--g-deep); background: color-mix(in srgb, var(--g) 14%, transparent); white-space: nowrap; }
 
 /* Sharing with a team, on a project's sheet, a room and a direction card. */
 .share-teams { display: grid; gap: 2px; }
-.share-teams.compact { padding: 8px 10px; border-radius: var(--r-l); background: var(--fill); width: 100%; }
+.share-teams.compact { padding: 8px 10px; border-radius: var(--r); background: var(--fill); width: 100%; }
 .share-team { display: flex; align-items: center; gap: 10px; padding: 6px 0; min-width: 0; }
 .share-team > span { flex: 1; min-width: 0; display: grid; }
 .share-team b { font-weight: 500; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -98,9 +98,9 @@
 .team-card { width: 100%; text-align: left; }
 .team-card em { font: 10.5px var(--mono); font-style: normal; text-transform: none; letter-spacing: 0; color: var(--ink3); }
 
-.sheet input.join-link, .join-link { width: 100%; max-width: none; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: var(--fill); border: 0; font: 12.5px var(--mono); margin-top: 10px; }
-.join-peek { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 14px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
-.join-peek .team-dot { width: 28px; height: 28px; border-radius: 9px; }
+.sheet input.join-link, .join-link { width: 100%; max-width: none; box-sizing: border-box; padding: 10px 12px; border-radius: var(--r); background: var(--fill); border: 0; font: 12.5px var(--mono); margin-top: 10px; }
+.join-peek { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 14px; border-radius: var(--r); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
+.join-peek .team-dot { width: 28px; height: 28px; border-radius: var(--r); }
 .join-peek div { display: grid; gap: 4px; } .join-peek span { font-size: 13.5px; color: var(--ink2); line-height: 1.45; }
 .row.end { justify-content: flex-end; margin-top: 16px; display: flex; gap: 8px; }
 

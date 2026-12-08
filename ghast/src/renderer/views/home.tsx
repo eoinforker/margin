@@ -19,7 +19,7 @@ function roomCard(r: Room, entries: Entry[], open: () => void) {
   return (
     <div className="chan" key={r.id}>
       <button className="chan-card cover-card room-card" data-drop={`room:${r.id}`} onClick={open}>
-        <CoverArt seed={r.title} files={face.map(e => e.imageFile!).filter(Boolean)} theme={r.look} />
+        <CoverArt seed={r.title} files={face.map(e => e.imageFile!).filter(Boolean)} theme={r.look} say={r.title} />
         <span className="cc-body">
           <b className="cc-name">{r.title}{r.pub && <span className="pub">{r.pub.how === 'link' ? 'By link' : 'Public'}</span>}</b>
           <span className="cc-meta">{ROOM_KINDS.find(k => k.id === kindOf(r))!.name} · {list.length} block{list.length === 1 ? '' : 's'}</span>
@@ -76,7 +76,7 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
   const chan = (s: typeof stats[number]) => (
     <div className="chan" key={s.name}>
       <button className={`chan-card cover-card ${examples.has(s.name) ? 'ex' : ''}`} data-drop={`project:${s.name}`} onClick={() => onProject(s.name)}>
-        <CoverArt seed={s.name} files={(recent.get(s.name) ?? []).map(e => e.imageFile!)} theme={looks.get(s.name)} picture={covers.get(s.name)} />
+        <CoverArt seed={s.name} files={(recent.get(s.name) ?? []).map(e => e.imageFile!)} theme={looks.get(s.name)} picture={covers.get(s.name)} say={s.name} />
         <span className="cc-body">
           <b className="cc-name">{s.name}{examples.has(s.name) && <span className="ex-tag">Example</span>}</b>
           <span className="cc-meta">{s.count ? `${plural(s.count, 'block')} · ${s.whys} with a why` : 'Empty'}</span>

@@ -6,7 +6,7 @@
 .btn.ghost:hover { background: var(--fill); color: var(--ink); }
 .btn.ghost.on { color: var(--g-deep); background: var(--g-tint); }
 .said, q.said { font: italic 400 17px/1.4 var(--serif); color: var(--ink); quotes: none; }
-.said-here { box-sizing: border-box; width: 100%; min-width: 0; border: 0; resize: vertical; outline: none; background: var(--fill2); border-radius: var(--r-l); padding: 10px 12px; font: italic 400 17px/1.4 var(--serif); color: var(--ink); }
+.said-here { box-sizing: border-box; width: 100%; min-width: 0; border: 0; resize: vertical; outline: none; background: var(--fill2); border-radius: var(--r); padding: 10px 12px; font: italic 400 17px/1.4 var(--serif); color: var(--ink); }
 .said-here::placeholder { font-style: normal; font-family: var(--sans); font-size: 14px; color: var(--ink3); }
 .said-here:focus { box-shadow: inset 0 0 0 1.5px var(--g-deep); }
 .dl-when, .dir-state, .dir-meta { font: 400 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); }
@@ -17,14 +17,14 @@
 .dir-bar .dir-branch { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fill2); color: var(--ink2); flex: none; }
 .dir-bar.on .dir-branch { background: var(--garden); color: #fff; }
 .dir-now { font-size: 13px; color: var(--ink2); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.dir-now b { font: 500 16px/1.2 var(--display); color: var(--ink); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.dir-now b { font: 650 16px/1.2 var(--display); color: var(--ink); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .dir-now em { font: 400 12px var(--sans); font-style: normal; text-transform: none; letter-spacing: 0; color: var(--ink3); }
 .dir-bar .dir-acts { display: flex; gap: 2px; margin-left: auto; }
 .pop.dir-pop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; width: 320px; max-width: calc(100vw - 40px); padding: 6px; display: grid; gap: 2px; }
 .dir-pop .pop-row em { margin-left: auto; font: 10.5px var(--mono); color: var(--ink3); font-style: normal; }
 .dir-pop .quiet.small { padding: 6px 9px 4px; font-size: 12px; line-height: 1.45; }
 .dir-new { display: flex; gap: 6px; padding: 4px; }
-.dir-new input { flex: 1; min-width: 0; height: 32px; border: 0; outline: none; border-radius: 9px; background: var(--fill2); padding: 0 10px; font-size: 13.5px; color: var(--ink); }
+.dir-new input { flex: 1; min-width: 0; height: 32px; border: 0; outline: none; border-radius: var(--r); background: var(--fill2); padding: 0 10px; font-size: 13.5px; color: var(--ink); }
 .dir-new input:focus { box-shadow: inset 0 0 0 1.5px var(--g-deep); }
 
 /* Keep with one why, from the selection's bar. */
@@ -35,21 +35,21 @@
 .commit-pop .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .commit-pop .quiet.small { font-size: 11.5px; line-height: 1.4; color: var(--ink2); }
 .commit-pop .f-label { color: var(--ink3); }
-.selbar .commit-pop .btn { height: auto; padding: 6px 14px; border-radius: 8px; color: var(--paper); background: var(--ink); flex: none; }
+.selbar .commit-pop .btn { height: auto; padding: 6px 14px; border-radius: var(--r); color: var(--paper); background: var(--ink); flex: none; }
 .selbar .commit-pop .btn:disabled { opacity: .4; }
 
 /* The Decisions page. */
 .decisions { max-width: 1080px; margin: 0 auto; padding: 28px 32px 140px; display: grid; gap: 44px; }
 .dl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-.dl-head h2 { font: 500 38px/1.06 var(--display); letter-spacing: -.022em; margin: 6px 0 8px; text-wrap: balance; overflow-wrap: anywhere; }
+.dl-head h2 { font: 650 38px/1.06 var(--display); letter-spacing: -.022em; margin: 6px 0 8px; text-wrap: balance; overflow-wrap: anywhere; }
 .dl-count { color: var(--ink2); font-size: 14px; } .dl-count b { color: var(--ink); font-weight: 600; }
 .dl-out { display: flex; gap: 6px; flex-wrap: wrap; }
 .dl-out .btn { display: inline-flex; align-items: center; gap: 6px; }
 .dl-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-.dl-sub h3 { font: 500 24px/1.15 var(--display); letter-spacing: -.015em; }
+.dl-sub h3 { font: 650 24px/1.15 var(--display); letter-spacing: -.015em; }
 
 .dir-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
-.dir-card { position: relative; display: grid; grid-template-rows: auto 1fr; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-1), var(--rim); overflow: hidden; transition: box-shadow .2s, transform .3s var(--spring-soft, ease); }
+.dir-card { position: relative; display: grid; grid-template-rows: auto 1fr; border-radius: var(--r); background: var(--card); box-shadow: var(--sh-1), var(--rim); overflow: hidden; transition: box-shadow .2s, transform .3s var(--spring-soft, ease); }
 .dir-card:hover { box-shadow: var(--sh-2), var(--rim); }
 .dir-card.current { box-shadow: 0 0 0 2px var(--g-deep), var(--sh-2); }
 .dir-card.picked { box-shadow: 0 0 0 2px var(--ink), var(--sh-2); }
@@ -59,7 +59,7 @@
 .dir-prints.none { height: 18px; background: none; }
 .dir-card.abandoned .dir-prints img { filter: grayscale(.85); opacity: .75; }
 .dir-body { padding: 14px 16px 14px; display: grid; gap: 6px; align-content: start; min-width: 0; }
-.dir-body h4 { font: 500 22px/1.15 var(--display); letter-spacing: -.015em; overflow-wrap: anywhere; }
+.dir-body h4 { font: 650 22px/1.15 var(--display); letter-spacing: -.015em; overflow-wrap: anywhere; }
 .dir-card.abandoned h4 { text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: var(--ink3); color: var(--ink2); }
 .dir-card.merged .dir-state { color: var(--g-deep); }
 .dir-body blockquote.said { margin: 2px 0 0; padding-left: 12px; border-left: 2px solid var(--g-deep); font-size: 16px; }
@@ -69,7 +69,7 @@
 .dir-close .row { display: flex; justify-content: flex-end; gap: 6px; }
 .dir-card.new { background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
 .dir-card.new .dir-body { padding-top: 18px; }
-.dir-card.new input { height: 40px; border: 0; outline: none; background: var(--fill2); border-radius: 10px; padding: 0 12px; font: 500 18px var(--display); color: var(--ink); width: 100%; }
+.dir-card.new input { height: 40px; border: 0; outline: none; background: var(--fill2); border-radius: var(--r); padding: 0 12px; font: 650 18px var(--display); color: var(--ink); width: 100%; }
 .dir-card.new input::placeholder { color: var(--ink3); }
 .dir-card.new input:focus { box-shadow: inset 0 0 0 1.5px var(--g-deep); }
 .dir-card.new .dir-meta { text-transform: none; letter-spacing: 0; font: 12.5px/1.4 var(--sans); }
@@ -81,7 +81,7 @@
 .dl-item.decision .dl-dot, .dl-item.merged .dl-dot { background: var(--garden); box-shadow: 0 0 0 3px var(--paper); }
 .dl-item.abandoned .dl-dot { background: var(--paper); box-shadow: inset 0 0 0 2px var(--ink2), 0 0 0 3px var(--paper); }
 .dl-item.opened .dl-dot { transform: scale(.7); }
-.dl-item h4 { font: 500 21px/1.2 var(--display); letter-spacing: -.012em; margin: 4px 0 6px; overflow-wrap: anywhere; }
+.dl-item h4 { font: 650 21px/1.2 var(--display); letter-spacing: -.012em; margin: 4px 0 6px; overflow-wrap: anywhere; }
 .dl-item h4 button { text-align: left; font: inherit; color: inherit; } .dl-item h4 button:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .dl-item.opened h4 { font-size: 16px; color: var(--ink2); }
 .dl-item.merged .dl-when b { color: var(--g-deep); }
@@ -90,7 +90,7 @@
 .dl-alt { margin: 8px 0 0; font-size: 13px; color: var(--ink2); }
 .dl-ev { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 .dl-ev figure { margin: 0; width: 150px; cursor: pointer; }
-.dl-ev img, .dl-ev .ph { width: 150px; height: 104px; object-fit: cover; display: block; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); background: var(--fill2); }
+.dl-ev img, .dl-ev .ph { width: 150px; height: 104px; object-fit: cover; display: block; border-radius: var(--r); box-shadow: 0 0 0 1px var(--line); background: var(--fill2); }
 .dl-ev .ph { display: grid; place-items: center; padding: 8px; font-size: 12px; color: var(--ink2); overflow: hidden; }
 .dl-ev figcaption { margin-top: 6px; font-size: 11.5px; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dl-ev figure:focus-visible img { outline: 2px solid var(--g-deep); outline-offset: 2px; }
@@ -105,9 +105,9 @@
 .reasons-none { padding: 4px 0; }
 .evo-stage.ds h2 .vs { font: 400 22px var(--serif); font-style: normal; /* Ghast’s word between two names: upright, never the person’s italic. */ color: var(--ink3); }
 .ds-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 18px; }
-.ds-side { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 14px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
+.ds-side { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 14px; border-radius: var(--r); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
 .ds-side .choose { max-width: 100%; justify-self: start; }
-.ds-side figure { margin: 0; } .ds-side figure img { width: 100%; max-height: 420px; object-fit: contain; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); background: var(--fill2); }
+.ds-side figure { margin: 0; } .ds-side figure img { width: 100%; max-height: 420px; object-fit: contain; border-radius: var(--r); box-shadow: 0 0 0 1px var(--line); background: var(--fill2); }
 .ds-side.abandoned figure img { filter: grayscale(.6); }
 .ds-shared { margin-top: 22px; display: grid; gap: 10px; }
 
@@ -119,7 +119,7 @@
 
 /* On the island: kept with a reason, for a moment. */
 .island .commit { display: flex; align-items: center; gap: 11px; padding: 12px 14px; }
-.island .commit img, .island .commit .ph { width: 62px; height: 44px; object-fit: cover; flex: none; border-radius: 6px; background: #1c1c1c; display: grid; place-items: center; color: rgba(255,255,255,.5); }
+.island .commit img, .island .commit .ph { width: 62px; height: 44px; object-fit: cover; flex: none; border-radius: var(--r); background: #1c1c1c; display: grid; place-items: center; color: rgba(255,255,255,.5); }
 .island .commit .what { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .island .commit .why { font: italic 400 16px/1.3 var(--serif); color: #fff; quotes: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .island .commit .tick { color: #3ddba4; flex: none; animation: commit-in .5s var(--spring) .1s backwards; }
@@ -131,7 +131,7 @@
   .ds-sides { grid-template-columns: 1fr; }
   .dir-cards { grid-template-columns: 1fr; }
   .dl-ev figure, .dl-ev img, .dl-ev .ph { width: 120px; } .dl-ev img, .dl-ev .ph { height: 84px; }
-  .dir-bar { border-radius: var(--r-l); width: 100%; }
+  .dir-bar { border-radius: var(--r); width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dir-card, .dir-prints img { transition: none; }

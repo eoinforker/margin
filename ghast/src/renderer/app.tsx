@@ -426,8 +426,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
     <Band slim={!asked && view === 'home' && ((lib === 'rooms' && !!room) || lib === 'projects')} compact={!!asked || (view === 'home' ? lib !== 'projects' : tab !== 'blocks')} plain={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
       look={!asked && view === 'project' && meta ? { open: pop === 'look', toggle: () => setPop(pop === 'look' ? null : 'look') } : undefined}>
       <h1>
-        <span className="trail"><button onClick={() => { setAsked(null); setView('home'); }}>Ghast</button><i>/</i>
-          {asked ? <span>Ask</span> : view === 'home' ? <span>{LIB.find(t => t.id === lib)?.name ?? 'Library'}</span> : <span>{TABS.find(t => t.id === tab)!.name}</span>}</span>
+        {/* The trail names the place, not the app or the tab (the rail already says that): the way back to the library. */}
+        {(asked || view !== 'home') && <span className="trail"><button onClick={() => { setAsked(null); setView('home'); }}>Library</button><i>/</i>
+          {asked && <span>Ask</span>}</span>}
         <span className="title">
           {asked ? <button onClick={() => setAsked(null)}>{asked.answer.scope ?? 'Library'}</button> : view === 'home' ? <span>Library</span>
             : tab === 'blocks' ? <span>{current}</span> : <button onClick={() => setTab('blocks')}>{current}</button>}

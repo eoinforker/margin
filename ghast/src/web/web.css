@@ -5,10 +5,13 @@
    below a desk's width, down to a phone. */
 
 /* A theme chosen in Ghast wins over the system's. */
-:root[data-theme="light"] { color-scheme: light; --paper: #fcfbf9; --raised: #f5f3ee; --ink: #16171b; --side: #121317; --g-deep: #0c7a57; --g-tint: #e2f6ed; --ink3: color-mix(in srgb, var(--ink) 63%, transparent); --danger: #b3261e; }
-:root[data-theme="dark"] { color-scheme: dark; --paper: #131418; --raised: #191a1f; --ink: #f0efeb; --side: #0c0d10; --g-deep: #57e2b0; --g-tint: #12392c; --ink3: color-mix(in srgb, var(--ink) 56%, transparent); --danger: #ff7b72; }
+:root[data-theme="light"] { color-scheme: light; --paper: #fbfbf9; --raised: #f4f4f1; --ink: #121212; --side: #121317; --accent: #0c7a57; --on-accent: #ffffff; --g-deep: #0c7a57; --g-tint: #e6f3ec; --ink3: color-mix(in srgb, var(--ink) 63%, transparent); --danger: #b3261e; --card: #ffffff; --card-2: #f4f4f1; --decision: #0c7a57; --sh-3: 0 0 0 1px var(--line), 0 14px 40px -14px rgba(18, 18, 18, .24); }
+:root[data-theme="dark"] { color-scheme: dark; --paper: #0f0f0e; --raised: #161615; --ink: #ededea; --side: #0c0d10; --accent: #34c58a; --on-accent: #06140d; --g-deep: #4fd39b; --g-tint: #122319; --ink3: color-mix(in srgb, var(--ink) 56%, transparent); --danger: #ff7b72; --card: #181817; --card-2: #141413; --decision: #0b5a40; --sh-3: 0 0 0 1px rgba(255, 255, 255, .08), 0 14px 40px -14px rgba(0, 0, 0, .7); }
 :root[data-theme="light"] .map { --canvas: initial; }
 :root[data-theme="dark"] .map { --canvas: #0c0d10; }
+:root[data-theme="dark"] .crumb.cover-band .band-pics { background: color-mix(in oklab, var(--cover-fill) 55%, #0d0d0c); }
+:root[data-theme="dark"] .room-cover .room-art .cc-stack { background: color-mix(in oklab, var(--cover-fill) 55%, #0d0d0c); }
+:root[data-theme="dark"] .cc-art.none { background: color-mix(in oklab, var(--cover-fill) 42%, #0d0d0c) !important; --cover-ink: #f4f4f1 !important; }
 
 /* A page, not a window: nothing to drag it by, and text that is read can be selected where it is the person's. */
 html { -webkit-text-size-adjust: 100%; }
@@ -16,7 +19,7 @@ body { overscroll-behavior: none; }
 a { color: inherit; }
 
 /* What needs a computer: one quiet sentence, and the way to it. */
-.on-computer { margin: 0; padding: 10px 12px; border-radius: 9px; background: var(--fill); color: var(--ink2); font-size: 12.5px; line-height: 1.45; text-wrap: pretty; }
+.on-computer { margin: 0; padding: 10px 12px; border-radius: var(--r); background: var(--fill); color: var(--ink2); font-size: 12.5px; line-height: 1.45; text-wrap: pretty; }
 .on-computer a, .on-computer span { color: var(--ink); white-space: nowrap; }
 .on-computer a { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; } .on-computer a:hover { text-decoration-color: var(--ink); }
 .pop .on-computer { margin: 2px 2px 4px; max-width: 250px; }
@@ -33,7 +36,7 @@ a { color: inherit; }
 .gate h1 { font: 500 34px/1.06 var(--sans); letter-spacing: -.035em; margin: 6px 0 12px; text-wrap: balance; }
 .gate-say { color: var(--ink2); font-size: 14px; line-height: 1.5; margin: 0 0 20px; text-wrap: pretty; }
 .gate .seg.wide { display: flex; margin: 0 0 16px; } .gate .seg.wide button { flex: 1; text-align: center; padding: 7px 11px; }
-.gate .acct input.wide { width: 100%; background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border-radius: 8px; padding: 10px 12px; font-size: 15px; border: 0; outline: none; }
+.gate .acct input.wide { width: 100%; background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border-radius: var(--r); padding: 10px 12px; font-size: 15px; border: 0; outline: none; }
 .gate .acct input.wide:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .gate .acct .btn { padding: 9px 16px; font-size: 13.5px; }
 .gate-foot { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 12.5px; line-height: 1.5; text-wrap: pretty; }
@@ -65,7 +68,7 @@ a { color: inherit; }
 
   /* The top bar: the pills, which scroll, and the two things worth a thumb. Search is the palette's on a phone. */
   .app.web .topbar { height: 56px; padding: 0 0 0 12px; gap: 4px; }
-  .app.web .topbar .tabs { padding: 4px 12px 4px 0; mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+  .app.web .topbar .tabs { padding: 4px 12px 4px 0; mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
   .app.web .tabs button { height: 34px; padding: 0 13px; flex: none; }
   .app.web .topbar .search { display: none; }
   .app.web .topbar .tools { padding-right: 8px; }
@@ -86,7 +89,7 @@ a { color: inherit; }
   .app.web .blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; } .app.web .blocks.mood { columns: 2; column-gap: 14px; }
   .app.web .block .why { font-size: 14px; }
   .app.web .start { margin-top: 1vh; padding: 0 16px calc(var(--bar) + 90px); } .app.web .start h2 { font-size: 26px; margin-bottom: 14px; }
-  .app.web .start .tiles, .app.web .start .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; border-radius: var(--r-l); } .app.web .start .tiles button, .app.web .start .tiles.three button { height: 92px; padding: 11px; font-size: 12.5px; }
+  .app.web .start .tiles, .app.web .start .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; border-radius: var(--r); } .app.web .start .tiles button, .app.web .start .tiles.three button { height: 92px; padding: 11px; font-size: 12.5px; }
   .app.web .chan { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .app.web .chan > :nth-child(n+4) { display: none; }
   .app.web .home-head h1 { font-size: 28px; } .app.web .home section { margin-top: 36px; }
   .app.web .room-head h2 { font-size: 25px; } .app.web .room-head .row { flex-wrap: wrap; } .app.web .room-kind p { min-width: 0; flex-basis: 100%; }
@@ -111,9 +114,9 @@ a { color: inherit; }
     left: 0; right: 0; bottom: 0; height: var(--bar); padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 4px; border-radius: 0; justify-content: space-between;
     background: var(--raised); box-shadow: 0 -1px 0 var(--line); transform: none; opacity: 1; pointer-events: auto;
   }
-  .app.web .dock .tile { flex: 1 1 0; min-width: 0; max-width: none; padding: 6px 4px 5px; border-radius: var(--r-l); }
+  .app.web .dock .tile { flex: 1 1 0; min-width: 0; max-width: none; padding: 6px 4px 5px; border-radius: var(--r); }
   .app.web .dock .gap { display: none; }
-  .app.web .dock .round { flex: 1 1 0; width: auto; height: 46px; border-radius: var(--r-l); } .app.web .dock .round:not(.on) { background: none; box-shadow: none; }
+  .app.web .dock .round { flex: 1 1 0; width: auto; height: 46px; border-radius: var(--r); } .app.web .dock .round:not(.on) { background: none; box-shadow: none; }
   .app.web .dock .round em { right: calc(50% - 22px); top: 2px; }
   .app.web .fab-wrap { right: 14px; bottom: calc(var(--bar) + 14px); } .app.web .fab { width: 52px; height: 52px; }
 
@@ -139,7 +142,7 @@ a { color: inherit; }
   .app.web .focus-side { border-left: 0; border-top: 1px solid var(--line); padding: 16px 16px 26px; }
   .app.web .focus-side .meta dd { max-width: 62vw; }
   .app.web .f-actions { flex-wrap: wrap; }
-  .app.web .related { margin: 0; padding: 22px 16px 64px; border-radius: var(--r-l) var(--r-l) 0 0; min-height: 0; } .app.web .related > .seg { margin-bottom: 24px; max-width: 100%; overflow-x: auto; }
+  .app.web .related { margin: 0; padding: 22px 16px 64px; border-radius: var(--r) var(--r) 0 0; min-height: 0; } .app.web .related > .seg { margin-bottom: 24px; max-width: 100%; overflow-x: auto; }
   .app.web .rb-sheet { grid-template-columns: minmax(0, 1fr); }
   .app.web .quick { padding: 18px 12px 14px; } .app.web .quick-keys { display: none; }
 
@@ -153,7 +156,7 @@ a { color: inherit; }
   .settings .set-main { padding-top: 10px; } .settings .set-main h1 { margin-bottom: 22px; } .settings .set-kept { display: none; }
   .settings .set-main .set-row, .sheet .set-row { flex-wrap: wrap; gap: 10px 16px; } .settings .set-main .set-row > div:first-child { flex: 1 1 200px; }
   .set-row .ctl { flex-wrap: wrap; }
-  .scrim { padding: 0; align-items: end; } .sheet, .sheet.wide, .sheet.ctx-sheet { width: 100%; max-height: 92dvh; border-radius: 12px 12px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .scrim { padding: 0; align-items: end; } .sheet, .sheet.wide, .sheet.ctx-sheet { width: 100%; max-height: 92dvh; border-radius: var(--r) var(--r) 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
   .sheet input.wide { width: 100%; } .ctx .k, .ctx .why { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .pal-scrim { padding: 8px 8px 0; } .pal-list { max-height: 62dvh; } .pal-foot { display: none; }
 

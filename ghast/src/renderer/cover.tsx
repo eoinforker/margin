@@ -65,12 +65,15 @@ export const coverStyle = (c: Cover): React.CSSProperties => ({ background: c.fi
 
 /**
  * A cover as it is drawn: the work itself. Up to four of the latest pictures
- * laid edge to edge on the cover's colour, cut to the grid and never tilted or
- * filtered. A picture chosen as the cover fills it instead. With nothing in it
- * yet it is the colour alone, and whatever is set on it.
+ * on a quiet mat, cut to the grid and never tilted or filtered; the colour
+ * they give is kept for where there is no work to show. A picture chosen as
+ * the cover fills it instead. With nothing in it yet it is the colour alone,
+ * with the name set on it.
  */
-export function CoverArt({ seed, files, theme, picture, src = media, className = '', children }: {
+export function CoverArt({ seed, files, theme, picture, src = media, className = '', say, children }: {
   seed: string; files: string[]; theme?: string | null; picture?: string | null; className?: string; children?: React.ReactNode;
+  /** With no pictures yet, the cover is its colour with this set on it (a project's name). */
+  say?: string;
   /** Where a picture is drawn from: this archive's own, or another person's public room. */
   src?: (file: string) => string;
 }) {
@@ -80,7 +83,7 @@ export function CoverArt({ seed, files, theme, picture, src = media, className =
     <span className={`cc-art ${picture ? 'has-picture' : ''} ${pics.length ? `n${pics.length}` : 'none'} ${className}`} style={coverStyle(cover)} data-from={cover.from}>
       {picture ? <span className="chan-cover" title="The cover, framed in the export studio"><img className="cc-picture" src={src(picture)} alt="" loading="lazy" decoding="async" draggable={false} /></span>
         : pics.length ? <span className="cc-stack" aria-hidden>{pics.map((f, i) => <img key={f} className={`p${i}`} data-file={f} src={src(f)} alt="" loading="lazy" decoding="async" draggable={false} />)}</span>
-        : null}
+        : say ? <span className="cc-say" aria-hidden>{say}</span> : null}
       {children}
     </span>
   );

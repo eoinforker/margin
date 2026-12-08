@@ -337,6 +337,12 @@ function Stage({ step, name, live, blocks, target, draft, landed, mode }: {
           {!blocks.length && <div className="ob-slot">The first block lands here</div>}
         </div>
       )}
+      {/* Before anything is made, the panel shows the shape of what will be: a project, its first places, and the line
+          that is the person's to write. Nothing in it pretends to be their work. */}
+      {step === 'hello' && <div className="ob-grid ob-preview" aria-hidden>
+        {['A screen', 'A file', 'A note'].map(w => <div key={w} className="ob-slot">{w}</div>)}
+        <p className="ob-draft"><mark>why, yours to write</mark></p>
+      </div>}
       {step === 'hello' && <p className="ob-sign"><Mark size={34} /><b>Ghast</b></p>}
       {step === 'ready' && blocks.some(hasWhy) && <p className="ob-draft ob-ready-why">{blocks.find(hasWhy)!.rationale.trim()}</p>}
     </aside>
