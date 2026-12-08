@@ -5,6 +5,7 @@
 // (site/src/assets/site.css): the same tokens, floating pills and footer.
 
 import { avatarSVG } from '../../src/core/avatar';
+import { coverOf } from '../../src/core/cover';
 import { keepsakeSVG } from '../../src/core/keepsakeart';
 import { KEEPSAKES, KeepsakeKind } from '../../src/core/rewards';
 import type { BlockView, KeptBlock, Profile, PublicBlock, PublicRoom } from './app';
@@ -63,8 +64,8 @@ const CSS = `
 :root{color-scheme:light dark;--paper:#fcfbf9;--raised:#f5f3ee;--ink:#16171b;--pill:#ecebe7;--pill-hover:#e3e2dd;--g-deep:#0c7a57;--mark:#ffe270;--mark-ink:#3d3000;--bad:#c8442f;
 --ink2:color-mix(in srgb,var(--ink) 70%,transparent);--ink3:color-mix(in srgb,var(--ink) 46%,transparent);--line:color-mix(in srgb,var(--ink) 9%,transparent);--edge:color-mix(in srgb,var(--ink) 16%,transparent);
 --sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,"SF Mono",Consolas,monospace;--serif:"Newsreader","Iowan Old Style",Georgia,serif;
---ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.4,.5,1);--gutter:clamp(16px,2.6vw,40px);--inset:clamp(8px,.9vw,14px);--r-room:clamp(22px,2.6vw,40px);--page:1480px}
-@media(prefers-color-scheme:dark){:root{--paper:#131418;--raised:#191a1f;--ink:#f0efeb;--pill:#24252b;--pill-hover:#2d2e35;--g-deep:#57e2b0;--bad:#ff8a73}}
+--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.4,.5,1);--soft:cubic-bezier(.25,1.25,.45,1);--card:#fff;--sh-1:0 0 0 1px rgba(28,24,18,.06),0 1px 2px rgba(28,24,18,.05),0 6px 16px -10px rgba(28,24,18,.14);--sh-2:0 0 0 1px rgba(28,24,18,.06),0 2px 4px rgba(28,24,18,.04),0 18px 38px -16px rgba(28,24,18,.24);--gutter:clamp(16px,2.6vw,40px);--inset:clamp(8px,.9vw,14px);--r-room:clamp(22px,2.6vw,40px);--page:1480px}
+@media(prefers-color-scheme:dark){:root{--card:#1b1c21;--sh-1:0 0 0 1px rgba(255,255,255,.06),0 8px 18px -10px rgba(0,0,0,.6);--sh-2:0 0 0 1px rgba(255,255,255,.07),0 20px 44px -16px rgba(0,0,0,.7);--paper:#131418;--raised:#191a1f;--ink:#f0efeb;--pill:#24252b;--pill-hover:#2d2e35;--g-deep:#57e2b0;--bad:#ff8a73}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
 h1,h2,h3,p,ul,dl,dd,figure{margin:0;padding:0}ul{list-style:none}a{color:inherit;text-decoration:none}img,svg{display:block}
@@ -106,10 +107,20 @@ main{max-width:var(--page);margin:0 auto;padding:clamp(104px,15vh,148px) clamp(1
 .shelf b{font:500 13px/1.25 var(--sans);letter-spacing:-.01em}.shelf small{font:400 10.5px/1.4 var(--mono);letter-spacing:.03em;color:var(--ink3);overflow-wrap:anywhere}.shelf span{font:400 12px/1.3 var(--sans);color:var(--ink2);overflow-wrap:anywhere}
 .tabs{display:flex;gap:4px;margin-top:clamp(36px,5vw,64px)}.tabs a{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;font:500 14px/1 var(--sans);letter-spacing:-.01em;color:var(--ink2);transition:background-color .15s,color .15s}.tabs a:hover,.tabs a[aria-current]{background:var(--pill);color:var(--ink)}
 .tabs+.chans,.tabs+.grid,.tabs+.none{margin-top:clamp(22px,3vw,36px)}
-.chans{display:grid;gap:clamp(14px,1.8vw,22px);margin-top:clamp(44px,6vw,80px)}.chan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(12px,1.8vw,22px)}
-.card{aspect-ratio:1;border:1px solid var(--edge);border-radius:14px;background:var(--raised);padding:clamp(11px,1.1vw,16px);display:flex;flex-direction:column;gap:5px;overflow:hidden;transition:background-color .15s,color .15s}.card:hover{background:var(--ink);color:var(--paper)}
-.card b{font:500 clamp(15px,1.45vw,20px)/1.12 var(--sans);letter-spacing:-.03em;margin-bottom:auto;overflow-wrap:anywhere}.card span{font:400 10.5px/1.2 var(--mono);letter-spacing:.04em;text-transform:uppercase;opacity:.62}
-.none{margin-top:clamp(44px,6vw,80px);padding:clamp(48px,8vw,96px) 16px;border-radius:20px;background:var(--raised);text-align:center;color:var(--ink2)}.none .ghost{margin:0 auto 14px;width:72px;height:72px;color:var(--ink)}
+.chans{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:34px 26px;align-items:start;margin-top:clamp(44px,6vw,80px)}
+.cover-card{display:flex;flex-direction:column;padding:7px 7px 16px;border-radius:22px;background:var(--card);box-shadow:var(--sh-1);transition:transform .5s var(--soft),box-shadow .3s var(--ease)}.cover-card:hover{transform:translateY(-5px);box-shadow:var(--sh-2)}
+.art{position:relative;display:block;aspect-ratio:4/3;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.art img,.prints img{position:absolute;left:50%;top:52%;width:50%;aspect-ratio:4/3;object-fit:cover;object-position:top;border-radius:6px;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 18px 34px -12px rgba(0,0,0,.5);transform:translate(-50%,-50%) translate(var(--x,0),var(--y,0)) rotate(var(--r,0deg));transition:transform .6s var(--soft)}
+.art .p0{z-index:3;--r:-2deg;--y:4%}.art.n1 .p0{width:60%}.art.n2 .p0{--x:-16%;--r:-5deg}.art.n2 .p1{z-index:2;--x:18%;--y:-4%;--r:6deg}.art.n3 .p1{z-index:2;--x:-38%;--r:-9deg}.art.n3 .p2{z-index:1;--x:38%;--y:-6%;--r:8deg}
+.cover-card:hover .art.n3 .p1{--x:-46%;--r:-12deg}.cover-card:hover .art.n3 .p2{--x:46%;--r:11deg}.cover-card:hover .art .p0{--y:-2%}
+.cover-card .body{display:grid;gap:3px;padding:14px 9px 0;min-width:0}.cover-card b{font:500 20px/1.15 var(--sans);letter-spacing:-.03em;overflow-wrap:anywhere}.cover-card .body span{font:400 11px/1.4 var(--mono);color:var(--ink3)}
+.hero{position:relative;overflow:hidden;min-height:clamp(200px,24vw,300px);display:flex;align-items:flex-end;padding:clamp(20px,3vw,40px);border-radius:clamp(22px,2.4vw,32px);color:var(--on);box-shadow:var(--sh-2)}
+.hero>div{position:relative;z-index:2;min-width:0}.hero h1{font:500 clamp(34px,5.2vw,72px)/1 var(--sans);letter-spacing:-.045em;text-wrap:balance;overflow-wrap:anywhere;color:var(--on)}
+.hero .by{display:block;margin-bottom:12px;font:500 14px/1.2 var(--sans);color:var(--on)}.hero .by a{text-decoration:underline;text-underline-offset:3px}
+.prints{position:absolute;right:4%;top:8%;bottom:-20%;width:min(46%,520px);z-index:1}.prints img{width:46%;left:auto;right:0;top:20%;transform:rotate(var(--r,0deg))}.prints .p0{--r:5deg;z-index:3}.prints .p1{right:30%;top:28%;--r:-6deg;z-index:2}.prints .p2{right:58%;top:36%;--r:3deg;z-index:1}
+.pcover{height:clamp(110px,14vw,170px);border-radius:clamp(20px,2.2vw,30px);margin-bottom:calc(clamp(72px,9vw,112px) / -2);box-shadow:var(--sh-2)}.pcover+.who{padding-left:clamp(16px,2.4vw,30px)}.pcover+.who .avatar{box-shadow:0 0 0 6px var(--paper),0 14px 30px -10px rgba(0,0,0,.35)}.pcover+.who>div{padding-top:calc(clamp(72px,9vw,112px) / 2 + 8px)}
+.none{margin-top:clamp(44px,6vw,80px);padding:clamp(40px,7vw,80px) 16px;border-radius:24px;background:var(--card);box-shadow:var(--sh-1);text-align:center;color:var(--ink2)}
+.none .scene{display:grid;place-items:center;width:200px;height:124px;margin:0 auto 18px;border-radius:22px;background:radial-gradient(ellipse 50% 60% at 80% 10%,#c8f169,#c8f16900),radial-gradient(ellipse 60% 70% at 20% 30%,#3ddba4,#3ddba400),linear-gradient(#0c7a57,#0b3d2e);box-shadow:var(--sh-2)}.none .ghost{width:64px;height:64px;color:#fff;--paper:#0c7a57}
 .older{display:flex;justify-content:center;margin-top:clamp(40px,5vw,64px)}
 
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:38px}.crumb{font:500 17px/1.25 var(--sans);letter-spacing:-.025em;min-width:0;overflow-wrap:anywhere}.crumb a,.crumb span{color:var(--ink3)}.crumb span{padding:0 .3em;font-weight:400}.crumb a:hover{color:var(--ink)}
@@ -145,10 +156,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--g-deep);outline-
 .foot-legal{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 18px;font:400 12px/1 var(--mono);color:var(--ink3)}
 .foot-giant{grid-column:1/-1;margin:clamp(-30px,-2vw,-8px) 0 -.17em;font:500 clamp(110px,33.5vw,760px)/.74 var(--sans);letter-spacing:-.075em;text-align:center;color:color-mix(in srgb,var(--ink) 9%,transparent);white-space:nowrap;-webkit-user-select:none;user-select:none;pointer-events:none}
 
-@media(max-width:900px){.one{grid-template-columns:1fr}.show{padding:22px 0;min-height:0}.side{border-left:0;border-top:1px solid var(--line);padding:22px 0 0}.chan{grid-template-columns:repeat(4,minmax(0,1fr))}.chan>:nth-child(n+5){display:none}}
+@media(max-width:900px){.one{grid-template-columns:1fr}.show{padding:22px 0;min-height:0}.side{border-left:0;border-top:1px solid var(--line);padding:22px 0 0}}
 @media(max-width:880px){.links{position:static;transform:none;margin-left:auto}.links .more{display:none}}
 @media(max-width:820px){.foot-panel{grid-template-columns:1fr}.foot-top{grid-template-columns:auto 1fr auto;gap:12px}.foot-word,.foot-btns,.foot-cols{grid-column:auto;grid-row:auto}.foot-cols{grid-template-columns:1fr 1fr;justify-content:start}.foot-btns .pill:not(.ink){display:none}}
-@media(max-width:620px){.facts{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr;gap:34px 14px}.cap i{font-size:15.5px}.chans{gap:30px}.chan{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.chan>:nth-child(n+5){display:none}.card{grid-column:1/-1;aspect-ratio:auto;flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:6px 12px;border-radius:12px;padding:13px 14px}.card b{font-size:17px;margin:0;flex:1 1 9em}.card span{flex:none}
+@media(max-width:620px){.facts{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr;gap:34px 14px}.cap i{font-size:15.5px}.chans{grid-template-columns:1fr;gap:22px}.prints{display:none}
 .bar{flex-wrap:wrap}.step{margin-left:auto}.turn{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.nav,.foot-panel,.step,.turn{display:none}}
@@ -233,9 +244,15 @@ const thumb = (b: Pick<PublicBlock, 'file' | 'title' | 'kind' | 'body' | 'link' 
 const host = (link: string) => link.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
 const outside = (link: string) => /^https?:\/\//i.test(link);
 
-const chan = (r: PublicRoom, withOwner: boolean) => `<div class="chan"><a class="card" href="${roomPath(r)}"><b>${esc(r.title)}</b>${withOwner ? `<span>${esc(r.name)}</span>` : ''}<span>${count(r.count, 'block')}</span></a>
-${r.covers.map(f => `<a class="pic" href="${roomPath(r)}" tabindex="-1" aria-hidden="true"><img src="/files/${esc(f)}" alt="" loading="lazy" decoding="async"></a>`).join('')}</div>`;
-const empty = (text: string) => `<div class="none">${SLEEPY}<p>${text}</p></div>`;
+/**
+ * A room's cover, as the app draws it (src/core/cover.ts): a mesh in the theme its address falls to, so the same room
+ * has the same colours in the app's People and here. `words` is where words start on it, as a fraction of its height.
+ */
+const coverFor = (r: { handle: string; slug: string }, words = 1) => coverOf({ seed: `${r.handle}/${r.slug}`, words });
+const coverAttr = (c: ReturnType<typeof coverOf>) => `style="${esc(`background:${c.css};--on:${c.ink}`)}"`;
+const prints = (files: string[]) => files.slice(0, 3).map((f, i) => `<img class="p${i}" src="/files/${esc(f)}" alt="" loading="lazy" decoding="async">`).join('');
+const chan = (r: PublicRoom, withOwner: boolean) => `<a class="cover-card" href="${roomPath(r)}"><span class="art n${Math.min(3, r.covers.length)}" ${coverAttr(coverFor(r))} aria-hidden="true">${prints(r.covers)}</span><span class="body"><b>${esc(r.title)}</b><span>${withOwner ? `${esc(r.name)} · ` : ''}${count(r.count, 'block')}</span></span></a>`;
+const empty = (text: string) => `<div class="none"><span class="scene" aria-hidden="true">${SLEEPY}</span><p>${text}</p></div>`;
 // Lists come a page at a time; the link carries the marker for the next one.
 const older = (next?: string) => next ? `<p class="older"><a class="pill" href="?cursor=${esc(enc(next))}">Older rooms</a></p>` : '';
 
@@ -268,7 +285,7 @@ export function profilePage(s: Site, p: Profile, paged = false, kept?: KeptBlock
   const tabs = `<nav class="tabs" aria-label="${esc(p.name)}"><a href="${path}"${kept ? '' : ' aria-current="page"'}>Rooms</a><a href="${path}?show=kept"${kept ? ' aria-current="page"' : ''} rel="nofollow">Kept</a></nav>`;
   return page(s, { title: `${p.name} (@${p.handle}) · Ghast`, desc: p.bio || `${count(p.roomCount, 'public room')} kept by ${p.name} with Ghast.`, path, type: 'profile', noindex: paged || !!kept, feed: { base: `${path}/feed`, title: `${p.name} on Ghast` },
     image: cover ? { src: `/files/${cover.covers[0]}`, alt: `${cover.title}, a room by ${p.name}` } : undefined, open: `person/${p.handle}` },
-    `<div class="top"><div class="who">${avatarSVG(p.handle, f ? f.kept : p.open.blocks, 112)}<div><span class="label">@${esc(p.handle)}</span><h1>${esc(p.name)}</h1>${p.bio ? `<p class="words">${esc(p.bio)}</p>` : ''}${from ? `<p class="from">${from}</p>` : ''}${followForm(s, p, kept ? `${path}?show=kept` : path)}</div></div>
+    `<div class="top"><div class="pcover" ${coverAttr(coverOf({ seed: `@${p.handle}`, words: 1 }))} aria-hidden="true"></div><div class="who">${avatarSVG(p.handle, f ? f.kept : p.open.blocks, 112)}<div><span class="label">@${esc(p.handle)}</span><h1>${esc(p.name)}</h1>${p.bio ? `<p class="words">${esc(p.bio)}</p>` : ''}${from ? `<p class="from">${from}</p>` : ''}${followForm(s, p, kept ? `${path}?show=kept` : path)}</div></div>
 <div class="facts">${facts.join('')}</div>${shelf}</div>
 ${tabs}
 ${kept ? (kept.length ? `<div class="grid">${blocks}</div>` : empty('Nothing kept from anyone else is public here.')) : p.rooms.length ? `<div class="chans">${p.rooms.map(r => chan(r, false)).join('\n')}</div>${older(p.next)}` : empty('No public rooms yet.')}`);
@@ -276,6 +293,9 @@ ${kept ? (kept.length ? `<div class="grid">${blocks}</div>` : empty('Nothing kep
 
 /** Follow, for someone signed in on the web who is looking at somebody else. One plain form: the page stays without scripts. */
 const followForm = (s: Site, p: Profile, back: string) => !s.me || s.me.handle === p.handle ? '' : `<div class="acts"><form method="post" action="/web/follow"><input type="hidden" name="csrf" value="${esc(s.me.csrf)}"><input type="hidden" name="handle" value="${esc(p.handle)}"><input type="hidden" name="on" value="${p.followed ? '0' : '1'}"><input type="hidden" name="back" value="${esc(back)}"><button class="pill${p.followed ? '' : ' ink'}">${p.followed ? 'Following' : 'Follow'}</button></form></div>`;
+
+/** A room's cover across the top of its page, its name set large on it and its latest pictures laid to one side. */
+const hero = (r: { handle: string; slug: string }, words: string, files: string[]) => `<header class="hero" ${coverAttr(coverFor(r, .4))}>${files.length ? `<span class="prints" aria-hidden="true">${prints(files)}</span>` : ''}<div>${words}</div></header>`;
 
 export function roomPage(s: Site, r: PublicRoom): string {
   const path = roomPath(r), list = r.blocks ?? [], cover = list.find(b => b.file);
@@ -287,7 +307,7 @@ export function roomPage(s: Site, r: PublicRoom): string {
   return page(s, { title: `${r.title} · ${r.name} · Ghast`, desc: r.note || `${count(r.count, 'block')} kept by ${r.name}, with the reasons in their own words.`, path, feed: { base: `${path}/feed`, title: `${r.title} · ${r.name}` },
     image: cover ? { src: `/files/${cover.file}`, w: cover.w, h: cover.h, alt: cover.title || r.title } : undefined,
     foot: `<li><a href="/report${path}" rel="nofollow">Report this room</a></li>`, open: `room/${r.handle}/${r.slug}` },
-    `<div class="top"><h1><a href="/${enc(r.handle)}">${esc(r.name)}</a><span>/</span>${esc(r.title)}</h1>${r.note ? `<p class="words">${esc(r.note)}</p>` : ''}
+    `<div class="top">${hero(r, `<span class="by"><a href="/${enc(r.handle)}">${esc(r.name)}</a> · room</span><h1>${esc(r.title)}</h1>`, list.filter(b => b.file).map(b => b.file))}${r.note ? `<p class="words">${esc(r.note)}</p>` : ''}
 <div class="facts"><div><span class="label">By</span><b><a href="/${enc(r.handle)}">${esc(r.name)}</a> <small>@${esc(r.handle)}</small></b></div><div><span class="label">Blocks</span><b>${r.count}</b></div><div><span class="label">Updated</span><b>${esc(day(r.updatedAt))}</b></div><div><span class="label">Follow</span><b><a href="${path}/feed.xml">RSS</a> <small>or</small> <a href="${path}/feed.json">JSON</a></b></div></div></div>
 ${list.length ? `<div class="grid">${blocks}</div>` : empty('Nothing in this room yet.')}`);
 }
@@ -305,7 +325,7 @@ export function linkPage(s: Site, r: PublicRoom, token: string): string {
   }).join('\n');
   return page(s, { title: `${r.title} · ${r.name} · Ghast`, desc: `Shared with you by ${r.name}.`, noindex: true,
     foot: `<li><a href="/report/s/${esc(enc(token))}" rel="nofollow">Report this page</a></li>` },
-    `<div class="top"><span class="label">Shared by link · not public</span><h1>${esc(r.name)}<span>/</span>${esc(r.title)}</h1>${r.note ? `<p class="words">${esc(r.note)}</p>` : ''}
+    `<div class="top">${hero(r, `<span class="by">${esc(r.name)} · shared by link, not public</span><h1>${esc(r.title)}</h1>`, list.filter(b => b.file).map(b => b.file))}${r.note ? `<p class="words">${esc(r.note)}</p>` : ''}
 <div class="facts"><div><span class="label">By</span><b>${esc(r.name)} <small>@${esc(r.handle)}</small></b></div><div><span class="label">Blocks</span><b>${r.count}</b></div><div><span class="label">Updated</span><b>${esc(day(r.updatedAt))}</b></div><div><span class="label">Who can see this</span><b>Anyone with the link</b></div></div></div>
 ${list.length ? `<div class="grid">${blocks}</div>` : empty(r.what === 'project' ? 'Nothing in this project yet.' : 'Nothing in this room yet.')}`);
 }

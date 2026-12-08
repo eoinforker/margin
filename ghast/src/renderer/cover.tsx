@@ -69,16 +69,20 @@ export const coverStyle = (c: Cover): React.CSSProperties => ({ background: c.cs
  * laid on it like prints on a table. A picture chosen as the cover fills it
  * instead. With nothing in it yet, the ghost is asleep on it.
  */
-export function CoverArt({ seed, files, theme, picture, mood, className = '', children }: {
+export function CoverArt({ seed, files, theme, picture, mood, bare, src = media, className = '', children }: {
   seed: string; files: string[]; theme?: string | null; picture?: string | null; mood?: Mood; className?: string; children?: React.ReactNode;
+  /** No ghost when it is empty: for a cover that something else stands on. */
+  bare?: boolean;
+  /** Where a picture is drawn from: this archive's own, or another person's public room. */
+  src?: (file: string) => string;
 }) {
   const cover = useCover(seed, picture ? [picture, ...files] : files, theme);
   const pics = files.slice(0, 3);
   return (
     <span className={`cc-art ${picture ? 'has-picture' : ''} ${pics.length ? `n${pics.length}` : 'none'} ${className}`} style={coverStyle(cover)} data-from={cover.from}>
-      {picture ? <img className="cc-picture" src={media(picture)} alt="" loading="lazy" decoding="async" draggable={false} />
-        : pics.length ? <span className="cc-stack" aria-hidden>{pics.map((f, i) => <img key={f} className={`p${i}`} src={media(f)} alt="" loading="lazy" decoding="async" draggable={false} />)}</span>
-        : <span className="cc-ghost" aria-hidden><Ghost size={54} mood={mood ?? 'sleepy'} /></span>}
+      {picture ? <img className="cc-picture" src={src(picture)} alt="" loading="lazy" decoding="async" draggable={false} />
+        : pics.length ? <span className="cc-stack" aria-hidden>{pics.map((f, i) => <img key={f} className={`p${i}`} src={src(f)} alt="" loading="lazy" decoding="async" draggable={false} />)}</span>
+        : bare ? null : <span className="cc-ghost" aria-hidden><Ghost size={54} mood={mood ?? 'sleepy'} /></span>}
       {children}
     </span>
   );

@@ -4,6 +4,7 @@ import { Connected } from '../../core/rewards';
 import { AppState, call, picture } from '../api';
 import { layered } from '../dialog';
 import { ContextMenu, Empty, Icon, I, MenuItem } from '../parts';
+import { CoverArt, tilt } from '../cover';
 import { ConnectedLines, Profile } from './profile';
 import { ReportSheet } from './sheets';
 
@@ -48,8 +49,10 @@ function useOnline(): boolean {
 
 const Chan = ({ r, owner, go }: { r: RRoom; owner: boolean; go: (w: Where) => void }) => (
   <div className="chan">
-    <button className="chan-card room-card" onClick={() => go({ at: 'room', handle: r.handle, slug: r.slug })}><b>{r.title}</b>{owner && <span>@{r.handle}</span>}<span>{count(r.count, 'block')}</span></button>
-    {r.covers.map(f => <figure className="block small" key={f} onClick={() => go({ at: 'room', handle: r.handle, slug: r.slug })}><div className="b-pic"><img src={pic(f)} loading="lazy" alt="" /></div></figure>)}
+    <button className="chan-card cover-card room-card" onClick={() => go({ at: 'room', handle: r.handle, slug: r.slug })} {...tilt}>
+      <CoverArt seed={`${r.handle}/${r.slug}`} files={r.covers} src={pic} mood="happy" />
+      <span className="cc-body"><b>{r.title}</b><span className="cc-meta">{owner ? `@${r.handle} · ` : ''}{count(r.count, 'block')}</span></span>
+    </button>
   </div>
 );
 

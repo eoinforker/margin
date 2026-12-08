@@ -5,6 +5,7 @@ import { Entry, byTime } from '../../core/types';
 import { AppState, call, fmtDay, picture } from '../api';
 import { Avatar, KeepsakeArt } from '../avatar';
 import { Block, Empty, Icon, I } from '../parts';
+import { CoverArt, tilt } from '../cover';
 
 interface Via { handle: string; slug: string; id: string }
 export interface PRoom { handle: string; name: string; slug: string; title: string; note: string; updatedAt: string; count: number; covers: string[] }
@@ -105,6 +106,7 @@ export function Profile({ p, mine, state, rooms, go, onAccount, onOpen, toast, a
   return <>
     <header className="room-head person pf-head">
       <button className="link" onClick={() => go({ at: 'explore' })}>Explore</button>
+      <div className="pf-cover"><CoverArt seed={`@${handle}`} files={[]} bare /></div>
       <div className="pf-who">
         <Avatar handle={handle} kept={kept} size={96} />
         {editing ? (
@@ -154,8 +156,10 @@ export function Profile({ p, mine, state, rooms, go, onAccount, onOpen, toast, a
 
     {tab === 'rooms' && (p?.rooms.length ? <section className="chans">{p.rooms.map(r => (
         <div className="chan" key={r.slug}>
-          <button className="chan-card room-card" onClick={() => go({ at: 'room', handle: r.handle, slug: r.slug })}><b>{r.title}</b><span>{r.count} block{r.count === 1 ? '' : 's'}</span></button>
-          {r.covers.map(c => <figure className="block small" key={c} onClick={() => go({ at: 'room', handle: r.handle, slug: r.slug })}><div className="b-pic"><img src={pic(c)} loading="lazy" alt="" /></div></figure>)}
+          <button className="chan-card cover-card room-card" onClick={() => go({ at: 'room', handle: r.handle, slug: r.slug })} {...tilt}>
+            <CoverArt seed={`${r.handle}/${r.slug}`} files={r.covers} src={pic} mood="happy" />
+            <span className="cc-body"><b>{r.title}</b><span className="cc-meta">{r.count} block{r.count === 1 ? '' : 's'}</span></span>
+          </button>
         </div>))}</section>
       : <Empty title="No public rooms yet" mood="sleepy">{mine && <p className="quiet">{signedIn ? 'Open one of your rooms and choose Make public. Only that room is sent.' : 'A room is made public from its own page, with an account. Until then every room stays here.'}</p>}</Empty>)}
 

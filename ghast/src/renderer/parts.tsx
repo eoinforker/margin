@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { sourceOf } from '../core/story';
 import { Room, addRoom, roomsWith, toggleInRoom } from '../core/rooms';
 import { Thread, moveCard, related } from '../core/sense';
-import { coverOf } from '../core/cover';
-import { coverStyle } from './cover';
+import { coverOf, parseHex, vividness } from '../core/cover';
+import { coverStyle, usePalette } from './cover';
 import { Entry, KIND_LABEL, ThemeBoard, displayTitle, isAutomatic, isVideoFile } from '../core/types';
 import { ago, call, fmtDay, fmtTime, media, onWeb } from './api';
 import { OnComputer } from './web';
@@ -224,6 +224,11 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
   const wholeFilm = () => { const was = trim, all = { from: 0, to: duration }; setTrim(all); keepTrim(all); did?.('The whole film again', () => { keepTrim(was); return 'Cut again'; }, () => { keepTrim(all); }); };
   const dropVoice = () => { const v = entry.voice; call('dropVoice', entry.id); if (v) did?.('Voice note taken off', () => { call('restoreVoice', entry.id, v); return 'The voice note is back'; }); };
 
+  // The picture is lit by its own colours: a soft halo of what is most vivid in it, behind it on the stage.
+  const own = usePalette(image ? [image] : []);
+  const halo = (own ?? []).filter(h => vividness(parseHex(h)) > .16);
+  const haloStyle = halo.length ? { ['--halo-a' as any]: halo[0], ['--halo-b' as any]: halo[1] ?? halo[0] } : undefined;
+
   if (framing && framable) return (
     <div className="focus framing" ref={page}>
       <div className="focus-top">
@@ -246,7 +251,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
         </div>
       </div>
       <div className="focus-sheet">
-        <div className="focus-stage">
+        <div className={`focus-stage ${haloStyle ? 'lit' : ''}`} style={haloStyle}>
           {film ? <FilmStage entry={entry} file={film} trim={trim} setTrim={setTrim} duration={duration} setDuration={setDuration} onKeep={keepTrim} />
             : cropping && croppable ? <CropStage key={entry.id} entry={entry} onKeep={keepCrop} onCancel={() => setCropping(false)} />
             : live && onWeb ? (image ? <Zoomable key={image} file={image} title={displayTitle(entry)} toast={toast} /> : <div className="focus-words"><OnComputer>This is a page that was kept whole. It opens in Ghast on a computer.</OnComputer></div>)
