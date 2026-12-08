@@ -3,7 +3,7 @@
    on the left, its control on the right. Nothing to save, nothing to cancel. */
 .settings { position: fixed; inset: 0; z-index: 45; background: var(--paper); display: flex; flex-direction: column; animation: rise .28s var(--ease); outline: none; }
 .settings .focus-top { position: static; flex: none; background: none; }
-.set-kept { font: 10.5px var(--mono); color: var(--ink3); white-space: nowrap; }
+.set-kept { font: 12.5px var(--sans); color: var(--ink3); white-space: nowrap; }
 .set-page { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 210px minmax(0, 700px); column-gap: 44px; justify-content: center; align-items: start; padding: 0 40px; scroll-padding-top: 16px; }
 .set-nav { position: sticky; top: 0; padding: 26px 0 40px; display: flex; flex-direction: column; gap: 1px; margin-left: -10px; }
 .set-nav button { padding: 7px 10px; border-radius: var(--r); color: var(--ink2); font-size: 13.5px; transition: background .12s, color .12s; }
