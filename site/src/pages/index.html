@@ -20,7 +20,6 @@ class: home
     <a class="pill glass big" href="#capture">See it work <span aria-hidden="true">&darr;</span></a>
   </div>
   <p class="label fine">Mac, Windows, Linux &middot; v{{version}}[[released:  || <span data-unreleased> &middot; not released yet, runs from source</span>]]</p>
-  <p class="hero-hint" aria-hidden="true">Everything up here can be picked up.</p>
 </section>
 <div class="hero-app" data-scene="film">
   <button class="peek" type="button" data-poke aria-label="The ghost. Poke it.">{{ghost:happy:220}}</button>
@@ -125,22 +124,22 @@ class: home
     <button role="tab" id="t-block" aria-controls="p-block">A block</button>
   </div>
   <div class="deck panes">
-    <figure role="tabpanel" id="p-evolution" aria-labelledby="t-evolution">
+    <div class="pane" role="tabpanel" id="p-evolution" aria-labelledby="t-evolution">
       <div class="frame crop">{{shot:evolution|Evolution: two versions of the same frame, a day apart, with a wipe between them.}}</div>
-      <figcaption><span class="label">Evolution</span>Capture the same frame twice and Ghast lines the versions up. Wipe between them, set them side by side, or follow one detail.</figcaption>
-    </figure>
-    <figure role="tabpanel" id="p-themes" aria-labelledby="t-themes">
+      <p class="pane-say"><span class="label">Evolution</span>Capture the same frame twice and Ghast lines the versions up. Wipe between them, set them side by side, or follow one detail.</p>
+    </div>
+    <div class="pane" role="tabpanel" id="p-themes" aria-labelledby="t-themes">
       <div class="frame crop">{{shot:themes|Themes: one neutral surface with the project's captures in framed groups, each with a small name above it, and faint threads between groups that share meaning.}}</div>
-      <figcaption><span class="label">Themes</span>A first guess at what belongs together, on one surface you pan and zoom. Then it is yours: rename, drag, regroup, write a note on a group.</figcaption>
-    </figure>
-    <figure role="tabpanel" id="p-lookback" aria-labelledby="t-lookback">
+      <p class="pane-say"><span class="label">Themes</span>A first guess at what belongs together, on one surface you pan and zoom. Then it is yours: rename, drag, regroup, write a note on a group.</p>
+    </div>
+    <div class="pane" role="tabpanel" id="p-lookback" aria-labelledby="t-lookback">
       <div class="frame crop">{{shot:lookback|Look back: a decision on the left, and on the right one question about it with an empty box for the designer's answer.}}</div>
-      <figcaption><span class="label">Look back</span>At the end of a week Ghast asks about the moments that have no reason yet, one question at a time. It only asks. It never answers for you.</figcaption>
-    </figure>
-    <figure role="tabpanel" id="p-block" aria-labelledby="t-block">
+      <p class="pane-say"><span class="label">Look back</span>At the end of a week Ghast asks about the moments that have no reason yet, one question at a time. It only asks. It never answers for you.</p>
+    </div>
+    <div class="pane" role="tabpanel" id="p-block" aria-labelledby="t-block">
       <div class="frame crop">{{shot:block|An open block: the capture on the left with square corners; its why, its facts, a Connect button and its connections on the right.}}</div>
-      <figcaption><span class="label">A block</span>Open a block: the thing on the left, exactly as it was; your reason, where it came from and what it connects to on the right.</figcaption>
-    </figure>
+      <p class="pane-say"><span class="label">A block</span>Open a block: the thing on the left, exactly as it was; your reason, where it came from and what it connects to on the right.</p>
+    </div>
   </div>
 </section>
 
