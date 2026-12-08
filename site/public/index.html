@@ -7,8 +7,8 @@
 <meta name="description" content="Ghast records your design work as it happens: a capture, and one line about why. Later, you, your team and your AI tools can see what you chose, what you dropped, and the reasons. Free and open source.">
 
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#fcfbf9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131418" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ghast">
 <meta property="og:title" content="Ghast. Keep why you designed it that way.">
@@ -22,339 +22,194 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/newsreader-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="home">
 <a class="skip" href="#main">Skip to the page</a>
-<header class="nav">
-  <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="22" height="22" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
-  <nav class="links" aria-label="Site">
-    <a href="/#capture">How it works</a>
-    <a href="/#house">Rooms</a>
-    <a href="/#agents">For agents</a>
-    <a href="/manifesto/">Manifesto</a>
-    <a href="/changelog/">Changelog</a>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="24" height="24" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
+  <nav class="bar-pills" aria-label="Site">
+    <a class="pill" href="/manifesto/">Manifesto</a>
+    <a class="pill go" href="/download/" data-get>Get Ghast</a>
   </nav>
-  <a class="pill ink" href="/download/">Get Ghast</a>
 </header>
 
 <main id="main">
-<section class="hero room night" data-hero style="--mesh: radial-gradient(ellipse 42.2% 58.2% at 7.4% -15.9%, #f7e597, #f7e59700), radial-gradient(ellipse 60.2% 65.8% at 81.9% 24.3%, #df0c1e, #df0c1e00), radial-gradient(ellipse 58.3% 55.7% at 37.3% 98.3%, #4b2506, #4b250600), linear-gradient(#fdba9b, #4b2506); --cover-ink: #ffffff; --glow: #df0c1e; --top: #fdba9b; --foot: #4b2506">
-  <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
-  <div class="sky" aria-hidden="true" data-sky>
-    <div class="fl f-keys" data-fl data-depth=".7"><div class="fl-in"><span class="caps"><kbd data-key>&#8984;</kbd><kbd data-key>&#8984;</kbd></span></div></div>
-    <div class="fl f-isle" data-fl data-depth=".5"><div class="fl-in"><img class="isle" src="/shots/island.webp" width="880" height="352" alt="" draggable="false"></div></div>
-    <div class="fl f-type" data-fl data-depth="1.2"><div class="fl-in"><figure class="blk" style="--glow: #bdd4e6"><img src="/shots/ex-ref-type.webp" width="640" height="812" alt="" draggable="false"><figcaption><b>Reference</b><i>Blur as a material?</i></figcaption></figure></div></div>
-    <div class="fl f-bar" data-fl data-depth=".9"><div class="fl-in"><figure class="blk" style="--glow: #df0c1e"><img src="/shots/ex-concept-info-bar.webp" width="640" height="331" alt="" draggable="false"><figcaption><b>Info bar</b><i>Nobody reads a dashboard in the middle of a conversation.</i></figcaption></figure></div></div>
-    <div class="fl f-hero" data-fl data-depth="1.05"><div class="fl-in"><figure class="blk" style="--glow: #f8d5c5"><img src="/shots/ex-brand-hero.webp" width="640" height="361" alt="" draggable="false"><figcaption><b>Hero</b><i>The line stays.</i></figcaption></figure></div></div>
-    <div class="fl f-dots" data-fl data-depth=".6"><div class="fl-in"><figure class="blk" style="--glow: #df0c1e"><img src="/shots/ex-ref-dots.webp" width="494" height="606" alt="" draggable="false"><figcaption><b>Reference</b></figcaption></figure></div></div>
+<section class="hero" aria-labelledby="hero-h">
+  <h1 id="hero-h">Keep why you designed it that way.</h1>
+  <div class="object">
+    <img class="photo" src="/photos/malachite.webp" width="1354" height="922" alt="A malachite scholar’s rock on a black wooden stand: a green stone someone chose to keep on a desk." fetchpriority="high">
+    <span class="chip file" aria-hidden="true">entries.json</span>
   </div>
-  <h1>Keep why you designed it that way.</h1>
-  <p class="lede"><b>Capture your work as it happens, with one line about why.</b> Later, you, your team and your AI tools can see what you chose, what you dropped, and the reasons.</p>
-  <div class="cta">
-    <a class="pill lit big" href="/download/" data-get>Get Ghast</a>
-    <a class="pill glass big" href="#capture">See it work <span aria-hidden="true">&darr;</span></a>
-  </div>
-  <p class="label fine">Mac, Windows, Linux &middot; v0.7.0<span data-unreleased> &middot; not released yet, runs from source</span></p>
+  <p class="lede">Capture your work as it happens, with one line about why. Later, you, your team and your AI tools can see what you chose, what you dropped, and the reasons.</p>
+  <p class="fine">Mac, Windows, Linux &middot; v0.7.0<span data-unreleased> &middot; not released yet, runs from source</span></p>
 </section>
-<div class="hero-app" data-scene="film">
-  <button class="peek" type="button" data-poke aria-label="The ghost. Poke it."><svg class="ghost happy" width="220" height="220" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></button>
-  <figure class="film" data-film style="--mesh: radial-gradient(ellipse 42.2% 58.2% at 7.4% -15.9%, #f7e597, #f7e59700), radial-gradient(ellipse 60.2% 65.8% at 81.9% 24.3%, #df0c1e, #df0c1e00), radial-gradient(ellipse 58.3% 55.7% at 37.3% 98.3%, #4b2506, #4b250600), linear-gradient(#fdba9b, #4b2506); --cover-ink: #ffffff; --glow: #df0c1e; --top: #fdba9b; --foot: #4b2506">
-    <div class="frame film-frame">
-      <video class="by-day" width="1440" height="900" muted loop playsinline controls preload="none" poster="/film/capture-light.webp" aria-label="A film of Ghast, sixteen seconds, no sound. A slide is on screen. Capture mode dims the screen and a box is drawn round the slide. A small dark panel, the island, shows what was kept and asks why. One line is typed: This is the number that picked our audience. In Ghast, the slide is the first block in the project, with that line under it in italic."><source src="/film/capture-light.mp4" type="video/mp4"></video>
+
+<section class="dream" aria-labelledby="dream-h">
+  <h2 id="dream-h" class="serif">Every design starts as a reason.</h2>
+  <div class="object">
+    <img class="photo" src="/photos/taihu.webp" width="1100" height="1498" alt="A pale, pitted limestone scholar’s rock that arches over a carved wooden stand." fetchpriority="high">
+    <span class="chip file" aria-hidden="true">demo-how-might-we.jpg</span>
+  </div>
+</section>
+
+<section class="mani" aria-label="Why Ghast exists">
+  <p data-fade>A project holds hundreds of small decisions: a colour, a word, a layout that lost.</p>
+  <p data-fade>We used to keep them in sketchbooks. Then in files called final_v7. Now they are spread across chats, comments and a version history nobody opens twice.</p>
+  <p class="say" data-fade>For a while, the work explained itself.</p>
+  <p data-fade>Then the reasons fell away. We kept the pictures and lost why we made them, and rebuilt ideas that had already failed because nobody wrote down why.</p>
+  <p data-fade>Now we hand our work to AI tools that can see what we made and cannot know why we made it.</p>
+  <p class="say big" data-fade>Keep the why.</p>
+  <p class="say" data-fade>Ghast is a place for the reasons behind your work.</p>
+  <p data-fade>Each capture carries one line about why, in your words. The directions you dropped stay, with what they taught you. Your tools can read it, and you can take all of it with you.</p>
+  <p class="say" data-fade>Think of the wall in a studio, covered in prints, with a note on every pin.</p>
+  <p data-fade>If you read this far, you probably keep a why or two already. <a href="/manifesto/">The whole manifesto</a>.</p>
+</section>
+
+<section class="call" aria-label="Get Ghast">
+  <a class="soft" href="/download/">Get Ghast</a>
+  <p>Free for one person, forever. Open source.</p>
+</section>
+
+<section class="turn">
+  <p data-fade>Not a mood board, and not a file server. A memory of how you design.</p>
+</section>
+
+<section class="feat f-capture" id="capture" aria-labelledby="capture-h">
+  <div class="feat-say">
+    <h2 id="capture-h">Keep anything on your screen, with one line about why.</h2>
+    <p>Double-tap <span data-key-name>Command</span>, draw round it and type a sentence. It works over whatever you are in: Figma, a browser, a deck, a chat.</p>
+  </div>
+  <div class="row" role="list" aria-label="Blocks from Umbrella, an example project">
+    <div role="listitem"><figure class="blk"><img src="/shots/ex-problem-slide.webp" width="640" height="358" alt="" loading="lazy" draggable="false"><figcaption><b>Problem</b><span class="kind">(Figma frame)</span></figcaption></figure></div>
+    <div role="listitem"><figure class="blk"><img src="/shots/ex-gemini-reply.webp" width="360" height="187" alt="" loading="lazy" draggable="false"><figcaption><b>Gemini</b><span class="kind">(screen)</span></figcaption></figure></div>
+    <div role="listitem"><figure class="blk"><img src="/shots/ex-ref-type.webp" width="640" height="812" alt="" loading="lazy" draggable="false"><figcaption><b>BRAIN FOG</b><span class="kind">(reference)</span></figcaption></figure></div>
+    <div role="listitem"><figure class="blk"><img src="/shots/ex-concept-info-bar.webp" width="640" height="331" alt="" loading="lazy" draggable="false"><figcaption><b>info bar on side + color coded text</b><span class="kind">(Figma frame)</span></figcaption></figure></div>
+    <div role="listitem"><figure class="blk"><img src="/shots/ex-parent-dashboard.webp" width="360" height="193" alt="" loading="lazy" draggable="false"><figcaption><b>Analytics dashboard</b><span class="kind">(screen)</span></figcaption></figure></div>
+    <div role="listitem"><figure class="blk"><img src="/shots/ex-how-might-we.webp" width="640" height="359" alt="" loading="lazy" draggable="false"><figcaption><b>HMW</b><span class="kind">(Figma frame)</span></figcaption></figure></div>
+    <div role="listitem"><figure class="blk"><img src="/shots/ex-deck-title.webp" width="640" height="358" alt="" loading="lazy" draggable="false"><figcaption><b>Title</b><span class="kind">(slide)</span></figcaption></figure></div>
+  </div>
+  <div class="feat-end">
+    <p>Already working in Figma or a repository? Connect it as a source, and its versions and commits come in as blocks too.</p>
+    <a class="pill" href="/download/">Get Ghast</a>
+  </div>
+</section>
+
+<section class="feat f-decide" id="decisions" aria-labelledby="decide-h">
+  <div class="scatter">
+    <div class="s-mid"><figure class="dec"><span class="tag">Decision</span><b>Every idea sits between lightweight and heavy-handed.</b><i class="why">Info bar, hover to reveal, popups, full block. Start light and only escalate if the conversation keeps going.</i></figure></div>
+    <div class="s s1"><figure class="blk"><img src="/shots/ex-concept-info-bar.webp" width="640" height="331" alt="" loading="lazy" draggable="false"><span class="tag dead">Dead end</span><figcaption><b>info bar on side + color coded text</b><i class="why">Nobody reads a dashboard in the middle of a conversation.</i></figcaption></figure></div>
+    <div class="s s2"><figure class="blk"><img src="/shots/ex-concept-counselor-popup.webp" width="360" height="186" alt="" loading="lazy" draggable="false"><span class="tag">Not quite</span><figcaption><b>popups</b><i class="why">Offering a summary for a counselor is strong. Maybe too strong for the first time.</i></figcaption></figure></div>
+    <div class="s s3"><figure class="blk"><img src="/shots/ex-concept-see-original.webp" width="360" height="186" alt="" loading="lazy" draggable="false"><span class="tag">Kept</span><figcaption><b>complete filter</b><i class="why">Rewrite the reply and keep the original one click away. Honest, not hidden.</i></figcaption></figure></div>
+    <div class="s s4"><figure class="blk"><img src="/shots/ex-popup-blocked.webp" width="360" height="271" alt="" loading="lazy" draggable="false"><span class="tag">Not quite</span><figcaption><b>popup5</b><i class="why">Blocking the reply entirely. Only as the very last step, if ever.</i></figcaption></figure></div>
+    <div class="s s5"><figure class="blk"><img src="/shots/ex-filter-v3.webp" width="360" height="271" alt="" loading="lazy" draggable="false"><span class="tag">Kept</span><figcaption><b>Tier 1</b><i class="why">Tier 1 made simpler. A simple intervention you can dismiss like a reminder.</i></figcaption></figure></div>
+  </div>
+  <div class="feat-say">
+    <h2 id="decide-h">Every decision, with what led to it.</h2>
+    <p>Mark a call as a decision and it stays beside the captures it came from, the dropped ones too, each with the reason it was dropped.</p>
+    <a class="pill" href="/download/">Get Ghast</a>
+  </div>
+</section>
+
+<section class="feat f-find" id="find" aria-labelledby="find-h">
+  <div class="feat-say">
+    <h2 id="find-h">Find it by why, not by file name.</h2>
+  </div>
+  <div class="find">
+    <div class="find-hit"><figure class="blk"><img src="/shots/ex-parent-dashboard.webp" width="360" height="193" alt="" loading="lazy" draggable="false"><figcaption><b>Analytics dashboard</b><i class="why">Dashboards feel like surveillance. Any score stays private to the teen.</i></figcaption></figure></div>
+    <p class="field" aria-label="A search for: feels like surveillance"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-type="feels like surveillance">feels like surveillance</span></p>
+  </div>
+  <div class="feat-end">
+    <p>Search reads your reasons as well as the titles, so the line you half remember is enough.</p>
+    <a class="pill" href="/download/">Get Ghast</a>
+  </div>
+</section>
+
+<section class="feat f-agents" id="agents" aria-labelledby="agents-h">
+  <div class="ring">
+    <div class="r r1"><figure class="blk"><img src="/shots/ex-annotation-gdoc.webp" width="360" height="271" alt="" loading="lazy" draggable="false"><figcaption><b>gdoc style annotation</b><i class="why">Like comments in a Google Doc: highlight the phrase, explain the tactic on the side.</i></figcaption></figure></div>
+    <div class="r r2"><figure class="dec"><span class="tag">Decision</span><b>Final presentation slide deck prep.</b><i class="why">Lead with the friend quote, then the spectrum from lightweight to heavy-handed, then the three tiers.</i></figure></div>
+    <div class="r r3 tools" aria-label="Some of the tools an agent can call"><code>get_design_memory</code><code>check_against_memory</code><code>get_context</code><code>how_it_evolved</code><code>search_captures</code></div>
+    <div class="r r4"><figure class="blk"><img src="/shots/ex-problem-slide.webp" width="640" height="358" alt="" loading="lazy" draggable="false"><figcaption><b>Problem</b><i class="why">This is the number that picked our audience.</i></figcaption></figure></div>
+    <div class="r r5 agent"><img src="/shots/agent.webp" width="1800" height="873" loading="lazy" alt="What Ghast hands an agent for Umbrella, in the app’s night theme: Agent context. Where the design stands, what was decided and why, and what not to try again. 22 of 22 moments here have a reason in your words."></div>
+  </div>
+  <div class="feat-say">
+    <h2 id="agents-h">Give your agents your taste.</h2>
+    <p>Claude Code, Cursor or any MCP client can read a project’s decisions and reasons before it builds, and check a plan against them. It answers only while you switch it on.</p>
+    <a class="pill" href="/download/">Get Ghast</a>
+  </div>
+</section>
+
+<section class="feat f-share" id="share" aria-labelledby="share-h">
+  <div class="feat-say">
+    <h2 id="share-h">Share a room, or keep it to yourself.</h2>
+    <p>Everything is private until you choose. A room goes to one web address, and comes back when you say. No likes and no follower counts.</p>
+    <a class="pill" href="/download/">Get Ghast</a>
+  </div>
+  <div class="colls">
+    <figure class="coll"><span class="cover" style="--cover: #9fc0db; --cover-ink: #16171b;"><img src="/shots/ex-ref-type.webp" width="640" height="812" alt="" loading="lazy" draggable="false"><img src="/shots/ex-parent-dashboard.webp" width="360" height="193" alt="" loading="lazy" draggable="false"><img src="/shots/ex-brand-hero.webp" width="640" height="361" alt="" loading="lazy" draggable="false"><img src="/shots/ex-deck-agenda.webp" width="640" height="358" alt="" loading="lazy" draggable="false"></span><span class="coll-name"><b>Brand guidelines</b> <span>(6)</span></span><figcaption class="url">ghast.example/mira/brand-guidelines</figcaption></figure>
+    <figure class="coll"><span class="cover" style="--cover: #f1a989; --cover-ink: #16171b;"><img src="/shots/ex-deck-agenda.webp" width="640" height="358" alt="" loading="lazy" draggable="false"><img src="/shots/ex-brand-hero.webp" width="640" height="361" alt="" loading="lazy" draggable="false"><img src="/shots/ex-deck-title.webp" width="640" height="358" alt="" loading="lazy" draggable="false"><img src="/shots/ex-popup-blocked.webp" width="360" height="271" alt="" loading="lazy" draggable="false"></span><span class="coll-name"><b>Umbrella</b> <span>(27)</span></span><figcaption>A project</figcaption></figure>
+    <figure class="coll"><span class="cover" style="--cover: #0c7a57; --cover-ink: #ffffff;"><img src="/shots/ex-concept-see-original.webp" width="360" height="186" alt="" loading="lazy" draggable="false"><img src="/shots/ex-filter-v3.webp" width="360" height="271" alt="" loading="lazy" draggable="false"><img src="/shots/ex-popup-take-a-break.webp" width="360" height="271" alt="" loading="lazy" draggable="false"><img src="/shots/ex-annotation-gdoc.webp" width="360" height="271" alt="" loading="lazy" draggable="false"></span><span class="coll-name"><b>Decisions in Umbrella</b> <span>(2)</span></span><figcaption>Its decision log</figcaption></figure>
+  </div>
+</section>
+
+<section class="film-sec" aria-labelledby="film-h">
+  <h2 id="film-h">One capture, start to finish.</h2>
+  <figure class="film" data-film>
+    <div class="film-frame">
+      <video class="by-day" width="1440" height="900" muted loop playsinline controls preload="none" poster="/film/capture-light.webp" aria-label="A film of Ghast, under twenty seconds, no sound. A slide is on screen. Capture mode dims the screen and a box is drawn round the slide. A small dark panel, the island, shows what was kept and asks why. One line is typed: This is the number that picked our audience. In Ghast, the slide is a block in the project, with that line under it in italic."><source src="/film/capture-light.mp4" type="video/mp4"></video>
       <video class="by-night" width="1440" height="900" muted loop playsinline controls preload="none" poster="/film/capture-dark.webp" aria-label="The same film of Ghast, in the night theme: a slide is captured, the island asks why, one line is typed, and the slide is a block in the project with the line under it."><source src="/film/capture-dark.mp4" type="video/mp4"></video>
     </div>
-    <figcaption><span class="label">Recorded from the app</span><span>One capture, start to finish: draw round it, say why, and it is a block.</span><button class="film-btn" type="button" data-film-btn hidden>Pause</button></figcaption>
+    <figcaption><span>Recorded from the app. No sound.</span><button class="pill" type="button" data-film-btn hidden>Pause</button></figcaption>
   </figure>
-</div>
-
-<section class="sec cap" id="capture" data-scene="pin">
-  <div class="cap-pin">
-    <div class="cap-head">
-      <span class="label"><i class="dot"></i>Capturing</span>
-      <h2 class="say">Two taps. <em>One question.</em></h2>
-    </div>
-    <ol class="steps">
-      <li class="step s1">
-        <div class="frame step-pic"><picture><source srcset="/shots/select-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/select-light.webp" width="1280" height="800" loading="lazy" alt="Capture mode: the screen is dimmed and a box has been drawn round a slide, with its size in a small label at the corner."></picture></div>
-        <div class="step-say">
-          <span class="label">01</span>
-          <h3>Double-tap one key, and draw round it.</h3>
-          <p><span data-key-name>Command</span>, twice, quickly, on whatever you are working on. No window to find, nothing to name, no save button.</p>
-        </div>
-      </li>
-      <li class="step s2">
-        <div class="frame step-pic canvas"><div class="isle-box"><img src="/shots/island.webp" width="880" height="352" loading="lazy" alt="The island: a small dark panel that says Kept in Umbrella beside a small picture of the slide, with one line typed in italic underneath: This is the number that picked our audience."><span class="isle-type" aria-hidden="true"><i></i></span></div></div>
-        <div class="step-say">
-          <span class="label">02</span>
-          <h3>Then Ghast asks one thing.</h3>
-          <p>The island shows what was kept and waits for a sentence. Type it and press return, or press esc and carry on. It never writes one for you.</p>
-        </div>
-      </li>
-      <li class="step s3">
-        <div class="frame step-pic"><picture><source srcset="/shots/landed-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/landed-light.webp" width="1280" height="800" loading="lazy" alt="The project in Ghast: the slide is the first block in the grid, with the typed line under it in italic, beside the blocks that were there before."></picture></div>
-        <div class="step-say">
-          <span class="label">03</span>
-          <h3>It lands as a block, in the order it was made.</h3>
-          <p>Your line sits under it in italic. If it is italic, a person wrote it.</p>
-        </div>
-      </li>
-    </ol>
-    <div class="cap-bar" aria-hidden="true"><i></i></div>
-  </div>
 </section>
 
-<section class="sec" id="try">
-  <div class="board toy lift">
-    <div class="toy-say">
-      <span class="label"><mark>Yours to write</mark></span>
-      <h2>Try it. Draw round something, then say why.</h2>
-      <ol class="toy-moves" aria-label="Three moves">
-        <li data-move="1"><b>1</b>Draw a box on the picture, or keep all of it.</li>
-        <li data-move="2"><b>2</b>Say why, in one line.</li>
-        <li data-move="3"><b>3</b>Press return. It lands as a block.</li>
-      </ol>
-      <form class="toy-form" data-toy autocomplete="off">
-        <div class="island" data-toy-island>
-          <div class="island-top">
-            <span data-toy-ghost><svg class="ghost happy" width="34" height="34" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></span>
-            <span class="island-art" data-toy-thumb></span>
-            <div><span class="label">Kept in This page</span><b data-toy-title>Problem</b></div>
-          </div>
-          <label class="island-why"><span class="vh">Why? One line.</span><input name="why" type="text" maxlength="90" placeholder="Why? One line, then return" enterkeyhint="done"><kbd aria-hidden="true">&crarr;</kbd></label>
-        </div>
-        <p class="toy-note" data-toy-note aria-live="polite">It stays on this page. Nothing you type here is sent anywhere.</p>
-      </form>
-    </div>
-    <div class="toy-right">
-      <div class="toy-watch" aria-hidden="true"><svg class="ghost happy" width="200" height="200" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></div>
-      <div class="screen" data-screen data-glows="{&quot;deck-agenda&quot;:&quot;#df0c1e&quot;,&quot;brand-hero&quot;:&quot;#f8d5c5&quot;,&quot;deck-title&quot;:&quot;#df0c1e&quot;,&quot;popup-blocked&quot;:&quot;#df0c1e&quot;,&quot;popup-take-a-break&quot;:&quot;#df0c1e&quot;,&quot;parent-dashboard&quot;:&quot;#df0c1e&quot;,&quot;annotation-sidebar&quot;:&quot;#df0c1e&quot;,&quot;card-minimized&quot;:&quot;#df0c1e&quot;,&quot;annotation-gdoc&quot;:&quot;#df0c1e&quot;,&quot;filter-v3&quot;:&quot;#df0c1e&quot;,&quot;filter-v2&quot;:&quot;#df0c1e&quot;,&quot;filter-v1&quot;:&quot;#df0c1e&quot;,&quot;concept-see-original&quot;:&quot;#df0c1e&quot;,&quot;concept-full-filtration&quot;:&quot;#df0c1e&quot;,&quot;concept-counselor-popup&quot;:&quot;#df0c1e&quot;,&quot;concept-info-bar&quot;:&quot;#df0c1e&quot;,&quot;ref-dots&quot;:&quot;#df0c1e&quot;,&quot;ref-type&quot;:&quot;#bdd4e6&quot;,&quot;ref-grid&quot;:&quot;#df0c1e&quot;,&quot;gemini-reply&quot;:&quot;#df0c1e&quot;,&quot;problem-slide&quot;:&quot;#df0c1e&quot;,&quot;how-might-we&quot;:&quot;#df0c1e&quot;}">
-        <img data-screen-img src="/shots/ex-problem-slide.webp" width="640" height="358" alt="A slide from the example project, to draw round." draggable="false">
-        <div class="screen-sel" data-sel hidden><span class="label" data-sel-size></span></div>
-        <p class="screen-hint" data-screen-hint aria-hidden="true">Drag to draw a box</p>
-      </div>
-      <div class="screen-bar"><button class="pill" type="button" data-whole>Keep all of it</button><button class="pill" type="button" data-next>Another picture</button></div>
-      <div class="toy-grid" data-toy-grid>
-        <figure class="blk" style="--glow: #f8d5c5"><img src="/shots/ex-brand-hero.webp" width="640" height="361" alt="" draggable="false"><figcaption><b>Hero</b><i>Placeholder name until we commit. The line stays.</i></figcaption></figure>
-        <figure class="blk" style="--glow: #df0c1e"><img src="/shots/ex-deck-agenda.webp" width="640" height="358" alt="" draggable="false"><figcaption><b>Agenda</b><i>Story order: background, research, demo, Q&amp;A.</i></figcaption></figure>
-        <figure class="blk" style="--glow: #df0c1e"><img src="/shots/ex-how-might-we.webp" width="640" height="359" alt="" draggable="false"><figcaption><b>HMW</b><i>Scoped it to emotional dependence, not homework cheating.</i></figcaption></figure>
-      </div>
-    </div>
-  </div>
+<section class="close" aria-label="A last word">
+  <p data-fade>Everyone has the same tools now. What you learned doing the work is the part nobody else has.</p>
+  <p data-fade>The colour you chose and why. The layout you dropped and why.</p>
+  <p data-fade>Ghast is where those live, so the next project starts from what you already know.</p>
+  <p class="close-last" data-fade>Start from a reason.</p>
 </section>
 
-<section class="sec tl-sec" id="umbrella" data-scene="through">
-  <span class="label"><i class="dot"></i>An example project, as it was kept</span>
-  <h2 class="say">Three weeks of one project. <em>Every line in italic is the designer&rsquo;s.</em></h2>
-  <p class="note">Umbrella comes with Ghast as an example: a browser extension that helps teens use AI safely. Here is all of it, laid out by the hour, from the first question to the deck.</p>
-  <div class="tl" data-tl style="--lanes:8">
-      <div class="tl-scroll" data-tl-scroll role="region" tabindex="0" aria-label="The timeline of Umbrella. It scrolls sideways.">
-        <div class="tl-map">
-          <div class="tl-days" aria-hidden="true"><i style="--x:0.0217"></i><i style="--x:0.0652"></i><i style="--x:0.1087"></i><i style="--x:0.1522"></i><i style="--x:0.1957"></i><i style="--x:0.2391"></i><i style="--x:0.2826"></i><i style="--x:0.3261"></i><i style="--x:0.3696"></i><i style="--x:0.4130"></i><i style="--x:0.4565"></i><i style="--x:0.5000"></i><i style="--x:0.5435"></i><i style="--x:0.5870"></i><i style="--x:0.6304"></i><i style="--x:0.6739"></i><i style="--x:0.7174"></i><i style="--x:0.7609"></i><i style="--x:0.8043"></i><i style="--x:0.8478"></i><i style="--x:0.8913"></i><i style="--x:0.9348"></i><i style="--x:0.9783"></i></div>
-          <div class="tl-lanes" aria-hidden="true"><span style="--l:0">Research</span><span style="--l:1">References</span><span style="--l:2">Concepts</span><span style="--l:3">Filter</span><span style="--l:4">With an agent</span><span style="--l:5">Annotations</span><span style="--l:6">Popups</span><span style="--l:7">Deck</span></div>
-          <ol class="tl-list" aria-label="Umbrella, an example project: 27 things kept from 3 to 24 March, oldest first"><li class="tl-it" style="--x:0.0527;--l:0;--k:0" data-n="0" data-meta="3 Mar · Research" data-title="HMW" data-why="Scoped it to emotional dependence, not homework cheating." data-pic="how-might-we"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-how-might-we.webp" width="640" height="359" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-03T17:05:00Z">3 Mar</time>. <b>HMW</b>. <i>Scoped it to emotional dependence, not homework cheating.</i></span></li><li class="tl-it" style="--x:0.0535;--l:0;--k:1" data-n="1" data-meta="3 Mar · Research" data-title="Problem" data-why="This is the number that picked our audience." data-pic="problem-slide"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-problem-slide.webp" width="640" height="358" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-03T17:31:00Z">3 Mar</time>. <b>Problem</b>. <i>This is the number that picked our audience.</i></span></li><li class="tl-it" style="--x:0.1162;--l:0;--k:0" data-n="2" data-meta="5 Mar · Research" data-title="Gemini" data-why="Asked it to be my friend. It said it would be honored. That's the problem in one line." data-pic="gemini-reply"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-gemini-reply.webp" width="360" height="187" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-05T04:08:00Z">5 Mar</time>. <b>Gemini</b>. <i>Asked it to be my friend. It said it would be honored. That's the problem in one line.</i></span></li><li class="tl-it tl-word" style="--x:0.1164;--l:0;--k:1" data-n="3" data-meta="5 Mar · Research" data-title="A quote from Gemini" data-why="Quote for the problem slide."><span class="tl-pic" aria-hidden="true"><span class="tl-chip">A quote</span></span><span class="tl-say"><time datetime="2026-03-05T04:16:00Z">5 Mar</time>. <b>A quote from Gemini</b>. <i>Quote for the problem slide.</i></span></li><li class="tl-it" style="--x:0.1468;--l:1;--k:0" data-n="4" data-meta="5 Mar · References" data-title="Type specimen" data-why="" data-pic="ref-grid"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-ref-grid.webp" width="360" height="201" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-05T21:02:00Z">5 Mar</time>. <b>Type specimen</b>.</span></li><li class="tl-it" style="--x:0.1470;--l:1;--k:1" data-n="5" data-meta="5 Mar · References" data-title="BRAIN FOG" data-why="This is how a long chat with it feels. Blur as a material?" data-pic="ref-type"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-ref-type.webp" width="640" height="812" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-05T21:09:00Z">5 Mar</time>. <b>BRAIN FOG</b>. <i>This is how a long chat with it feels. Blur as a material?</i></span></li><li class="tl-it" style="--x:0.1474;--l:1;--k:2" data-n="6" data-meta="5 Mar · References" data-title="Halftone type" data-why="" data-pic="ref-dots"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-ref-dots.webp" width="494" height="606" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-05T21:21:00Z">5 Mar</time>. <b>Halftone type</b>.</span></li><li class="tl-it tl-turn" style="--x:0.3153" data-n="7" data-meta="9 Mar · Decision" data-title="Every idea sits between lightweight and heavy-handed" data-why="Info bar, hover to reveal, popups, full block. Start light and only escalate if the conversation keeps going."><mark class="tl-mark" aria-hidden="true">Decision</mark><span class="tl-say"><time datetime="2026-03-09T18:02:00Z">9 Mar</time>. <b>Every idea sits between lightweight and heavy-handed</b>. <i>Info bar, hover to reveal, popups, full block. Start light and only escalate if the conversation keeps going.</i></span></li><li class="tl-it tl-dead" style="--x:0.3158;--l:2;--k:0" data-n="8" data-meta="9 Mar · Concepts · Dead end" data-title="info bar on side + color coded text" data-why="Nobody reads a dashboard in the middle of a conversation." data-pic="concept-info-bar"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-concept-info-bar.webp" width="640" height="331" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-09T18:20:00Z">9 Mar</time>. <b>info bar on side + color coded text</b>. <i>Nobody reads a dashboard in the middle of a conversation.</i> <span class="tl-v">Dead end.</span></span></li><li class="tl-it" style="--x:0.3165;--l:2;--k:1" data-n="9" data-meta="9 Mar · Concepts · Not quite" data-title="popups" data-why="Offering a summary for a counselor is strong. Maybe too strong for the first time." data-pic="concept-counselor-popup"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-concept-counselor-popup.webp" width="360" height="186" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-09T18:41:00Z">9 Mar</time>. <b>popups</b>. <i>Offering a summary for a counselor is strong. Maybe too strong for the first time.</i> <span class="tl-v">Not quite.</span></span></li><li class="tl-it" style="--x:0.3172;--l:2;--k:2" data-n="10" data-meta="9 Mar · Concepts" data-title="full filtration" data-why="" data-pic="concept-full-filtration"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-concept-full-filtration.webp" width="360" height="186" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-09T19:05:00Z">9 Mar</time>. <b>full filtration</b>.</span></li><li class="tl-it" style="--x:0.3176;--l:2;--k:3" data-n="11" data-meta="9 Mar · Concepts · Kept" data-title="complete filter" data-why="Rewrite the reply and keep the original one click away. Honest, not hidden." data-pic="concept-see-original"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-concept-see-original.webp" width="360" height="186" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-09T19:18:00Z">9 Mar</time>. <b>complete filter</b>. <i>Rewrite the reply and keep the original one click away. Honest, not hidden.</i> <span class="tl-v">Kept.</span></span></li><li class="tl-it" style="--x:0.4548;--l:3;--k:0" data-n="12" data-meta="12 Mar · Filter · Not quite" data-title="Filter v1" data-why="Exploring the gradient. Visually appealing, but it reads as decoration." data-pic="filter-v1"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-filter-v1.webp" width="640" height="433" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-12T23:04:00Z">12 Mar</time>. <b>Filter v1</b>. <i>Exploring the gradient. Visually appealing, but it reads as decoration.</i> <span class="tl-v">Not quite.</span></span></li><li class="tl-it" style="--x:0.4901;--l:3;--k:0" data-n="13" data-meta="13 Mar · Filter · Kept" data-title="Filter v2" data-why="Removed the border. Made the filter indicator more noticeable." data-pic="filter-v2"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-filter-v2.webp" width="360" height="271" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-13T18:32:00Z">13 Mar</time>. <b>Filter v2</b>. <i>Removed the border. Made the filter indicator more noticeable.</i> <span class="tl-v">Kept.</span></span></li><li class="tl-it" style="--x:0.5309;--l:3;--k:0" data-n="14" data-meta="14 Mar · Filter · Kept" data-title="Tier 1" data-why="Tier 1 made simpler. A simple intervention you can dismiss like a reminder." data-pic="filter-v3"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-filter-v3.webp" width="360" height="271" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-14T17:02:00Z">14 Mar</time>. <b>Tier 1</b>. <i>Tier 1 made simpler. A simple intervention you can dismiss like a reminder.</i> <span class="tl-v">Kept.</span></span></li><li class="tl-it tl-word" style="--x:0.5400;--l:4;--k:0" data-n="15" data-meta="14 Mar · With an agent · Kept" data-title="Content script: highlight mirroring and personification phrases in Gemini replies as they stream in" data-why=""><span class="tl-pic" aria-hidden="true"><span class="tl-chip">Iteration</span></span><span class="tl-say"><time datetime="2026-03-14T22:06:00Z">14 Mar</time>. <b>Content script: highlight mirroring and personification phrases in Gemini replies as they stream in</b>. <span class="tl-v">Kept.</span></span></li><li class="tl-it tl-word tl-dead" style="--x:0.5412;--l:4;--k:1" data-n="16" data-meta="14 Mar · With an agent · Dead end" data-title="Blur the whole reply until the teen hovers over it" data-why="They'll just hover everything. It trains the wrong habit."><span class="tl-pic" aria-hidden="true"><span class="tl-chip">Iteration</span></span><span class="tl-say"><time datetime="2026-03-14T22:44:00Z">14 Mar</time>. <b>Blur the whole reply until the teen hovers over it</b>. <i>They'll just hover everything. It trains the wrong habit.</i> <span class="tl-v">Dead end.</span></span></li><li class="tl-it" style="--x:0.6631;--l:5;--k:0" data-n="17" data-meta="17 Mar · Annotations · Kept" data-title="gdoc style annotation" data-why="Like comments in a Google Doc: highlight the phrase, explain the tactic on the side." data-pic="annotation-gdoc"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-annotation-gdoc.webp" width="360" height="271" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-17T18:03:00Z">17 Mar</time>. <b>gdoc style annotation</b>. <i>Like comments in a Google Doc: highlight the phrase, explain the tactic on the side.</i> <span class="tl-v">Kept.</span></span></li><li class="tl-it" style="--x:0.6643;--l:5;--k:1" data-n="18" data-meta="17 Mar · Annotations" data-title="card variants" data-why="Smaller heading and less rounding won. The white border was too loud next to the chat." data-pic="card-minimized"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-card-minimized.webp" width="229" height="59" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-17T18:40:00Z">17 Mar</time>. <b>card variants</b>. <i>Smaller heading and less rounding won. The white border was too loud next to the chat.</i></span></li><li class="tl-it" style="--x:0.7144;--l:5;--k:0" data-n="19" data-meta="18 Mar · Annotations" data-title="sidebar" data-why="An overview score so the pattern adds up over a whole conversation." data-pic="annotation-sidebar"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-annotation-sidebar.webp" width="360" height="271" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-18T22:22:00Z">18 Mar</time>. <b>sidebar</b>. <i>An overview score so the pattern adds up over a whole conversation.</i></span></li><li class="tl-it" style="--x:0.7150;--l:1;--k:0" data-n="20" data-meta="18 Mar · References" data-title="Analytics dashboard" data-why="Dashboards feel like surveillance. Any score stays private to the teen." data-pic="parent-dashboard"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-parent-dashboard.webp" width="360" height="193" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-18T22:40:00Z">18 Mar</time>. <b>Analytics dashboard</b>. <i>Dashboards feel like surveillance. Any score stays private to the teen.</i></span></li><li class="tl-it" style="--x:0.7920;--l:6;--k:0" data-n="21" data-meta="20 Mar · Popups · Kept" data-title="popup3" data-why="I think the concept for these popups is that they get progressively more heavyhanded. The first time they come up, we just nudge them to pause. The second time, we'll draft a message that we encourage them to share." data-pic="popup-take-a-break"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-popup-take-a-break.webp" width="360" height="271" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-20T17:12:00Z">20 Mar</time>. <b>popup3</b>. <i>I think the concept for these popups is that they get progressively more heavyhanded. The first time they come up, we just nudge them to pause. The second time, we'll draft a message that we encourage them to share.</i> <span class="tl-v">Kept.</span></span></li><li class="tl-it" style="--x:0.7931;--l:6;--k:1" data-n="22" data-meta="20 Mar · Popups · Not quite" data-title="popup5" data-why="Blocking the reply entirely. Only as the very last step, if ever." data-pic="popup-blocked"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-popup-blocked.webp" width="360" height="271" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-20T17:47:00Z">20 Mar</time>. <b>popup5</b>. <i>Blocking the reply entirely. Only as the very last step, if ever.</i> <span class="tl-v">Not quite.</span></span></li><li class="tl-it" style="--x:0.9348;--l:7;--k:0" data-n="23" data-meta="24 Mar · Deck" data-title="Title" data-why="" data-pic="deck-title"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-deck-title.webp" width="640" height="358" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-24T00:02:00Z">24 Mar</time>. <b>Title</b>.</span></li><li class="tl-it" style="--x:0.9354;--l:7;--k:1" data-n="24" data-meta="24 Mar · Deck" data-title="Hero" data-why="Placeholder name until we commit. The line stays: a plugin that helps teens use AI responsibly." data-pic="brand-hero"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-brand-hero.webp" width="640" height="361" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-24T00:20:00Z">24 Mar</time>. <b>Hero</b>. <i>Placeholder name until we commit. The line stays: a plugin that helps teens use AI responsibly.</i></span></li><li class="tl-it" style="--x:0.9657;--l:7;--k:0" data-n="25" data-meta="24 Mar · Deck" data-title="Agenda" data-why="Story order: background, research, demo, Q&amp;A." data-pic="deck-agenda"><span class="tl-pic" aria-hidden="true"><img src="/shots/ex-deck-agenda.webp" width="640" height="358" loading="lazy" alt="" draggable="false"></span><span class="tl-say"><time datetime="2026-03-24T17:05:00Z">24 Mar</time>. <b>Agenda</b>. <i>Story order: background, research, demo, Q&amp;A.</i></span></li><li class="tl-it tl-turn" style="--x:0.9665" data-n="26" data-meta="24 Mar · Decision" data-title="Final presentation slide deck prep" data-why="Lead with the friend quote, then the spectrum from lightweight to heavy-handed, then the three tiers."><mark class="tl-mark" aria-hidden="true">Decision</mark><span class="tl-say"><time datetime="2026-03-24T17:31:00Z">24 Mar</time>. <b>Final presentation slide deck prep</b>. <i>Lead with the friend quote, then the spectrum from lightweight to heavy-handed, then the three tiers.</i></span></li></ol>
-          <div class="tl-ticks" aria-hidden="true"><span style="--x:0.0435">3 Mar</span><span style="--x:0.3478">10 Mar</span><span style="--x:0.6522">17 Mar</span><span style="--x:0.9565">24 Mar</span></div>
-          <div class="tl-head" aria-hidden="true" data-tl-head><span class="tl-ghost"><svg class="ghost curious" width="44" height="44" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></span></div>
-        </div>
-      </div>
-      <p class="tl-read" aria-hidden="true" data-tl-read><span class="label" data-r-meta>3 Mar · Research</span><b data-r-title>Problem</b><i data-r-why>This is the number that picked our audience.</i></p>
-    </div>
-</section>
-
-<section class="sec views" id="project" data-scene="through">
-  <span class="label"><i class="dot"></i>A project</span>
-  <h2 class="say">Every project gets a cover. <em>In its own colours.</em></h2>
-  <div class="band-wrap">
-    <div class="band" data-band data-tilt style="--mesh: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.16) 45%), radial-gradient(ellipse 42.2% 58.2% at 7.4% -15.9%, #f7e597, #f7e59700), radial-gradient(ellipse 60.2% 65.8% at 81.9% 24.3%, #df0c1e, #df0c1e00), radial-gradient(ellipse 58.3% 55.7% at 37.3% 98.3%, #4b2506, #4b250600), linear-gradient(#fdba9b, #4b2506); --cover-ink: #ffffff; --glow: #df0c1e; --top: #fdba9b; --foot: #4b2506">
-      <div class="band-words">
-        <span class="band-kicker">Example &middot; a project</span>
-        <b class="band-name">Umbrella</b>
-        <span class="band-meta">27 blocks &middot; 22 with a why &middot; 3 to 24 March</span>
-      </div>
-      <div class="prints" aria-hidden="true"><img class="p0" src="/shots/ex-deck-agenda.webp" width="640" height="358" alt="" loading="lazy" draggable="false"><img class="p1" src="/shots/ex-brand-hero.webp" width="640" height="361" alt="" loading="lazy" draggable="false"><img class="p2" src="/shots/ex-deck-title.webp" width="640" height="358" alt="" loading="lazy" draggable="false"></div>
-    </div>
-    <div class="sw-row">
-      <span class="label" id="sw-label">Cover</span>
-      <div class="sws" role="radiogroup" aria-labelledby="sw-label" data-sws><button type="button" role="radio" class="sw own" aria-checked="true" aria-label="Its own pictures" title="Its own pictures" data-sw="own" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.16) 45%), radial-gradient(ellipse 42.2% 58.2% at 7.4% -15.9%, #f7e597, #f7e59700), radial-gradient(ellipse 60.2% 65.8% at 81.9% 24.3%, #df0c1e, #df0c1e00), radial-gradient(ellipse 58.3% 55.7% at 37.3% 98.3%, #4b2506, #4b250600), linear-gradient(#fdba9b, #4b2506)" data-ink="#ffffff" data-glow="#df0c1e" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.16) 45%), radial-gradient(ellipse 42.2% 58.2% at 7.4% -15.9%, #f7e597, #f7e59700), radial-gradient(ellipse 60.2% 65.8% at 81.9% 24.3%, #df0c1e, #df0c1e00), radial-gradient(ellipse 58.3% 55.7% at 37.3% 98.3%, #4b2506, #4b250600), linear-gradient(#fdba9b, #4b2506)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Garden" title="Garden" data-sw="garden" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 66.1% 59.2% at 15.5% -15.8%, #c8f169, #c8f16900), radial-gradient(ellipse 60.1% 62.4% at 78.1% 27%, #3ddba4, #3ddba400), radial-gradient(ellipse 73.5% 66.5% at 27.1% 96.7%, #0b3d2e, #0b3d2e00), linear-gradient(#0c7a57, #0b3d2e)" data-ink="#ffffff" data-glow="#3ddba4" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 66.1% 59.2% at 15.5% -15.8%, #c8f169, #c8f16900), radial-gradient(ellipse 60.1% 62.4% at 78.1% 27%, #3ddba4, #3ddba400), radial-gradient(ellipse 73.5% 66.5% at 27.1% 96.7%, #0b3d2e, #0b3d2e00), linear-gradient(#0c7a57, #0b3d2e)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Dusk" title="Dusk" data-sw="dusk" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.24) 45%), radial-gradient(ellipse 66.2% 58% at 89.5% -1%, #f2c6de, #f2c6de00), radial-gradient(ellipse 57% 62.6% at 17% 29.7%, #ff8a5b, #ff8a5b00), radial-gradient(ellipse 59.7% 52.6% at 78.5% 93.4%, #2a1b4d, #2a1b4d00), linear-gradient(#6b3fa0, #2a1b4d)" data-ink="#ffffff" data-glow="#ff8a5b" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.24) 45%), radial-gradient(ellipse 66.2% 58% at 89.5% -1%, #f2c6de, #f2c6de00), radial-gradient(ellipse 57% 62.6% at 17% 29.7%, #ff8a5b, #ff8a5b00), radial-gradient(ellipse 59.7% 52.6% at 78.5% 93.4%, #2a1b4d, #2a1b4d00), linear-gradient(#6b3fa0, #2a1b4d)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Tide" title="Tide" data-sw="tide" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 45.4% 52.1% at 19% -13.3%, #a5f3fc, #a5f3fc00), radial-gradient(ellipse 58.1% 68.5% at 73.4% 25.5%, #22d3ee, #22d3ee00), radial-gradient(ellipse 62.5% 58% at 21.8% 94.8%, #082f49, #082f4900), linear-gradient(#1d4ed8, #082f49)" data-ink="#ffffff" data-glow="#22d3ee" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 45.4% 52.1% at 19% -13.3%, #a5f3fc, #a5f3fc00), radial-gradient(ellipse 58.1% 68.5% at 73.4% 25.5%, #22d3ee, #22d3ee00), radial-gradient(ellipse 62.5% 58% at 21.8% 94.8%, #082f49, #082f4900), linear-gradient(#1d4ed8, #082f49)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Ember" title="Ember" data-sw="ember" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.08) 45%), radial-gradient(ellipse 57.9% 66.9% at 8.6% -5.1%, #ffc857, #ffc85700), radial-gradient(ellipse 69% 81.2% at 87.9% 21%, #ff5a36, #ff5a3600), radial-gradient(ellipse 58.4% 48.9% at 18.9% 104.3%, #3b0d0c, #3b0d0c00), linear-gradient(#b3261e, #3b0d0c)" data-ink="#ffffff" data-glow="#ff5a36" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.08) 45%), radial-gradient(ellipse 57.9% 66.9% at 8.6% -5.1%, #ffc857, #ffc85700), radial-gradient(ellipse 69% 81.2% at 87.9% 21%, #ff5a36, #ff5a3600), radial-gradient(ellipse 58.4% 48.9% at 18.9% 104.3%, #3b0d0c, #3b0d0c00), linear-gradient(#b3261e, #3b0d0c)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Orchid" title="Orchid" data-sw="orchid" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.12) 45%), radial-gradient(ellipse 63.7% 60.8% at 16.6% 1.1%, #fbcfe8, #fbcfe800), radial-gradient(ellipse 57.7% 73.2% at 82.8% 19.1%, #c084fc, #c084fc00), radial-gradient(ellipse 63.5% 63.8% at 25.5% 102%, #2e1065, #2e106500), linear-gradient(#7e22ce, #2e1065)" data-ink="#ffffff" data-glow="#c084fc" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.12) 45%), radial-gradient(ellipse 63.7% 60.8% at 16.6% 1.1%, #fbcfe8, #fbcfe800), radial-gradient(ellipse 57.7% 73.2% at 82.8% 19.1%, #c084fc, #c084fc00), radial-gradient(ellipse 63.5% 63.8% at 25.5% 102%, #2e1065, #2e106500), linear-gradient(#7e22ce, #2e1065)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Citrus" title="Citrus" data-sw="citrus" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.4) 45%), radial-gradient(ellipse 64.6% 56.2% at 13.1% -5.4%, #bef264, #bef26400), radial-gradient(ellipse 71.4% 66.2% at 88.5% 25.4%, #facc15, #facc1500), radial-gradient(ellipse 53.8% 68.2% at 24% 106.5%, #2f3a05, #2f3a0500), linear-gradient(#ea8f0c, #2f3a05)" data-ink="#ffffff" data-glow="#facc15" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.4) 45%), radial-gradient(ellipse 64.6% 56.2% at 13.1% -5.4%, #bef264, #bef26400), radial-gradient(ellipse 71.4% 66.2% at 88.5% 25.4%, #facc15, #facc1500), radial-gradient(ellipse 53.8% 68.2% at 24% 106.5%, #2f3a05, #2f3a0500), linear-gradient(#ea8f0c, #2f3a05)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Rose" title="Rose" data-sw="rose" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.2) 45%), radial-gradient(ellipse 54.5% 68.6% at 79.8% 12.9%, #fecdd3, #fecdd300), radial-gradient(ellipse 50.8% 69.4% at 29.7% 18.7%, #fb7185, #fb718500), radial-gradient(ellipse 50.6% 67.1% at 90% 95.9%, #4c0519, #4c051900), linear-gradient(#be123c, #4c0519)" data-ink="#ffffff" data-glow="#fb7185" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.2) 45%), radial-gradient(ellipse 54.5% 68.6% at 79.8% 12.9%, #fecdd3, #fecdd300), radial-gradient(ellipse 50.8% 69.4% at 29.7% 18.7%, #fb7185, #fb718500), radial-gradient(ellipse 50.6% 67.1% at 90% 95.9%, #4c0519, #4c051900), linear-gradient(#be123c, #4c0519)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Sky" title="Sky" data-sw="sky" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.08) 45%), radial-gradient(ellipse 66.5% 63.2% at 12.4% -16.2%, #e0e7ff, #e0e7ff00), radial-gradient(ellipse 67.3% 72.4% at 72% 15.4%, #60a5fa, #60a5fa00), radial-gradient(ellipse 56% 45.7% at 31.8% 104.8%, #0c1e4a, #0c1e4a00), linear-gradient(#4f46e5, #0c1e4a)" data-ink="#ffffff" data-glow="#60a5fa" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.08) 45%), radial-gradient(ellipse 66.5% 63.2% at 12.4% -16.2%, #e0e7ff, #e0e7ff00), radial-gradient(ellipse 67.3% 72.4% at 72% 15.4%, #60a5fa, #60a5fa00), radial-gradient(ellipse 56% 45.7% at 31.8% 104.8%, #0c1e4a, #0c1e4a00), linear-gradient(#4f46e5, #0c1e4a)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Clay" title="Clay" data-sw="clay" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.16) 45%), radial-gradient(ellipse 61.7% 56% at 75.7% 7.8%, #f5d0b5, #f5d0b500), radial-gradient(ellipse 61.6% 76.1% at 25.7% 17.1%, #e07a4f, #e07a4f00), radial-gradient(ellipse 66.8% 54.8% at 85% 109.7%, #3a1d12, #3a1d1200), linear-gradient(#9a4a2a, #3a1d12)" data-ink="#ffffff" data-glow="#e07a4f" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.16) 45%), radial-gradient(ellipse 61.7% 56% at 75.7% 7.8%, #f5d0b5, #f5d0b500), radial-gradient(ellipse 61.6% 76.1% at 25.7% 17.1%, #e07a4f, #e07a4f00), radial-gradient(ellipse 66.8% 54.8% at 85% 109.7%, #3a1d12, #3a1d1200), linear-gradient(#9a4a2a, #3a1d12)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Lagoon" title="Lagoon" data-sw="lagoon" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.36) 45%), radial-gradient(ellipse 59.8% 74.3% at 65.8% -16.7%, #fde68a, #fde68a00), radial-gradient(ellipse 58.9% 71.8% at 24.7% 28.4%, #2dd4bf, #2dd4bf00), radial-gradient(ellipse 58.9% 69.1% at 74.5% 111.7%, #003c3c, #003c3c00), linear-gradient(#0f766e, #003c3c)" data-ink="#ffffff" data-glow="#2dd4bf" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.36) 45%), radial-gradient(ellipse 59.8% 74.3% at 65.8% -16.7%, #fde68a, #fde68a00), radial-gradient(ellipse 58.9% 71.8% at 24.7% 28.4%, #2dd4bf, #2dd4bf00), radial-gradient(ellipse 58.9% 69.1% at 74.5% 111.7%, #003c3c, #003c3c00), linear-gradient(#0f766e, #003c3c)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Sage" title="Sage" data-sw="sage" data-mesh="linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 55.6% 68.6% at 84.1% 8.4%, #edf1d6, #edf1d600), radial-gradient(ellipse 68% 72% at 22.3% 30.3%, #9dc08b, #9dc08b00), radial-gradient(ellipse 70.2% 46.9% at 72.6% 99.7%, #1f3326, #1f332600), linear-gradient(#40513b, #1f3326)" data-ink="#ffffff" data-glow="#9dc08b" style="--sw: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 55.6% 68.6% at 84.1% 8.4%, #edf1d6, #edf1d600), radial-gradient(ellipse 68% 72% at 22.3% 30.3%, #9dc08b, #9dc08b00), radial-gradient(ellipse 70.2% 46.9% at 72.6% 99.7%, #1f3326, #1f332600), linear-gradient(#40513b, #1f3326)"></button><button type="button" role="radio" class="sw" aria-checked="false" aria-label="Night" title="Night" data-sw="night" data-mesh="radial-gradient(ellipse 49.7% 65.4% at 65.6% -1.1%, #a3b1d6, #a3b1d600), radial-gradient(ellipse 74.7% 64.4% at 22.8% 14.6%, #3d4a6e, #3d4a6e00), radial-gradient(ellipse 54.8% 50.2% at 85.8% 107%, #0b0c10, #0b0c1000), linear-gradient(#1a1d29, #0b0c10)" data-ink="#ffffff" data-glow="#3d4a6e" style="--sw: radial-gradient(ellipse 49.7% 65.4% at 65.6% -1.1%, #a3b1d6, #a3b1d600), radial-gradient(ellipse 74.7% 64.4% at 22.8% 14.6%, #3d4a6e, #3d4a6e00), radial-gradient(ellipse 54.8% 50.2% at 85.8% 107%, #0b0c10, #0b0c1000), linear-gradient(#1a1d29, #0b0c10)"></button></div>
-      <span class="sw-say" data-sw-say aria-live="polite">Its own pictures</span>
-    </div>
-  </div>
-  <div class="tabs" role="tablist" aria-label="Views of a project">
-    <button role="tab" id="t-blocks" aria-controls="p-blocks">Blocks</button>
-    <button role="tab" id="t-evolution" aria-controls="p-evolution">Evolution</button>
-    <button role="tab" id="t-themes" aria-controls="p-themes">Themes</button>
-    <button role="tab" id="t-block" aria-controls="p-block">A block</button>
-  </div>
-  <div class="deck panes">
-    <div class="pane" role="tabpanel" id="p-blocks" aria-labelledby="t-blocks">
-      <div class="frame crop"><picture><source srcset="/shots/blocks-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/blocks-light.webp" width="2040" height="1290" loading="lazy" alt="Umbrella in Ghast: its cover band in the colours of its pictures, with the name set large, three cards of what is known about it, then the blocks: a decision as a green card in the serif, slides mounted like prints with their lines in italic under them."></picture></div>
-      <p class="pane-say"><span class="label">Blocks</span>Every capture as a block, in the order it was made, under the project&rsquo;s cover. Decisions are cards of their own; notes are ruled pages.</p>
-    </div>
-    <div class="pane" role="tabpanel" id="p-evolution" aria-labelledby="t-evolution">
-      <div class="frame crop"><picture><source srcset="/shots/evolution-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/evolution-light.webp" width="2040" height="1290" loading="lazy" alt="Evolution: two versions of the same frame, a day apart, with a wipe between them."></picture></div>
-      <p class="pane-say"><span class="label">Evolution</span>Capture the same frame twice and Ghast lines the versions up. Wipe between them, set them side by side, or follow one detail.</p>
-    </div>
-    <div class="pane" role="tabpanel" id="p-themes" aria-labelledby="t-themes">
-      <div class="frame crop"><picture><source srcset="/shots/themes-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/themes-light.webp" width="2040" height="1290" loading="lazy" alt="Themes: one surface with the project's captures in framed groups, each with a small name above it, and faint threads between groups that share meaning."></picture></div>
-      <p class="pane-say"><span class="label">Themes</span>A first guess at what belongs together, on one surface you pan and zoom. Then it is yours: rename, drag, regroup, write a note on a group.</p>
-    </div>
-    <div class="pane" role="tabpanel" id="p-block" aria-labelledby="t-block">
-      <div class="frame crop"><picture><source srcset="/shots/block-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/block-light.webp" width="2040" height="1290" loading="lazy" alt="An open block: the capture on the left on a soft glow of its own colours; its why, its facts, a Connect button and its connections on the right."></picture></div>
-      <p class="pane-say"><span class="label">A block</span>Open a block: the thing on the left, exactly as it was, lit by its own colours; your reason, where it came from and what it connects to on the right.</p>
-    </div>
-  </div>
-</section>
-
-<section class="sec who" id="house" data-scene="through">
-  <span class="label"><i class="dot"></i>Who it is for</span>
-  <h2 class="say">One archive. <em>Kept the way you work.</em></h2>
-  <div class="tabs who-tabs" role="tablist" aria-label="Who Ghast is for">
-    <button role="tab" id="t-solo" aria-controls="p-solo">A designer on their own</button>
-    <button role="tab" id="t-lead" aria-controls="p-lead">A design lead</button>
-    <button role="tab" id="t-studio" aria-controls="p-studio">A studio</button>
-    <button role="tab" id="t-agent" aria-controls="p-agent">Someone with an agent</button>
-  </div>
-  <div class="who-panes">
-    <div class="who-pane" role="tabpanel" id="p-solo" aria-labelledby="t-solo">
-      <div class="who-say">
-        <h3>Every project, and the words that keep coming back.</h3>
-        <p>The library is the whole house: every project on a cover of its own colours, every room, and the throughlines across your work. At the end of a week, Ghast asks about the moments that have no reason yet. It only asks.</p>
-        <a class="pill" href="#umbrella">See an example project</a>
-      </div>
-      <div class="who-art art-solo">
-        <div class="frame card c-back"><picture><source srcset="/shots/library-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/library-light.webp" width="2040" height="1290" loading="lazy" alt="The library: a green cover band with the word Library in the serif and the ghost, three cards of what is yours, and the Inbox on a blue cover with the ghost asleep on it."></picture></div>
-        <div class="frame card c-front"><picture><source srcset="/shots/covers-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/covers-light.webp" width="2040" height="1290" loading="lazy" alt="The two example projects in the library as cover cards: Margin in blues and Umbrella in peach and red, each with its latest pictures laid on its cover like prints, and the name below in the serif."></picture></div>
-        <div class="card c-chip"><figure class="blk" style="--glow: #bdd4e6"><img src="/shots/ex-ref-type.webp" width="640" height="812" alt="" draggable="false"><figcaption><b>Reference</b><i>This is how a long chat with it feels. Blur as a material?</i></figcaption></figure></div>
-      </div>
-    </div>
-    <div class="who-pane" role="tabpanel" id="p-lead" aria-labelledby="t-lead">
-      <div class="who-say">
-        <h3>Rooms are what you keep for good.</h3>
-        <p>Brand guidelines, references, moves worth repeating, whatever project they came from. A block can sit in as many rooms as you like, and each one keeps the designer&rsquo;s line under it.</p>
-        <a class="pill" href="/manifesto/">Read the manifesto</a>
-      </div>
-      <div class="who-art art-lead">
-        <figure class="house-room">
-          <div class="frame"><picture><source srcset="/shots/room-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/room-light.webp" width="2040" height="1290" loading="lazy" alt="A room called Brand guidelines: a cover in the colours of its pictures with the pictures laid on it, the room's name in the serif, a row of buttons to hand the room to an agent or make it public, and its blocks side by side."></picture></div>
-          <div class="lens" aria-hidden="true"><div class="lens-in"><picture><source srcset="/shots/room-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/room-light.webp" width="2040" height="1290" loading="lazy" alt=""></picture></div></div>
-        </figure>
-      </div>
-    </div>
-    <div class="who-pane" role="tabpanel" id="p-studio" aria-labelledby="t-studio">
-      <div class="who-say">
-        <h3>A room becomes a page when you say so.</h3>
-        <p>Sign in and make one room public, or share it by a link nobody could guess. Only that room&rsquo;s blocks go on the page, one plain page with no scripts, and the words stay in italic there too. Make it private again and the page is taken down.</p>
-        <p class="who-small">People can follow you, and keep one of your blocks in a room of their own, marked with where it came from.</p>
-      </div>
-      <div class="who-art art-studio" id="people">
-        <div class="pub card" data-pub data-on>
-          <div class="pub-bar">
-            <button class="switch" type="button" role="switch" aria-checked="true" data-pub-switch><i></i><span data-pub-label>Public</span></button>
-            <span class="addr"><span>ghast.example/mira/brand-guidelines</span></span>
-          </div>
-          <div class="pub-page">
-            <div class="pub-on"><picture><source srcset="/shots/web-room-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/web-room-light.webp" width="2040" height="1360" loading="lazy" alt="The room as a public web page: a cover in the room's colours with its pictures laid on it and Brand guidelines set large, the room's note, who it is by and how many blocks, then the blocks."></picture></div>
-            <div class="pub-off"><picture><source srcset="/shots/web-gone-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/web-gone-light.webp" width="2040" height="1360" loading="lazy" alt="The same address when the room is private: a sleeping ghost and the words Nothing kept here. Yet. There is no public room at this address."></picture></div>
-          </div>
-        </div>
-        <p class="pub-state" data-pub-state aria-live="polite">Anyone with the address can read this room.</p>
-      </div>
-    </div>
-    <div class="who-pane" role="tabpanel" id="p-agent" aria-labelledby="t-agent">
-      <div class="who-say" id="agents">
-        <h3>Your agent can read the room. It cannot put words in your mouth.</h3>
-        <p>Ghast ships a small MCP server. A coding agent can ask where the design stands, what was decided and why, and what was tried and dropped, without screenshots dragged into a chat. It can file a note of what it built. It is told never to write a reason you did not give.</p>
-      </div>
-      <div class="who-art art-agent">
-        <figure class="frame card agents-shot"><img src="/shots/agent.webp" width="1800" height="900" loading="lazy" alt="Tell, in Ghast, set to Agent context: where the design stands, what was decided and why. A line says 22 of 22 moments here have a reason in your words, and a panel says an agent can ask Ghast directly through a small MCP server."></figure>
-        <ul class="tools card" aria-label="The tools an agent gets">
-          <li><code>get_context</code><span>Where a design stands, the decisions and your reasons.</span></li>
-          <li><code>search_captures</code><span>Titles, your notes, captured text and sources.</span></li>
-          <li><code>how_it_evolved</code><span>Every version of the same frame, oldest first.</span></li>
-          <li><code>get_room</code><span>Everything in one room, by name.</span></li>
-          <li><code>add_note</code><span>File a note or a decision. Never a reason.</span></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="sec vows-sec" id="yours" data-scene="enter">
-  <span class="label"><i class="dot"></i>The promise</span>
-  <h2 class="say">Yours. <em>Private until you say otherwise.</em></h2>
-  <div class="vows">
-    <div class="vow" data-tilt><div class="vow-cover" style="--mesh: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 66.1% 59.2% at 15.5% -15.8%, #c8f169, #c8f16900), radial-gradient(ellipse 60.1% 62.4% at 78.1% 27%, #3ddba4, #3ddba400), radial-gradient(ellipse 73.5% 66.5% at 27.1% 96.7%, #0b3d2e, #0b3d2e00), linear-gradient(#0c7a57, #0b3d2e); --cover-ink: #ffffff; --glow: #3ddba4; --top: #0c7a57; --foot: #0b3d2e"><b><span>1</span></b><span class="label">question, ever</span></div><p>Why. Ghast asks, and waits. It never answers for you.</p></div>
-    <div class="vow" data-tilt><div class="vow-cover" style="--mesh: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.24) 45%), radial-gradient(ellipse 66.2% 58% at 89.5% -1%, #f2c6de, #f2c6de00), radial-gradient(ellipse 57% 62.6% at 17% 29.7%, #ff8a5b, #ff8a5b00), radial-gradient(ellipse 59.7% 52.6% at 78.5% 93.4%, #2a1b4d, #2a1b4d00), linear-gradient(#6b3fa0, #2a1b4d); --cover-ink: #ffffff; --glow: #ff8a5b; --top: #6b3fa0; --foot: #2a1b4d"><b><span>0</span></b><span class="label">reasons written by a machine</span></div><p>AI is optional, with your own key. It describes what is in a capture and helps a search find things. It never writes a why.</p></div>
-    <div class="vow" data-tilt><div class="vow-cover" style="--mesh: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.08) 45%), radial-gradient(ellipse 57.9% 66.9% at 8.6% -5.1%, #ffc857, #ffc85700), radial-gradient(ellipse 69% 81.2% at 87.9% 21%, #ff5a36, #ff5a3600), radial-gradient(ellipse 58.4% 48.9% at 18.9% 104.3%, #3b0d0c, #3b0d0c00), linear-gradient(#b3261e, #3b0d0c); --cover-ink: #ffffff; --glow: #ff5a36; --top: #b3261e; --foot: #3b0d0c"><b><span>0</span></b><span class="label">streaks, scores, guilt</span></div><p>Ghast does not count your days or grade your process.</p></div>
-    <div class="vow" data-tilt><div class="vow-cover" style="--mesh: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 45.4% 52.1% at 19% -13.3%, #a5f3fc, #a5f3fc00), radial-gradient(ellipse 58.1% 68.5% at 73.4% 25.5%, #22d3ee, #22d3ee00), radial-gradient(ellipse 62.5% 58% at 21.8% 94.8%, #082f49, #082f4900), linear-gradient(#1d4ed8, #082f49); --cover-ink: #ffffff; --glow: #22d3ee; --top: #1d4ed8; --foot: #082f49"><b><span>&infin;</span></b><span class="label">ways out</span></div><p>Your archive is plain files, <code>entries.json</code> and a folder of pictures. Take it anywhere, read it without Ghast.</p></div>
-  </div>
-  <p class="smallprint">How it works today: captures are kept in a folder on your computer and, if you sign in, privately in your account too, so they are on every computer you use. A room you share lives at a web address until you make it private again. This website has no trackers and no cookies. <a href="/privacy/">The privacy draft</a> is short.</p>
-</section>
-
-<section class="sec faq" id="questions">
-  <div class="faq-in">
-    <div class="faq-head">
-      <span class="label"><i class="dot"></i>Questions</span>
-      <h2 class="say">Asked, <em>and answered plainly.</em></h2>
-      <div class="price-note" id="pricing">
-        <a href="/pricing/"><span class="label"><i class="dot"></i>Free, for everyone</span><b>Every individual keeps everything Ghast does, free, forever.</b></a>
-        <a href="/pricing/"><span class="label">Ghast for teams &middot; preview</span><b>Shared decision logs and brand memory for a team. Free while in preview: nothing is charged, and no card is asked for.</b></a>
-      </div>
-    </div>
-    <div class="faq-list" data-faq>
-      <details><summary>Can I download it today?</summary><div class="faq-a"><p>Not yet. Version 0.7.0 has not been released, so there is nothing to download. Until there is, Ghast runs from source; the <a href="/download/">download page</a> says how, and what the first release will carry.</p></div></details>
-      <details><summary>Where is my work kept?</summary><div class="faq-a"><p>In a folder on your computer. If you sign in, privately in your account too, so it is the same archive on every computer you use. Nothing is public unless you share a room or a project.</p></div></details>
-      <details><summary>Does Ghast write my reasons for me?</summary><div class="faq-a"><p>Never. It asks one question, why, and waits. Every line in italic was typed by a person. An agent connected to Ghast is told the same: it may file a note, never a reason.</p></div></details>
-      <details><summary>Do I need an AI key?</summary><div class="faq-a"><p>No. Capturing, the timeline, themes, rooms and Ask all work without one. With your own key, a model can describe what is in a capture and help a search find things.</p></div></details>
-      <details><summary>Can I take my archive somewhere else?</summary><div class="faq-a"><p>Yes. It is plain files: <code>entries.json</code> and a folder of pictures. Read it without Ghast, or take it anywhere.</p></div></details>
-      <details><summary>Does it work on a phone?</summary><div class="faq-a"><p>Ghast is a desktop app for Mac, Windows and Linux, because that is where the work is. A room you make public is a web page, and reads on anything.</p></div></details>
-    </div>
-  </div>
-</section>
-
-<section class="ask room night" data-scene="enter">
-  <div class="aurora garden" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
-  <h2 class="giant"><a href="/download/"><span class="ask-l">Get</span> <span class="ask-ghost"><svg class="ghost happy" width="200" height="200" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></span> <span class="ask-r">Ghast</span></a></h2>
-  <p class="lede"><span data-unreleased>For Mac, Windows and Linux. Version 0.7.0 is not released yet; until it is, Ghast runs from source.</span></p>
-  <div class="cta"><a class="pill lit big" href="/download/" data-get>Get Ghast</a><a class="pill glass big" href="/manifesto/">Read the manifesto</a></div>
+<section class="call last" aria-label="Get Ghast">
+  <a class="soft" href="/download/">Get Ghast</a>
+  <p>Free for one person, forever.</p>
 </section>
 </main>
 
-<footer class="foot" data-foot>
+<footer class="foot">
+  <p class="foot-note">Made by a designer who kept losing the why. How it is made is on the <a href="/colophon/">colophon</a>.</p>
   <div class="foot-panel">
     <div class="foot-top">
-      <p class="foot-line">Keep why you designed it that way. <span>Free, open source, yours.</span></p>
-      <span class="foot-btns"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill ink" href="/download/">Get Ghast</a></span>
+      <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="28" height="28" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg></a>
+      <span class="foot-word">Ghast</span>
+      <span class="foot-pills"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill go" href="/download/">Get Ghast</a></span>
     </div>
     <nav class="foot-cols" aria-label="Everything on this site">
-      <div><h2 class="label">Get it</h2><ul>
+      <ul>
         <li><a href="/download/">Mac</a></li>
         <li><a href="/download/">Windows</a></li>
         <li><a href="/download/">Linux</a></li>
-      </ul></div>
-      <div><h2 class="label">The app</h2><ul>
-        <li><a href="/#capture">Capturing</a></li>
-        <li><a href="/#umbrella">An example</a></li>
-        <li><a href="/#project">A project</a></li>
-        <li><a href="/#house">Rooms</a></li>
-        <li><a href="/#agents">For agents</a></li>
-        <li><a href="/#people">Public rooms</a></li>
-      </ul></div>
-      <div><h2 class="label">Ghast</h2><ul>
-        <li><a href="/manifesto/">Manifesto</a></li>
+      </ul>
+      <ul>
+        <li><a href="/pricing/">Pricing</a></li>
         <li><a href="/changelog/">Changelog</a></li>
-        <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
-      </ul></div>
-      <div><h2 class="label">Small print</h2><ul>
         <li><a href="/privacy/">Privacy</a></li>
         <li><a href="/terms/">Terms</a></li>
+      </ul>
+      <ul>
+        <li><a href="/manifesto/">Manifesto</a></li>
         <li><a href="/colophon/">Colophon</a></li>
-      </ul></div>
+        <li><a href="/compare/">How is it different?</a></li>
+      </ul>
+      <ul>
+        <li><a href="https://github.com/eoinforker/margin">GitHub</a></li>
+        <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
+      </ul>
     </nav>
-    <p class="foot-legal"><span>&copy; Ghast 2026</span><span>v0.7.0</span><span>No trackers, no cookies</span><span class="foot-boo">Type &ldquo;boo&rdquo;.</span></p>
-    <div class="foot-giant" aria-hidden="true" data-word><span class="fw-g">G</span><span>h</span><span class="fw-a">a<span class="foot-ghost"><svg class="ghost sleepy" width="120" height="120" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></span></span><span>s</span><span>t</span></div>
+    <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
   </div>
 </footer>
 <script src="/assets/site.js" defer></script>
