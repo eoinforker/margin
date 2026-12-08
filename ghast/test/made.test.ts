@@ -191,6 +191,13 @@ describe('Brand v6: made by people', () => {
     for (const f of code) expect(read(f), rel(f)).not.toMatch(/fontFamily:\s*['"`]?var\(--mono\)/);
   });
 
+  it('never swipes the highlighter over words: it is a small label colour, and no animation paints it', () => {
+    for (const f of styled) {
+      const css = strip(read(f));
+      for (const m of css.matchAll(/@keyframes\s+[\w-]+\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)) expect(m[1], `${rel(f)}: a keyframe that paints the highlighter`).not.toMatch(/var\(--mark\)|#ffe270/i);
+    }
+  });
+
   // The public pages are the app, read-only: the same system, held as strictly.
   it('draws the public pages in the same system: the two faces, two radii, one shadow, and the old book serif gone', () => {
     const src = pages.map(read).join('\n');

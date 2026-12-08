@@ -75,8 +75,9 @@ textarea.ob-line { font-size: 24px; resize: none; display: block; } .ob-line:foc
 .ob-slot { aspect-ratio: 1; display: grid; place-items: center; padding: 16px; text-align: center; border: 1px dashed var(--edge); font: 500 12px/1.5 var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); }
 .ob-solo { width: min(340px, 72%); margin: auto; padding-bottom: 60px; pointer-events: none; display: grid; gap: 6px; }
 .ob-draft { text-align: center; font: italic 17px/1.3 var(--serif); color: var(--ink); min-height: 23px; overflow-wrap: anywhere; } .ob-draft mark { font: 500 11px var(--sans); }
-.ob-solo .why { font-size: 17px; -webkit-line-clamp: 4; } .ob-solo.landed .why { animation: ob-mark 1.6s var(--ease); justify-self: center; padding: 0 4px; }
-@keyframes ob-mark { from { background: var(--mark); color: var(--mark-ink); } 60% { background: var(--mark); color: var(--mark-ink); } }
+.ob-solo .why { font-size: 17px; -webkit-line-clamp: 4; } .ob-solo.landed .why { animation: ob-settle var(--t) var(--spring) backwards; justify-self: center; padding: 0 4px; }
+/* The why lands in place: a short rise, no mark over the person's words (BRAND: never a swipe). */
+@keyframes ob-settle { from { opacity: 0; transform: translateY(6px); } }
 
 .ob-day { margin: auto 0; padding-bottom: 70px; display: grid; animation: ob-in .7s var(--ease) backwards; } .ob-day label { padding-bottom: 12px; }
 .ob-day-row { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 14px; padding: 17px 0; border-top: 1px solid var(--line); opacity: .3; transition: opacity .4s var(--ease); }
