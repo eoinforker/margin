@@ -3,9 +3,9 @@ import { Step, after, allQuiet, before, blocksIn, canContinue, cleanName, counte
 import { frontSays } from '../../core/front';
 import { DoubleTap, KEYS, gestureKeys } from '../../core/gesture';
 import { Entry, Settings, hasWhy, validProjectName } from '../../core/types';
-import { AppState, call, ghast } from '../api';
+import { AppState, call, ghast, media } from '../api';
 import { Block, Icon, I, Mark } from '../parts';
-import { coverStyle, useCover } from '../cover';
+import { useCover, workStyle } from '../cover';
 import { MODES } from './sheets';
 
 const DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
@@ -38,6 +38,12 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
 
   const save = (patch: Partial<Settings>) => call('saveSettings', patch);
   const blocks = useMemo(() => blocksIn(state.entries, project), [state.entries, project]);
+  // One block from an example project, a picture with a short why, to show on the first screen what Ghast keeps.
+  const example = useMemo(() => {
+    const ex = new Set(state.projects.filter(p => p.example).map(p => p.name));
+    return state.entries.filter(e => ex.has(e.project) && e.imageFile && hasWhy(e) && e.rationale.trim().length <= 90 && (e.width ?? 4) >= (e.height ?? 3))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null;
+  }, []);
   const target = (whyID ? blocks.find(e => e.id === whyID) : null) ?? firstBlock(state.entries, project);
   const landed = !!whyID && !!target && hasWhy(target);
   const can = canContinue(step, { name, blocks: blocks.length }) && !busy;
@@ -257,7 +263,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
           <button ref={main} className="btn primary" disabled={!ready} onClick={next}>{label}<kbd>↵</kbd></button>
         </footer>
       </section>
-      <Stage step={step} name={step === 'name' ? name : project ?? name} live={!!project} blocks={blocks} target={target} draft={why} landed={landed} mode={cant ? 'off' : s.mode} />
+      <Stage step={step} name={step === 'name' ? name : project ?? name} live={!!project} blocks={blocks} target={target} draft={why} landed={landed} mode={cant ? 'off' : s.mode} example={example} />
     </div>
   );
 }
@@ -312,16 +318,16 @@ function Day({ mode }: { mode: Settings['mode'] }) {
 }
 
 /** The project, taking shape as it is made. The same blocks the channel will show. */
-function Stage({ step, name, live, blocks, target, draft, landed, mode }: {
-  step: Step; name: string; live: boolean; blocks: Entry[]; target: Entry | null; draft: string; landed: boolean; mode: Settings['mode'];
+function Stage({ step, name, live, blocks, target, draft, landed, mode, example }: {
+  step: Step; name: string; live: boolean; blocks: Entry[]; target: Entry | null; draft: string; landed: boolean; mode: Settings['mode']; example: Entry | null;
 }) {
   const shown = cleanName(name);
-  // The panel is the project's cover the whole way through: a theme picked by the name as it is typed, then the
-  // colours of the first picture once one has landed, as the project's own cover will be.
+  // The panel is the project's cover the whole way through: the quiet mat while it has nothing in it, then the
+  // colours of the first picture once one has landed, as the project's own cover will be. A name gives no colour.
   const files = blocks.filter(b => b.imageFile).map(b => b.imageFile!);
-  const cover = useCover(shown || 'Ghast', files, step === 'hello' ? 'garden' : undefined);
+  const cover = useCover(shown || 'Ghast', files);
   return (
-    <aside className={`ob-stage s-${step} ${files.length ? 'has-print' : ''}`} style={coverStyle(cover)} data-from={cover.from}>
+    <aside className={`ob-stage s-${step} ${files.length ? 'has-print' : ''}`} style={workStyle(cover)} data-from={cover.from}>
       <div className="ob-crumb">
         <h2><span>Ghast</span><i>/</i><b>{shown}{step === 'name' ? <u className="ob-caret" /> : live && <i className="live" title="New captures land here" />}</b></h2>
         <span className="sub">{live && step !== 'name' ? standing(blocks) : ''}</span>
@@ -337,13 +343,12 @@ function Stage({ step, name, live, blocks, target, draft, landed, mode }: {
           {!blocks.length && <div className="ob-slot">The first block lands here</div>}
         </div>
       )}
-      {/* Before anything is made, the panel shows the shape of what will be: a project, its first places, and the line
-          that is the person's to write. Nothing in it pretends to be their work. */}
-      {step === 'hello' && <div className="ob-grid ob-preview" aria-hidden>
-        {['A screen', 'A file', 'A note'].map(w => <div key={w} className="ob-slot">{w}</div>)}
-        <p className="ob-draft"><mark>why, yours to write</mark></p>
-      </div>}
-      {step === 'hello' && <p className="ob-sign"><Mark size={34} /><b>Ghast</b></p>}
+      {/* Before anything is made, the panel shows the thing Ghast keeps: one real block from the example project, its
+          picture at its own shape and the why under it, marked as the example it is. Nothing in it pretends to be theirs. */}
+      {step === 'hello' && example && <figure className="ob-example">
+        <img src={media(example.imageFile!)} alt={example.title || 'A capture from the example project'} draggable={false} />
+        <figcaption><q>{example.rationale.trim()}</q><span>{example.project}, an example that came with Ghast</span></figcaption>
+      </figure>}
       {step === 'ready' && blocks.some(hasWhy) && <p className="ob-draft ob-ready-why">{blocks.find(hasWhy)!.rationale.trim()}</p>}
     </aside>
   );

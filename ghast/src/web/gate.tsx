@@ -3,6 +3,9 @@ import { Mark } from '../renderer/ghost';
 import { Seg } from '../renderer/parts';
 import { canMail, forgotPassword, signIn, signUp, web } from './backend';
 
+/** The why written on that slide in the example project (Resources/Demo), word for word; test/web.test.ts holds it to the file. */
+export const EXAMPLE_WHY = 'This is the number that picked our audience.';
+
 /**
  * The page before the archive: signing in, making an account, asking for a new password. One thing on screen, said
  * once, before anything is sent: what signing in does here, and that nothing is public unless it is shared.
@@ -39,12 +42,12 @@ export function Gate() {
   const host = location.host;
   return (
     <div className="gate split">
-      {/* The name of the place large on the paper, one line, and the shape of what is kept: the same quiet mat as the first run. */}
+      {/* The name of the place large on the paper, one line, and the thing Ghast keeps: one real block from the example, its picture and its why. */}
       <aside className="gate-cover">
         <header className="gate-top"><span className="gate-brand"><Mark size={20} />Ghast</span>{web.site && <a className="btn" href={`${web.site}/download/`}>Get Ghast for a computer</a>}</header>
         <h1>{forgot ? 'A new password' : 'Your archive, in a browser'}</h1>
         <p>{forgot ? 'For the account you keep your work in.' : 'Every project and room you keep, and the reasons you wrote down.'}</p>
-        {!forgot && <div className="gate-shape" aria-hidden="true">{['A screen', 'A file', 'A note'].map(w => <span key={w}>{w}</span>)}<i>why, in your words</i></div>}
+        {!forgot && <figure className="gate-example"><img src="example.jpg" width={1600} height={896} alt="A slide from Umbrella, the example project: three figures about teenagers and AI" /><figcaption><q>{EXAMPLE_WHY}</q><span>Umbrella, an example that comes with Ghast</span></figcaption></figure>}
       </aside>
       <main className="gate-main">
         <div className="gate-card">

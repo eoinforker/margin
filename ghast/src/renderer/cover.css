@@ -47,6 +47,8 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 .chan-card.cover-card .cc-art:not(.none) .cc-stack img { box-shadow: 0 0 0 1px var(--line); }
 .chan-card.cover-card .cc-art.n1:not(.has-picture) .cc-stack img { object-fit: contain; object-position: center; background: none; box-shadow: none; }
 .cc-art .cc-say, .chan-card.cover-card .cc-art span.cc-say { position: absolute; left: 16px; right: 16px; bottom: 14px; font: 650 26px/1.02 var(--display); letter-spacing: -.03em; color: var(--cover-ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+/* A cover with no picture and no colour the person chose is the quiet mat, its name in ink, with a hairline. */
+.cc-art.mat { box-shadow: inset 0 0 0 1px var(--line) !important; }
 /* At night a cover's colour is taken down to a deep version of itself, with light words, so no daylight slab glares. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .cc-art.none:not(.room-art) { background: color-mix(in oklab, var(--cover-fill) 42%, #0d0d0c) !important; --cover-ink: #f4f4f1 !important; }

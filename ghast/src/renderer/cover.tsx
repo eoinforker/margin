@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Cover, coverOf, extractColours, mergePalettes } from '../core/cover';
+import { Cover, coverOf, extractColours, mergePalettes, themeOf } from '../core/cover';
 import { call, media } from './api';
 
 // A cover's colours come from its own pictures. Reading a picture's colours means
@@ -62,13 +62,22 @@ export function useCover(seed: string, files: string[], theme?: string | null): 
 
 /** What a cover puts in a style: its one colour, and the ink for words set on it. */
 export const coverStyle = (c: Cover): React.CSSProperties => ({ background: c.fill, ['--cover-ink' as any]: c.ink, ['--cover-fill' as any]: c.fill });
+/** The quiet mat, for a cover with no colour of its own: the name in ink on it. */
+export const MAT_STYLE: React.CSSProperties = { background: 'var(--card-2)', ['--cover-ink' as any]: 'var(--ink)', ['--cover-fill' as any]: 'var(--card-2)' };
+/**
+ * Whether a cover's colour came from the work: sampled from its pictures, or a theme the person chose. A colour
+ * picked by the name alone is not the work's, so where there is no picture the cover is the mat instead.
+ */
+export const fromWork = (c: Cover, theme?: string | null) => c.from === 'pictures' || !!themeOf(theme);
+/** A cover's style where it stands alone: its colour if the work gave one, the mat if not. */
+export const workStyle = (c: Cover, theme?: string | null): React.CSSProperties => fromWork(c, theme) ? coverStyle(c) : MAT_STYLE;
 
 /**
  * A cover as it is drawn: the work itself. Up to four of the latest pictures
  * on a quiet mat, cut to the grid and never tilted or filtered; the colour
  * they give is kept for where there is no work to show. A picture chosen as
- * the cover fills it instead. With nothing in it yet it is the colour alone,
- * with the name set on it.
+ * the cover fills it instead. With nothing in it yet it is a colour the person
+ * chose with the name set on it, or else the quiet mat with the name in ink.
  */
 export function CoverArt({ seed, files, theme, picture, src = media, className = '', say, children }: {
   seed: string; files: string[]; theme?: string | null; picture?: string | null; className?: string; children?: React.ReactNode;
@@ -80,7 +89,7 @@ export function CoverArt({ seed, files, theme, picture, src = media, className =
   const cover = useCover(seed, picture ? [picture, ...files] : files, theme);
   const pics = files.slice(0, 4);
   return (
-    <span className={`cc-art ${picture ? 'has-picture' : ''} ${pics.length ? `n${pics.length}` : 'none'} ${className}`} style={coverStyle(cover)} data-from={cover.from}>
+    <span className={`cc-art ${picture ? 'has-picture' : ''} ${pics.length ? `n${pics.length}` : 'none'} ${!pics.length && !picture && !fromWork(cover, theme) ? 'mat' : ''} ${className}`} style={pics.length || picture ? coverStyle(cover) : workStyle(cover, theme)} data-from={cover.from}>
       {picture ? <span className="chan-cover" title="The cover, framed in the export studio"><img className="cc-picture" src={src(picture)} alt="" loading="lazy" decoding="async" draggable={false} /></span>
         : pics.length ? <span className="cc-stack" aria-hidden>{pics.map((f, i) => <img key={f} className={`p${i}`} data-file={f} src={src(f)} alt="" loading="lazy" decoding="async" draggable={false} />)}</span>
         : say ? <span className="cc-say" aria-hidden>{say}</span> : null}

@@ -3,7 +3,7 @@ import { ROLE_SAYS, RETENTION_CHOICES, Role, can, inviteToken } from '../../core
 import { PLANS, PRICING_WORDS } from '../../core/plans';
 import { agentConfigs } from '../../core/memorytools';
 import { AppState, ago, call, fmtDay, onWeb, teamPicture } from '../api';
-import { CoverArt, coverStyle, useCover } from '../cover';
+import { CoverArt } from '../cover';
 import { useLayer } from '../dialog';
 import { Choose, Icon, I, Mark, Pop } from '../parts';
 import { Row, Sheet, Toggle } from './sheets';
@@ -85,7 +85,8 @@ export function TeamsPop({ state, current, onOpen, onClose, onAccount, toast }: 
   );
 }
 
-const TeamDot = ({ name }: { name: string }) => { const c = useCover(name, [], null); return <i className="team-dot" style={coverStyle(c)} aria-hidden />; };
+/** A team's mark: its initial on the quiet mat. A name gives no colour of its own. */
+const TeamDot = ({ name }: { name: string }) => <i className="team-dot" aria-hidden>{[...name.trim()][0]?.toUpperCase() ?? ''}</i>;
 
 /** Joining a team with the link someone sent: what it is for is said first, and nothing of yours goes with you. */
 export function JoinSheet({ state, onClose, onJoined, toast, link: start = '' }: { state: AppState; onClose: () => void; onJoined: (id: string) => void; toast: (t: string) => void; link?: string }) {
@@ -203,7 +204,6 @@ export function TeamPage({ state, id, onClose, onSwitch, toast }: { state: AppSt
   };
   useEffect(() => { setInfo(null); setSpace(null); setMemory(null); load(); }, [id]);
   const role = info?.team.role;
-  const cover = useCover(info?.team.name ?? 'Team', [], null);
   const sections = SECTIONS.filter(([s]) => s !== 'agents' || can(role, 'tokens')).filter(([s]) => s !== 'record' || can(role, 'see-members'));
   const onScroll = () => {
     const el = main.current; if (!el) return;
@@ -236,7 +236,7 @@ export function TeamPage({ state, id, onClose, onSwitch, toast }: { state: AppSt
         </nav>
         <div className="set-main">
           <header className="mem-head team-head">
-            <h1><i className="team-swatch" style={{ background: cover.fill }} aria-hidden />{info?.team.name ?? 'A team'}</h1>
+            <h1>{info?.team.name ?? 'A team'}</h1>
             <p>{info ? <>{roleWord(info.team.role)} · {plural(info.team.people, 'person').replace('persons', 'people')} · {plural(info.team.shares, 'share')}. {ROLE_SAYS[info.team.role]}</> : error ? error.text : 'Opening…'}</p>
             <span className="team-plan">{PLANS.team.name} · {PLANS.team.price.toLowerCase()}</span>
           </header>

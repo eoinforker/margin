@@ -22,18 +22,17 @@
 .crumb.cover-band:not(.compact):not(.slim):not(.plain) .title { font: 700 clamp(56px, 5.8vw, 84px)/.94 var(--display); letter-spacing: -.045em; text-wrap: balance; }
 .crumb.cover-band:not(.slim):not(.plain) .sub { color: var(--ink3); font: 400 13px var(--sans); font-feature-settings: "tnum"; }
 .crumb.cover-band:not(.slim):not(.plain) .ex-tag { align-self: center; margin-top: 0; color: var(--ink3); text-decoration: none; box-shadow: none; font: 400 14px var(--sans); letter-spacing: 0; }
-/* The latest prints on the right, on a frame in the project's colour. */
-.crumb.cover-band:not(.slim):not(.plain) .band-pics { top: 0; bottom: 22px; right: 0; width: var(--pics-w); padding: 10px; gap: 6px; border-radius: var(--r); background: var(--cover-fill); }
-.crumb.cover-band:not(.slim):not(.plain) .band-pics img { box-shadow: 0 0 0 1px color-mix(in srgb, #000 10%, transparent); }
+/* The latest prints on the right, edge to edge with a 2px seam and a hairline: no mat, no colour of their own. */
+.crumb.cover-band:not(.slim):not(.plain) .band-pics { top: 0; bottom: 22px; right: 0; width: var(--pics-w); padding: 0; gap: 2px; border-radius: 0; background: none; }
+.crumb.cover-band:not(.slim):not(.plain) .band-pics img { box-shadow: 0 0 0 1px var(--line); }
 .crumb.cover-band:not(.slim):not(.plain):has(.band-pics) h1, .crumb.cover-band:not(.slim):not(.plain):has(.band-pics) .sub { max-width: calc(100% - var(--pics-w) - 32px); }
 .crumb.cover-band:not(.slim):not(.plain):has(.band-pics) .band-look { left: auto; right: calc(var(--pics-w) + 12px); top: 0; translate: none; }
 .crumb.cover-band:not(.slim):not(.plain) .band-look { box-shadow: inset 0 0 0 1px var(--edge); background: var(--paper); }
 .crumb.cover-band.compact:not(.slim):not(.plain) { padding: 12px 0 14px; margin-bottom: 22px; min-height: 64px; }
 .crumb.cover-band.compact:not(.slim):not(.plain) .title { font: 650 30px/1.05 var(--display); letter-spacing: -.03em; }
-.crumb.cover-band.compact:not(.slim):not(.plain) .band-pics { top: 6px; bottom: 10px; width: auto; padding: 6px; grid-auto-columns: 72px; }
+.crumb.cover-band.compact:not(.slim):not(.plain) .band-pics { top: 6px; bottom: 10px; width: auto; padding: 0; grid-auto-columns: 72px; }
 .crumb.cover-band.compact:not(.slim):not(.plain):has(.band-pics) h1 { max-width: calc(100% - 280px); }
-.crumb.cover-band.compact:not(.slim):not(.plain):has(.band-pics) .band-look { right: calc(72px * var(--n, 3) + 6px * (var(--n, 3) + 1) + 12px); top: 50%; translate: 0 -50%; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .crumb.cover-band .band-pics { background: color-mix(in oklab, var(--cover-fill) 55%, #0d0d0c); } }
+.crumb.cover-band.compact:not(.slim):not(.plain):has(.band-pics) .band-look { right: calc(72px * var(--n, 3) + 2px * (var(--n, 3) - 1) + 12px); top: 50%; translate: 0 -50%; }
 @media (max-width: 1000px) { .crumb.cover-band:not(.slim):not(.plain) { margin-left: 40px; margin-right: 40px; } }
 
 /* ——— The deck: what is known, as one line of words ——— */
@@ -184,13 +183,13 @@
 
 .room > header { max-width: none; margin-bottom: 32px; gap: 0; }
 /* Like a project's head: the room's name large on the paper, its note in the person's italic under it, and its
-   pictures on the right on a frame in its colour. The name leads in every state: the words are never clipped by
+   pictures on the right, edge to edge, no mat. The name leads in every state: the words are never clipped by
    the pictures, whatever their size. */
 .room-cover { position: relative; border-radius: 0; overflow: visible; border-bottom: 1px solid var(--line); }
 .room-cover .room-art { aspect-ratio: auto; border-radius: 0; box-shadow: none; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 200px; height: 232px; overflow: visible; background: none !important; --cover-ink: var(--ink) !important; color: var(--ink); }
 .room-cover .room-art:has(.cc-stack) { grid-template-columns: minmax(0, 1fr) min(38%, 420px); column-gap: 32px; }
-.room-cover .room-art .cc-stack { position: relative; inset: auto; grid-column: 2; grid-row: 1; min-height: 0; margin-bottom: 22px; padding: 10px; gap: 6px; border-radius: var(--r); background: var(--cover-fill); }
-.room-cover .room-art .cc-stack img { box-shadow: 0 0 0 1px color-mix(in srgb, #000 10%, transparent); }
+.room-cover .room-art .cc-stack { position: relative; inset: auto; grid-column: 2; grid-row: 1; min-height: 0; margin-bottom: 22px; padding: 0; gap: 2px; border-radius: 0; background: none; }
+.room-cover .room-art .cc-stack img { box-shadow: 0 0 0 1px var(--line); }
 .room-words { grid-column: 1; grid-row: 1; display: grid; align-content: end; gap: 8px; padding: 0 0 22px; color: var(--ink); min-width: 0; min-height: 0; }
 .room-words .link { justify-self: start; color: var(--ink3); font-size: 13px; text-decoration: none; }
 .room-words .link:hover { color: var(--ink); }
@@ -199,7 +198,6 @@
 .room .room-words .g-note { font: italic 22px/1.3 var(--serif); color: var(--ink2); background: none; border: 0; padding: 0; resize: none; outline: none; max-width: 60ch; overflow: hidden; field-sizing: content; }
 .room .room-words .g-note::placeholder { color: var(--ink3); font-size: 16px; }
 .room-cover .pub-pill, .room-cover:has(.room-words .link) .pub-pill, .room-cover:not(:has(.cc-stack)) .pub-pill { position: static; display: inline-flex; margin: 0 0 14px; color: var(--ink3); max-width: 100%; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .room-cover .room-art .cc-stack { background: color-mix(in oklab, var(--cover-fill) 55%, #0d0d0c); } }
 .pub-pill { display: inline-flex; align-items: center; gap: 7px; padding: 0; background: none; font: 400 12.5px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pub-pill .live { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
 .room .row.room-acts { position: relative; display: flex; align-items: center; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
@@ -285,7 +283,6 @@
 .ob-facts dt { font: 500 12.5px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink2); }
 .ob-step h1 { font-family: var(--display); font-size: 44px; }
 .ob-step.s-hello h1 { font-size: 52px; }
-.ob-sign { margin-top: auto; display: flex; align-items: center; gap: 12px; color: var(--cover-ink); } .ob-sign b { font: 650 40px/1 var(--display); letter-spacing: -.02em; }
 .ob-ready-why { max-width: 30ch; margin: 30px 0 0; text-align: left; font-size: 24px; }
 
 /* ——— Type ——— */
@@ -361,11 +358,10 @@
   .ob-stage, .ob-dayc { transition: none; }
 }
 
-/* The first run's first screen: the shape of what will be made, in the cover's own ink, before anything is in it. */
-/* Before a name, the panel is not yet anyone's colour: a quiet mat with the slots the work will land in. */
+/* The first run's first screen: on the quiet mat, one real block from the example, the picture at its own shape and the why in italic under it. */
 .ob-stage.s-hello { background: var(--card-2) !important; --cover-ink: var(--ink2) !important; box-shadow: inset 0 0 0 1px var(--line); }
-.ob-preview { gap: 12px; margin: auto 0; }
-.ob-preview .ob-slot { font: 500 15px/1.2 var(--sans); letter-spacing: 0; display: grid; place-items: center; border: 1.5px dashed var(--edge); color: var(--ink3); }
-.ob-preview .ob-draft { grid-column: 1 / -1; text-align: left; margin: 6px 0 0; }
-.ob-preview .ob-draft mark { font: 500 12px var(--sans); }
-.ob-stage.s-hello .ob-sign { margin-top: 0; color: var(--ink); }
+.ob-example { margin: auto 0; display: grid; gap: 18px; width: min(100%, 560px); align-self: center; }
+.ob-example img { display: block; width: 100%; height: auto; box-shadow: 0 0 0 1px var(--line); }
+.ob-example figcaption { display: grid; gap: 10px; }
+.ob-example q { font: italic 24px/1.3 var(--serif); color: var(--ink); quotes: none; text-wrap: pretty; }
+.ob-example span { font: 400 12.5px var(--sans); color: var(--ink3); }

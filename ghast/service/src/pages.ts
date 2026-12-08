@@ -116,19 +116,17 @@ main{max-width:var(--page);margin:0 auto;padding:clamp(40px,7vh,76px) clamp(16px
 .cap{display:grid;gap:3px;padding-top:12px;text-align:left}.cap b{font:500 14px/1.35 var(--sans);color:var(--ink);overflow-wrap:anywhere}.cap i{font-size:18px;line-height:1.28;color:var(--ink2);overflow-wrap:anywhere}
 .cap .said{font:400 13px/1.45 var(--sans);color:var(--ink2);overflow-wrap:anywhere}.cap small{font:400 12.5px/1.5 var(--sans);color:var(--ink3)}.cap small a{text-decoration:underline;text-underline-offset:2px}.cap small a:hover{color:var(--ink)}
 
-/* A head: the name large on the paper, and the latest prints small on the right in a frame of the cover's colour. That frame is the only place the colour appears. */
+/* A head: the name large on the paper, and the latest prints small on the right, edge to edge with a hairline: no mat, no colour behind them. */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,min(38%,440px));gap:clamp(20px,3vw,48px);align-items:end}.hero.bare{grid-template-columns:1fr}
 .hero>div{min-width:0}.hero h1{font:700 clamp(40px,6vw,84px)/.96 var(--display);letter-spacing:-.045em;text-wrap:balance;overflow-wrap:anywhere}
 .hero .by{display:block;margin-bottom:14px;font:400 14px/1.2 var(--sans);color:var(--ink3)}.hero .by a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:3px}
 .art,.prints{display:grid;gap:3px;aspect-ratio:4/3;overflow:hidden;border-radius:var(--r);grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
-[style*="--cover"]{--frame:var(--cover)}
-@media(prefers-color-scheme:dark){[style*="--cover"]{--frame:color-mix(in oklab,var(--cover) 42%,#0d0d0c)}}
-.hero .prints,.pf .prints{padding:10px;background:var(--frame,var(--raised))}
+.hero .prints,.pf .prints{gap:2px;border-radius:0}.hero .prints img,.pf .prints img{box-shadow:0 0 0 1px var(--line)}
 .art img,.prints img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:top;background:var(--card)}
 .n1 img{grid-area:1/1/3/3;object-fit:contain;background:none}.n2 img{grid-row:1/3}.n3 .p0{grid-row:1/3}
 /* On a shelf a cover is the work on a quiet mat; with nothing in it yet, its flat colour. */
 .chans{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:34px 26px;align-items:start;margin-top:clamp(30px,4vw,48px)}
-.cover-card{display:flex;flex-direction:column;gap:12px;min-width:0}.cover-card .art{padding:12px;background:var(--mat);box-shadow:0 0 0 1px var(--line);transition:box-shadow .12s}.cover-card .art.n0{display:block;padding:0;background:var(--frame,var(--raised))}
+.cover-card{display:flex;flex-direction:column;gap:12px;min-width:0}.cover-card .art{padding:12px;background:var(--mat);box-shadow:0 0 0 1px var(--line);transition:box-shadow .12s}.cover-card .art.n0{display:block;padding:0;background:var(--mat)}
 .cover-card:hover .art{box-shadow:0 0 0 1px var(--ink3)}.cover-card:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .cover-card .body{display:grid;gap:3px;min-width:0}.cover-card b{font:650 20px/1.15 var(--display);letter-spacing:-.025em;overflow-wrap:anywhere}.cover-card .body span{font:400 13px/1.4 var(--sans);color:var(--ink3)}
 .none{margin-top:clamp(28px,4vw,48px);color:var(--ink2)}.none p{font-size:15px}
@@ -268,7 +266,7 @@ const outside = (link: string) => /^https?:\/\//i.test(link);
  * has the same colour in the app's People and here, with its latest pictures edge to edge.
  */
 export const coverFor = (r: { handle: string; slug: string }) => coverOf({ seed: `${r.handle}/${r.slug}` });
-/** A cover's colour, for the one place it is used: the frame behind the prints (taken down to a deep version of itself at night). */
+/** A cover's colour, kept on the page for what reads it (the embed card's head); a cover with no picture is the mat, and the prints sit on the paper. */
 export const coverAttr = (c: ReturnType<typeof coverOf>) => `style="${esc(`--cover:${c.fill}`)}"`;
 export const prints = (files: string[]) => files.slice(0, 4).map((f, i) => `<img class="p${i}" src="/files/${esc(f)}" alt="" loading="lazy" decoding="async">`).join('');
 const chan = (r: PublicRoom, withOwner: boolean) => `<a class="cover-card" href="${roomPath(r)}"><span class="art n${Math.min(4, r.covers.length)}" ${coverAttr(coverFor(r))} aria-hidden="true">${prints(r.covers)}</span><span class="body"><b>${esc(r.title)}</b><span>${withOwner ? `${esc(r.name)} · ` : ''}${count(r.count, 'block')}</span></span></a>`;

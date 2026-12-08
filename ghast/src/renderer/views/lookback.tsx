@@ -4,7 +4,7 @@ import { Ago, agoToday, wroteWhy } from '../../core/rewards';
 import { Entry, displayTitle, hasWhy, isAutomatic, own } from '../../core/types';
 import { call, fmtDay, media } from '../api';
 import { Empty, Ghost, Icon, I, press } from '../parts';
-import { coverStyle, useCover } from '../cover';
+import { fromWork, useCover, workStyle } from '../cover';
 
 const SKIP_KEY = 'ghast.skipped';
 const loadSkipped = (): Set<string> => { try { return new Set(JSON.parse(localStorage.getItem(SKIP_KEY) ?? '[]')); } catch { return new Set(); } };
@@ -162,15 +162,18 @@ function Keepsake({ entries, said, byID, toast, onBack }: { entries: Entry[]; sa
     try {
       // The card as it is on the page: the flat colour, the pictures edge to edge in one row, the words in the cover's ink.
       const W = 1080, H = 1440, P = 80, c = new OffscreenCanvas(W, H), ctx = c.getContext('2d')!;
-      ctx.fillStyle = cover.fill; ctx.fillRect(0, 0, W, H);
+      const css = getComputedStyle(document.documentElement), own = fromWork(cover);
+      // The colour only if the pictures gave one; otherwise the quiet mat, with the words in ink.
+      const fill = own ? cover.fill : css.getPropertyValue('--card-2').trim() || '#f4f4f1', ink = own ? cover.ink : css.getPropertyValue('--ink').trim() || '#121212';
+      ctx.fillStyle = fill; ctx.fillRect(0, 0, W, H);
       const pics = (await Promise.all(files.map(async f => { const b = await call<Uint8Array | null>('readMedia', f); return b ? createImageBitmap(new Blob([b as BlobPart])) : null; }))).filter((p): p is ImageBitmap => !!p);
       const gap = 8, w = pics.length ? (W - P * 2 - gap * (pics.length - 1)) / pics.length : 0, h = pics.length > 2 ? w * 1.25 : w * .75, top = 260;
       pics.forEach((p, i) => {
         const x = P + i * (w + gap), k = Math.max(w / p.width, h / p.height);
         ctx.save(); ctx.beginPath(); ctx.rect(x, top, w, h); ctx.clip(); ctx.drawImage(p, x + (w - p.width * k) / 2, top, p.width * k, p.height * k); ctx.restore();
       });
-      const css = getComputedStyle(document.documentElement), serif = css.getPropertyValue('--serif').trim(), display = css.getPropertyValue('--display').trim(), sans = css.getPropertyValue('--sans').trim();
-      ctx.fillStyle = cover.ink; ctx.font = `500 32px ${sans}`; ctx.fillText(span, P, 120);
+      const serif = css.getPropertyValue('--serif').trim(), display = css.getPropertyValue('--display').trim(), sans = css.getPropertyValue('--sans').trim();
+      ctx.fillStyle = ink; ctx.font = `500 32px ${sans}`; ctx.fillText(span, P, 120);
       ctx.font = `500 84px ${display}`; ctx.fillText(project, P, 210);
       ctx.font = `italic 48px ${serif}`;
       const words = `“${best}”`.split(' '), lines: string[] = []; let line = '';
@@ -185,7 +188,7 @@ function Keepsake({ entries, said, byID, toast, onBack }: { entries: Entry[]; sa
   };
   return (
     <div className="cheer keepsake-moment">
-      <figure className="keepsake" style={coverStyle(cover)} aria-label={`${project}, ${span}`}>
+      <figure className={`keepsake ${fromWork(cover) ? '' : 'mat'}`} style={workStyle(cover)} aria-label={`${project}, ${span}`}>
         <span className="ks-dates">{span}</span>
         <b>{project}</b>
         {files.length > 0 && <span className={`ks-pics n${files.length}`} aria-hidden>{files.map(f => <img key={f} src={media(f)} alt="" draggable={false} />)}</span>}

@@ -9,8 +9,6 @@
 :root[data-theme="dark"] { color-scheme: dark; --paper: #0f0f0e; --raised: #161615; --ink: #ededea; --side: #0c0d10; --accent: #34c58a; --on-accent: #06140d; --g-deep: #4fd39b; --g-tint: #122319; --ink3: color-mix(in srgb, var(--ink) 56%, transparent); --danger: #ff7b72; --card: #181817; --card-2: #141413; --decision: #0b5a40; --sh-3: 0 0 0 1px rgba(255, 255, 255, .08), 0 14px 40px -14px rgba(0, 0, 0, .7); }
 :root[data-theme="light"] .map { --canvas: initial; }
 :root[data-theme="dark"] .map { --canvas: #0c0d10; }
-:root[data-theme="dark"] .crumb.cover-band .band-pics { background: color-mix(in oklab, var(--cover-fill) 55%, #0d0d0c); }
-:root[data-theme="dark"] .room-cover .room-art .cc-stack { background: color-mix(in oklab, var(--cover-fill) 55%, #0d0d0c); }
 :root[data-theme="dark"] .cc-art.none:not(.room-art) { background: color-mix(in oklab, var(--cover-fill) 42%, #0d0d0c) !important; --cover-ink: #f4f4f1 !important; }
 
 /* A page, not a window: nothing to drag it by, and text that is read can be selected where it is the person's. */
