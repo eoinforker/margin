@@ -2,6 +2,13 @@
 
 Every agent reads this before touching design. It is the owner's judgement, gathered from what they said and chose (December 2026). Where a line says **(draft)**, the owner hasn't confirmed it yet. The **Picks** section records each either-or choice and the reason given.
 
+## The bar
+"If it's not beautiful or elegant or fun, then designers will hate it." Every screen and every interaction has to pass all three before it ships:
+- **Beautiful:** would a designer screenshot it and send it to a friend?
+- **Elegant:** is there nothing to take away? One idea, one action, no clutter.
+- **Fun:** is there a moment of wit or surprise? Fun comes from character, words and small discoveries, not from bouncing: the ghost, the file-name chip, "Ghast is a., b., c. +", a reason typed back to you, the right word at the right time. Motion stays quiet (see the picks); delight lives in what you find, not in things flying around.
+If a screen is merely correct, it isn't done.
+
 ## Loves
 - **Sublime:** calm, one idea per screen, a real object under huge tight type, the soft grey button, a serif for the argument, small living details (a creature, a file-name chip), real content scattered around a small heading.
 - **Are.na:** content is the interface; almost no chrome; plain type; hairlines; dark by default with a theme picker; a definition with a blank to fill; live, checkable numbers; a quiet column for the serious parts.
