@@ -1,7 +1,5 @@
 # Ghast service on Cloudflare Workers.
-#   npx wrangler d1 create ghast            -> paste the database_id below
-#   npx wrangler r2 bucket create ghast-files
-#   npx wrangler d1 execute ghast --remote --file=schema.sql
+#   npx wrangler d1 execute ghast --remote --file=schema.sql   (apply the schema)
 #   npx wrangler deploy
 name = "ghast"
 main = "src/worker.ts"
@@ -10,8 +8,14 @@ compatibility_date = "2026-06-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "ghast"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "a7b6d212-8dfd-45c2-99eb-851b703f6568"
 
-[[r2_buckets]]
+# Pictures. This account does not have R2 switched on yet, so they live in
+# Workers KV. To move to R2 later: create the bucket, replace this block with
+#   [[r2_buckets]]
+#   binding = "FILES"
+#   bucket_name = "ghast-files"
+# and copy the existing pictures across. The code accepts either.
+[[kv_namespaces]]
 binding = "FILES"
-bucket_name = "ghast-files"
+id = "63367268c29d4b5e9594dd3bc1c1d9ce"
