@@ -53,7 +53,9 @@ const toolCall = (id, name, args = {}) => ({ jsonrpc: '2.0', id, method: 'tools/
   let app, browser;
   try {
     await until('service is up', async () => (await fetch(base + '/api/status')).ok);
-    app = await electron.launch({ executablePath: require('electron'), args: ['.', '--no-sandbox'], cwd: root, env: { ...process.env, GHAST_TEST: '1', GHAST_HOME: data, GHAST_DOCS: path.join(tmp, 'docs'), GHAST_SERVICE: base, GHAST_SYNC_EVERY: '400' } });
+    app = await electron.launch({ executablePath: require('electron'), args: ['.', '--no-sandbox'], cwd: root, env: { ...process.env, GHAST_TEST: '1', GHAST_HOME: data, GHAST_DOCS: path.join(tmp, 'docs'), GHAST_SERVICE: base, GHAST_SYNC_EVERY: '400',
+      // What the model would send back when the person asks Ghast to read the memory again: one good line, one citing a block it was never sent.
+      GHAST_FAKE_MEMORY_AI: '{"principles": [{"text": "Quiet by default, loud only when the person asks for it", "ids": ["b1", "b2"]}, {"text": "Invented from nothing at all here", "ids": ["b9999"]}]}' } });
     const win = await until('main window', async () => app.windows().find(w => !/#(island|overlay)/.test(w.url())));
     const errors = []; win.on('pageerror', e => errors.push(e.message)); win.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
     await app.evaluate(({ BrowserWindow }) => { const m = BrowserWindow.getAllWindows().find(x => !/#(island|overlay)/.test(x.webContents.getURL())); m.setContentSize(1360, 900); });
@@ -71,9 +73,15 @@ const toolCall = (id, name, args = {}) => ({ jsonrpc: '2.0', id, method: 'tools/
     await win.locator('.memory .focus-top .choose-btn').click(); await win.locator('[role="option"]', { hasText: 'Margin' }).click();
     await until('principles', async () => (await win.locator('.mem-p').count()) > 5);
     const principle = t => win.locator('.mem-p', { hasText: t }).first();
-    assert.ok(await principle('Under five seconds').count(), 'a rule the person tagged principle');
-    assert.match(await principle('Turns work down for being too').innerText(), /SAID IN \d+ REASONS/i);
-    assert.ok(await principle('Under five seconds').locator('.mem-cite .said').count(), 'every principle cites the person’s own words');
+    const RULE = 'Any capture should take less time than the thought it records.';
+    assert.match(await principle(RULE).locator('.mem-basis').innerText(), /Tagged principle/i, 'a rule the person tagged principle, in their own sentence');
+    assert.match(await principle('Page stays light until you click the video.').locator('.mem-basis').innerText(), /Said in \d+ reasons/i, 'an idea their whys keep coming back to, in their best sentence');
+    assert.ok(await principle(RULE).locator('.mem-cite .said').count(), 'every principle cites the person’s own words');
+    // Never a title, a fragment, a template or a word count presented as a principle.
+    for (const t of await win.locator('.mem-p .mem-p-head p').allInnerTexts()) {
+      assert.doesNotMatch(t, /^(Keeps coming back to|Chooses|Says no to|Turns work down)|how might we|^ref type$|\/\w+\//i, `a principle that reads like a person wrote it: ${t}`);
+      assert.match(t, /^[A-Z“"].{8,}[.!?”]$/, `a whole sentence: ${t}`);
+    }
     assert.ok(await win.locator('#mem-decisions li', { hasText: 'No stars, words instead' }).locator('.mem-alt', { hasText: 'Star the important captures' }).count(), 'a decision, with what was not chosen');
     assert.ok(await win.locator('#mem-dropped li', { hasText: 'Scale study 4' }).count(), 'a dead end');
     await until('colours read from kept pictures', async () => (await win.locator('.mem-swatch').count()) > 0, 30000);
@@ -82,20 +90,37 @@ const toolCall = (id, name, args = {}) => ({ jsonrpc: '2.0', id, method: 'tools/
     await pic('memory');
 
     // 2. Corrected: put in the person's words, pinned, struck out, and a block never shared.
-    await principle('Under five seconds').locator('button', { hasText: 'In my words' }).click();
+    await principle(RULE).locator('button', { hasText: 'In my words' }).click();
     await win.locator('.mem-p textarea').fill('A capture costs less than the thought it keeps.'); await win.keyboard.press('Enter');
     await until('reworded', async () => Object.values(settings().memory?.words ?? {}).includes('A capture costs less than the thought it keeps.'));
-    await principle('Turns work down for being too').locator('button', { hasText: 'Pin' }).click();
-    await principle('Says no to waiting').locator('button', { hasText: 'Strike out' }).click();
-    await until('pinned and struck', async () => settings().memory?.pinned?.includes('p:too') && settings().memory?.struck?.some(k => k.startsWith('p:never:wait')));
+    await principle('Page stays light until you click the video.').locator('button', { hasText: 'Pin' }).click();
+    await principle('Slow in, no bounce.').locator('button', { hasText: 'Strike out' }).click();
+    await until('pinned and struck', async () => settings().memory?.pinned?.includes('c:quiet') && settings().memory?.struck?.includes('c:motion'));
     assert.equal(await win.locator('.mem-p.pinned .said.big', { hasText: 'A capture costs less' }).count() + await win.locator('.mem-p .said.big', { hasText: 'A capture costs less' }).count() > 0, true, 'their words, in the serif');
-    const spinners = principle('Says no to spinners'), secretId = entries.find(e => /no spinners pls/.test(e.rationale)).id;
-    await spinners.locator('.mem-never').first().click();
+    const secretId = entries.find(e => /no spinners pls/.test(e.rationale)).id;
+    await win.locator('.mem-cites li', { hasText: 'no spinners pls' }).first().locator('.mem-never').click();
     await until('never share', async () => JSON.parse(fs.readFileSync(path.join(archive, 'entries.json'), 'utf8')).find(e => e.id === secretId)?.neverShare === true);
     await win.locator('.mem-add input').fill('Type does the work before colour does.'); await win.locator('.mem-add .btn').click();
     await until('own principle', async () => settings().memory?.own?.length === 1);
     step('a principle reworded, one pinned, one struck out, one of their own, and a block marked never share');
     await win.locator('#mem-principles').scrollIntoViewIfNeeded(); await pic('memory-edited');
+
+    // 2b. Read again with AI: offered only with a key, suggestions kept as suggested until accepted one by one.
+    assert.equal(await win.locator('.mem-again').count(), 0, 'not offered without an AI key');
+    await win.evaluate(() => window.ghast.call('saveSettings', { ai: { provider: 'anthropic', key: 'test-key' } }));
+    await win.locator('.mem-again .btn', { hasText: 'Read it again with AI' }).click();
+    await until('a suggestion', async () => settings().memory?.suggested?.length === 1);
+    assert.deepEqual(settings().memory.suggested[0].ids.length, 2, 'it cites the blocks it names, and nothing it was not sent');
+    const sug = principle('Quiet by default, loud only when the person asks for it.');
+    assert.match(await sug.locator('.mem-basis').innerText(), /Suggested by a model.*Not given to agents/i);
+    assert.equal(await sug.locator('.mem-cite').count(), 2);
+    assert.equal(await win.locator('.mem-p', { hasText: 'Invented from nothing' }).count(), 0, 'a line citing a block it was never sent is dropped');
+    await pic('memory-suggested', false);
+    await sug.locator('button', { hasText: 'Accept' }).click();
+    await until('accepted', async () => settings().memory?.suggested?.[0]?.accepted === true);
+    await win.evaluate(() => window.ghast.call('saveSettings', { ai: { provider: 'none', key: '' } }));
+    await until('no longer offered', async () => (await win.locator('.mem-again').count()) === 0);
+    step('read again with AI only with a key, the suggestion kept apart until accepted');
 
     // 3. An agent on this computer: refused until allowed, then given the memory as corrected.
     let out = await stdio(root, archive, [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: { clientInfo: { name: 'claude-code' } } }, toolCall(2, 'get_design_memory', { project: 'Margin' })]);
@@ -110,9 +135,9 @@ const toolCall = (id, name, args = {}) => ({ jsonrpc: '2.0', id, method: 'tools/
     await pic('connect-local');
     out = await stdio(root, archive, [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: { clientInfo: { name: 'claude-code' } } }, toolCall(2, 'get_design_memory', { project: 'Margin' }), toolCall(3, 'check_against_memory', { project: 'Margin', description: 'A loud notification with a spinner' })]);
     const local = out[1].result.content[0].text;
-    assert.match(local, /“A capture costs less than the thought it keeps\.”/); assert.match(local, /\(pinned\) Turns work down for being too/);
-    assert.doesNotMatch(local, /Says no to waiting/); assert.ok(!local.includes(secretId.slice(0, 8)), 'a block marked never share is never cited');
-    assert.match(out[2].result.content[0].text, /## Breaks\n- Turns work down/);
+    assert.match(local, /“A capture costs less than the thought it keeps\.”/); assert.match(local, /\(pinned\) “Page stays light until you click the video\.”/);
+    assert.doesNotMatch(local, /Slow in, no bounce/); assert.match(local, /Quiet by default, loud only when the person asks for it\. \(suggested by a model, accepted by the designer\)/); assert.ok(!local.includes(secretId.slice(0, 8)), 'a block marked never share is never cited');
+    assert.match(out[2].result.content[0].text, /## Breaks\n- Goes against the principle “Page stays light until you click the video\.” The proposal works against quiet, calm design \(“loud”\)/);
     step('the agent server here refuses until allowed, then gives the corrected memory, never the block or the principle held back');
 
     // 4. Signed in: the private copy goes up, and a token is made for a cloud agent.
@@ -140,8 +165,8 @@ const toolCall = (id, name, args = {}) => ({ jsonrpc: '2.0', id, method: 'tools/
     // 5. Read through the HTTP API, once the private copy is up.
     const get = (u, t = token) => fetch(base + u, { headers: { authorization: `Bearer ${t}` } }).then(async r => ({ status: r.status, data: await r.json().catch(() => ({})) }));
     const api = await until('the memory through the API', async () => { const r = await get('/api/memory?project=Margin'); return r.status === 200 && r.data.text?.includes('A capture costs less') && r.data.memory.blocks > 100 ? r : null; }, 40000);
-    assert.match(api.data.text, /\(pinned\) Turns work down/);
-    assert.doesNotMatch(api.data.text, /Says no to waiting/);
+    assert.match(api.data.text, /\(pinned\) “Page stays light/);
+    assert.doesNotMatch(api.data.text, /Slow in, no bounce/);
     assert.ok(!JSON.stringify(api.data).includes(secretId), 'never share never leaves');
     assert.equal(api.data.allowed[0], 'Margin');
     const why = await get('/api/memory/why?project=Margin&what=stars');

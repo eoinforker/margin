@@ -96,7 +96,7 @@ export function MemoryPage({ state, scope: start, onClose, onOpen, toast }: { st
         <div className="set-main">
           <header className="mem-head">
             <h1>What Ghast has learned</h1>
-            <p>{m.blocks ? <>From {m.blocks} block{m.blocks === 1 ? '' : 's'} {scope ? <>in {scope}</> : 'across your projects'}, {m.worded} with your own words. Worked out on this {onWeb ? 'page' : 'computer'} from what you wrote; no model wrote any of it.</>
+            <p>{m.blocks ? <>From {m.blocks} block{m.blocks === 1 ? '' : 's'} {scope ? <>in {scope}</> : 'across your projects'}, {m.worded} with your own words. Worked out on this {onWeb ? 'page' : 'computer'} from what you wrote; {m.principles.some(p => p.from === 'suggested') ? 'no model wrote any of it, except the principles marked suggested by a model.' : 'no model wrote any of it.'}</>
               : scope ? <>Nothing kept in {scope} yet.</> : <>Nothing of your own yet. The examples are never counted as yours: choose one above to see what Ghast would learn from it.</>}</p>
             {m.example && <span className="ex-tag">Example</span>}
           </header>
@@ -183,7 +183,8 @@ function ReadAgain({ scope, provider, toast }: { scope: string | null; provider:
   const [said, setSaid] = useState('');
   const go = async () => {
     setBusy(true); setSaid('');
-    const r = await call<{ suggested?: number; sent?: { count: number }; error?: string }>('memoryReadAgain', scope).catch(e => ({ error: String(e?.message ?? e) }));
+    type Got = { suggested?: number; sent?: { count: number }; error?: string };
+    const r: Got = await call<Got>('memoryReadAgain', scope).catch(e => ({ error: String(e?.message ?? e) }));
     setBusy(false);
     if (r.error) { setSaid(r.error); return; }
     const n = r.suggested ?? 0;

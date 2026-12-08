@@ -688,6 +688,8 @@ const api: Record<string, Handler> = {
     const a = callMemoryTool('get_design_memory', { project: project ?? '' }, { ...narrow({ entries: archive.entries.filter(e => !e.example), projects: archive.projects, rooms: rooms() }, null), edits: archive.settings.memory, allowed: null });
     return { project: a.project, text: a.text, allowed: false };
   }),
+  // A browser holds no AI key: the second reading by a model is only in the app.
+  memoryReadAgain: () => ({ error: 'Reading again with AI is only in the Ghast app.' }),
   memoryReads: () => guarded(async () => ({ local: [], remote: (await req<{ reads: unknown[] }>('GET', '/api/memory/log')).reads, error: '' })),
   memoryTokens: () => guarded(() => req('GET', '/api/memory/tokens')),
   // Ghast for teams: one door, to the team addresses only (core/teams.ts says which). What the service said beside a refusal comes along, so the page can say what to do.

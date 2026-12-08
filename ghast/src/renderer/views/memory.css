@@ -50,6 +50,8 @@
 .mem-never.on { color: var(--danger); box-shadow: inset 0 0 0 1px currentColor; }
 
 .mem-add { display: flex; gap: 8px; margin-top: 14px; }
+.mem-again { margin-top: 14px; }
+.mem-again .set-note { margin: 6px 0 0; }
 .mem-add input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; background: var(--fill); border: 0; font-size: 14px; }
 
 /* Rows: decisions, dead ends, references, type, never share. */
