@@ -24,7 +24,7 @@
 
 /* What the person writes is set in the italic, as it is everywhere else. */
 .ob-line { width: 100%; padding: 4px 0 10px; border: 0; border-bottom: 1px solid var(--edge); background: none; outline: none; font: italic 30px/1.25 var(--serif); letter-spacing: -.015em; color: var(--ink); transition: border-color .2s; }
-.ob-line:focus { border-bottom-color: var(--ink); } .ob-line::placeholder, .ob-note textarea::placeholder { color: var(--ink3); }
+textarea.ob-line { font-size: 24px; resize: none; display: block; } .ob-line:focus { border-bottom-color: var(--ink); } .ob-line::placeholder, .ob-note textarea::placeholder { color: var(--ink3); }
 
 .ob-capture { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 13px 14px 13px 16px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--edge); }
 .ob-capture p { font-size: 13px; line-height: 1.4; color: var(--ink); } .ob-capture .btn svg { color: var(--g-deep); }
@@ -85,7 +85,7 @@
 .ob-track i { position: absolute; top: 50%; translate: -50% -50%; } .ob-day .mine { width: 9px; height: 9px; background: var(--ink); }
 .ob-day .auto { width: 7px; height: 7px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--ink2); } .ob-day .ask { width: 11px; height: 11px; border-radius: 50%; background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .ob-hours { display: flex; justify-content: space-between; font: 10px var(--mono); color: var(--ink3); }
-.ob-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 26px; font-size: 12px; color: var(--ink2); } .ob-legend span { display: flex; align-items: center; gap: 7px; } .ob-legend i { flex: none; }
+.ob-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 26px; font-size: 12px; color: var(--ink2); } .ob-legend span { display: flex; align-items: center; gap: 7px; } .ob-legend i { flex: none; display: block; }
 
 /* The ghost: large and in the middle to arrive, then off to one side, watching. */
 .ob-ghost { position: absolute; left: 80%; bottom: 0; --s: .46; --y: 14%; transform: translate(-50%, var(--y)) scale(var(--s)); transform-origin: 50% 100%; transition: left 1s var(--ease), transform 1s var(--ease); pointer-events: none; }
@@ -95,7 +95,7 @@
 
 /* Small windows: less air, fewer blocks, and under a certain width the words alone. */
 @media (max-height: 700px) {
-  .ob-step { gap: 14px; padding: 8px 0 16px; } .ob-step h1 { font-size: 32px; } .ob-step.s-hello h1 { font-size: 36px; } .ob-line { font-size: 25px; }
+  .ob-step { gap: 14px; padding: 8px 0 16px; } .ob-step h1 { font-size: 32px; } .ob-step.s-hello h1 { font-size: 36px; } .ob-line { font-size: 25px; } textarea.ob-line { font-size: 21px; }
   .ob-stage { padding: 30px 34px; } .ob-grid { margin-top: 26px; } .ob-grid > :nth-child(n+4) { display: none; } .ob-solo { width: min(250px, 62%); } .ob-day-row { padding: 12px 0; } .ob-day { padding-bottom: 50px; }
   .onboarding footer { padding-bottom: 18px; } .ob-ghost { --s: .38; }
 }

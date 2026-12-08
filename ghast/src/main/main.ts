@@ -284,9 +284,7 @@ function wireIPC() {
     // First run
     firstCapture: async () => {
       if (!capture.hasScreenAccess()) { capture.askScreen(); return 'screen'; }
-      main?.hide();
-      await new Promise(r => setTimeout(r, 180));
-      await capture.guidedShot(() => showMain());
+      await capture.guidedShot(async () => { main?.hide(); await new Promise(r => setTimeout(r, 180)); }, () => showMain());
     },
     askScreen: () => capture.askScreen(),
     askAccessibility: () => hasAccessibility(true),

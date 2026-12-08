@@ -176,7 +176,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
     name: <>
       <span className="ob-eyebrow">The project</span>
       <h1>What is being <em>worked on?</em></h1>
-      <input className="ob-line" data-first value={name} maxLength={60} placeholder="A name will do" aria-label="Project name" spellCheck={false} onChange={e => setName(e.target.value)} />
+      <input className="ob-line" data-first autoFocus value={name} maxLength={60} placeholder="A name will do" aria-label="Project name" spellCheck={false} onChange={e => setName(e.target.value)} />
       <p>A project is one piece of work from start to finish. It can be renamed later, and there can be as many as needed.</p>
     </>,
     first: <>
@@ -186,7 +186,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
       <div className="ob-capture">
         <div className="ob-keys" aria-hidden><kbd className={taps > 0 ? 'on' : ''}>{key}</kbd><kbd className={taps > 1 ? 'on' : ''}>{key}</kbd></div>
         <p>Double-tap {key}, then drag over anything on the screen.</p>
-        <button className="btn" data-first onClick={capture}><Icon d={I.camera} size={14} />Capture an area</button>
+        <button className="btn" data-first={note === null && !blocks.length ? '' : undefined} onClick={capture}><Icon d={I.camera} size={14} />Capture an area</button>
       </div>
       {mac && (!state.screenAccess || said === 'screen') && screenNote('take the picture you drag')}
       {note === null ? (
@@ -199,7 +199,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
         </div>
       ) : (
         <div className="ob-note">
-          <textarea data-first rows={3} value={note} placeholder="Where does it stand, in your words?" aria-label="A note" onChange={e => setNote(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); keepNote(); } }} />
+          <textarea data-first autoFocus rows={3} value={note} placeholder="Where does it stand, in your words?" aria-label="A note" onChange={e => setNote(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); keepNote(); } }} />
           <div className="row"><button className="btn quiet" onClick={() => setNote(null)}>Cancel</button><button className="btn" disabled={!note.trim()} onClick={keepNote}>Keep the note <kbd>{mac ? '⌘↵' : 'Ctrl ↵'}</kbd></button></div>
         </div>
       )}
@@ -210,7 +210,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
       <h1>{landed ? <>That line <em>is yours.</em></> : <>Why <em>this one?</em></>}</h1>
       {landed
         ? <p>It sits under the block from now on, and it goes along whenever the work is handed to an agent or told as a story.</p>
-        : <input className="ob-line" data-first value={why} placeholder="Because…" aria-label="Why this one" onChange={e => setWhy(e.target.value)} />}
+        : <textarea className="ob-line" data-first autoFocus rows={2} value={why} placeholder="Because…" aria-label="Why this one" onChange={e => setWhy(e.target.value.replace(/\n/g, ' '))} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); next(); } }} />}
       <p className={landed ? 'fine' : ''}>Ghast never writes a reason. It asks, about once a week, when the work is not in the way.</p>
     </>,
     rhythm: <>

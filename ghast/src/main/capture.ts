@@ -223,11 +223,14 @@ export class Capture {
    * window afterwards rather than on the island, and the caller is told
    * when the overlay has gone, whether or not anything was kept.
    */
-  async guidedShot(done: () => void) {
+  async guidedShot(hide: () => Promise<void>, done: () => void) {
+    if (this.guided || this.overlay) return;
     this.guided = true;
+    await hide();
     await this.openOverlay('shot');
     const finish = () => setTimeout(() => { this.guided = false; done(); }, 80);
-    if (this.overlay) this.overlay.once('closed', finish); else finish();
+    const win = this.overlay as BrowserWindow | undefined; // opened by the line above, or not
+    if (win) win.once('closed', finish); else finish();
   }
 
   /** With an AI key: a factual line about what the capture shows. Never a reason. */
