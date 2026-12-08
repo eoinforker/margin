@@ -22,7 +22,8 @@ fs.copyFileSync('src/renderer/index.html', `${out}/index.html`);
 // node:crypto is only reached through the rules of sync, which need two hashes worked out at once: src/web/hash.ts does that.
 const web = `${out}/web/app`;
 const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
-const built = await build({ ...common, entryPoints: { app: 'src/web/main.tsx' }, outdir: web, entryNames: '[name]-[hash]', platform: 'browser', target: ['chrome120', 'firefox121', 'safari17'], format: 'iife',
+fs.rmSync(web, { recursive: true, force: true }); // names change with every build, so old ones would pile up and be deployed
+const built = await build({ ...common, entryPoints: { app: 'src/web/main.tsx' }, outdir: web, entryNames: '[name]-[hash]', platform: 'browser', sourcemap: false, target: ['chrome120', 'firefox121', 'safari17'], format: 'iife',
   loader: { '.css': 'css' }, external: ['fonts/*'], alias: { 'node:crypto': './src/web/hash.ts' }, metafile: true, minify: true,
   define: { 'process.env.NODE_ENV': '"production"', __GHAST_VERSION__: JSON.stringify(version) } });
 const made = Object.keys(built.metafile.outputs).map(f => path.basename(f));
@@ -31,7 +32,7 @@ fs.writeFileSync(`${web}/index.html`, fs.readFileSync('src/web/index.html', 'utf
 for (const f of ['manifest.webmanifest', 'sw.js']) fs.copyFileSync(`src/web/${f}`, `${web}/${f}`);
 for (const f of fs.readdirSync('assets/web')) fs.copyFileSync(`assets/web/${f}`, `${web}/${f}`);
 fs.mkdirSync(`${web}/fonts`, { recursive: true });
-// Type: Fredoka for headlines, Nunito for everything else. Both SIL OFL.
+// Type: Geist and Geist Mono for the interface, Newsreader for a person's own words. All SIL OFL.
 const fonts = {
   'sans-400.woff2': '@fontsource/geist-sans/files/geist-sans-latin-400-normal.woff2',
   'sans-500.woff2': '@fontsource/geist-sans/files/geist-sans-latin-500-normal.woff2',
