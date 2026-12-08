@@ -360,11 +360,11 @@ describe('website', () => {
   const { browser, check } = require(path.join(site, 'scripts', 'overflow.cjs'));
   // The home page gives each manifesto statement a screen of its own and holds the hero while the stone
   // rises, Sublime's rhythm, then shows the four jobs, your standards and how people share; that needs about
-  // 16,700px at 1440. 17,000 is the ceiling (raised from 16,000 for the standards and the communal section,
-  // December 2026, after the stepper they made redundant was cut): past it, cut, not pad.
-  it.skipIf(!browser())('never scrolls sideways, at any width from 320 to 1440, and the home page stays under 17,000px at 1440', async () => {
+  // 15,860px at 1440. 16,000 is the ceiling (briefly raised to 17,000 in December 2026, then put back by
+  // folding the search into the capture job and leaving the beliefs to the manifesto): past it, cut, not pad.
+  it.skipIf(!browser())('never scrolls sideways, at any width from 320 to 1440, and the home page stays under 16,000px at 1440', async () => {
     const { problems, heights } = await check({ schemes: ['light'] });
     expect(problems).toEqual([]);
-    expect(heights[1440]).toBeLessThan(17000);
+    expect(heights[1440]).toBeLessThan(16000);
   }, 300_000);
 });

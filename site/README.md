@@ -56,11 +56,13 @@ pictures, type and colour:
       project's Memory page and a team's design memory; a standards page of
       its own is the next thing being built.
    2. *Write down how you work, while you work*: capture (the island types a
-      real why, then the block lands in the row running off both edges),
-      directions (four parts, one open at a time, each swapping a real
-      picture with a view transition, the example's decision card over it),
-      and find by why (a field types a real reason and finds the capture;
-      the example's short reasons roll slowly past).
+      real why, then the block lands in the row running off both edges; then
+      one short line on finding it by why, beside a field that types a real
+      reason and the capture it finds, and the example's short reasons
+      rolling slowly past), and directions (four parts, one open at a time,
+      each swapping a real picture with a view transition, the example's
+      decision card over it). Find by why was its own section until December
+      2026; it was folded in to give the page back its room.
    3. *Publish what you make*: three collections on their flat covers, with
       counts from the archive.
    4. *Give your agents your standards*: the one flat green band, the tools'
@@ -72,9 +74,9 @@ pictures, type and colour:
    counts of people anywhere.
 6. **The quiet column**, a sixth of the way in, hairlines between: the
    definition "Ghast is a., b., c., d. +" (the + opens a field that keeps
-   nothing), four things we believe, and pricing as a list. (The "How it
-   works" stepper was cut in December 2026: the four jobs say the same, and
-   the page needed the room.)
+   nothing) and pricing as a list. (The "How it works" stepper and the
+   "Four things we believe" row were cut in December 2026: the four jobs and
+   the manifesto page say the same, and the page needed the room.)
 7. **The film**: one capture recorded from the app, start to finish.
 8. **The closing note** (with the one line that says Ghast works for anyone
    who makes things), **the last call**, and **the footer**: one line,
@@ -106,7 +108,11 @@ better.
   Open Font License, with the licences beside the files in `public/fonts`
   (Newsreader is there too only because the service's public pages bundle
   it from there).
-- **Surfaces** are flat, with hairlines. Two radii: `--r` (10px) for
+- **Surfaces** are flat, with hairlines. The big soft button and the
+  footer's panel have their own grey, `--soft` (`#e4e4e0` on Gesso,
+  `#2a2c2a` at night), deeper than `--fill` so they read as a pill and a
+  panel; the button's word and the panel's small print are `--soft-ink`, a
+  mid grey at AA on it. `--fill` stays for the small pills, chips and tags. Two radii: `--r` (10px) for
   anything with a corner, fully round for a pill. One shadow, `--float`,
   only for the island, which floats.
 - **Motion** is short, springy and tied to the reader: the line fade, the
@@ -152,11 +158,12 @@ The built pages are committed, so `public/` can be deployed as it is.
 and fails if the page scrolls sideways or anything crosses the edge without
 something clipping it. The site's test (`ghast/test/site.test.ts`) runs it
 too wherever a Chromium is installed, and holds the home page under
-17,000px at 1440 (about 16,650 now: each manifesto statement has a screen of
+16,000px at 1440 (about 15,860 now: each manifesto statement has a screen of
 its own, the hero is held while the stone rises, and the four jobs, your
-standards and the communal section follow). The ceiling was 16,000 until
-December 2026; it was raised by 1,000 for the standards and communal
-sections, after the stepper was cut. Past 17,000, cut, not pad.
+standards and the communal section follow). It was raised to 17,000 for a
+while in December 2026, then put back by folding find by why into the
+capture job and leaving the beliefs to the manifesto page. Past 16,000,
+cut, not pad.
 In a page: `{{blk:name|options}}` is a block from the example project
 (`kind=…` adds a label, `verdict` the call that was made, `nowhy` leaves the
 why off), `{{decision:Title start}}` a decision card, `{{collection:umbrella|room|decisions}}`
