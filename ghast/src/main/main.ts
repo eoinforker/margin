@@ -161,7 +161,7 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => { /* Ghast keeps running in the tray */ if (testing) app.quit(); });
-app.on('before-quit', () => { quitting = true; clearTimeout(keepsakeLook); emptyBin(); sync?.stop(); archive?.close(); sources?.stop(); front?.stop(); stopDoubleTap(); });
+app.on('before-quit', () => { quitting = true; clearTimeout(keepsakeLook); emptyBin(); media?.flush(); sync?.stop(); archive?.close(); sources?.stop(); front?.stop(); stopDoubleTap(); });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 
 // MARK: Windows
@@ -627,6 +627,7 @@ function wireIPC() {
     filmOut: (bytes: ArrayBuffer, format: 'mp4' | 'webm' | 'gif', id: string) => media.filmOut(bytes, format, id).catch(fault),
     keepVoice: (id: string, wav: ArrayBuffer, peaks: unknown) => media.voice(id, wav, peaks),
     dropVoice: (id: string) => media.unvoice(id),
+    restoreVoice: (id: string, voice: unknown) => media.revoice(id, voice),
     importBackdrop: (from: string) => keepBackdrop(from),
     clearCover: (project: string) => setCover(project, undefined),
     mcpConfig: () => mcpConfig(),

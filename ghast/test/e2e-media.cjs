@@ -237,9 +237,9 @@ async function until(what, fn, ms = 10000) {
   await pic('media-voice');
   await win.locator('.voice-x').click();
   await until('taken off', async () => !(await get(say.id)).voice);
-  assert.ok(!fs.existsSync(path.join(images, said.file)));
+  assert.ok(fs.existsSync(path.join(images, said.file)), 'its sound stays until Ghast quits, so Undo can bring it back');
   await win.keyboard.press(`${mod}+z`);
-  await until('back', async () => (await get(say.id)).voice);
+  await until('back', async () => (await get(say.id)).voice?.file === said.file);
   step('the voice note plays on its block with a waveform, and comes off and back');
   await win.keyboard.press('Escape');
 

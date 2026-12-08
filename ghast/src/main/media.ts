@@ -128,15 +128,31 @@ export class Media {
     return { seconds: v.seconds };
   }
 
-  /** Takes a voice note off its block. */
+  /** Voice notes taken off, kept on disk so Undo can put them back, until Ghast quits. */
+  private taken: string[] = [];
+
+  /** Takes a voice note off its block. Its sound stays until Ghast quits, so it can be put back. */
   unvoice(id: string): boolean {
     const e = this.entry(id);
     if (!e?.voice) return false;
-    const old = e.voice.file;
+    this.taken.push(e.voice.file);
     this.archive.update(e.id, { voice: undefined });
-    this.letGo(old);
     return true;
   }
+
+  /** Puts back a voice note that was taken off, if its sound is still here. */
+  revoice(id: string, raw: unknown): boolean {
+    const e = this.entry(id), v = voiceOf(raw);
+    if (!e || !v || !this.taken.includes(v.file) || !this.archive.mediaPath(v.file)) return false;
+    this.taken = this.taken.filter(f => f !== v.file);
+    const old = e.voice?.file;
+    this.archive.update(e.id, { voice: v });
+    if (old && old !== v.file) this.letGo(old);
+    return true;
+  }
+
+  /** On the way out: the sound of every voice note still taken off goes. */
+  flush() { for (const f of this.taken.splice(0)) this.letGo(f); }
 
   /** Puts a voice note into words if a key that can listen is set. Never into the why. */
   private listen(id: string, file: string, wav: Buffer) {

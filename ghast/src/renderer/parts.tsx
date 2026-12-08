@@ -220,7 +220,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
   // In a browser there is no main process to check the cut; the block takes it as the window worked it out.
   const keepTrim = (t: Trim) => { setTrim(t); sent.current = trimOf(t, duration); if (onWeb) call('update', entry.id, { trim: trimToKeep(t, duration) }); else call('trimFilm', entry.id, t, duration); };
   const wholeFilm = () => { const was = trim, all = { from: 0, to: duration }; setTrim(all); keepTrim(all); did?.('The whole film again', () => { keepTrim(was); return 'Cut again'; }, () => { keepTrim(all); }); };
-  const dropVoice = () => { const v = entry.voice; call('dropVoice', entry.id); if (v) did?.('Voice note taken off', () => { call('update', entry.id, { voice: v }); return 'The voice note is back'; }); };
+  const dropVoice = () => { const v = entry.voice; call('dropVoice', entry.id); if (v) did?.('Voice note taken off', () => { call('restoreVoice', entry.id, v); return 'The voice note is back'; }); };
 
   if (framing && framable) return (
     <div className="focus framing" ref={page}>
