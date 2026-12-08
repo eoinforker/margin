@@ -15,3 +15,6 @@ Open `site/lab/index.html` from a local server at the repository root (it reads 
 `more.html` has the rest: the lettered definition with a blank, search that types a real reason and finds the capture, a marquee of real reasons, the Directions accordion that swaps the picture, the film in a lightbox, and the theme picker with the type line. See `site/COOKBOOK.md` for every element taken apart.
 
 Pick a headline face, a statement face and the motions to keep; they then go into `site/` and the app's tokens.
+
+## `home.html`: one cohesive home page from the best of each
+Under one system (two faces, one flat accent, greys, hairlines, two radii, one shadow, short springy motion): Sublime's object under the type, manifesto and soft button; Are.na's definition with a blank, search demo and quiet column; Bluesky's real interface fragments and developer panel; Raindrop's accordion; Figma's flat, confident green band. Light and dark, reduced motion respected.
