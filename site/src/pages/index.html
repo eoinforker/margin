@@ -3,128 +3,87 @@ description: Ghast keeps a designer's process while it happens: what you made, i
 path: /
 class: home
 ---
-{{sprite}}
 <section class="hero room night" data-hero>
   <div class="sky" aria-hidden="true">
-    <div class="fl f-a" data-depth=".9"><div class="fl-in">{{blk:poster|Hero|the line stays. the name can change}}</div></div>
-    <div class="fl f-b" data-depth=".5"><div class="fl-in"><div class="pill-island">{{ghost:wink:26}}<span><small>Kept in Umbrella</small>Filter, v2</span></div></div></div>
-    <div class="fl f-c" data-depth="1.3"><div class="fl-in"><span class="slip">because nobody read the long version</span></div></div>
+    <div class="fl f-a" data-depth=".9"><div class="fl-in">{{blk:brand-hero|Hero|Placeholder name until we commit. The line stays.}}</div></div>
+    <div class="fl f-b" data-depth=".5"><div class="fl-in"><img class="isle" src="/shots/island.webp" width="880" height="352" alt="" draggable="false"></div></div>
+    <div class="fl f-c" data-depth="1.3"><div class="fl-in"><span class="slip">Nobody reads a dashboard in the middle of a conversation.</span></div></div>
     <div class="fl f-d" data-depth=".7"><div class="fl-in"><span class="caps"><kbd data-key>&#8984;</kbd><kbd data-key>&#8984;</kbd></span></div></div>
-    <div class="fl f-e" data-depth="1.1"><div class="fl-in">{{blk:swatch|Palette|one green. small amounts}}</div></div>
-    <div class="fl f-f" data-depth=".4"><div class="fl-in"><svg class="capmark" viewBox="0 0 60 60" width="60" height="60"><path d="M26 10H14v40h12" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="40" cy="30" r="6" fill="currentColor"/></svg></div></div>
-    <div class="fl f-g" data-depth="1.5"><div class="fl-in">{{blk:chart|Week 6|}}</div></div>
+    <div class="fl f-e" data-depth="1.1"><div class="fl-in">{{blk:deck-agenda|Agenda|Story order: background, research, demo, Q&amp;A.}}</div></div>
   </div>
   <p class="label hero-kicker"><i class="dot"></i>A designer&rsquo;s process, kept</p>
   <h1><span class="l1">Keep the work.</span> <em>Remember <span class="hl">why.</span></em></h1>
   <p class="lede"><b>Ghast keeps your design process while it happens.</b> What you made, in the order you made it, and one line about why.</p>
   <div class="cta">
-    <a class="pill go big" href="/download/" data-for-os>Download Ghast</a>
+    <a class="pill paper big" href="/download/" data-get>Get Ghast</a>
     <a class="pill glass big" href="#capture">See it work <span aria-hidden="true">&darr;</span></a>
   </div>
-  <p class="label fine">Mac, Windows, Linux &middot; v{{version}}</p>
+  <p class="label fine">Mac, Windows, Linux &middot; v{{version}}[[released:  || <span data-unreleased> &middot; not released yet, runs from source</span>]]</p>
 </section>
 <div class="hero-app">
   <button class="peek" type="button" data-poke aria-label="The ghost. Poke it.">{{ghost:happy:220}}</button>
-  <div class="frame crop">
-    <picture>
-      <source srcset="/shots/blocks-dark.webp" media="(prefers-color-scheme: dark)">
-      <img src="/shots/blocks.webp" width="1360" height="860" alt="A project in Ghast: what is known about it in ruled columns, then every capture as a block in an even grid, each with the designer's own line about why." fetchpriority="high">
-    </picture>
-  </div>
+  <figure class="film" data-film>
+    <div class="frame">
+      <video class="by-day" width="1440" height="900" muted loop playsinline controls preload="none" poster="/film/capture-light.webp" aria-label="A film of Ghast, fourteen seconds, no sound. A slide is on screen. Capture mode dims the screen and a box is drawn round the slide. A small dark panel, the island, shows what was kept and asks why. One line is typed: This is the number that picked our audience. In Ghast, the slide is the first block in the project, with that line under it in italic."><source src="/film/capture-light.mp4" type="video/mp4"></video>
+      <video class="by-night" width="1440" height="900" muted loop playsinline controls preload="none" poster="/film/capture-dark.webp" aria-label="The same film of Ghast, in the night theme: a slide is captured, the island asks why, one line is typed, and the slide is a block in the project with the line under it."><source src="/film/capture-dark.mp4" type="video/mp4"></video>
+    </div>
+    <figcaption><span class="label">Recorded from the app</span><span>One capture, start to finish: draw round it, say why, and it is a block.</span><button class="film-btn" type="button" data-film-btn hidden>Pause</button></figcaption>
+  </figure>
 </div>
 
-<section class="tell" data-scrub aria-label="Why Ghast exists">
-  <p class="fillin" data-words>A finished design is the last frame of a long film. Six months on, nobody can say why the button moved, what was tried before it, or which Tuesday the idea turned. <em>Ghast was there.</em> It kept the frame, the order, and the one line you wrote.</p>
-</section>
-
-<section class="kinds" aria-label="What Ghast keeps">
-  <p class="label">Kept as what it is, with its way back</p>
-  <div class="marquee" data-marquee>
-    <ul>
-      <li>{{art:poster}}<span>(figma frame)</span></li>
-      <li>{{art:page}}<span>(web page)</span></li>
-      <li>{{art:note}}<span>(text)</span></li>
-      <li>{{art:photo}}<span>(picture)</span></li>
-      <li>{{art:code}}<span>(git commit)</span></li>
-      <li>{{art:type}}<span>(file)</span></li>
-      <li>{{art:grid}}<span>(screenshot)</span></li>
-      <li>{{art:wire}}<span>(figma version)</span></li>
-    </ul>
-  </div>
-</section>
-
-<section class="sec scene" id="capture" data-steps>
-  <div class="scene-head">
-    <span class="label"><i class="dot"></i>Capturing</span>
-    <h2 class="say">Two taps. <em>One question.</em></h2>
-  </div>
-  <div class="scene-grid">
-    <ol class="steps">
-      <li class="step"><span class="label">01</span><h3>Double-tap one key on whatever you are working on.</h3><p><span data-key-name>Command</span>, twice, quickly. No window to find, nothing to name, no save button.</p></li>
-      <li class="step"><span class="label">02</span><h3>Ghast keeps it as what it is.</h3><p>A Figma frame with its link, a page with its address, some text, a picture, a file. Not a flat screenshot of each. <em>Open the real thing</em> is always one click away.</p></li>
-      <li class="step"><span class="label">03</span><h3>Then it asks one thing.</h3><p>The island shows what was kept and waits for a sentence. Type it and press return, or press esc and carry on. It never writes one for you.</p></li>
-      <li class="step"><span class="label">04</span><h3>It lands as a block, in the order it was made.</h3><p>Your line sits under it in italic. If it is italic, a person wrote it.</p></li>
-    </ol>
-    <div class="stagebox">
-      <div class="cap" data-stage role="img" aria-label="A design on screen is captured with a double tap. A small dark panel, the island, shows what was kept and asks why. The designer types one line, and the capture lands as a block in the project.">
-        <div class="desk">
-          <div class="desk-bar"><i></i><i></i><i></i><span>Umbrella Deck</span></div>
-          <div class="desk-canvas">
-            <div class="shot">{{art:poster}}<span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span></div>
-          </div>
-        </div>
-        <div class="keys" aria-hidden="true"><kbd data-key>&#8984;</kbd><kbd data-key>&#8984;</kbd><span class="label">twice, quickly</span></div>
-        <div class="island">
-          <div class="island-top">
-            {{ghost:wink:34}}
-            {{art:poster}}
-            <div><span class="label">Kept in Umbrella</span><b>Hero</b></div>
-          </div>
-          <div class="island-why" data-type="The line stays. The name can change."><span>The line stays. The name can change.</span><i class="caret"></i></div>
-        </div>
-        <div class="landed">
-          <div class="landed-head"><b><span>Ghast /</span> Umbrella</b><span class="label"><i class="dot"></i>28 blocks</span></div>
-          <div class="landed-grid">
-            <div class="new">{{blk:poster|Hero|The line stays. The name can change.}}</div>
-            {{blk:type|Type scale|bigger than feels safe}}
-            {{blk:wire|Agenda|background, research, demo}}
-            {{blk:night|Title|}}
-            {{blk:page|Landing v3|button moved up. people missed it}}
-            {{blk:chart|Week 6|}}
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+<section class="sec" id="capture">
+  <span class="label"><i class="dot"></i>Capturing</span>
+  <h2 class="say">Two taps. <em>One question.</em></h2>
+  <ol class="steps rise">
+    <li>
+      <div class="frame">{{shot:select|Capture mode: the screen is dimmed and a box has been drawn round a slide, with its size in a small label at the corner.}}</div>
+      <span class="label">01</span>
+      <h3>Double-tap one key, and draw round it.</h3>
+      <p><span data-key-name>Command</span>, twice, quickly, on whatever you are working on. No window to find, nothing to name, no save button.</p>
+    </li>
+    <li>
+      <div class="frame canvas"><img src="/shots/island.webp" width="880" height="352" loading="lazy" alt="The island: a small dark panel that says Kept in Umbrella beside a small picture of the slide, with one line typed in italic underneath: This is the number that picked our audience."></div>
+      <span class="label">02</span>
+      <h3>Then Ghast asks one thing.</h3>
+      <p>The island shows what was kept and waits for a sentence. Type it and press return, or press esc and carry on. It never writes one for you.</p>
+    </li>
+    <li>
+      <div class="frame">{{shot:landed|The project in Ghast: the slide is the first block in the grid, with the typed line under it in italic, beside the blocks that were there before.}}</div>
+      <span class="label">03</span>
+      <h3>It lands as a block, in the order it was made.</h3>
+      <p>Your line sits under it in italic. If it is italic, a person wrote it.</p>
+    </li>
+  </ol>
   <div class="cols rise">
-    <div><span class="label">Or without you</span><h3>Quiet mode</h3><p>Ghast keeps a picture when the work has visibly moved on, and picks up the screenshots you already take.</p></div>
-    <div><span class="label">From the source</span><h3>Git and Figma</h3><p>Connect a project and it reads the git history and Figma&rsquo;s named versions, so the steps you never captured are there too.</p></div>
+    <div><span class="label">As what it is</span><h3>With its way back</h3><p>A Figma frame keeps its link, a page its address, a file its place. Open the real thing is always one click away.</p></div>
+    <div><span class="label">Or without you</span><h3>Quiet mode, git, Figma</h3><p>Ghast can keep a picture when the work has visibly moved on, and read a project&rsquo;s git history and Figma&rsquo;s named versions for the steps you never captured.</p></div>
     <div><span class="label">No nagging</span><h3>Reminders are off</h3><p>Unless you ask. Then they back off, are capped per day, and stop for the day after three are ignored.</p></div>
   </div>
 </section>
 
-<section class="room yellow toy" id="try">
-  <div class="toy-watch" aria-hidden="true">{{ghost:happy:290}}</div>
-  <div class="toy-in">
+<section class="sec" id="try">
+  <div class="board toy">
     <div class="toy-say">
-      <span class="label">Yours to write</span>
-      <h2 class="say">Try it. <em>Why did you make the last thing you made?</em></h2>
-    </div>
-    <form class="toy-form" data-toy autocomplete="off">
-      <div class="island">
-        <div class="island-top">
-          <span data-toy-ghost>{{ghost:happy:34}}</span>
-          <span data-toy-art>{{art:page}}</span>
-          <div><span class="label">Kept in This page</span><b data-toy-title>Landing v3</b></div>
+      <span class="label"><mark>Yours to write</mark></span>
+      <h2>Try it. Why did you make the last thing you made?</h2>
+      <form class="toy-form" data-toy autocomplete="off">
+        <div class="island">
+          <div class="island-top">
+            <span data-toy-ghost>{{ghost:happy:34}}</span>
+            <img data-toy-art src="/shots/ex-deck-title.webp" width="640" height="358" alt="">
+            <div><span class="label">Kept in This page</span><b data-toy-title>Title</b></div>
+          </div>
+          <label class="island-why"><span class="vh">Why? One line.</span><input name="why" type="text" maxlength="90" placeholder="Why? One line, then return" enterkeyhint="done"><kbd aria-hidden="true">&crarr;</kbd></label>
         </div>
-        <label class="island-why"><span class="vh">Why? One line.</span><input name="why" type="text" maxlength="90" placeholder="Why? One line, then return" enterkeyhint="done"><kbd aria-hidden="true">&crarr;</kbd></label>
-      </div>
-      <p class="toy-note" data-toy-note>It stays on this page. Nothing you type here is sent anywhere.</p>
-    </form>
-    <div class="toy-grid" data-toy-grid aria-live="polite">
-      {{blk:type|Type scale|bigger than feels safe. it is a poster, not a form}}
-      {{blk:night|Title|}}
+        <p class="toy-note" data-toy-note>It stays on this page. Nothing you type here is sent anywhere.</p>
+      </form>
     </div>
+    <div class="toy-grid" data-toy-grid aria-live="polite">
+      {{blk:brand-hero|Hero|Placeholder name until we commit. The line stays.}}
+      {{blk:deck-agenda|Agenda|Story order: background, research, demo, Q&amp;A.}}
+      {{blk:problem-slide|Problem|This is the number that picked our audience.}}
+    </div>
+    <div class="toy-watch" aria-hidden="true">{{ghost:happy:200}}</div>
   </div>
 </section>
 
@@ -133,79 +92,41 @@ class: home
   <h2 class="say">The same blocks, <em>seen several ways.</em></h2>
   <div class="tabs" role="tablist" aria-label="Views of a project">
     <button role="tab" id="t-evolution" aria-controls="p-evolution">Evolution</button>
+    <button role="tab" id="t-themes" aria-controls="p-themes">Themes</button>
     <button role="tab" id="t-lookback" aria-controls="p-lookback">Look back</button>
-    <button role="tab" id="t-tell" aria-controls="p-tell">Tell</button>
     <button role="tab" id="t-block" aria-controls="p-block">A block</button>
   </div>
-  <div class="stage panes rise marks">
+  <div class="stage panes rise">
     <figure role="tabpanel" id="p-evolution" aria-labelledby="t-evolution">
-      <div class="frame crop"><img src="/shots/evolution.webp" width="1360" height="860" loading="lazy" alt="Evolution: two versions of the same frame, a day apart, with a wipe between them."></div>
+      <div class="frame crop">{{shot:evolution|Evolution: two versions of the same frame, a day apart, with a wipe between them.}}</div>
       <figcaption><span class="label">Evolution</span>Capture the same frame twice and Ghast lines the versions up. Wipe between them, set them side by side, or follow one detail.</figcaption>
     </figure>
+    <figure role="tabpanel" id="p-themes" aria-labelledby="t-themes">
+      <div class="frame crop">{{shot:themes|Themes: one neutral surface with the project's captures in framed groups, each with a small name above it, and faint threads between groups that share meaning.}}</div>
+      <figcaption><span class="label">Themes</span>A first guess at what belongs together, on one surface you pan and zoom. Then it is yours: rename, drag, regroup, write a note on a group.</figcaption>
+    </figure>
     <figure role="tabpanel" id="p-lookback" aria-labelledby="t-lookback">
-      <div class="frame crop"><img src="/shots/lookback.webp" width="1360" height="860" loading="lazy" alt="Look back: a decision on the left, and on the right one question about it with an empty box for the designer's answer."></div>
+      <div class="frame crop">{{shot:lookback|Look back: a decision on the left, and on the right one question about it with an empty box for the designer's answer.}}</div>
       <figcaption><span class="label">Look back</span>At the end of a week Ghast asks about the moments that have no reason yet, one question at a time. It only asks. It never answers for you.</figcaption>
     </figure>
-    <figure role="tabpanel" id="p-tell" aria-labelledby="t-tell">
-      <div class="frame crop"><img src="/shots/tell.webp" width="1360" height="860" loading="lazy" alt="Tell: the same archive cut for a coding agent, a stakeholder update, a portfolio, a presentation."></div>
-      <figcaption><span class="label">Tell</span>One archive, many tellings: context for a coding agent, an update for the team, a case study, a talk. Capturing is one job; this is the other.</figcaption>
-    </figure>
     <figure role="tabpanel" id="p-block" aria-labelledby="t-block">
-      <div class="frame crop"><img src="/shots/block.webp" width="1360" height="860" loading="lazy" alt="An open block: the capture on the left with square corners; its why, its facts, a Connect button and its connections on the right."></div>
+      <div class="frame crop">{{shot:block|An open block: the capture on the left with square corners; its why, its facts, a Connect button and its connections on the right.}}</div>
       <figcaption><span class="label">A block</span>Open a block: the thing on the left, exactly as it was; your reason, where it came from and what it connects to on the right.</figcaption>
     </figure>
   </div>
 </section>
 
-<section class="sec mapsec" id="themes" data-scrub>
-  <span class="label"><i class="dot"></i>Themes</span>
-  <h2 class="say">A first guess at what belongs together. <em>Then it is yours to move.</em></h2>
-  <div class="map" data-map>
-    <svg class="threads" aria-hidden="true"></svg>
-    <div class="grp" role="group" tabindex="0" data-g="research" data-to="concepts refs" style="--x:4%;--y:10%"><span class="grp-l">Research <small>4</small></span><div>{{art:note}}{{art:chart}}{{art:code}}{{art:page}}</div></div>
-    <div class="grp" role="group" tabindex="0" data-g="refs" data-to="type" style="--x:36%;--y:4%"><span class="grp-l">Visual references <small>4</small></span><div>{{art:photo}}{{art:swatch}}{{art:grid}}{{art:poster}}</div></div>
-    <div class="grp" role="group" tabindex="0" data-g="concepts" data-to="filter deck" style="--x:26%;--y:54%"><span class="grp-l">Intervention concepts <small>3</small></span><div>{{art:wire}}{{art:night}}{{art:page}}</div></div>
-    <div class="grp" role="group" tabindex="0" data-g="type" data-to="deck" style="--x:70%;--y:12%"><span class="grp-l">Type <small>2</small></span><div>{{art:type}}{{art:mark}}</div></div>
-    <div class="grp" role="group" tabindex="0" data-g="filter" data-to="" style="--x:2%;--y:62%"><span class="grp-l">Filter overlay <small>2</small></span><div>{{art:grid}}{{art:code}}</div></div>
-    <div class="grp" role="group" tabindex="0" data-g="deck" data-to="" style="--x:64%;--y:58%"><span class="grp-l">Deck <small>4</small></span><div>{{art:night}}{{art:poster}}{{art:wire}}{{art:chart}}</div></div>
-    <div class="map-bar" aria-hidden="true"><span>&minus;</span><b>52%</b><span>+</span><i></i><span>Fit</span></div>
-    <p class="map-hint label">Drag a group. Arrow keys work too.</p>
+<section class="sec" id="house">
+  <span class="label"><i class="dot"></i>The house</span>
+  <h2 class="say">Rooms are what you keep <em>for good.</em></h2>
+  <div class="house rise">
+    <figure class="house-room"><div class="frame crop">{{shot:room|A room called Brand guidelines: blocks from a project side by side, each with the designer's line about it, and a row of buttons to hand the room to an agent or make it public.}}</div></figure>
+    <figure class="house-lib"><div class="frame crop">{{shot:library|The library: counts of blocks and projects, the words that keep coming back, and each project as a row of its blocks.}}</div></figure>
   </div>
-  <p class="note">In the app it is one surface you pan and zoom: groups as framed piles, faint threads between the ones that share meaning. Rename, drag, regroup.</p>
-</section>
-
-<section class="room green gather" id="house" data-scrub="pin">
-  <div class="pin">
-    <div class="gather-head">
-      <span class="label">The house</span>
-      <h2 class="say">Rooms are what you keep <em>for good.</em></h2>
-      <p class="note">Brand guidelines, references, moves worth repeating, whatever project they came from. A block can sit in as many rooms as you like.</p>
-    </div>
-    <div class="roomcard">
-      <div class="roomcard-head">
-        <b><span>Ghast / Library /</span> Brand guidelines</b>
-        <i>The rules as they stand: type, colour, voice, and the decisions behind them.</i>
-        <span class="label"><span data-count>5</span> blocks &middot; agents can read this room by name</span>
-      </div>
-      <div class="roomcard-grid">
-        <div class="gb" style="--dx:-21vw;--dy:5vh;--dr:-14deg;--d:0"><span class="from">Umbrella</span>{{blk:type|Type scale|bigger than feels safe}}</div>
-        <div class="gb" style="--dx:-37vw;--dy:-17vh;--dr:9deg;--d:.12"><span class="from">Margin</span>{{blk:mark|The mark|dot first, then bracket}}</div>
-        <div class="gb" style="--dx:-3vw;--dy:42vh;--dr:6deg;--d:.24"><span class="from">Umbrella</span>{{blk:swatch|Palette|one green. small amounts}}</div>
-        <div class="gb" style="--dx:37vw;--dy:-19vh;--dr:-8deg;--d:.36"><span class="from">Inbox</span>{{blk:note|Voice|third person. never cute}}</div>
-        <div class="gb" style="--dx:21vw;--dy:4vh;--dr:12deg;--d:.48"><span class="from">Margin</span>{{blk:page|Website v5|buttons fixed, names link out}}</div>
-      </div>
-    </div>
-  </div>
-</section>
-<section class="sec tight" aria-label="The three kinds of place">
   <div class="cols rise">
     <div><span class="label">Projects</span><h3>Where work happened</h3><p>A channel of blocks in the order they were made, with a timeline, evolution, a themes map and the telling.</p></div>
-    <div><span class="label">Rooms</span><h3>What you keep for good</h3><p>Guidelines, the context every agent should have, references. Agents can read a room by name, and a room can be published as one page.</p></div>
-    <div><span class="label">The library</span><h3>The whole house</h3><p>Every project, every room, everything in one grid, and the throughlines that keep coming back across your work.</p></div>
-  </div>
-  <div class="pair rise">
-    <figure><div class="frame crop"><img src="/shots/room.webp" width="1360" height="860" loading="lazy" alt="A room called Brand guidelines: blocks from different projects, each with the designer's line about it."></div><figcaption><span class="label">A room</span>Blocks from different projects, side by side, each with your line about it.</figcaption></figure>
-    <figure><div class="frame crop"><img src="/shots/library.webp" width="1360" height="860" loading="lazy" alt="The library: counts of blocks and projects, the words that keep coming back, and each project as a row of its blocks."></div><figcaption><span class="label">The library</span>Everything you have kept, and the words that keep coming back across projects.</figcaption></figure>
+    <div><span class="label">Rooms</span><h3>What you keep for good</h3><p>Guidelines, references, moves worth repeating, whatever project they came from. A block can sit in as many rooms as you like.</p></div>
+    <div><span class="label">The library</span><h3>The whole house</h3><p>Every project, every room, everything in one grid, and the words that keep coming back across your work.</p></div>
   </div>
 </section>
 
@@ -214,24 +135,10 @@ class: home
     <div class="agents-say">
       <span class="label"><i class="dot"></i>For agents</span>
       <h2 class="say">Your agent can read the room. <em>It cannot put words in your mouth.</em></h2>
-      <p>Ghast ships a small MCP server. Claude Code, Cursor or Codex can ask where the design stands, what was decided and why, and what was tried and dropped, without you dragging screenshots into a chat.</p>
-      <p>An agent can file a note of what it built. It is told never to write a reason you did not give.</p>
+      <p>Ghast ships a small MCP server. A coding agent can ask where the design stands, what was decided and why, and what was tried and dropped, without you dragging screenshots into a chat.</p>
+      <p>It can file a note of what it built. It is told never to write a reason you did not give.</p>
     </div>
-    <div class="term rise" data-term role="img" aria-label="An agent calls get_context for the project Umbrella. Ghast replies with each capture: lines marked Why are the designer's own words, lines marked Ghast saw are a machine's description.">
-      <div class="term-bar"><i></i><i></i><i></i><span>ghast &middot; mcp &middot; stdio</span></div>
-      <div class="term-body">
-        <p class="t-call"><b>&rarr;</b> get_context <span>{ project: <u>"Umbrella"</u> }</span></p>
-        <p class="t-dim">Design context for &ldquo;Umbrella&rdquo; (from Ghast, 27 captures).</p>
-        <p class="t-row">1. Hero <span>(Figma frame, Mar 24)</span></p>
-        <p class="t-why"><span class="tag">Why</span><i>Placeholder name until we commit. The line stays.</i><span class="who yours">yours</span></p>
-        <p class="t-saw"><span class="tag">Ghast saw</span>Hero slide with an orange placeholder name and a small product screenshot<span class="who">a machine&rsquo;s</span></p>
-        <p class="t-row">2. Agenda <span>(Figma frame, Mar 24)</span></p>
-        <p class="t-why"><span class="tag">Why</span><i>Story order: background, research, demo, Q&amp;A.</i></p>
-        <p class="t-row">3. Filter <span>(page, 2 versions, Mar 12 &rarr; Mar 13)</span></p>
-        <p class="t-why none"><span class="tag">Why</span>not written down yet<span class="who">so it asks you</span></p>
-        <p class="t-cursor"><i class="caret"></i></p>
-      </div>
-    </div>
+    <figure class="frame agents-shot rise"><img src="/shots/agent.webp" width="1800" height="900" loading="lazy" alt="Tell, in Ghast, set to Agent context: where the design stands, what was decided and why. A line says 22 of 22 moments here have a reason in your words, and a panel says an agent can ask Ghast directly through a small MCP server."></figure>
     <ul class="tools" aria-label="The tools an agent gets">
       <li><code>list_projects</code><span>The projects in the archive, and when each was last touched.</span></li>
       <li><code>get_context</code><span>Where a design stands now, the decisions and your reasons, what was dropped.</span></li>
@@ -249,32 +156,17 @@ class: home
 <section class="sec" id="people">
   <span class="label"><i class="dot"></i>Sharing</span>
   <h2 class="say">A room becomes a page <em>when you say so.</em></h2>
-  <div class="pub rise" data-pub>
-    <div class="pub-app">
-      <div class="pub-head"><b><span>Library /</span> Brand guidelines</b></div>
-      <button class="switch" type="button" role="switch" aria-checked="false" data-pub-switch><i></i><span data-pub-label>Private</span></button>
-      <p class="pub-state" data-pub-state>Only you can see this room.</p>
-      <div class="pub-mini">{{art:type}}{{art:mark}}{{art:swatch}}</div>
+  <p class="note">Sign in and make one room public. Only that room&rsquo;s blocks are uploaded, as one plain page with no scripts, and your words stay in italic there too. Make it private again and the page is taken down. People can follow you, and keep one of your blocks in a room of their own, marked with where it came from.</p>
+  <div class="pub rise" data-pub data-on>
+    <div class="pub-bar">
+      <button class="switch" type="button" role="switch" aria-checked="true" data-pub-switch><i></i><span data-pub-label>Public</span></button>
+      <span class="addr"><span>{{service_host}}/mira/brand-guidelines</span></span>
+      <span class="pub-state" data-pub-state aria-live="polite">Anyone with the address can read this room.</span>
     </div>
-    <div class="pub-wire" aria-hidden="true"><svg viewBox="0 0 120 20" preserveAspectRatio="none"><path d="M0 10h120" pathLength="1"/></svg></div>
-    <div class="pub-web">
-      <div class="pub-bar"><i></i><i></i><i></i><span class="addr"><span data-pub-addr>ghast.eoinfr7.workers.dev/mira/brand-guidelines</span></span></div>
-      <div class="pub-page">
-        <p class="crumb"><span>Ghast / Mira Okafor /</span> Brand guidelines</p>
-        <div class="pub-blocks">
-          {{blk:type|Type scale|bigger than feels safe}}
-          {{blk:mark|The mark|dot first, then bracket}}
-          {{blk:swatch|Palette|one green. small amounts}}
-        </div>
-        <p class="pub-fine">Kept with Ghast. Words in italics are the designer&rsquo;s own.</p>
-      </div>
-      <div class="pub-gone">{{ghost:sleepy:72}}<span>Nothing at this address.</span></div>
+    <div class="pub-page">
+      <div class="pub-on">{{shot:web-room|The room as a public web page: Mira Okafor, Brand guidelines, the room's note, who it is by and how many blocks, then the blocks, each with the designer's line in italic.}}</div>
+      <div class="pub-off">{{shot:web-gone|The same address when the room is private: a sleeping ghost and the words Nothing kept here. Yet. There is no public room at this address.}}</div>
     </div>
-  </div>
-  <div class="cols rise">
-    <div><span class="label">By the room</span><h3>Only what you choose</h3><p>Sign in and make one room public. Only that room&rsquo;s blocks are uploaded. Make it private again and the page is taken down.</p></div>
-    <div><span class="label">On the web</span><h3>One plain page</h3><p>A public room is plain HTML with no scripts, at its own address. Your words stay in italic there too.</p></div>
-    <div><span class="label">People</span><h3>Follow and keep</h3><p>People can follow you, and keep one of your blocks in a room of their own, marked with where it came from.</p></div>
   </div>
 </section>
 
@@ -292,6 +184,6 @@ class: home
 
 <section class="ask room night">
   <h2 class="giant"><a href="/download/"><span>Get</span> <span class="ask-ghost">{{ghost:happy:200}}</span> <span>Ghast</span></a></h2>
-  <p class="lede">For Mac, Windows and Linux.</p>
-  <div class="cta"><a class="pill go big" href="/download/" data-for-os>Download Ghast</a><a class="pill glass big" href="/manifesto/">Read the manifesto</a></div>
+  <p class="lede">[[released: For Mac, Windows and Linux. || <span data-unreleased>For Mac, Windows and Linux. Version {{version}} is not released yet; until it is, Ghast runs from source.</span>]]</p>
+  <div class="cta"><a class="pill paper big" href="/download/" data-get>Get Ghast</a><a class="pill glass big" href="/manifesto/">Read the manifesto</a></div>
 </section>

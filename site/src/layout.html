@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en"{{released}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -37,7 +37,7 @@
     <a href="/manifesto/">Manifesto</a>
     <a href="/changelog/">Changelog</a>
   </nav>
-  <a class="pill ink" href="/download/">Download</a>
+  <a class="pill ink" href="/download/">Get Ghast</a>
 </header>
 
 <main id="main">
@@ -50,7 +50,7 @@
     <div class="foot-top">
       <a class="foot-mark" href="/" aria-label="Ghast, home">{{mark:30}}</a>
       <span class="foot-word">Ghast</span>
-      <span class="foot-btns"><a class="pill" href="https://github.com/{{repo}}">Source</a><a class="pill ink" href="/download/">Download</a></span>
+      <span class="foot-btns"><a class="pill" href="https://github.com/{{repo}}">Source</a><a class="pill ink" href="/download/">Get Ghast</a></span>
     </div>
     <div class="foot-cols">
       <ul>
@@ -60,11 +60,10 @@
       </ul>
       <ul>
         <li><a href="/#capture">Capturing</a></li>
-        <li><a href="/#themes">Themes</a></li>
+        <li><a href="/#project">A project</a></li>
         <li><a href="/#house">Rooms</a></li>
         <li><a href="/#agents">For agents</a></li>
-        <li><a href="/#people">Public rooms</a></li>
-        <li><a href="{{service}}/">Explore</a></li>
+        <li><a href="/#people">Public rooms</a></li>{{explore}}
       </ul>
       <ul>
         <li><a href="/manifesto/">Manifesto</a></li>
