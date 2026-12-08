@@ -15,7 +15,7 @@ owns its category. Three things in proportion:
 | | |
 |---|---|
 | Paper | `#fcfbf9`, raised `#f5f3ee` |
-| Ink | `#16171b`, with 70% and 46% for secondary text |
+| Ink | `#16171b`, with 70% for secondary text and 63% for quiet text (56% at night) |
 | The rail | `#121317`, dark in both themes: the night the ghost lives in |
 | Ghost light | `#3ddba4`, deep `#0c7a57`. One colour, small amounts |
 | Highlighter | `#ffe270`, only for "yours to write" and turning points |
@@ -323,6 +323,64 @@ menus: small exact controls in ruled groups, not a settings form.
 
 Recordings are left out: trimming and a GIF or MP4 could not be made
 dependable with what Electron provides alone.
+
+## Settings
+
+![Settings](settings.png)
+
+Settings is a page, not a dialog (`src/renderer/views/sheets.tsx`,
+`settings.css`). The manner is Sublime's: calm, one column, nothing boxed.
+
+- **Sections on the left, rows on the right.** Documenting, Capturing,
+  Appearance, Intelligence, Archive, Account, About. The list follows the
+  page as it scrolls, and a click goes there.
+- **One thing to a row.** Its name and what it means on the left, its
+  control on the right, a hairline under it. The three ways of documenting
+  are rows with a mark on the one in use, as in the first run.
+- **Kept as it is changed.** No Save, no Cancel. The top bar says so once.
+- **It says where things stand.** Not signed in: *nothing has left this
+  computer*. Where the archive is, and how much is in it. Which version.
+- Signing in, and a project's sources, are still sheets: short, with an
+  end. Signing in can open over Settings and close back onto it.
+
+## The window's edge
+
+Every page has one 64px bar across the top, and the window is dragged by
+it (`src/renderer/chrome.css`, `src/main/main.ts`).
+
+- **macOS** keeps its traffic lights, set into the left of the bar and
+  centred in it. In full screen they are gone and the bar takes the space
+  back. Settings is in the app menu on ⌘, and undo, redo and select all go
+  through the Edit menu to the page, where they mean blocks outside a
+  field and text inside one.
+- **Windows and Linux** draw their caption buttons over the right of the
+  bar, as tall as the bar. The page reads how wide they are and keeps
+  clear by exactly that. They take the colour of the paper, and of the
+  paper under a scrim when a sheet is up, so there is never a pale box in
+  the corner.
+- **A small window** keeps everything in the bar: the search gives way
+  first, then the pill that opens the palette, then the pills tighten. The
+  bars at the foot (selection, the map's tools, Ask) move clear of the
+  dock rather than across it.
+
+## What the keyboard and the eye are owed
+
+- **One ring.** The deep green, on whatever the keyboard is on, following
+  its shape. Nothing for the pointer. A block reached by Tab shows the
+  same green ring the arrows leave, and Enter opens it.
+- **A layer takes the keyboard and gives it back.** A sheet, a page over
+  the window, a popover or a menu takes focus when it opens, keeps Tab
+  inside, closes alone on Escape (the one on top, not everything), and
+  hands focus back to what opened it (`src/renderer/dialog.ts`). In a
+  menu or popover the arrows walk the rows.
+- **Everything that can be clicked can be reached and has a name.**
+- **Text meets WCAG AA** in both themes: 4.5:1, or 3:1 at display sizes.
+  Quiet text is the lightest that still does. Red for deleting is a deeper
+  red than the recording dot for the same reason.
+- **Still when asked.** With reduced motion nothing animates, lifts or
+  scrolls smoothly, and nothing waits on an animation to be seen. With
+  more contrast asked for, hairlines and quiet text come up.
+- `scripts/audit.cjs` walks the app and fails on any of these.
 
 ## References
 

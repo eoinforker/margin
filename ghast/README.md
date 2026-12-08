@@ -11,10 +11,15 @@ read it before changing anything visible.
 
 | | |
 |---|---|
-| ![Hello](docs/hello.png) | ![A project](docs/timeline.png) |
+| ![The first run](docs/hello.png) | ![A project's timeline](docs/timeline.png) |
 | ![The library](docs/home.png) | ![A block](docs/block.png) |
 | ![A room](docs/room.png) | ![A public room](docs/public-room.png) |
-| ![Evolution](docs/evolution.png) | ![Dark](docs/dark.png) |
+| ![Evolution](docs/evolution.png) | ![Settings](docs/settings.png) |
+| ![The palette](docs/palette.png) | ![Dark](docs/dark.png) |
+
+The screenshots are of the Linux build, where the system draws its window
+buttons over the top right corner; the bar leaves that corner empty for
+them. They are made by `scripts/look.cjs` and the end-to-end runs.
 
 ## Run it
 
@@ -28,12 +33,18 @@ npm test               # unit tests (vitest)
 npm run e2e            # the real app, end to end
 npm run e2e:service    # the app against a local copy of the service
 npm run look           # screenshots of every view into shots/
+node scripts/audit.cjs # names, reach and contrast, on every surface (add: dark, 1024x700)
 npm run service        # the service on http://localhost:8787
 npm run dist           # installers for the system you are on, unsigned
 ```
 
-The end-to-end runs and `look` need a display. On Linux without one:
-`node build.mjs && xvfb-run -a node test/e2e.cjs`.
+The end-to-end runs, `look` and `audit` need a display. On Linux without
+one: `node build.mjs && xvfb-run -a node test/e2e.cjs`. `look` and `audit`
+resize the real window, so give xvfb a screen larger than the window:
+`xvfb-run -a -s "-screen 0 2000x1400x24" node scripts/look.cjs shots 1920x1200 dark`.
+There are two more runs with no npm script: `test/e2e-grid.cjs` (selection,
+carrying, undo, a 5,000-entry archive) and `test/e2e-studio.cjs` (the
+export studio).
 
 `node build.mjs` bundles everything into `dist/` with esbuild; there is no
 watch mode. Change, `npm start`, look.
@@ -47,6 +58,7 @@ watch mode. Change, `npm start`, look.
 | `GHAST_TEST=1` | No tray, no global key listener, no updates and no default service. The end-to-end tests run this way. |
 | `GHAST_SERVICE` | The service to talk to, e.g. `http://localhost:8787`. |
 | `GHAST_ARCHIVE` | For the agent server: which archive to read. |
+| `GHAST_AS`, `GHAST_FAKE_AI`, `GHAST_SAVE_TO`, `GHAST_BACKDROP` | Test seams, honoured only with `GHAST_TEST`: pretend to be another system with no permissions, stand in for a model's reply, and where Save and the backdrop chooser go instead of a dialog. |
 
 ## Layout
 
@@ -60,11 +72,12 @@ src/main        Electron's main process: capture, the island, sources (folders,
 src/preload     The one door between a window and the main process.
 src/renderer    The windows. app.tsx is the shell, views/*.tsx the views,
                 parts.tsx shared pieces, ghost.tsx the ghost. styles.css is
-                layout; ghast.css is the skin.
+                layout; ghast.css is the skin; chrome.css is the window's
+                edge and what the keyboard is owed.
 src/mcp         The server agents use to read the archive (MCP over stdio).
 service         The hosted service. See service/README.md.
 test            *.test.ts are vitest; e2e*.cjs drive the real app with Playwright.
-scripts         look.cjs, release.cjs, icons.cjs.
+scripts         look.cjs, audit.cjs, big.cjs, release.cjs, icons.cjs.
 docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 ```
 
