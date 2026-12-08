@@ -135,7 +135,7 @@ main > .room:first-child { margin-top: var(--inset); }
 .lede b { font-weight: 500; color: var(--ink); }
 .hero .lede, .hero .cta, .hero .fine { position: relative; z-index: 2; }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: clamp(24px, 2.8vw, 38px); }
-.fine { margin-top: 20px; }
+.fine { margin-top: 20px; line-height: 1.6; text-wrap: balance; }
 
 .sky { position: absolute; inset: 0; z-index: 3; pointer-events: none; --mx: 0px; --my: 0px; --sy: 0px; }
 .fl { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; transform: translate3d(calc(var(--tx, 0px) + var(--mx) * var(--k, 1)), calc(var(--ty, 0px) + var(--my) * var(--k, 1) - var(--sy) * var(--k, 1)), 0); transition: transform .5s var(--ease); will-change: transform; -webkit-user-select: none; user-select: none; }

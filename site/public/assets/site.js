@@ -21,6 +21,7 @@
   var released = function () {
     root.setAttribute('data-released', '');
     each('[data-unreleased]', function (el) { el.hidden = true; });
+    each('[data-when-released]', function (el) { el.hidden = false; });
     each('[data-get]', function (el) { el.textContent = names[os] ? 'Download for ' + names[os] : 'Download Ghast'; });
   };
   if (root.hasAttribute('data-released')) released();
