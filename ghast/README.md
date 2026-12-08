@@ -137,7 +137,7 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 | `test/e2e-sync.cjs` | Two copies of the built app as two computers on one account, then the service's database and files searched for anything that should not be there. |
 
 CI (`.github/workflows/ghast.yml`) runs the type check, the unit tests and
-three of the end-to-end runs (`e2e`, `e2e-service`, `e2e-gaps`) on every push, then builds unsigned installers for the
+four of the end-to-end runs (`e2e`, `e2e-service`, `e2e-gaps`, `e2e-sync`) on every push, then builds unsigned installers for the
 three systems as artifacts.
 
 ## For agents

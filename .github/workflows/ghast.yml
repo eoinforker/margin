@@ -43,6 +43,8 @@ jobs:
         run: xvfb-run -a node test/e2e-service.cjs
       - name: End to end, what a review found missing
         run: xvfb-run -a node test/e2e-gaps.cjs
+      - name: End to end, two computers and private sync
+        run: xvfb-run -a node test/e2e-sync.cjs
 
   build:
     needs: test
