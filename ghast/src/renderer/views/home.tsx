@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { projectStats, rhythm, throughlines } from '../../core/sense';
 import { Entry, ProjectMeta, RoomKind, byTime, displayTitle, isAutomatic } from '../../core/types';
 import { ROOM_KINDS, Room, STARTER_ROOMS, addRoom, kindOf, roomEntries, roomFace } from '../../core/rooms';
 import { AppState, call, fmtDay, media } from '../api';
-import { Block, Empty, Icon, I, Thumb } from '../parts';
+import { useLayer, useScrim } from '../dialog';
+import { Block, Empty, Icon, I, Thumb, press } from '../parts';
 import { BlockList, ViewOptions, applyView } from './blocks';
 import { People, Where } from './people';
 
@@ -88,7 +89,7 @@ export function Home({ state, where, go, onAccount, view, setView, rooms, saveRo
           <h3>When the work happened</h3>
           <div className="lane-axis">{months.map(m => <span key={m.at} style={{ left: `${m.at * 100}%` }}>{m.label}</span>)}</div>
           {live.map(s => (
-            <div className="lane" key={s.name} onClick={() => onProject(s.name)}>
+            <div className="lane" key={s.name} {...press(() => onProject(s.name), `Open ${s.name}`)}>
               <span className="l-name">{s.name}</span>
               <div className="l-track">{s.weeks.map((n, i) => <i key={i} style={{ opacity: n ? 0.18 + 0.82 * (n / maxWeek) : 0.05, height: n ? `${30 + 70 * (n / maxWeek)}%` : '8%' }} title={n ? `${n} captures` : undefined} />)}</div>
             </div>
@@ -221,13 +222,15 @@ const kindWord = (k: RoomKind) => k === 'guidelines' ? 'guidelines' : k === 'ref
 function RoomContext({ room, kind, count, setKind, onClose, toast }: { room: Room; kind: RoomKind; count: number; setKind: (k: RoomKind) => void; onClose: () => void; toast: (t: string) => void }) {
   const [text, setText] = useState<string | null>(null);
   useEffect(() => { let live = true; call<string | null>('roomContext', room.id).then(t => { if (live) setText(t ?? ''); }); return () => { live = false; }; }, [room.id, kind, room.note, room.title, room.ids.join()]);
-  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, []);
+  const box = useRef<HTMLDivElement>(null);
+  useLayer(box, onClose);
+  useScrim(.46);
   const lines = (text ?? '').split('\n'), gap = lines.indexOf('');
   const cls = (l: string, i: number) => i < gap || gap < 0 ? 'say' : /^\d+\. /.test(l) ? 'n' : /^ {3}(Why|Note|Decided|Also considered): /.test(l) ? 'why' : /^ {3}/.test(l) ? 'k' : l ? 'say' : 'sp';
   const words = (text ?? '').split(/\s+/).filter(Boolean).length;
   return (
     <div className="scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="sheet wide ctx-sheet" role="dialog" aria-label="What an agent receives">
+      <div ref={box} tabIndex={-1} className="sheet wide ctx-sheet" role="dialog" aria-modal aria-label="What an agent receives">
         <header><h2>What an agent receives</h2><button className="icon" onClick={onClose} aria-label="Close"><Icon d={I.close} /></button></header>
         <div className="ctx-kind">
           <div className="seg">{ROOM_KINDS.map(k => <button key={k.id} className={kind === k.id ? 'on' : ''} onClick={() => kind !== k.id && setKind(k.id)}>{k.name}</button>)}</div>

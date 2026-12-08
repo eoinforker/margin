@@ -2,7 +2,7 @@ import { BrowserWindow, Menu, Tray, app, dialog, globalShortcut, ipcMain, native
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { gestureLabel } from '../core/gesture';
+import { accelLabel, gestureLabel } from '../core/gesture';
 import { answer, Question } from '../core/questions';
 import { Archive } from '../core/store';
 import { ROOMS_KEY, publishPage, roomContext } from '../core/rooms';
@@ -26,6 +26,8 @@ const testing = !!process.env.GHAST_TEST;
 const pretend = testing ? process.env.GHAST_AS : undefined;
 if (process.env.GHAST_HOME) app.setPath('userData', process.env.GHAST_HOME);
 app.setName('Ghast');
+// Windows groups taskbar buttons and attributes notifications by this id; it is the installer's too.
+if (process.platform === 'win32') app.setAppUserModelId('app.ghast.desktop');
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'ghast-media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } },
@@ -139,10 +141,15 @@ function showMain(route?: string) {
   main = new BrowserWindow({
     width: 1320, height: 860, minWidth: 880, minHeight: 560, show: false,
     title: 'Ghast',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f0f0f' : '#ffffff',
+    // The paper itself, so nothing flashes white (or black) before the page has drawn.
+    backgroundColor: paper(),
+    // macOS keeps its traffic lights, set into the bar. Windows and Linux get their caption buttons drawn over
+    // the right end of the bar; the page reads how wide they are (env(titlebar-area-*)) and keeps clear of them.
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
     titleBarOverlay: isMac ? undefined : overlayColors(),
-    trafficLightPosition: { x: 16, y: 18 },
+    // Centred in the 64px bar: the lights are 12px tall.
+    trafficLightPosition: { x: 20, y: BAR / 2 - 6 },
+    autoHideMenuBar: true,
     icon: isMac ? undefined : asset('icon.png'),
     webPreferences: { preload, sandbox: false, spellcheck: true },
   });
@@ -155,18 +162,29 @@ function showMain(route?: string) {
     if (!quitting && !testing && tray) { e.preventDefault(); main?.hide(); }
   });
   main.on('closed', () => { main = undefined; });
+  // In full screen a Mac has no traffic lights, so the bar takes its left edge back.
+  for (const ev of ['enter-full-screen', 'leave-full-screen'] as const) main.on(ev as 'enter-full-screen', () => broadcast());
 }
 
+/** The height of the bar across the top of every page, which the caption buttons share. */
+const BAR = 64;
+const paper = () => nativeTheme.shouldUseDarkColors ? '#131418' : '#fcfbf9';
+/** What is behind the caption buttons right now: the paper, or the paper under a sheet's scrim. */
+let behindCaption: string | undefined;
 function overlayColors() {
   const dark = nativeTheme.shouldUseDarkColors;
-  return { color: dark ? '#0f0f0f' : '#ffffff', symbolColor: dark ? '#ededed' : '#111111', height: 44 };
+  return { color: behindCaption ?? paper(), symbolColor: dark ? '#f0efeb' : '#16171b', height: BAR };
+}
+function paintOverlay() {
+  if (!isMac && main && !main.isDestroyed()) try { main.setTitleBarOverlay(overlayColors()); } catch { /* not on this platform */ }
 }
 
 function applyAppearance() {
   nativeTheme.themeSource = archive.settings.appearance;
-  if (!isMac && main && !main.isDestroyed()) try { main.setTitleBarOverlay(overlayColors()); } catch { /* not on this platform */ }
+  if (main && !main.isDestroyed()) main.setBackgroundColor(paper());
+  paintOverlay();
 }
-nativeTheme.on('updated', () => { if (!isMac && main && !main.isDestroyed()) try { main.setTitleBarOverlay(overlayColors()); } catch { /* */ } });
+nativeTheme.on('updated', () => { if (main && !main.isDestroyed()) main.setBackgroundColor(paper()); paintOverlay(); });
 
 function broadcast() {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('state', snapshot());
@@ -178,6 +196,7 @@ function snapshot() {
     account: online.account, serviceURL: online.defaultURL, update: updates?.state,
     platform: pretend ?? process.platform, gesture: doubleTapOn ? gestureLabel(process.platform) : shortcutLabel(archive.settings.shortcut),
     doubleTap: doubleTapOn, shortcut: shortcutLabel(archive.settings.shortcut), version: app.getVersion(),
+    fullscreen: !!main && !main.isDestroyed() && main.isFullScreen(),
     archivePath: archive.root, screenAccess: !pretend && capture.hasScreenAccess(), accessibility: !pretend && hasAccessibility(),
   };
 }
@@ -187,9 +206,7 @@ function hasAccessibility(prompt = false) {
   return !isMac || systemPreferences.isTrustedAccessibilityClient(prompt);
 }
 
-function shortcutLabel(accel: string) {
-  return accel.replace('CommandOrControl', isMac ? '⌘' : 'Ctrl').replace('Shift', isMac ? '⇧' : 'Shift').replace('Alt', isMac ? '⌥' : 'Alt').replace(/\+/g, isMac ? '' : '+');
-}
+const shortcutLabel = (accel: string) => accelLabel(accel, process.platform);
 
 // MARK: Shortcuts, tray, menu
 
@@ -248,16 +265,29 @@ function refreshTray() {
   ]));
 }
 
+/** Something chosen in the menu bar that the page carries out. */
+function toPage(what: 'settings' | 'undo' | 'redo' | 'selectAll') {
+  if (what === 'settings') showMain();
+  if (main && !main.isDestroyed()) main.webContents.send('menu', what);
+}
+
 function buildMenu() {
   const template: Electron.MenuItemConstructorOptions[] = [
-    ...(isMac ? [{ role: 'appMenu' as const }] : []),
+    // A Mac's own menu, with Settings where a Mac keeps it.
+    ...(isMac ? [{ label: app.name, submenu: [{ role: 'about' as const }, { type: 'separator' as const }, { label: 'Settings…', accelerator: 'Command+,', click: () => toPage('settings') },
+      { type: 'separator' as const }, { role: 'services' as const }, { type: 'separator' as const }, { role: 'hide' as const }, { role: 'hideOthers' as const }, { role: 'unhide' as const }, { type: 'separator' as const }, { role: 'quit' as const }] }] : []),
     { label: 'File', submenu: [
       { label: 'Capture', accelerator: archive.settings.shortcut, click: () => capture.shoot() },
       { label: 'Bring Files In…', accelerator: 'CommandOrControl+O', click: () => pickFiles(archive.settings.currentProject) },
       { type: 'separator' },
       isMac ? { role: 'close' } : { role: 'quit' },
     ] },
-    { role: 'editMenu' },
+    // On a Mac the menu bar can take a key before the page sees it. Undo, redo and select all mean more than text in
+    // Ghast (a delete taken back, every block in the view), so there the menu hands them to the page, which knows which is meant.
+    isMac ? { label: 'Edit', submenu: [
+      { label: 'Undo', accelerator: 'Command+Z', click: () => toPage('undo') }, { label: 'Redo', accelerator: 'Shift+Command+Z', click: () => toPage('redo') }, { type: 'separator' },
+      { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'pasteAndMatchStyle' }, { role: 'delete' }, { label: 'Select All', accelerator: 'Command+A', click: () => toPage('selectAll') },
+    ] } : { role: 'editMenu' },
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
     { role: 'windowMenu' },
     // Only a copy that can update offers to look.
@@ -313,6 +343,8 @@ type Handler = (...args: any[]) => unknown;
 function wireIPC() {
   const api: Record<string, Handler> = {
     state: () => snapshot(),
+    // A sheet's scrim darkens the page; the caption buttons are drawn by the system over it, so they are told what colour is behind them.
+    captionOver: (hex: string | null) => { behindCaption = typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex) ? hex : undefined; paintOverlay(); },
 
     // Entries
     update: (id: string, patch: Partial<Entry>) => archive.update(id, patch),
@@ -477,7 +509,7 @@ function wireIPC() {
   });
 
   // For end-to-end tests: drive what a gesture would.
-  if (testing) (globalThis as any).__ghast = { archive, capture, island, sources, front, showMain, gesture, openLink, get updates() { return updates; } };
+  if (testing) (globalThis as any).__ghast = { archive, capture, island, sources, front, showMain, gesture, openLink, toPage, get updates() { return updates; } };
 }
 
 /** Deleted captures that can still be put back, oldest first. Their files are let go when they leave this list. */

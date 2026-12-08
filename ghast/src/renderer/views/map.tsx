@@ -4,7 +4,8 @@ import { boxOf } from '../../core/select';
 import { related } from '../../core/sense';
 import { Entry, ThemeBoard, displayTitle } from '../../core/types';
 import { media } from '../api';
-import { Icon, I } from '../parts';
+import { layered } from '../dialog';
+import { Icon, I, press } from '../parts';
 import { selection, useSelection } from '../selection';
 
 interface View { x: number; y: number; k: number }
@@ -95,7 +96,7 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.focus, .palette, .scrim, .pop.menu')) return;
+      if (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || e.metaKey || e.ctrlKey || e.altKey || layered() || document.querySelector('.focus, .palette, .scrim, .pop.menu')) return;
       if (e.key === 'v' || e.key === 'V') setTool('select');
       else if (e.key === 'h' || e.key === 'H') setTool('hand');
       else if (e.key === 'Escape') { if (listing) setListing(false); else if (selection.get().ids.size) selection.clear(); }
@@ -196,19 +197,20 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
           return (
             <section key={c.id} data-group={c.id} className={`cluster ${target?.id === c.id ? 'over' : ''} ${off?.moved ? 'lifting' : ''} ${offering === c.id ? 'offering' : ''}`} style={{ left: c.x + (off?.dx ?? 0), top: c.y + (off?.dy ?? 0), width: c.w, height: c.h }}>
               <header onPointerDown={e => { if (e.button !== 0 || naming === c.id) return; e.stopPropagation(); box.current!.setPointerCapture(e.pointerId); setDrag({ kind: 'group', id: c.id, sx: e.clientX, sy: e.clientY, dx: 0, dy: 0, moved: false }); }}
-                onDoubleClick={e => { e.stopPropagation(); setNaming(c.id); }} title="Click to zoom in · double-click to rename · drag to move">
+                onDoubleClick={e => { e.stopPropagation(); setNaming(c.id); }} title="Click to zoom in · double-click to rename · drag to move"
+                tabIndex={0} role="button" aria-label={`${c.title}, ${c.items.length} block${c.items.length === 1 ? '' : 's'}. Enter renames it`} onKeyDown={e => { if ((e.key === 'Enter' || e.key === 'F2') && e.target === e.currentTarget) { e.preventDefault(); setNaming(c.id); } }}>
                 {naming === c.id
                   ? <input autoFocus defaultValue={c.title} onPointerDown={e => e.stopPropagation()} onBlur={e => rename(c.id, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setNaming(null); }} />
                   : <h3>{c.title}</h3>}
                 <span>{c.items.length}</span>
                 {!c.note && noting !== c.id && naming !== c.id && <button className="c-add" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onClick={() => setNoting(c.id)}>Add a note</button>}
-                {!c.items.length && naming !== c.id && <button className="icon" title="Remove this group" onPointerDown={e => e.stopPropagation()} onClick={() => commit({ ...board, touched: true, groups: board.groups.filter(g => g.id !== c.id) })}><Icon d={I.close} size={11} /></button>}
+                {!c.items.length && naming !== c.id && <button className="icon" title="Remove this group" aria-label={`Remove the empty group ${c.title}`} onPointerDown={e => e.stopPropagation()} onClick={() => commit({ ...board, touched: true, groups: board.groups.filter(g => g.id !== c.id) })}><Icon d={I.close} size={11} /></button>}
               </header>
               {noting === c.id
                 ? <textarea className="c-note editing" autoFocus defaultValue={c.note ?? ''} placeholder="What ties these together?" rows={2} onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}
                     onFocus={e => e.target.setSelectionRange(e.target.value.length, e.target.value.length)} onBlur={e => renote(c.id, e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); } if (e.key === 'Escape') { e.stopPropagation(); setNoting(null); } }} />
-                : c.note && <p className="c-note" title="Click to change the note" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onClick={() => setNoting(c.id)}>{c.note}</p>}
+                : c.note && <p className="c-note" title="Click to change the note" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} {...press(() => setNoting(c.id), `Note: ${c.note}. Change it`)}>{c.note}</p>}
               {!c.items.length && <p className="c-empty">Drop captures here</p>}
               {fit.length > 0 && !drag && (
                 <div className="c-offer" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onPointerEnter={e => look(c.id, e.currentTarget)} onPointerLeave={() => look(null)}>

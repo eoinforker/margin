@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Chapter, Zoom, chapters, days } from '../../core/sense';
 import { Entry, displayTitle, hasWhy, isAutomatic, isKeyMoment, searchText } from '../../core/types';
 import { fmtDay, fmtLong } from '../api';
-import { Empty, Thumb } from '../parts';
+import { Empty, Thumb, press } from '../parts';
 import { Near, chunks } from '../near';
 import { useShown } from '../selection';
 
@@ -112,7 +112,7 @@ function Chapters({ list, onOpen }: { list: Chapter[]; onOpen: TimelineProps['on
               <h3>{c.title || 'Untitled stretch'}</h3>
               <span className="ch-meta">{fmtDay(c.from)}{fmtDay(c.to) !== fmtDay(c.from) ? ` – ${fmtDay(c.to)}` : ''} · {c.entries.length} captures · {c.keyMoments.length} key</span>
             </div>
-            {lead && <blockquote className="ch-lead" onClick={ev => onOpen(lead.id, ev)}>{lead.rationale.trim()}<cite>{displayTitle(lead)}</cite></blockquote>}
+            {lead && <blockquote className="ch-lead" {...press(ev => onOpen(lead.id, ev as React.MouseEvent))}>{lead.rationale.trim()}<cite>{displayTitle(lead)}</cite></blockquote>}
             <div className="table">
               {shown.map(e => <Thumb key={e.id} entry={e} height={112} onClick={ev => onOpen(e.id, ev)} />)}
               {c.entries.length > shown.length && <span className="more">+{c.entries.length - shown.length}</span>}

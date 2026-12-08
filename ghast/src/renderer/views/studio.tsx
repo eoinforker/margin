@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_FRAME, FrameStyle, Layout, RATIOS, Ratio, SWATCHES, backdropColor, captionSize, captionWidth, exportScale, frameStyle, isDark, isHex, layout, ratioOf, sameFrame, wordsColor, wrapLines } from '../../core/frame';
 import { Entry, ProjectMeta, displayTitle } from '../../core/types';
 import { call, ghast, media } from '../api';
+import { layered } from '../dialog';
 import { Icon } from '../parts';
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -170,6 +171,7 @@ export function Studio({ entry, file, project, saved, toast, onClose, onOpen }: 
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (layered()) return;
       const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName), m = e.metaKey || e.ctrlKey;
       if (e.key === 'Escape') { if (typing) (e.target as HTMLElement).blur(); else onClose(); }
       else if (m && e.key.toLowerCase() === 's') { e.preventDefault(); doOut.current('save'); }

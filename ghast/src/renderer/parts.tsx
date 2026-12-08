@@ -4,7 +4,8 @@ import { Room, addRoom, roomsWith, toggleInRoom } from '../core/rooms';
 import { Thread, moveCard, related } from '../core/sense';
 import { Entry, KIND_LABEL, ThemeBoard, displayTitle, isAutomatic, isVideoFile } from '../core/types';
 import { ago, call, fmtDay, fmtTime, media } from './api';
-import { marks, useMarks } from './selection';
+import { layered, useLayer } from './dialog';
+import { marks, selection, useMarks } from './selection';
 import { Zoomable } from './zoomable';
 import { Studio } from './views/studio';
 import type { FrameStyle } from '../core/frame';
@@ -42,6 +43,18 @@ export { Confetti, Ghost, Mark } from './ghost';
 export type { Mood } from './ghost';
 import { Ghost, Mood } from './ghost';
 
+/** Makes something that is clicked reachable by Tab and pressable with Enter or Space, and says what it is. */
+export const press = (run: (e: React.SyntheticEvent) => void, label?: string) => ({
+  role: 'button' as const, tabIndex: 0, 'aria-label': label, onClick: run,
+  onKeyDown: (e: React.KeyboardEvent) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget && !e.defaultPrevented) { e.preventDefault(); run(e); } },
+});
+/** What a block owes the keyboard: Tab reaches it, the green ring says where it is, Enter opens it. */
+const reach = (entry: Entry, title: string, onClick?: (e: React.MouseEvent) => void) => onClick ? {
+  role: 'button' as const, tabIndex: 0, 'aria-label': entry.rationale.trim() ? `${title}. ${entry.rationale.trim()}` : title,
+  onFocus: (e: React.FocusEvent<HTMLElement>) => { if (e.target === e.currentTarget && e.currentTarget.matches(':focus-visible')) selection.setCursor(entry.id); },
+  onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' && e.target === e.currentTarget && !e.defaultPrevented) { e.preventDefault(); onClick(e as unknown as React.MouseEvent); } },
+} : {};
+
 /** A capture as it sits on the table: the picture, or its words when it has none. */
 export function Thumb({ entry, height, onClick, selected, caption, why, draggable, onDragStart }: {
   entry: Entry; height: number; onClick?: (e: React.MouseEvent) => void; selected?: boolean;
@@ -66,7 +79,7 @@ export function Thumb({ entry, height, onClick, selected, caption, why, draggabl
     );
   }
   return (
-    <figure className={`thumb ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''}`} onClick={onClick} draggable={draggable} onDragStart={onDragStart} data-id={entry.id} title={caption ? undefined : title}>
+    <figure className={`thumb ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''}`} onClick={onClick} {...reach(entry, title, onClick)} draggable={draggable} onDragStart={onDragStart} data-id={entry.id} title={caption ? undefined : title}>
       <div className="pic">
         {body}
         {(entry.kind === 'recording' || isVideoFile(entry.mediaFile)) && <span className="badge"><Icon d={I.play} size={10} />{entry.duration ? `${Math.round(entry.duration)}s` : ''}</span>}
@@ -92,7 +105,7 @@ export function Block({ entry, onClick, selected, why, count, small }: {
   const video = !entry.imageFile && isVideoFile(entry.mediaFile);
   const text = entry.kind === 'iteration' ? (entry.prompt || entry.title) : entry.kind === 'link' ? (entry.label || entry.link) : (entry.body || entry.title);
   return (
-    <figure className={`block ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''}`} onClick={onClick} data-id={entry.id}>
+    <figure className={`block ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''}`} onClick={onClick} {...reach(entry, title, onClick)} data-id={entry.id}>
       <div className="b-pic">
         {entry.imageFile ? <img src={media(entry.imageFile)} loading="lazy" decoding="async" alt={title} draggable={false} />
           : video ? <video src={media(entry.mediaFile) + '#t=0.1'} preload="metadata" muted />
@@ -138,7 +151,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (framing) return; // the studio has the keyboard
+      if (framing || layered()) return; // the studio, or something opened over the page, has the keyboard
       const typing = /INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName);
       if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'e' && canFrame.current) { e.preventDefault(); setFraming(true); return; }
       if (e.key === 'Escape') { if (typing) (e.target as HTMLElement).blur(); else if (connecting) setConnecting(false); else onClose(); }
@@ -280,11 +293,30 @@ export interface ToastAction { label: string; run: () => void }
 export function useToast(): [string | null, (t: string, action?: ToastAction) => void, ToastAction | null] {
   const [said, setSaid] = useState<{ text: string; action: ToastAction | null } | null>(null);
   const timer = useRef<number>(0);
-  return [said?.text ?? null, (t, action) => { setSaid({ text: t, action: action ?? null }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setSaid(null), action ? 7000 : 2200); }, said?.action ?? null];
+  return [said?.text ?? null, (t, action) => { setSaid({ text: t, action: action ?? null }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setSaid(null), action ? 7000 : Math.max(2600, t.length * 70)); }, said?.action ?? null];
 }
 
 export function Empty({ title, children, mood = 'sleepy' }: { title: string; children?: React.ReactNode; mood?: Mood }) {
   return <div className="empty"><Ghost size={52} mood={mood} float /><h2>{title}</h2><div>{children}</div></div>;
+}
+
+/** One of a few, side by side. Arrow keys move between them, as radio buttons do. */
+export function Seg<T extends string>({ value, options, set, label, wide }: { value: T; options: readonly (readonly [T, string])[]; set: (v: T) => void; label: string; wide?: boolean }) {
+  const move = (e: React.KeyboardEvent, i: number) => {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault(); e.stopPropagation();
+    const to = (i + d + options.length) % options.length;
+    set(options[to][0]); (e.currentTarget.parentElement?.children[to] as HTMLElement | undefined)?.focus();
+  };
+  return <div className={`seg ${wide ? 'wide' : ''}`} role="radiogroup" aria-label={label}>{options.map(([id, name], i) => <button key={id} role="radio" aria-checked={value === id} tabIndex={value === id ? 0 : -1} className={value === id ? 'on' : ''} onClick={() => set(id)} onKeyDown={e => move(e, i)}>{name}</button>)}</div>;
+}
+
+/** A popover from the chrome: the keyboard goes in with it, arrows walk its rows, and Escape hands focus back. */
+export function Pop({ className, label, onClose, children }: { className: string; label: string; onClose: () => void; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayer(box, onClose, { rows: '.pop-row' });
+  return <div ref={box} tabIndex={-1} role="dialog" aria-label={label} className={`pop ${className}`}>{children}</div>;
 }
 
 export interface MenuItem { label: string; icon?: string; danger?: boolean; on?: boolean; hint?: string; run: () => void }
@@ -295,13 +327,16 @@ export function ContextMenu({ at, items, onClose }: { at: { x: number; y: number
     window.addEventListener('blur', close); window.addEventListener('resize', close);
     return () => { window.removeEventListener('blur', close); window.removeEventListener('resize', close); };
   }, []);
-  const x = Math.min(at.x, window.innerWidth - 230), y = Math.min(at.y, window.innerHeight - items.length * 32 - 20);
+  const box = useRef<HTMLDivElement>(null);
+  useLayer(box, onClose, { rows: '.pop-row' });
+  // Never off the edge of the window, whatever the menu's length.
+  const x = Math.max(8, Math.min(at.x, window.innerWidth - 230)), y = Math.max(8, Math.min(at.y, window.innerHeight - items.reduce((h, it) => h + (it ? 33 : 11), 0) - 20));
   return (
     <div className="pop-scrim" onMouseDown={onClose} onContextMenu={e => { e.preventDefault(); onClose(); }}>
-      <div className="pop menu" style={{ left: x, top: y }} onMouseDown={e => e.stopPropagation()}>
+      <div ref={box} tabIndex={-1} role="menu" className="pop menu" style={{ left: x, top: y }} onMouseDown={e => e.stopPropagation()}>
         {items.map((it, i) => it === null ? <hr key={i} /> : (
-          <button key={i} className={`pop-row ${it.danger ? 'danger' : ''} ${it.on ? 'on' : ''}`} onClick={() => { it.run(); onClose(); }}>
-            {it.icon && <Icon d={it.icon} size={14} />}<span>{it.label}</span>{it.hint && <kbd>{it.hint}</kbd>}
+          <button key={i} role={it.on === undefined ? 'menuitem' : 'menuitemcheckbox'} aria-checked={it.on === undefined ? undefined : it.on} className={`pop-row ${it.danger ? 'danger' : ''} ${it.on ? 'on' : ''}`} onClick={() => { it.run(); onClose(); }}>
+            <i className="ic">{it.icon && <Icon d={it.icon} size={14} />}</i><span>{it.label}</span>{it.hint && <kbd>{it.hint}</kbd>}
           </button>
         ))}
       </div>

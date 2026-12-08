@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Look, MAX_ZOOM, REST, clamp, pan, zoomAt } from '../core/zoom';
 import { call, ghast, media } from './api';
+import { layered } from './dialog';
 
 /**
  * One picture, looked at closely. Pinch, or scroll with Ctrl/⌘ held, zooms
@@ -34,7 +35,7 @@ export function Zoomable({ file, title, toast }: { file: string; title: string; 
     const once = () => { if (Date.now() - copied > 400) { copied = Date.now(); copy(); } };
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (/INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      if (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || layered()) return;
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
       else if (mod && e.key.toLowerCase() === 'c' && !String(getSelection() ?? '')) { e.preventDefault(); once(); }

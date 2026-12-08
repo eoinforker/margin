@@ -6,6 +6,8 @@ export interface AppState {
   entries: Entry[]; projects: ProjectMeta[]; themes: Record<string, ThemeBoard>; settings: Settings;
   platform: string; gesture: string; doubleTap: boolean; shortcut: string; version: string;
   archivePath: string; screenAccess: boolean; accessibility: boolean;
+  /** True while the window fills the screen: a Mac then has no traffic lights to keep clear of. */
+  fullscreen?: boolean;
   account: { url: string; handle: string; name: string } | null; serviceURL: string;
   /** Absent or mode "off" in any copy that doesn't update itself. */
   update?: UpdateState;

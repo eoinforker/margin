@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Room } from '../../core/rooms';
 import { AppState, call, fmtDay } from '../api';
+import { layered } from '../dialog';
 import { ContextMenu, Empty, Icon, I, MenuItem } from '../parts';
 
 interface Via { handle: string; slug: string; id: string }
@@ -224,7 +225,7 @@ function RemoteBlock({ v, state, rooms, go, keep }: { v: RView; state: AppState;
   const back = () => go({ at: 'room', handle: r.handle, slug: r.slug });
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName) || e.metaKey || e.ctrlKey || document.querySelector('.focus, .palette, .scrim, .pop')) return;
+      if (/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName) || e.metaKey || e.ctrlKey || layered() || document.querySelector('.focus, .palette, .scrim, .pop')) return;
       if (e.key === 'ArrowLeft' && v.prev) go(at(v.prev.id));
       else if (e.key === 'ArrowRight' && v.next) go(at(v.next.id));
       else if (e.key === 'Escape') back();

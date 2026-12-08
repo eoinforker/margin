@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { AskAnswer, reason, summary } from '../../core/ask';
 import { Entry } from '../../core/types';
+import { layered } from '../dialog';
 import { Block, Ghost, Icon, I } from '../parts';
 
 export interface AskState {
@@ -37,7 +38,7 @@ export function AskView({ ask, entries, blocked, onStep, onOpen, onKeep, onAgain
   useEffect(() => {
     if (blocked) return;
     const key = (e: KeyboardEvent) => {
-      if (/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName) || e.metaKey || e.ctrlKey || e.altKey || layered()) return;
       const cols = grid.current ? getComputedStyle(grid.current).gridTemplateColumns.split(' ').length : 1;
       const move = e.key === 'ArrowRight' || e.key === 'j' ? 1 : e.key === 'ArrowLeft' || e.key === 'k' ? -1 : e.key === 'ArrowDown' ? cols : e.key === 'ArrowUp' ? -cols : 0;
       if (move && hits.length) { e.preventDefault(); const next = at + move; onStep(Math.abs(move) === 1 ? (next + hits.length) % hits.length : Math.max(0, Math.min(hits.length - 1, next))); }

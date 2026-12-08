@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { LENSES, LensID, Skeleton, renderMarkdown, skeleton, sourceOf } from '../../core/story';
 import { Entry, KIND_LABEL, displayTitle, isAutomatic } from '../../core/types';
 import { call, fmtDay, media } from '../api';
-import { Empty, Icon, I } from '../parts';
+import { Empty, Icon, I, press } from '../parts';
 
 /**
  * Telling it. The same archive, cut for whoever it's for: a coding
@@ -71,9 +71,9 @@ export function Tell({ project, entries, onOpen, toast, lens, setLens }: { proje
             <p><b>Skip the handoff: let your agent ask Ghast directly.</b> Ghast ships a small MCP server, so Claude Code, Cursor or Codex can pull this context, look at a capture, or see how something evolved, without you dragging screenshots in.</p>
             {!mcp ? <button className="btn" onClick={async () => setMcp(await call('mcpConfig'))}>Show setup</button> : <>
               <label>Claude Code</label>
-              <pre onClick={() => { call('copy', mcp.claudeCode); toast('Command copied'); }}>{mcp.claudeCode}</pre>
+              <pre {...press(() => { call('copy', mcp.claudeCode); toast('Command copied'); }, 'Copy the command')}>{mcp.claudeCode}</pre>
               <label>Cursor, Codex and others (mcp.json)</label>
-              <pre onClick={() => { call('copy', mcp.json); toast('Config copied'); }}>{mcp.json}</pre>
+              <pre {...press(() => { call('copy', mcp.json); toast('Config copied'); }, 'Copy the configuration')}>{mcp.json}</pre>
             </>}
           </div>
         )}
@@ -89,7 +89,7 @@ export function Tell({ project, entries, onOpen, toast, lens, setLens }: { proje
               return (
                 <div className="sk-thread" key={t.id}>
                   <h4>{t.title} <span>{t.entries.length} versions · {fmtDay(t.entries[0].createdAt)} → {fmtDay(t.entries[t.entries.length - 1].createdAt)}</span></h4>
-                  <div className="sk-strip">{pics.map(e => <figure key={e.id} onClick={() => onOpen(e.id)}><img src={media(e.imageFile)} loading="lazy" alt="" /><figcaption>{fmtDay(e.createdAt)}{e.rationale.trim() && <em>{e.rationale.trim()}</em>}</figcaption></figure>)}</div>
+                  <div className="sk-strip">{pics.map(e => <figure key={e.id} {...press(() => onOpen(e.id), `Open the version from ${fmtDay(e.createdAt)}`)}><img src={media(e.imageFile)} loading="lazy" alt="" /><figcaption>{fmtDay(e.createdAt)}{e.rationale.trim() && <em>{e.rationale.trim()}</em>}</figcaption></figure>)}</div>
                 </div>
               );
             })}
@@ -98,7 +98,7 @@ export function Tell({ project, entries, onOpen, toast, lens, setLens }: { proje
                 {sec.entries.map(e => {
                   const src = sourceOf(e);
                   return (
-                    <figure key={e.id} onClick={() => onOpen(e.id)}>
+                    <figure key={e.id} {...press(() => onOpen(e.id))}>
                       {e.imageFile ? <img src={media(e.imageFile)} loading="lazy" alt="" /> : <div className="sk-words">{(e.kind === 'text' ? `“${e.body}”` : e.body || e.prompt || '').slice(0, 240)}</div>}
                       <figcaption>
                         <b>{displayTitle(e)}</b>

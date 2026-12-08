@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { updateRow } from '../../core/update';
 import { ProjectMeta, Settings } from '../../core/types';
 import { AppState, call } from '../api';
-import { Icon, I, Mark } from '../parts';
+import { useLayer, useScrim } from '../dialog';
+import { Icon, I, Mark, Seg } from '../parts';
 
 function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
-  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, []);
+  const box = useRef<HTMLDivElement>(null);
+  useLayer(box, onClose);
+  useScrim(.46);
   return (
     <div className="scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
+      <div ref={box} tabIndex={-1} className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal aria-label={title}>
         <header><h2>{title}</h2><button className="icon" onClick={onClose} aria-label="Close"><Icon d={I.close} /></button></header>
         <div className="sheet-body">{children}</div>
       </div>
@@ -15,12 +19,14 @@ function Sheet({ title, onClose, children, wide }: { title: string; onClose: () 
   );
 }
 
-const Row = ({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) => (
-  <div className="set-row"><div><b>{label}</b>{hint && <p>{hint}</p>}</div><div className="ctl">{children}</div></div>
-);
+// A row names the thing on the left and holds its control on the right. The name labels the control for a screen reader.
+const Row = ({ label, hint, children }: { label: string; hint?: React.ReactNode; children?: React.ReactNode }) => {
+  const id = useId();
+  return <div className="set-row" role="group" aria-labelledby={id}><div><b id={id}>{label}</b>{hint && <p>{hint}</p>}</div><div className="ctl">{children}</div></div>;
+};
 
-const Toggle = ({ on, set }: { on: boolean; set: (v: boolean) => void }) => (
-  <button className={`toggle ${on ? 'on' : ''}`} role="switch" aria-checked={on} onClick={() => set(!on)}><i /></button>
+const Toggle = ({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) => (
+  <button className={`toggle ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)}><i /></button>
 );
 
 export const MODES: { id: Settings['mode']; name: string; text: string }[] = [
@@ -29,59 +35,133 @@ export const MODES: { id: Settings['mode']; name: string; text: string }[] = [
   { id: 'off', name: 'Off', text: 'Only what you capture yourself. Nothing automatic.' },
 ];
 
+/** The three ways of documenting, as ruled rows: the name, what it means, and a mark on the one in use. */
 export function ModePicker({ mode, set }: { mode: Settings['mode']; set: (m: Settings['mode']) => void }) {
-  return <div className="modes">{MODES.map(m => <button key={m.id} className={mode === m.id ? 'on' : ''} onClick={() => set(m.id)}><b>{m.name}</b><span>{m.text}</span></button>)}</div>;
+  const move = (e: React.KeyboardEvent, i: number) => {
+    const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault(); e.stopPropagation();
+    const to = (i + d + MODES.length) % MODES.length;
+    set(MODES[to].id); (e.currentTarget.parentElement?.children[to] as HTMLElement | undefined)?.focus();
+  };
+  return <div className="modes" role="radiogroup" aria-label="Documenting">{MODES.map((m, i) => <button key={m.id} role="radio" aria-checked={mode === m.id} tabIndex={mode === m.id ? 0 : -1} className={mode === m.id ? 'on' : ''} onClick={() => set(m.id)} onKeyDown={e => move(e, i)}><i /><b>{m.name}</b><span>{m.text}</span></button>)}</div>;
 }
 
-export function SettingsSheet({ state, onClose, toast }: { state: AppState; onClose: () => void; toast: (t: string) => void }) {
+const SECTIONS = [['documenting', 'Documenting'], ['capturing', 'Capturing'], ['appearance', 'Appearance'], ['intelligence', 'Intelligence'], ['archive', 'Archive'], ['account', 'Account'], ['about', 'About']] as const;
+type SectionID = typeof SECTIONS[number][0];
+
+/**
+ * Settings: a page, not a dialog. The sections are listed on the left and
+ * set out on the right as ruled rows, one thing to a row. Everything is
+ * kept the moment it is changed; there is nothing to save or cancel.
+ */
+export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { state: AppState; onClose: () => void; toast: (t: string) => void; onAccount: () => void; onProfile: () => void }) {
   const s = state.settings;
   const save = (patch: Partial<Settings>) => call('saveSettings', patch);
   const [key, setKey] = useState(s.ai.key ?? '');
   const [figma, setFigma] = useState(s.figmaToken ?? '');
   const [apps, setApps] = useState(s.workApps.join(', '));
-  const mac = state.platform === 'darwin';
+  const [at, setAt] = useState<SectionID>('documenting');
+  const page = useRef<HTMLDivElement>(null), main = useRef<HTMLDivElement>(null);
+  useLayer(page, onClose, { blurFirst: true });
+  const mac = state.platform === 'darwin', win = state.platform === 'win32';
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const update = updateRow(state.update);
+  const host = state.account?.url.replace(/^https?:\/\//, '');
+
+  // The list on the left follows the page: the section nearest the top is the one marked.
+  const onScroll = () => {
+    const el = main.current; if (!el) return;
+    const top = el.getBoundingClientRect().top + 90;
+    let now: SectionID = SECTIONS[0][0];
+    for (const [id] of SECTIONS) { const sec = el.querySelector<HTMLElement>(`#set-${id}`); if (sec && sec.getBoundingClientRect().top <= top) now = id; }
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) now = SECTIONS[SECTIONS.length - 1][0];
+    setAt(now);
+  };
+  const go = (id: SectionID) => {
+    const sec = main.current?.querySelector<HTMLElement>(`#set-${id}`);
+    sec?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    sec?.focus({ preventScroll: true });
+  };
+  const Section = ({ id, note, children }: { id: SectionID; note?: React.ReactNode; children: React.ReactNode }) => (
+    <section id={`set-${id}`} tabIndex={-1} aria-labelledby={`set-${id}-h`}>
+      <h2 id={`set-${id}-h`}>{SECTIONS.find(x => x[0] === id)![1]}</h2>
+      {note && <p className="set-note">{note}</p>}
+      <div className="set-rows">{children}</div>
+    </section>
+  );
 
   return (
-    <Sheet title="Settings" onClose={onClose} wide>
-      <h3>Documenting</h3>
-      <ModePicker mode={s.mode} set={mode => save({ mode })} />
-      <Row label="Pick up my screenshots" hint={`Anything you take with ${mac ? '⇧⌘4 or ⇧⌘5' : 'Win+Shift+S or PrtSc'} lands in the current project on its own. The habit you already have is enough.`}><Toggle on={s.watchScreenshots} set={v => save({ watchScreenshots: v })} /></Row>
-      <Row label="Automatic capture every" hint="Only while one of your design tools is in front and you’re at the keyboard. A picture that looks like the last one is thrown away.">
-        <select value={s.autoMinutes} onChange={e => save({ autoMinutes: Number(e.target.value) })}>{[5, 10, 15, 30].map(m => <option key={m} value={m}>{m} minutes</option>)}</select>
-      </Row>
-      <Row label="Design tools" hint="Automatic capture and reminders only happen in these. Matched in the app’s name.">
-        <input className="wide" value={apps} onChange={e => setApps(e.target.value)} onBlur={() => save({ workApps: apps.split(',').map(a => a.trim()).filter(Boolean) })} />
-      </Row>
-      {s.mode === 'remind' && <Row label="Reminders a day, at most" hint="Each one you let go doubles the wait before the next.">
-        <select value={s.nudgeDailyLimit} onChange={e => save({ nudgeDailyLimit: Number(e.target.value) })}>{[1, 2, 3].map(n => <option key={n}>{n}</option>)}</select>
-      </Row>}
-      <Row label="Weekly look-back" hint="Once a week Ghast shows what you made and asks a few short questions. That’s where the whys get written, not in the middle of your work.">
-        <Toggle on={s.weeklyReview} set={v => save({ weeklyReview: v })} />
-        {s.weeklyReview && <><select value={s.reviewDay} onChange={e => save({ reviewDay: Number(e.target.value) })}>{days.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>
-          <select value={s.reviewHour} onChange={e => save({ reviewHour: Number(e.target.value) })}>{[9, 12, 15, 16, 17, 18].map(h => <option key={h} value={h}>{h}:00</option>)}</select></>}
-      </Row>
+    <div className="settings" ref={page} tabIndex={-1} role="dialog" aria-modal aria-label="Settings">
+      <div className="focus-top">
+        <button className="round" onClick={onClose} aria-label="Back" title="Back"><Icon d={I.back} /></button>
+        <span className="where"><button onClick={onClose}>Ghast</button> / Settings</span>
+        <span className="set-kept">Kept as you change them</span>
+      </div>
+      <div className="set-page">
+        <nav className="set-nav" aria-label="Settings sections">
+          {SECTIONS.map(([id, name]) => <button key={id} className={at === id ? 'on' : ''} aria-current={at === id ? 'true' : undefined} onClick={() => go(id)}>{name}</button>)}
+        </nav>
+        <div className="set-main" ref={main} onScroll={onScroll}>
+          <h1>Settings</h1>
 
-      <h3>Capturing</h3>
-      <Row label={`Double-tap ${mac ? '⌘' : 'Ctrl'} to capture`} hint={state.doubleTap ? 'On. Select something first and Ghast keeps it as what it is.' : mac ? `Needs Accessibility access (System Settings → Privacy & Security). Until then, ${state.shortcut} does the same.` : `Not available right now. ${state.shortcut} does the same.`}><Toggle on={s.doubleTap} set={v => save({ doubleTap: v })} /></Row>
-      <Row label="Ask for the why after a capture" hint="A one-line field on the card. Off: the card just confirms, and you add reasons in the look-back."><Toggle on={s.askWhy} set={v => save({ askWhy: v })} /></Row>
-      {mac && !state.screenAccess && <Row label="Screen Recording access" hint="Needed for area captures, recordings and automatic capture."><button className="btn" onClick={() => call('openScreenSettings')}>Open System Settings</button></Row>}
+          {Section({ id: 'documenting', note: 'How much Ghast does on its own while work is going on.', children: <>
+            <ModePicker mode={s.mode} set={mode => save({ mode })} />
+            <Row label="Pick up my screenshots" hint={`Anything taken with ${mac ? '⇧⌘4 or ⇧⌘5' : win ? 'Win+Shift+S or PrtSc' : 'the system’s own screenshot key'} lands in the current project on its own. The habit already there is enough.`}><Toggle label="Pick up my screenshots" on={s.watchScreenshots} set={v => save({ watchScreenshots: v })} /></Row>
+            <Row label="Automatic capture every" hint="Only while one of the design tools is in front and someone is at the keyboard. A picture that looks like the last one is thrown away.">
+              <select aria-label="Automatic capture every" value={s.autoMinutes} disabled={s.mode === 'off'} onChange={e => save({ autoMinutes: Number(e.target.value) })}>{[5, 10, 15, 30].map(m => <option key={m} value={m}>{m} minutes</option>)}</select>
+            </Row>
+            <Row label="Design tools" hint="Automatic capture and reminders only happen in these. Matched in the app’s name, separated by commas.">
+              <input className="wide" aria-label="Design tools" value={apps} spellCheck={false} onChange={e => setApps(e.target.value)} onBlur={() => save({ workApps: apps.split(',').map(a => a.trim()).filter(Boolean) })} />
+            </Row>
+            {s.mode === 'remind' && <Row label="Reminders a day, at most" hint="Each one let go doubles the wait before the next.">
+              <select aria-label="Reminders a day, at most" value={s.nudgeDailyLimit} onChange={e => save({ nudgeDailyLimit: Number(e.target.value) })}>{[1, 2, 3].map(n => <option key={n}>{n}</option>)}</select>
+            </Row>}
+            <Row label="Weekly look-back" hint="Once a week Ghast shows what was made and asks a few short questions. That is where the whys get written, not in the middle of the work.">
+              {s.weeklyReview && <><select aria-label="Day of the look-back" value={s.reviewDay} onChange={e => save({ reviewDay: Number(e.target.value) })}>{days.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>
+                <select aria-label="Hour of the look-back" value={s.reviewHour} onChange={e => save({ reviewHour: Number(e.target.value) })}>{[9, 12, 15, 16, 17, 18].map(h => <option key={h} value={h}>{h}:00</option>)}</select></>}
+              <Toggle label="Weekly look-back" on={s.weeklyReview} set={v => save({ weeklyReview: v })} />
+            </Row>
+          </> })}
 
-      <h3>Appearance</h3>
-      <Row label="Theme"><div className="seg">{(['system', 'light', 'dark'] as const).map(a => <button key={a} className={s.appearance === a ? 'on' : ''} onClick={() => save({ appearance: a })}>{a[0].toUpperCase() + a.slice(1)}</button>)}</div></Row>
+          {Section({ id: 'capturing', children: <>
+            <Row label={`Double-tap ${mac ? '⌘' : 'Ctrl'} to capture`} hint={state.doubleTap ? 'On. Select something first and Ghast keeps it as what it is.' : !s.doubleTap ? `Off. ${state.shortcut} captures.` : mac ? `Needs Accessibility access (System Settings → Privacy & Security). Until then, ${state.shortcut} does the same.` : `Not available right now. ${state.shortcut} does the same.`}><Toggle label="Double-tap to capture" on={s.doubleTap} set={v => save({ doubleTap: v })} /></Row>
+            <Row label="Shortcut" hint="Works in any app, whether or not the double tap does."><kbd>{state.shortcut}</kbd></Row>
+            <Row label="Ask for the why after a capture" hint="A one-line field on the card. Off: the card just confirms, and reasons are added in the look-back."><Toggle label="Ask for the why after a capture" on={s.askWhy} set={v => save({ askWhy: v })} /></Row>
+            {mac && !state.screenAccess && <Row label="Screen Recording access" hint="Needed for area captures, recordings and automatic capture."><button className="btn" onClick={() => call('openScreenSettings')}>Open System Settings</button></Row>}
+          </> })}
 
-      <h3>Intelligence <span className="opt">optional</span></h3>
-      <p className="set-note">With your own key, Ghast adds a factual line to each capture (“Checkout screen with three plan cards”) so it’s easier to find and group. It describes what it sees. It never writes a reason, and nothing in Ghast needs it. Ask also uses the key to plan a search: it sends the question with the titles and whys in reach, never pictures, and says so beside the answer.</p>
-      <Row label="Provider"><div className="seg">{(['none', 'anthropic', 'gemini'] as const).map(p => <button key={p} className={s.ai.provider === p ? 'on' : ''} onClick={() => save({ ai: { ...s.ai, provider: p, key: p === s.ai.provider ? s.ai.key : '' } })}>{p === 'none' ? 'Off' : p === 'anthropic' ? 'Claude' : 'Gemini'}</button>)}</div></Row>
-      {s.ai.provider !== 'none' && <Row label="API key" hint="Stored on this computer, in Ghast’s settings file."><input className="wide" type="password" value={key} placeholder={s.ai.provider === 'anthropic' ? 'sk-ant-…' : 'AIza…'} onChange={e => setKey(e.target.value)} onBlur={() => save({ ai: { ...s.ai, key: key.trim() } })} /></Row>}
+          {Section({ id: 'appearance', children: <>
+            <Row label="Theme" hint="System follows the computer, day and night."><Seg label="Theme" value={s.appearance} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']] as const} set={a => save({ appearance: a })} /></Row>
+          </> })}
 
-      <h3>Archive</h3>
-      <Row label="Where it lives" hint={state.archivePath}><button className="btn" onClick={() => call('openPath', state.archivePath)}>Open folder</button></Row>
-      <Row label="Coming from Margin?" hint="Bring a Margin archive over as it is. Nothing in the original is changed."><button className="btn" onClick={async () => { const r = await call('importMargin'); if (r?.error) toast(r.error); else if (r) toast(`${r.added} moments brought over`); }}>Bring it in…</button></Row>
-      <Row label="Figma token" hint="Only for pulling a file’s named versions into a project. A personal access token with file read access."><input className="wide" type="password" value={figma} onChange={e => setFigma(e.target.value)} onBlur={() => save({ figmaToken: figma.trim() || undefined })} /></Row>
-      {state.update && (state.update.mode !== 'off' || s.updates === false) && <Row label="Look for new versions" hint="Now and then Ghast asks GitHub whether a newer version exists. Nothing about you or your work is sent, and nothing restarts without asking."><Toggle on={s.updates !== false} set={v => save({ updates: v })} /></Row>}
-      <p className="set-foot"><Mark size={12} /> Ghast {state.version} · your archive never leaves this computer unless you hand it off.</p>
-    </Sheet>
+          {Section({ id: 'intelligence', note: 'Optional. With a key of your own, Ghast adds a factual line to each capture (“Checkout screen with three plan cards”) so it is easier to find and group. It describes what it sees. It never writes a reason, and nothing in Ghast needs it. Ask also uses the key to plan a search: it sends the question with the titles and whys in reach, never pictures, and says so beside the answer.', children: <>
+            <Row label="Provider" hint={s.ai.provider === 'none' ? 'Off. Nothing is sent to a model.' : 'Pictures of new captures, and Ask’s titles and whys, go to this provider with your key.'}><Seg label="Provider" value={s.ai.provider} options={[['none', 'Off'], ['anthropic', 'Claude'], ['gemini', 'Gemini']] as const} set={p => { if (p !== s.ai.provider) { setKey(''); save({ ai: { ...s.ai, provider: p, key: '' } }); } }} /></Row>
+            {s.ai.provider !== 'none' && <Row label="API key" hint="Stored on this computer, in Ghast’s settings file."><input className="wide" aria-label="API key" type="password" value={key} placeholder={s.ai.provider === 'anthropic' ? 'sk-ant-…' : 'AIza…'} onChange={e => setKey(e.target.value)} onBlur={() => key.trim() !== (s.ai.key ?? '') && save({ ai: { ...s.ai, key: key.trim() } })} /></Row>}
+          </> })}
+
+          {Section({ id: 'archive', note: 'A folder of plain files. It can be backed up, moved or read without Ghast.', children: <>
+            <Row label="Where it lives" hint={<span className="path">{state.archivePath}</span>}><button className="btn" onClick={() => call('openPath', state.archivePath)}>Open folder</button></Row>
+            <Row label="In it" hint={`${state.entries.length.toLocaleString()} block${state.entries.length === 1 ? '' : 's'} in ${state.projects.length} project${state.projects.length === 1 ? '' : 's'}.`} />
+            <Row label="Coming from Margin?" hint="Bring a Margin archive over as it is. Nothing in the original is changed."><button className="btn" onClick={async () => { const r = await call('importMargin'); if (r?.error) toast(r.error); else if (r) toast(`${r.added} moments brought over`); }}>Bring it in…</button></Row>
+            <Row label="Figma token" hint="Only for pulling a file’s named versions into a project. A personal access token with file read access."><input className="wide" aria-label="Figma token" type="password" value={figma} onChange={e => setFigma(e.target.value)} onBlur={() => (figma.trim() || undefined) !== s.figmaToken && save({ figmaToken: figma.trim() || undefined })} /></Row>
+          </> })}
+
+          {Section({ id: 'account', note: 'An account is only for the rooms made public, and for following other people’s. Everything else stays on this computer.', children: state.account
+            ? <>
+              <Row label={`@${state.account.handle}`} hint={`Signed in to ${host}.`}><button className="btn" onClick={onProfile}>Open your page</button></Row>
+              <Row label="Sign out" hint="Public rooms stay public. Nothing on this computer changes."><button className="btn" onClick={async () => { await call('signOut'); toast('Signed out'); }}>Sign out</button></Row>
+            </>
+            : <Row label="Not signed in" hint="Nothing has left this computer."><button className="btn" onClick={onAccount}>Sign in or create an account</button></Row> })}
+
+          {Section({ id: 'about', children: <>
+            <Row label={`Ghast ${state.version}`} hint={update ? update.text : state.platform === 'darwin' ? 'For macOS.' : state.platform === 'win32' ? 'For Windows.' : 'For Linux.'}>{update && <button className="btn" onClick={() => call(update.action === 'restart' ? 'updateRestart' : 'updateDownload')}>{update.button}</button>}</Row>
+            {state.update && (state.update.mode !== 'off' || s.updates === false) && <Row label="Look for new versions" hint="Now and then Ghast asks GitHub whether a newer version exists. Nothing about you or your work is sent, and nothing restarts without asking."><Toggle label="Look for new versions" on={s.updates !== false} set={v => save({ updates: v })} /></Row>}
+          </> })}
+          <p className="set-foot"><Mark size={12} /> The archive never leaves this computer unless it is handed off or a room is made public.</p>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -95,8 +175,8 @@ export function ProjectSheet({ project, state, onClose, toast, count }: { projec
 
   return (
     <Sheet title="Project" onClose={onClose} wide>
-      <input className="p-title" value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name !== project.name && up({ name: name.trim() })} />
-      <textarea className="p-about" rows={3} placeholder="What is this project, in your words? Goes to your agent with every handoff." value={about} onChange={e => setAbout(e.target.value)} onBlur={() => about !== (project.about ?? '') && up({ about })} />
+      <input className="p-title" aria-label="Project name" value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name !== project.name && up({ name: name.trim() })} />
+      <textarea className="p-about" aria-label="About this project" rows={3} placeholder="What is this project, in your words? Goes to your agent with every handoff." value={about} onChange={e => setAbout(e.target.value)} onBlur={() => about !== (project.about ?? '') && up({ about })} />
 
       <h3>Let it document itself</h3>
       <p className="set-note">Most of a project’s history already exists somewhere. Point Ghast at it and those moments come in on their own, dated when they happened. Nothing to remember.</p>
@@ -137,15 +217,15 @@ export function AccountSheet({ state, onClose, toast }: { state: AppState; onClo
   const ready = url.trim() && password.length >= 8 && (mode === 'new' ? handle.trim() && email.trim() : (handle.trim() || email.trim()));
   return (
     <Sheet title="Ghast account" onClose={onClose}>
-      <div className="seg wide"><button className={mode === 'in' ? 'on' : ''} onClick={() => setMode('in')}>Sign in</button><button className={mode === 'new' ? 'on' : ''} onClick={() => setMode('new')}>Create an account</button></div>
+      <Seg wide label="Sign in or create an account" value={mode} options={[['in', 'Sign in'], ['new', 'Create an account']] as const} set={setMode} />
       <p className="set-note">An account is only for the rooms you choose to make public, and for following other people’s. Everything else stays on this computer.</p>
       <form className="acct" onSubmit={e => { e.preventDefault(); if (ready && !busy) go(); }}>
-        <label>Service address<input className="wide" value={url} placeholder="ghast.example.com" onChange={e => setUrl(e.target.value)} spellCheck={false} /></label>
+        <label>Service address<input className="wide" data-autofocus={url ? undefined : ''} value={url} placeholder="ghast.example.com" onChange={e => setUrl(e.target.value)} spellCheck={false} /></label>
         {mode === 'new' && <label>Name<input className="wide" value={name} placeholder="How you want to appear" onChange={e => setName(e.target.value)} /></label>}
         <label>{mode === 'new' ? 'Handle' : 'Handle or email'}<input className="wide" value={handle} placeholder={mode === 'new' ? 'letters, numbers, dashes' : ''} onChange={e => setHandle(e.target.value)} spellCheck={false} autoCapitalize="off" /></label>
         {mode === 'new' && <label>Email<input className="wide" type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>}
         <label>Password<input className="wide" type="password" value={password} placeholder={mode === 'new' ? 'At least 8 characters' : ''} onChange={e => setPassword(e.target.value)} /></label>
-        {error && <p className="acct-error">{error}</p>}
+        {error && <p className="acct-error" role="alert">{error}</p>}
         <div className="row"><button className="btn primary" disabled={!ready || busy}>{busy ? 'One moment…' : mode === 'new' ? 'Create account' : 'Sign in'}</button></div>
       </form>
     </Sheet>

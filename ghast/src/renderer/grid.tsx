@@ -188,14 +188,18 @@ export function useGrid(opts: React.RefObject<GridOpts | null>) {
         }
         if (!next) return;
         if (e.shiftKey) selection.set({ ids: new Set(range(orderNow(), sel.anchor ?? cur ?? next, next)), anchor: sel.anchor ?? cur ?? next });
+        // The arrows take the keyboard to the grid: a button clicked a moment ago lets go of it.
+        if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body && !document.activeElement.closest('[data-id]')) document.activeElement.blur();
         selection.setCursor(next); reveal(next);
         return;
       }
-      const onButton = document.activeElement instanceof HTMLButtonElement;
       if (e.key === ' ' || e.key === 'Enter') {
+        // Tab took the keyboard to a control since: the key is that control's, not the grid's.
+        const ae = document.activeElement as HTMLElement | null;
+        if (ae && ae !== document.body && !ae.closest('[data-id]') && ae.matches('button, a[href], select, summary, [role=button], [role=radio], [role=switch], [role=checkbox]')) return;
         const at = cur ?? (sel.ids.size === 1 ? [...sel.ids][0] : null);
-        if (!at) return; // nothing under the keyboard: the key is the focused button's
-        e.preventDefault(); if (onButton) (document.activeElement as HTMLElement).blur();
+        if (!at) return; // nothing under the keyboard
+        e.preventDefault();
         selection.setCursor(at);
         if (e.key === ' ') setQuick(true); else o.open(at);
         return;

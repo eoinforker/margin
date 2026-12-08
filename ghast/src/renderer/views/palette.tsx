@@ -3,6 +3,7 @@ import { rememberQuestion } from '../../core/ask';
 import { Hit, PaletteItem, flatten, looksLikeQuestion, remember, runs, search, step } from '../../core/palette';
 import { Entry, KIND_LABEL } from '../../core/types';
 import { fmtDay, media } from '../api';
+import { useLayer, useScrim } from '../dialog';
 import { Ghost, Icon, I } from '../parts';
 
 /** Something the palette can reach: an item to match, and what choosing it does. */
@@ -41,6 +42,9 @@ export function Palette({ cmds, scope, names, rooms, model, mac, start = '', onA
   onAsk: (q: string, scope: string | null) => void; onNew: (what: 'project' | 'room', name: string) => void; onClose: () => void;
 }) {
   const [query, setQuery] = useState(start);
+  useScrim(.3);
+  const box = useRef<HTMLDivElement>(null);
+  useLayer(box, onClose, { bare: true });
   const [at, setAt] = useState(0);
   const [recent] = useState(() => read<string[]>(RECENT, []));
   const [asked] = useState(askedBefore);
@@ -113,7 +117,7 @@ export function Palette({ cmds, scope, names, rooms, model, mac, start = '', onA
   let n = -1;
   return (
     <div className="pal-scrim" onMouseDown={onClose}>
-      <div className="palette" role="dialog" aria-label="Go to, do, or ask" onMouseDown={e => e.stopPropagation()}>
+      <div ref={box} className="palette" role="dialog" aria-modal aria-label="Go to, do, or ask" onMouseDown={e => e.stopPropagation()}>
         <label className="pal-field">
           {asking ? <Ghost size={22} mood="curious" /> : <Icon d={I.search} size={17} />}
           <input ref={input} value={query} spellCheck={false} placeholder="Go to a project, do something, or ask a question" role="combobox" aria-expanded aria-controls="pal-list" aria-activedescendant={rows[at] ? 'pal-' + at : undefined}

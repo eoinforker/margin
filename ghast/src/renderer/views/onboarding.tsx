@@ -220,7 +220,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
       <h1>How much should Ghast <em>do on its own?</em></h1>
       <p>Nobody remembers to document for long. This can be changed at any time from the dock.</p>
       <Modes mode={s.mode} set={mode => save({ mode })} />
-      <label className="ob-check"><input type="checkbox" checked={s.watchScreenshots} onChange={e => save({ watchScreenshots: e.target.checked })} />Pick up the screenshots already being taken with {mac ? '⇧⌘4' : 'Win+Shift+S'}</label>
+      <label className="ob-check"><input type="checkbox" checked={s.watchScreenshots} onChange={e => save({ watchScreenshots: e.target.checked })} />Pick up the screenshots already being taken with {mac ? '⇧⌘4' : state.platform === 'win32' ? 'Win+Shift+S' : 'the system’s own key'}</label>
       {mac && !state.screenAccess && s.mode !== 'off' && screenNote('take its quiet pictures while a design tool is in front')}
     </>,
     ready: <>

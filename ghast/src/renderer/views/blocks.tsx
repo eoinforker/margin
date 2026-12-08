@@ -3,7 +3,7 @@ import { Win, gridCols, windowOf } from '../../core/select';
 import { Thread, reconcileBoard } from '../../core/sense';
 import { Entry, ProjectMeta, ThemeBoard, byTime, hasWhy, isAutomatic, isKeyMoment, searchText } from '../../core/types';
 import { ago, call, fmtDay } from '../api';
-import { Block, Empty, Icon, I } from '../parts';
+import { Block, Empty, Icon, I, press } from '../parts';
 import { Near, chunks } from '../near';
 import { marks, useMarks, useShown } from '../selection';
 
@@ -122,7 +122,7 @@ export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onM
       <div className="chan-info">
         <section>
           <h4>Info</h4>
-          <p className={meta.about ? 'about' : 'about none'} onClick={onSources}>{meta.about || 'What is this project, in your words?'}</p>
+          <p className={meta.about ? 'about' : 'about none'} {...press(onSources, meta.about ? `About this project: ${meta.about}. Change it` : 'Say what this project is, in your words')}>{meta.about || 'What is this project, in your words?'}</p>
           <dl><dt>Started</dt><dd>{fmtDay(first.createdAt)}</dd><dt>Modified</dt><dd>{ago(last.createdAt)}</dd><dt>Length</dt><dd>{entries.length}</dd><dt>With a why</dt><dd>{whys}</dd></dl>
         </section>
         <section>

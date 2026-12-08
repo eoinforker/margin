@@ -2,10 +2,9 @@
    and on the right the project taking shape as the person makes it. The
    ghost comes up over the bottom edge of that panel and stays to watch. */
 
-.onboarding { position: fixed; inset: 0; z-index: 90; background: var(--paper); display: grid; grid-template-columns: minmax(430px, 5fr) 6fr; grid-template-rows: 52px minmax(0, 1fr); transition: opacity .48s var(--ease), transform .48s var(--ease); }
+.onboarding { position: fixed; inset: 0; z-index: 90; background: var(--paper); display: grid; grid-template-columns: minmax(430px, 5fr) 6fr; grid-template-rows: 64px minmax(0, 1fr); transition: opacity .48s var(--ease), transform .48s var(--ease); }
 .onboarding.leaving { opacity: 0; transform: scale(1.012); pointer-events: none; }
 .ob-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; padding: 0 24px; font: 600 14px var(--sans); letter-spacing: -.02em; -webkit-app-region: drag; }
-.app.darwin .ob-top { padding-left: 92px; }
 
 /* The words */
 .ob-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding-left: 64px; }

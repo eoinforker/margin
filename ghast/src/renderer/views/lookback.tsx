@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Question, questionsFor } from '../../core/questions';
 import { Entry, displayTitle, hasWhy, isAutomatic } from '../../core/types';
 import { call, fmtDay, media } from '../api';
-import { Confetti, Empty, Ghost } from '../parts';
+import { Confetti, Empty, Ghost, press } from '../parts';
 
 const SKIP_KEY = 'ghast.skipped';
 const loadSkipped = (): Set<string> => { try { return new Set(JSON.parse(localStorage.getItem(SKIP_KEY) ?? '[]')); } catch { return new Set(); } };
@@ -78,7 +78,7 @@ export function LookBack({ entries, onOpen, toast }: { entries: Entry[]; onOpen:
               const e = byID.get(id);
               if (!e) return null;
               return (
-                <figure key={id} onClick={() => onOpen(id)}>
+                <figure key={id} {...press(() => onOpen(id), 'Open this block')}>
                   {e.imageFile ? <img src={media(e.imageFile)} alt="" /> : <div className="q-words">{(e.body || e.prompt || displayTitle(e)).slice(0, 280)}</div>}
                   <figcaption>{fmtDay(e.createdAt)} · {displayTitle(e)}</figcaption>
                 </figure>

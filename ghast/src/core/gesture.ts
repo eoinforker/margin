@@ -53,6 +53,23 @@ export function gestureKeys(platform: string): Set<number> {
   return platform === 'darwin' ? new Set([KEYS.metaLeft, KEYS.metaRight]) : new Set([KEYS.ctrlLeft, KEYS.ctrlRight]);
 }
 
+/**
+ * An Electron accelerator as the system writes it: on a Mac the modifiers
+ * as symbols in Apple's order (⌃⌥⇧⌘) with nothing between them, elsewhere
+ * the words joined with plus signs.
+ */
+export function accelLabel(accel: string, platform: string): string {
+  const parts = accel.split('+').map(p => p.trim()).filter(Boolean), mac = platform === 'darwin';
+  const key = parts.filter(p => !MODS[p]).map(p => p.length === 1 ? p.toUpperCase() : p).join(mac ? '' : '+');
+  const mods = [...new Set(parts.filter(p => MODS[p]).map(p => MODS[p][mac ? 0 : 1]))];
+  if (!mac) return [...['Ctrl', 'Alt', 'Shift', 'Win'].filter(m => mods.includes(m)), key].filter(Boolean).join('+');
+  return ['⌃', '⌥', '⇧', '⌘'].filter(m => mods.includes(m)).join('') + key;
+}
+const MODS: Record<string, [string, string]> = {
+  CommandOrControl: ['⌘', 'Ctrl'], CmdOrCtrl: ['⌘', 'Ctrl'], Command: ['⌘', 'Ctrl'], Cmd: ['⌘', 'Ctrl'], Control: ['⌃', 'Ctrl'], Ctrl: ['⌃', 'Ctrl'],
+  Shift: ['⇧', 'Shift'], Alt: ['⌥', 'Alt'], Option: ['⌥', 'Alt'], Super: ['⌘', 'Win'], Meta: ['⌘', 'Win'],
+};
+
 export function gestureLabel(platform: string): string {
   return platform === 'darwin' ? '⌘ ⌘' : 'Ctrl Ctrl';
 }

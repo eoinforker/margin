@@ -39,7 +39,8 @@
 .pal-foot span { display: inline-flex; align-items: center; gap: 5px; } .pal-foot i { flex: 1; } .pal-foot kbd { font-size: 10px; }
 
 /* Ask: the answer */
-.ask { padding: 0 64px 170px; }
+/* Scoped to the page: "ask" is also a mark in the first run and a line in a telling. */
+.content > .ask { padding: 0 64px 170px; }
 .ask-head { max-width: 860px; padding: 6px 0 30px; }
 .ask-head h2 { font: italic 36px/1.12 var(--serif); letter-spacing: -.015em; margin: 10px 0 16px; text-wrap: balance; }
 .ask-found { font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 2px 12px; } .ask-found b { font-weight: 500; } .ask-found span, .ask-how { color: var(--ink2); }
@@ -62,4 +63,4 @@
 /* A toast clears the bar. */
 .app:has(.askbar) .toast { bottom: 84px; }
 /* Narrow windows: the bar sits above the dock instead of running into it. */
-@media (max-width: 1180px) { .askbar { bottom: 92px; } .ask { padding-bottom: 240px; } .app:has(.askbar) .toast { bottom: 150px; } }
+@media (max-width: 1180px) { .askbar { bottom: 92px; } .content > .ask { padding-bottom: 240px; } .app:has(.askbar) .toast { bottom: 150px; } }

@@ -6,6 +6,8 @@ import './palette.css';
 import './grid.css';
 import './places.css';
 import './studio.css';
+import './settings.css';
+import './chrome.css';
 import { App } from './app';
 import { IslandView } from './island';
 import { OverlayView } from './overlay';

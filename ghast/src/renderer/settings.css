@@ -1,0 +1,40 @@
+/* Settings: a page, not a dialog. Sections listed on the left, set out on
+   the right as ruled rows, one thing to a row: its name and what it means
+   on the left, its control on the right. Nothing to save, nothing to cancel. */
+.settings { position: fixed; inset: 0; z-index: 45; background: var(--paper); display: flex; flex-direction: column; animation: rise .28s var(--ease); outline: none; }
+.settings .focus-top { position: static; flex: none; background: none; backdrop-filter: none; }
+.set-kept { font: 10.5px var(--mono); color: var(--ink3); white-space: nowrap; }
+.set-page { flex: 1; min-height: 0; display: grid; grid-template-columns: 264px minmax(0, 1fr); }
+.set-nav { padding: 30px 14px 40px 54px; display: flex; flex-direction: column; gap: 1px; overflow-y: auto; }
+.set-nav button { padding: 7px 10px; border-radius: 8px; color: var(--ink2); font-size: 13.5px; transition: background .12s, color .12s; }
+.set-nav button:hover { background: var(--fill); color: var(--ink); } .set-nav button.on { background: var(--fill2); color: var(--ink); font-weight: 500; }
+.set-main { overflow-y: auto; padding: 22px 64px 140px 34px; scroll-padding-top: 16px; }
+.set-main > * { max-width: 700px; }
+.set-main h1 { font: 600 26px/1.15 var(--sans); letter-spacing: -.03em; margin-bottom: 34px; }
+.set-main section { padding-bottom: 54px; outline: none; scroll-margin-top: 16px; }
+.set-main h2 { font: 600 15px/1.3 var(--sans); letter-spacing: -.012em; }
+.set-main .set-note { color: var(--ink2); margin: 5px 0 0; max-width: 64ch; line-height: 1.5; }
+.set-rows { margin-top: 14px; border-top: 1px solid var(--edge); }
+.set-main .set-row { border-top: 0; border-bottom: 1px solid var(--line); padding: 14px 0; min-height: 58px; gap: 28px; }
+.set-main .set-row b { font-weight: 500; font-size: 13.5px; } .set-main .set-row p { color: var(--ink2); font-size: 12.5px; line-height: 1.45; margin-top: 3px; max-width: 50ch; }
+.set-main .set-row .path { font: 11px/1.5 var(--mono); user-select: text; overflow-wrap: anywhere; }
+.set-main .ctl { max-width: 50%; gap: 8px; } .set-main .ctl kbd { font-size: 11px; padding: 3px 8px; }
+.settings select, .settings input.wide { background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border: 0; border-radius: 8px; padding: 7px 10px; outline: none; transition: box-shadow .12s; }
+.settings input.wide { width: 270px; max-width: 100%; } .settings select:hover, .settings input.wide:hover { box-shadow: inset 0 0 0 1px var(--ink3); }
+.settings select:focus-visible, .settings input.wide:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.set-main .set-foot { margin-top: 0; }
+
+/* The three ways of documenting: rows with a mark on the one in use, as in the first run. */
+.modes { display: grid; }
+.modes button { display: grid; grid-template-columns: 16px 76px 1fr; align-items: baseline; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); color: var(--ink2); transition: color .12s; }
+.modes button i { align-self: center; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink3); transition: box-shadow .15s, background .15s; }
+.modes button b { font-weight: 500; font-size: 13.5px; } .modes button span { font-size: 12.5px; line-height: 1.45; max-width: 56ch; }
+.modes button:hover, .modes button.on { color: var(--ink); } .modes button:hover i { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.modes button.on i { background: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink), inset 0 0 0 4px var(--paper); }
+.toggle { width: 36px; height: 22px; } .toggle i { width: 18px; height: 18px; box-shadow: 0 1px 2px rgba(0,0,0,.22); } .toggle:hover:not(.on) { background: var(--edge); }
+
+@media (max-width: 1000px) { .set-page { grid-template-columns: 200px minmax(0, 1fr); } .set-nav { padding-left: 20px; } .set-main { padding-right: 32px; } .set-kept { display: none; } }
+
+/* Sheets that are still sheets: signing in, a project's sources. */
+.sheet .seg.wide { margin: 2px 0 14px; } .sheet { outline: none; }
+.sheet > header { padding: 16px 16px 10px 20px; }
