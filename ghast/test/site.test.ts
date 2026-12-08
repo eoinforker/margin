@@ -154,6 +154,75 @@ describe('website', () => {
     expect([...m![1].matchAll(/ex-([\w-]+)\.webp/g)].map(x => x[1])).toEqual(made.latest);
   });
 
+  it('says both halves, and the four jobs in order: keep the why, and it builds your own standards; consistent, documented, published, read by agents', () => {
+    const home = read(path.join(pub, 'index.html'));
+    // The hero line stays, and the line under it carries the outcome.
+    expect(home).toMatch(/<h1 id="hero-h">Keep why you designed it that way\.[\s\S]*?<\/h1>\s*<div class="object">[\s\S]*?<\/div>\s*<p class="two">Your reasons add up to your own standards\.<\/p>\s*<p class="lede">/);
+    // The features are the four jobs, in this order.
+    const at = (id: string) => home.indexOf(`id="${id}-h"`);
+    const order = ['standards', 'capture', 'share', 'agents'].map(at);
+    for (const i of order) expect(i).toBeGreaterThan(0);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // Every page's description says both halves.
+    for (const f of ['index.html', 'manifesto/index.html']) {
+      const d = read(path.join(pub, f)).match(/<meta name="description" content="([^"]+)">/)![1];
+      expect(d, f).toMatch(/\bwhy\b/i); expect(d, f).toMatch(/standards/i);
+    }
+  });
+
+  it('shows the example project’s standards exactly as the app works them out, each line citing where it came from', async () => {
+    const { buildMemory } = await import('../src/core/memory');
+    const made = JSON.parse(fs.readFileSync(path.join(site, 'src', 'standards.json'), 'utf8'));
+    const { pictures } = JSON.parse(fs.readFileSync(path.join(site, 'src', 'covers.json'), 'utf8'));
+    // As the app does: a picture's colours are kept on its block (here, the ones covers.cjs read the app's way).
+    const entries = JSON.parse(fs.readFileSync(path.join(site, '..', 'Resources', 'Demo', 'entries.json'), 'utf8')).map((e: any) => {
+      const n = (e.imageFile || '').replace(/^demo-/, '').replace(/\.jpg$/, '');
+      return pictures[n] ? { ...e, colours: pictures[n] } : e;
+    });
+    const m = buildMemory({ entries, scope: 'Umbrella', audience: 'agent', now: Date.parse('2026-12-08T00:00:00Z') });
+    expect(made.principles.map((p: any) => p.text)).toEqual(m.principles.map(p => p.text));
+    expect(made.principles.map((p: any) => p.cites.map((c: any) => c.id))).toEqual(m.principles.map(p => p.cites.map(c => c.id)));
+    expect(made.decisions.map((d: any) => [d.title, d.why])).toEqual(m.decisions.map(d => [d.title, d.why]));
+    expect(made.rejected.map((r: any) => [r.what, r.why])).toEqual(m.rejected.map(r => [r.what, r.why]));
+    expect(made.palette.map((s: any) => s.hex)).toEqual(m.palette.map(s => s.hex));
+    expect(made.type.map((t: any) => t.name)).toEqual(m.type.map(t => t.name));
+    expect(m.principles.length).toBeGreaterThan(0);
+    // On the page: every principle with the blocks it was said in, every decision and every dead end, every colour.
+    const home = read(path.join(pub, 'index.html'));
+    const std = home.match(/<figure class="std"[\s\S]*?<\/figure>/)![0];
+    const unesc = (t: string) => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+    const said = [...std.matchAll(/<p class="std-say">([^<]+)<\/p><span class="cites">Said in (\d+) reasons: ([^<]+)<\/span>/g)];
+    expect(said.map(x => unesc(x[1]))).toEqual(m.principles.map(p => p.text));
+    said.forEach((x, i) => { expect(+x[2]).toBe(m.principles[i].cites.length); for (const c of m.principles[i].cites.slice(0, 2)) expect(unesc(x[3])).toContain(c.title); });
+    for (const d of m.decisions) expect(unesc(std)).toContain(d.why);
+    for (const r of m.rejected) expect(unesc(std)).toContain(r.why);
+    expect([...std.matchAll(/style="--sw: (#[0-9a-f]{6});"/g)].map(x => x[1])).toEqual(m.palette.map(s => s.hex));
+    // It says plainly that a standards page of its own is still to be built.
+    expect(home).toMatch(/standards page of its own[^<]*is the next thing being built/);
+  });
+
+  it('is social the communal way: what is built is shown as built, what is coming is marked coming, and nobody is counted', () => {
+    const home = read(path.join(pub, 'index.html'));
+    const sec = home.match(/<section class="feat f-together"[\s\S]*?<\/section>/)![0];
+    const now = sec.match(/<div class="tg-col"[\s\S]*?<\/dl>/)![0], later = sec.match(/<div class="tg-col later"[\s\S]*?<\/dl>/)![0];
+    expect(now).toMatch(/<h3 id="tg-now">Now<\/h3>/);
+    expect([...now.matchAll(/<dt>([^<]+)<\/dt>/g)].map(x => x[1])).toEqual(['Teams', 'Rooms']);
+    expect(later).toMatch(/<h3 id="tg-later">Coming, not built yet<\/h3>/);
+    // Following and building on work are never shown as if they were there.
+    expect(now).not.toMatch(/follow|credit|comment|critique|conversation/i);
+    expect(later).toMatch(/Following/); expect(later).toMatch(/credit/);
+    // No feed, no likes, no counts of people, anywhere on the site.
+    for (const f of pages) expect(read(f), path.relative(pub, f)).not.toMatch(/\b\d[\d,]*\+?\s+(people|designers|followers|members|users|creators|teams)\b/i);
+    expect(sec).toMatch(/no feed, no likes, no follower count and no score/);
+  });
+
+  it('speaks to designers, and says only once, near the end, that it works for anyone who makes things', () => {
+    const home = read(path.join(pub, 'index.html')).replace(/<[^>]+>/g, ' ');
+    expect(home.match(/illustrat/gi)).toHaveLength(1);
+    const close = read(path.join(pub, 'index.html')).match(/<section class="close"[\s\S]*?<\/section>/)![0];
+    expect(close).toMatch(/illustration, video, writing, study/);
+  });
+
   it('shows the app itself: every picture of it is a capture that is there, in both themes, and the film has a still to stand in for it', () => {
     const home = read(path.join(pub, 'index.html'));
     const shots = [...home.matchAll(/"(\/shots\/[^"]+)"/g)].map(m => m[1]);
@@ -276,7 +345,7 @@ describe('website', () => {
     expect(home).toMatch(/<div class="find-hit" data-hit>/);
     expect(home).toMatch(/<li class="blank" hidden data-blank>/);
     for (const m of home.matchAll(/<button type="button" (?:aria-expanded|aria-current|data-)[^>]*><b>[^<]+<\/b><span>([^<]*)<\/span><\/button>/g)) expect(m[1].length).toBeGreaterThan(20);
-    expect([...home.matchAll(/data-shot="([\w-]+)"/g)].length).toBeGreaterThanOrEqual(7);
+    expect([...home.matchAll(/data-shot="([\w-]+)"/g)].length).toBeGreaterThanOrEqual(4);
     for (const m of home.matchAll(/data-shot="([\w-]+)"/g)) for (const t of ['light', 'dark']) expect(fs.existsSync(path.join(pub, 'shots', `${m[1]}-${t}.webp`)), m[1]).toBe(true);
     // Rules that hide part of a feature until the script shows it only apply when the script is there.
     for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (/display:\s*none/.test(rule[2]) && /\.acc-list|\.step-list|\.theme\b/.test(rule[1])) expect(rule[1].trim()).toMatch(/^\.(js|theme)\b/);
@@ -290,10 +359,12 @@ describe('website', () => {
   // The same check as site/scripts/overflow.cjs, where a Chromium is to hand (it is skipped where none is).
   const { browser, check } = require(path.join(site, 'scripts', 'overflow.cjs'));
   // The home page gives each manifesto statement a screen of its own and holds the hero while the stone
-  // rises, Sublime's rhythm; that needs about 15,000px at 1440. 16,000 is the ceiling: past it, cut, not pad.
-  it.skipIf(!browser())('never scrolls sideways, at any width from 320 to 1440, and the home page stays under 16,000px at 1440', async () => {
+  // rises, Sublime's rhythm, then shows the four jobs, your standards and how people share; that needs about
+  // 16,700px at 1440. 17,000 is the ceiling (raised from 16,000 for the standards and the communal section,
+  // December 2026, after the stepper they made redundant was cut): past it, cut, not pad.
+  it.skipIf(!browser())('never scrolls sideways, at any width from 320 to 1440, and the home page stays under 17,000px at 1440', async () => {
     const { problems, heights } = await check({ schemes: ['light'] });
     expect(problems).toEqual([]);
-    expect(heights[1440]).toBeLessThan(16000);
+    expect(heights[1440]).toBeLessThan(17000);
   }, 300_000);
 });
