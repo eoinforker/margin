@@ -107,7 +107,7 @@
 .ds-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 18px; }
 .ds-side { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 14px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
 .ds-side .choose { max-width: 100%; justify-self: start; }
-.ds-side figure { margin: 0; } .ds-side figure img { width: 100%; max-height: 420px; object-fit: contain; border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.1), 0 10px 24px -14px rgba(0,0,0,.4); background: var(--fill2); }
+.ds-side figure { margin: 0; } .ds-side figure img { width: 100%; max-height: 420px; object-fit: contain; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); background: var(--fill2); }
 .ds-side.abandoned figure img { filter: grayscale(.6); }
 .ds-shared { margin-top: 22px; display: grid; gap: 10px; }
 
