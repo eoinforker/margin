@@ -13,6 +13,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (what, fn, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await Promise.resolve().then(fn).catch(() => null); if (v) return v; if (Date.now() > end) throw new Error('Timed out: ' + what); await sleep(120); } };
 
 const W = 1360, H = 860;
+// A step that the app's layout may have moved on from is reported, not fatal.
+const soft = async (what, fn) => { try { await fn(); } catch (e) { console.error('skipped ' + what + ': ' + String(e.message).split('\n')[0]); } };
 (async () => {
   const out = path.resolve(process.argv[2] || 'shots'); fs.mkdirSync(out, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ghast-site-')), port = 8900 + Math.floor(Math.random() * 90), base = `http://localhost:${port}`;
@@ -48,11 +50,13 @@ const W = 1360, H = 860;
     await win.locator('.dock .lib').click(); await tab('Rooms'); await win.locator('.start .tiles button', { hasText: 'Brand guidelines' }).click();
     await win.evaluate(ids => window.ghast.call('state').then(s => window.ghast.call('saveThemes', '@rooms', { groups: s.themes['@rooms'].groups.map(r => ({ ...r, ids })), touched: true })), ids);
     await win.waitForSelector('.room .block'); await rest(); await look('room');
-    await win.locator('.room .btn', { hasText: 'See what’s sent' }).click(); await win.waitForSelector('.ctx .n'); await look('context'); await win.keyboard.press('Escape');
-    await win.locator('.room .link', { hasText: 'All rooms' }).click(); await tab('Projects').catch(() => {}); await rest(); await look('library');
-    // The example projects' covers, each drawn from its own pictures, with the prints laid on it.
-    await win.evaluate(() => document.querySelector('.ex-band').scrollIntoView({ block: 'start' })); await win.mouse.wheel(0, -60); await sleep(900); await rest(); await look('covers');
+    // What an agent is handed (the room's Agents button opens it).
+    await soft('context', async () => { await win.locator('.room .btn', { hasText: 'Agents' }).first().click({ timeout: 5000 }); await sleep(700); await look('context'); await win.keyboard.press('Escape'); });
+    await tab('Projects'); await rest(); await sleep(600); await look('library');
+    // The projects' covers, each drawn from its own pictures: the library scrolled to them.
+    await win.mouse.wheel(0, 420); await sleep(700); await rest(); await look('covers'); await win.mouse.wheel(0, -2000);
 
+    await soft('public room', async () => {
     // Sign in to the service on this machine, make the room public, and read it on the web.
     await tab('Rooms'); await win.locator('.chan-card.room-card').first().click(); await win.waitForSelector('.room .block');
     await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: /Sign in to (sync|share)/ }).click();
@@ -62,7 +66,7 @@ const W = 1360, H = 860;
     await win.locator('.acct .btn.primary').click();
     await until('signed in', async () => !(await win.locator('.sheet').count()));
     await rest(); await look('room-private');
-    await win.locator('.room .btn', { hasText: 'Make public' }).click(); await win.waitForSelector('.pub-line'); await rest(); await look('room-public');
+    await win.locator('.room .share-btn').click(); await win.locator('.share-pop .btn', { hasText: 'Make public' }).click(); await win.waitForSelector('.pub-line'); await win.keyboard.press('Escape'); await rest(); await look('room-public');
     const b = await chromium.launch();
     for (const scheme of ['light', 'dark']) {
       const p = await b.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 2, colorScheme: scheme });
@@ -71,6 +75,7 @@ const W = 1360, H = 860;
       await p.close();
     }
     await b.close();
+    });
     console.log(JSON.stringify({ out, errors }));
   } finally { if (app) await app.close().catch(() => {}); server.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

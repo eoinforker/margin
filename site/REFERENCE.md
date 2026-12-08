@@ -94,3 +94,38 @@ iOS app · browser extension · zines · pricing · tutorials · terms · privac
 
 ## What not to carry over
 Their copy, pictures, videos, fonts and code; their lime accent and blue pills (ours: one flat green, and greys); lowercase everywhere (ours: sentence case); anything we cannot honestly claim (testimonials, user counts).
+
+## Elements worth borrowing from two more recordings
+
+The owner also recorded bluesky.social (42 s) and raindrop.io (27 s), saying: "I don't really like Raindrop's website but some elements are interesting." The structure above (from the first recording) stays the spine. These are **elements** to work into it, in our own words, pictures and styling. Cut frames with `site/scripts/reference-frames.sh`; in this cloud session they are in the scratchpad under `ref-f4ba8009-…/key` (Bluesky) and `ref-0ea9e2af-…/key` (Raindrop).
+
+### From Bluesky's site
+- **Real controls, not whole screenshots.** Features are shown as small fragments of the real interface (a post card, a "Who can reply" panel with an Everyone/Nobody switch, a "Content filtering" table with Hide/Warn/Show segmented controls, a moderation-list row with a Subscribe button), two or three overlapping each other beside the text. They read as the product, crisp and legible.
+  - **Ours:** use real fragments of Ghast: the island asking "Why?", a block with its italic why, the "Never share" toggle, a token row with Revoke, a direction card with "Chose / Dead end", a signed mark with its hash. Rendered from the app, at true size, not mock-ups.
+- **Alternating two-column features** on a full-bleed colour field: heading and two lines of text on one side, the overlapping fragments on the other, sides swapping per feature.
+  - **Ours:** only if it fits the reference spine; our field is the page colour, not a brand blue.
+- **A white panel that answers "how is this different?"** set on the page: a headline, a paragraph, then two cards: one plain-language explainer (theirs is a comic), one deep technical paper with a named author.
+  - **Ours:** "How is Ghast different?" (a short illustrated explainer, drawn by hand) and "How the record is signed" (the technical write-up in `ghast/docs`).
+- **An ecosystem grid** ("locked open, not closed"): cards of real projects built on the open protocol, each a screenshot, a name, one line, "See project".
+  - **Ours:** later, when real: agents and tools that read Ghast's design memory, and community-made importers. Never invented.
+- **A dark developer panel:** a large pull-quote from a named person on one side; on the other, a small carousel of developer actions (1 / 4, arrows), each a short line and a link ("Get started with the API"); a slow ticker of short claims along the bottom edge.
+  - **Ours:** "For agents and developers": quickstart cards for Claude Code, Cursor and any MCP client, the API docs and the source. A quote only from a real person who said it.
+- **Footer:** the mark at left, three short columns (product, links, contact), a one-line legal note ("…is a Public Benefit Corporation") and three small social icons.
+- **Not ours:** the gradient cards (teal-to-navy, coral-to-yellow), the italic emphasis inside headlines, the cloud-sky hero background, the press logo strip unless we are actually featured.
+
+### From Raindrop's site
+- **Feature accordions that swap the picture.** A heading and two lines, then a short list of sub-features (small icon + label). The active one opens on a pale tinted background with a sentence and "Learn more", and the screenshot beside it changes to match. Moving down the list walks through the product.
+  - **Ours:** "Keep the why" with Capture / The island / Say it out loud; "Directions" with Branch / Chose / Dead end / Decision log; "Design memory" with Principles / Never share / Tokens and the read log. Each item swaps a real app picture.
+- **Labelled view chips over a collage**: small pills (List, Headlines, Grid) placed over a loose stack of real cards, showing that one library has several views.
+  - **Ours:** Blocks, Timeline, Evolution, Decisions, Themes as pills over a stack of the example project's real blocks.
+- **Plain two-up blurbs:** pairs of short sections side by side, each a heading, two or three sentences and one or two small links (theirs: "Safe & secure" with Security & privacy and GitHub links; "No limits. Starting from $0" with Compare plans).
+  - **Ours:** "Yours, on your computer" (Privacy, Source) beside "Free for one person, forever" (Pricing); "Your agents, your rules" beside "Proof you made it" (Verify).
+- **"Access everywhere":** one line listing every platform as inline links, then one picture of the same library on a laptop, a tablet and a phone side by side.
+  - **Ours:** "Mac, Windows, Linux, and any browser." with the real app on desktop and the web app on a phone.
+- **"But wait, there's more":** a 3 × 3 grid of small items, each a tiny icon, a bold label and one line. Plain, dense, honest; it lists real features without making each a big card.
+  - **Ours:** Voice whys, Figma versions, Git history, Folders, Export studio, Look back, Rooms for agents, Undo everything, Import (as real).
+- **Footer:** language picker, two short link columns, and a small sign-off naming the maker and their city.
+- **Not ours:** the painted brush-stroke blobs behind sections, the "New: AI Assistant" chip, the busy pastel highlight boxes.
+
+### How these fit the spine
+Keep the reference spine (hero, manifesto, button, the turn, features one per screen, video, closing, last call, footer). Inside **Features**, use Bluesky's real-control fragments as the cards around each heading, and Raindrop's accordion for any feature with several parts. After the features and before the video, add Raindrop's two-up blurbs and the "But wait, there's more" grid. Put Bluesky's "How is Ghast different?" panel and the developer panel between the video and the closing note.
