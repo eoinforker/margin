@@ -224,7 +224,9 @@ describe('website', () => {
       expect(ofl, file).toContain('SIL Open Font License, Version 1.1');
       expect(ofl, file).toContain(name);
     }
-    for (const f of fs.readdirSync(fonts)) expect(f).not.toMatch(/newsreader/i);
+    // Newsreader stays in public/fonts only because the service's public pages (ghast/service) bundle it from here; the site never asks for it.
+    expect(css).not.toMatch(/newsreader/i);
+    for (const f of pages) expect(read(f), path.relative(pub, f)).not.toMatch(/newsreader[\w-]*\.woff2/i);
     // The colophon and the footer say which faces and why.
     const colophon = read(path.join(pub, 'colophon', 'index.html'));
     expect(colophon).toMatch(/<h2 id="type">Type<\/h2>[\s\S]*Bricolage Grotesque[\s\S]*says things[\s\S]*Instrument Serif[\s\S]*argues/);
