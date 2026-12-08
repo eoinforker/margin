@@ -88,7 +88,7 @@ main{max-width:var(--page);margin:0 auto;padding:clamp(104px,15vh,148px) clamp(1
 .text{display:block;width:100%;height:100%;border:1px solid var(--edge);padding:16px;overflow:hidden;text-align:left;font-size:14px;line-height:1.45;color:var(--ink2)}.text .label{display:block;margin-bottom:10px}
 .blk .pic img,.blk .text{transition:box-shadow .15s,border-color .15s}.blk .pic:hover img{box-shadow:0 0 0 1px var(--ink3)}.blk .pic:hover .text{border-color:var(--ink3)}
 .cap{display:grid;gap:4px;padding-top:13px;text-align:center}.cap b{font:400 13px/1.35 var(--sans);color:var(--ink2);overflow-wrap:anywhere}.cap i{font-size:16.5px;line-height:1.3;overflow-wrap:anywhere}
-.cap small{font:400 10.5px/1.5 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink3)}.cap small a{text-decoration:underline;text-underline-offset:2px}.cap small a:hover{color:var(--ink)}
+.cap .said{font:400 12.5px/1.45 var(--sans);color:var(--ink2);overflow-wrap:anywhere}.cap small{font:400 10.5px/1.5 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink3)}.cap small a{text-decoration:underline;text-underline-offset:2px}.cap small a:hover{color:var(--ink)}
 
 .chans{display:grid;gap:clamp(14px,1.8vw,22px);margin-top:clamp(44px,6vw,80px)}.chan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(12px,1.8vw,22px)}
 .card{aspect-ratio:1;border:1px solid var(--edge);border-radius:14px;background:var(--raised);padding:clamp(11px,1.1vw,16px);display:flex;flex-direction:column;gap:5px;overflow:hidden;transition:background-color .15s,color .15s}.card:hover{background:var(--ink);color:var(--paper)}
@@ -253,6 +253,24 @@ export function roomPage(s: Site, r: PublicRoom): string {
 ${list.length ? `<div class="grid">${blocks}</div>` : empty('Nothing in this room yet.')}`);
 }
 
+/**
+ * A room or project shared by a link: the same blocks, read-only, at an address nobody could guess. It is in no list
+ * and no feed, tells search engines to stay away, and links to nothing that would give the address to another site.
+ */
+export function linkPage(s: Site, r: PublicRoom, token: string): string {
+  const list = r.blocks ?? [];
+  const blocks = list.map(b => {
+    const why = b.why.trim(), text = (b.body || '').trim();
+    const small = [esc(day(b.madeAt)), esc(b.project), outside(b.link) ? `<a href="${esc(b.link)}" rel="nofollow noopener noreferrer">${esc(cut(host(b.link), 34))}</a>` : ''].filter(Boolean).join(' · ');
+    return `<figure class="blk" id="${esc(b.id)}">${b.file ? `<a class="pic" href="/files/${esc(b.file)}">${thumb(b)}</a>` : `<span class="pic">${thumb(b)}</span>`}<figcaption class="cap"><b>${esc(b.title)}</b>${why ? `<i>${esc(why)}</i>` : ''}${b.file && text ? `<span class="said">${esc(cut(text, 400))}</span>` : ''}${small ? `<small>${small}</small>` : ''}</figcaption></figure>`;
+  }).join('\n');
+  return page(s, { title: `${r.title} · ${r.name} · Ghast`, desc: `Shared with you by ${r.name}.`, noindex: true,
+    foot: `<li><a href="/report/s/${esc(enc(token))}" rel="nofollow">Report this page</a></li>` },
+    `<div class="top"><span class="label">Shared by link · not public</span><h1>${esc(r.name)}<span>/</span>${esc(r.title)}</h1>${r.note ? `<p class="words">${esc(r.note)}</p>` : ''}
+<div class="facts"><div><span class="label">By</span><b>${esc(r.name)} <small>@${esc(r.handle)}</small></b></div><div><span class="label">Blocks</span><b>${r.count}</b></div><div><span class="label">Updated</span><b>${esc(day(r.updatedAt))}</b></div><div><span class="label">Who can see this</span><b>Anyone with the link</b></div></div></div>
+${list.length ? `<div class="grid">${blocks}</div>` : empty(r.what === 'project' ? 'Nothing in this project yet.' : 'Nothing in this room yet.')}`);
+}
+
 /** One block on its own page: the thing large, its facts and the owner's why beside it, and the way on through the room. */
 export function blockPage(s: Site, v: BlockView): string {
   const { room: r, block: b } = v, path = blockPath(r, b.id), why = b.why.trim(), text = (b.body || '').trim();
@@ -293,9 +311,9 @@ export const resetPage = (s: Site, token: string, error = '') => narrow(s, 'New 
 <button class="pill ink">Change password</button></form>`);
 
 const REASON: Record<string, string> = { spam: 'Spam or advertising', harassment: 'Harassment or hate', copyright: 'Someone else’s work, used without permission', sexual: 'Sexual content', violence: 'Violence or threats', illegal: 'Something illegal', other: 'Something else' };
-export const reportPage = (s: Site, r: PublicRoom, reasons: readonly string[], error = '') => narrow(s, `Report ${r.title}`, `<a href="${roomPath(r)}">${esc(r.title)}</a><span>/</span>Report`,
+export const reportPage = (s: Site, r: PublicRoom, reasons: readonly string[], error = '', at = roomPath(r)) => narrow(s, `Report ${r.title}`, `<a href="${esc(at)}">${esc(r.title)}</a><span>/</span>Report`,
   `${error ? `<p class="bad">${esc(error)}</p>` : `<p>Tell us what is wrong with this room by @${esc(r.handle)}. Reports go to the people who run this service, not to the room’s owner, who isn’t told who sent it.</p>`}
-<form method="post" action="/report${roomPath(r)}">
+<form method="post" action="/report${esc(at)}">
 <label>What is wrong<select name="reason" required><option value="">Choose one</option>${reasons.map(k => `<option value="${esc(k)}">${esc(REASON[k] ?? k)}</option>`).join('')}</select></label>
 <label>Anything that helps us find it (optional)<textarea name="details" maxlength="2000"></textarea></label>
 <button class="pill ink">Send report</button></form>`);

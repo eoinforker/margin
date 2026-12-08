@@ -1,13 +1,16 @@
-// The Ghast service: accounts and public rooms.
+// The Ghast service: accounts, each account's private archive, and the
+// rooms people chose to share.
 //
 // One fetch handler with no runtime dependencies, so the same code runs
 // on Cloudflare Workers (D1 + R2) and, for local development and tests,
-// on Node (SQLite + a folder). The app stays local-first: nothing reaches
-// this service until someone signs in and makes a room public.
+// on Node (SQLite + a folder). Nothing reaches this service until someone
+// signs in. Then their archive is kept here privately (sync.ts), behind
+// their session and nowhere else; only a room they share has an address.
 
 import { Mailer, mailerFrom } from './mail';
 import { Feed, jsonFeed, robots, rssFeed, sitemap } from './feeds';
-import { Site, blockPage, explorePage, gonePage, messagePage, notFoundPage, profilePage, reportPage, resetPage, roomPage } from './pages';
+import { Site, blockPage, explorePage, gonePage, linkPage, messagePage, notFoundPage, profilePage, reportPage, resetPage, roomPage } from './pages';
+import { BLOB_MAX, CHUNK, createSync } from './sync';
 
 /** The subset of Cloudflare D1 this service uses. */
 export interface Stmt { bind(...values: unknown[]): Stmt; first<T = any>(): Promise<T | null>; all<T = any>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
@@ -31,6 +34,8 @@ export interface Env {
   /** "1": publishing needs a verified address. Ignored while no email sender is configured. */
   REQUIRE_VERIFIED_EMAIL?: string;
   MAX_ACCOUNT_BYTES?: string; MAX_ROOM_BYTES?: string; MAX_ROOMS?: string;
+  /** How much one account's private archive may hold, in bytes. 10 GB unless set. It is there to stop abuse, not to sell space. */
+  MAX_ARCHIVE_BYTES?: string;
 }
 
 export interface PublicBlock {
@@ -43,6 +48,10 @@ export interface PublicRoom {
   next?: string;
   /** Only ever shown to the room's owner. */
   takenDown?: { at: string; reason: string };
+  /** A room is public, or reachable only at an address nobody could guess. The address itself is told to its owner alone. */
+  visibility?: 'public' | 'link'; linkPath?: string;
+  /** What was shared: a room, or a whole project. */
+  what?: 'room' | 'project';
 }
 /** As much of a block as a link to it shows. */
 export interface BlockRef { id: string; title: string; kind: string; body: string; file: string; w?: number; h?: number }
@@ -59,7 +68,7 @@ export interface Profile { handle: string; name: string; bio: string; joined: st
 
 const MB = 1024 * 1024;
 const FEED_ITEMS = 60, SITEMAP_ROOMS = 5000;
-const LIMITS = { blocks: 500, text: 4000, file: 10 * MB, json: MB, accountBytes: 2048 * MB, roomBytes: 500 * MB, rooms: 200 };
+const LIMITS = { blocks: 500, text: 4000, file: 10 * MB, json: MB, accountBytes: 2048 * MB, roomBytes: 500 * MB, rooms: 200, archiveBytes: 10 * 1024 * MB };
 const SESSION_DAYS = 90, VERIFY_HOURS = 48, RESET_MINUTES = 60;
 const DAY = 86_400_000;
 
@@ -69,6 +78,8 @@ export const RATES = {
   uploadUser: [1500, 3600], uploadIP: [3000, 3600], publishUser: [120, 3600],
   forgotIP: [5, 3600], forgotEmail: [3, 3600], resetIP: [10, 3600], verifyUser: [5, 3600],
   reportIP: [10, 3600], adminIP: [30, 900],
+  // The private archive: pushes and pulls, and parts of files. Generous, because a first upload is a whole archive.
+  syncUser: [6000, 3600], blobUser: [30000, 3600],
 } satisfies Record<string, [number, number]>;
 export type RateName = keyof typeof RATES;
 export const REPORT_REASONS = ['spam', 'harassment', 'copyright', 'sexual', 'violence', 'illegal', 'other'] as const;
@@ -90,10 +101,12 @@ export function pictureType(b: Uint8Array): string | null {
   if (is(0, 0x52, 0x49, 0x46, 0x46) && is(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
   return null;
 }
-const RESERVED = new Set(['api', 'files', 'explore', 'about', 'login', 'signup', 'settings', 'admin', 'ghast', 'help', 'static', 'assets', 'www', 'u', 'room', 'rooms', 'verify', 'reset', 'report', 'privacy', 'terms', 'fonts', 'feed', 'download', 'manifesto', 'changelog']);
+const RESERVED = new Set(['api', 'files', 'explore', 'about', 'login', 'signup', 'settings', 'admin', 'ghast', 'help', 'static', 'assets', 'www', 'u', 'room', 'rooms', 'verify', 'reset', 'report', 'privacy', 'terms', 'fonts', 'feed', 'download', 'manifesto', 'changelog', 's', 'sync', 'share']);
 const HANDLE = /^[a-z0-9][a-z0-9-]{1,29}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
 const HASH = /^[a-f0-9]{64}$/;
+/** The address of a room shared by link: 256 random bits. */
+const LINK = /^[\w-]{43}$/;
 
 class Fail extends Error { constructor(readonly status: number, message: string, readonly headers: Record<string, string> = {}, readonly extra: Record<string, unknown> = {}) { super(message); } }
 const fail = (status: number, message: string, extra?: Record<string, unknown>): never => { throw new Fail(status, message, {}, extra); };
@@ -195,7 +208,7 @@ export function createApp(env: Env, opts: Options = {}) {
   const mail = opts.mail ?? mailerFrom(env, opts.fetch);
   const log = opts.log ?? ((line: string) => console.log(line));
   const rates: Record<RateName, [number, number]> = { ...RATES, ...opts.rates };
-  const max = { accountBytes: Number(env.MAX_ACCOUNT_BYTES) || LIMITS.accountBytes, roomBytes: Number(env.MAX_ROOM_BYTES) || LIMITS.roomBytes, rooms: Number(env.MAX_ROOMS) || LIMITS.rooms };
+  const max = { accountBytes: Number(env.MAX_ACCOUNT_BYTES) || LIMITS.accountBytes, roomBytes: Number(env.MAX_ROOM_BYTES) || LIMITS.roomBytes, rooms: Number(env.MAX_ROOMS) || LIMITS.rooms, archiveBytes: Number(env.MAX_ARCHIVE_BYTES) || LIMITS.archiveBytes };
   const mustVerify = env.REQUIRE_VERIFIED_EMAIL === '1' && mail.configured;
   const one = <T = any>(sql: string, ...v: unknown[]) => db.prepare(sql).bind(...v).first<T>();
   const many = async <T = any>(sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
@@ -328,6 +341,8 @@ export function createApp(env: Env, opts: Options = {}) {
     ]);
   }
 
+  const sync = createSync({ db, files: env.FILES, maxBytes: max.archiveBytes, one, many, run, need: req => need(req), hit: (req, name, subject) => hit(req, name, subject), fail, json, read, body, iso: () => iso(), id, sha256, size });
+
   const cursor = (at: string, rid: string) => url64(btoa(`${at}|${rid}`));
   function uncursor(c: string): [string, string] {
     try { const [at, rid] = atob(c.replace(/-/g, '+').replace(/_/g, '/')).split('|'); if (at && rid) return [at, rid]; } catch { /* below */ }
@@ -343,9 +358,10 @@ export function createApp(env: Env, opts: Options = {}) {
   /** Rooms, newest change first. Rooms taken down, and those of suspended accounts, only show when own is set. */
   async function roomsOf(conds: string[], values: unknown[], page: Page, own = false, pictures = true): Promise<{ rooms: PublicRoom[]; ids: string[]; next?: string }> {
     const where = [...conds], v = [...values];
-    if (!own) where.push('r.taken_down_at IS NULL', 'u.suspended_at IS NULL');
+    // A room shared by link is in no list and at no public address: only its owner, or its link, finds it.
+    if (!own) where.push('r.taken_down_at IS NULL', 'u.suspended_at IS NULL', "r.visibility = 'public'");
     if (page.cursor) { const [at, rid] = uncursor(page.cursor); where.push('(r.updated_at < ? OR (r.updated_at = ? AND r.id < ?))'); v.push(at, at, rid); }
-    const rows = await many<any>(`SELECT r.id, r.slug, r.title, r.note, r.updated_at, r.taken_down_at, r.taken_down_reason, u.handle, u.name,
+    const rows = await many<any>(`SELECT r.id, r.slug, r.title, r.note, r.updated_at, r.taken_down_at, r.taken_down_reason, r.visibility, r.link, r.what, u.handle, u.name,
       (SELECT COUNT(*) FROM blocks b WHERE b.room_id = r.id) AS count FROM rooms r JOIN users u ON u.id = r.user_id
       WHERE ${where.join(' AND ')} ORDER BY r.updated_at DESC, r.id DESC LIMIT ?`, ...v, page.limit + 1);
     const more = rows.length > page.limit;
@@ -359,6 +375,8 @@ export function createApp(env: Env, opts: Options = {}) {
     const last = rows[rows.length - 1];
     return {
       rooms: rows.map(r => ({ handle: r.handle, name: r.name, slug: r.slug, title: r.title, note: r.note, updatedAt: r.updated_at, count: r.count, covers: covers.get(r.id) ?? [],
+        ...(r.what === 'project' ? { what: 'project' as const } : {}),
+        ...(own && r.visibility === 'link' ? { visibility: 'link' as const, linkPath: `/s/${r.link}` } : {}),
         ...(r.taken_down_at ? { takenDown: { at: r.taken_down_at, reason: r.taken_down_reason } } : {}) })),
       ids: rows.map(r => r.id), next: more ? cursor(last.updated_at, last.id) : undefined,
     };
@@ -376,10 +394,19 @@ export function createApp(env: Env, opts: Options = {}) {
   /** A room and its blocks: all of them, or with a page, that many after the cursor. */
   async function room(handle: string, slug: string, page?: Page): Promise<PublicRoom | null> {
     const { rooms: [r], ids: [rid] } = await roomsOf(['u.handle = ?', 'r.slug = ?'], [handle, slug], { limit: 1 });
-    if (!r) return null;
+    return r ? withBlocks(r, rid, page) : null;
+  }
+  /** A room by the link it was shared with. The link is the whole of the permission: it finds nothing once the room is private, public, or taken down. */
+  async function roomByLink(token: string): Promise<{ room: PublicRoom; rid: string } | null> {
+    if (!LINK.test(token)) return null;
+    const { rooms: [r], ids: [rid] } = await roomsOf(['r.link = ?', "r.visibility = 'link'", 'r.taken_down_at IS NULL', 'u.suspended_at IS NULL'], [token], { limit: 1 }, true);
+    return r ? { room: await withBlocks(r, rid), rid } : null;
+  }
+  async function withBlocks(r: PublicRoom, rid: string, page?: Page): Promise<PublicRoom> {
+    const handle = r.handle;
     const after = page?.cursor === undefined ? -1 : Number(page.cursor), limit = page?.limit ?? LIMITS.blocks;
     if (!Number.isInteger(after)) fail(400, 'That page marker isn’t valid.');
-    const rows = await many<any>(`SELECT b.*, (SELECT COUNT(*) FROM blocks c WHERE c.via_id = b.id AND c.via_handle = ? COLLATE NOCASE) AS connections FROM blocks b WHERE b.room_id = ? AND b.pos > ? ORDER BY b.pos LIMIT ?`, handle, rid, after, limit + 1);
+    const rows = await many<any>(`SELECT b.*, (SELECT COUNT(*) FROM blocks c JOIN rooms cr ON cr.id = c.room_id WHERE c.via_id = b.id AND c.via_handle = ? COLLATE NOCASE AND cr.visibility = 'public') AS connections FROM blocks b WHERE b.room_id = ? AND b.pos > ? ORDER BY b.pos LIMIT ?`, handle, rid, after, limit + 1);
     const more = rows.length > limit;
     if (more) rows.pop();
     r.blocks = rows.map(b => ({ id: b.id, title: b.title, why: b.why, kind: b.kind, body: b.body, link: b.link, project: b.project, madeAt: b.made_at, file: b.file, w: b.w ?? undefined, h: b.h ?? undefined,
@@ -401,7 +428,7 @@ export function createApp(env: Env, opts: Options = {}) {
       one<any>('SELECT * FROM blocks WHERE room_id = ? AND pos > ? ORDER BY pos LIMIT 1', rid, b.pos),
       one<{ n: number }>('SELECT COUNT(*) AS n FROM blocks WHERE room_id = ? AND pos < ?', rid, b.pos),
       many<any>(`SELECT c.id, r.slug, r.title, u.handle, u.name FROM blocks c JOIN rooms r ON r.id = c.room_id JOIN users u ON u.id = r.user_id
-        WHERE c.via_id = ? AND c.via_handle = ? COLLATE NOCASE AND r.taken_down_at IS NULL AND u.suspended_at IS NULL ORDER BY r.updated_at DESC LIMIT 24`, b.id, handle),
+        WHERE c.via_id = ? AND c.via_handle = ? COLLATE NOCASE AND r.taken_down_at IS NULL AND r.visibility = 'public' AND u.suspended_at IS NULL ORDER BY r.updated_at DESC LIMIT 24`, b.id, handle),
     ]);
     return { room: r, block: { ...blockOf(b), connections: rooms.length }, index: before!.n + 1, total: r.count, prev: prev ? ref(prev) : undefined, next: next ? ref(next) : undefined, rooms };
   }
@@ -412,10 +439,10 @@ export function createApp(env: Env, opts: Options = {}) {
   async function feedOf(handle: string, slug?: string): Promise<Feed | null> {
     const u = await one<User>('SELECT * FROM users WHERE handle = ?', handle);
     if (!u || u.suspended_at) return null;
-    const r = slug === undefined ? null : await one<any>('SELECT id, slug, title, note FROM rooms WHERE user_id = ? AND slug = ? AND taken_down_at IS NULL', u.id, slug);
+    const r = slug === undefined ? null : await one<any>("SELECT id, slug, title, note FROM rooms WHERE user_id = ? AND slug = ? AND taken_down_at IS NULL AND visibility = 'public'", u.id, slug);
     if (slug !== undefined && !r) return null;
     const rows = await many<any>(`SELECT b.*, r.slug AS room_slug, r.title AS room_title, f.type AS file_type, f.size AS file_size FROM blocks b JOIN rooms r ON r.id = b.room_id LEFT JOIN files f ON f.hash = b.file AND b.file != ''
-      WHERE ${r ? 'r.id = ?' : 'r.user_id = ?'} AND r.taken_down_at IS NULL ORDER BY b.made_at DESC, r.updated_at DESC, b.pos LIMIT ?`, r ? r.id : u.id, FEED_ITEMS * 2);
+      WHERE ${r ? 'r.id = ?' : 'r.user_id = ?'} AND r.taken_down_at IS NULL AND r.visibility = 'public' ORDER BY b.made_at DESC, r.updated_at DESC, b.pos LIMIT ?`, r ? r.id : u.id, FEED_ITEMS * 2);
     const once = new Set<string>(), items: FeedItem[] = [];
     for (const b of rows) {
       if (once.has(b.id) || items.length >= FEED_ITEMS) continue;
@@ -459,8 +486,11 @@ export function createApp(env: Env, opts: Options = {}) {
     await hit(req, 'reportIP');
     const handle = clip(p.handle, 40).toLowerCase(), slug = clip(p.slug, 60), reason = clip(p.reason, 30);
     if (!(REPORT_REASONS as readonly string[]).includes(reason)) fail(400, `Say why: ${REPORT_REASONS.join(', ')}.`);
-    const { ids: [rid] } = await roomsOf(['u.handle = ?', 'r.slug = ?'], [handle, slug], { limit: 1 });
+    // A room shared by link is reported by its link; whoever reads the report sees its real address.
+    const linked = typeof p.link === 'string' ? await roomByLink(p.link) : null;
+    const rid = linked ? linked.rid : (await roomsOf(['u.handle = ?', 'r.slug = ?'], [handle, slug], { limit: 1 })).ids[0];
     if (!rid) fail(404, 'That room isn’t public.');
+    if (linked) { await run('INSERT INTO reports (id, room_id, handle, slug, block, reason, details, reporter, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', id(), rid, linked.room.handle, linked.room.slug, clip(p.block, 80), reason, clip(p.details, 2000), reporter?.handle ?? '', iso()); return 'sent'; }
     const rep = id();
     await run('INSERT INTO reports (id, room_id, handle, slug, block, reason, details, reporter, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', rep, rid, handle, slug, clip(p.block, 80), reason, clip(p.details, 2000), reporter?.handle ?? '', iso());
     return rep;
@@ -519,7 +549,7 @@ export function createApp(env: Env, opts: Options = {}) {
       else await run("UPDATE users SET suspended_at = NULL, suspended_reason = '' WHERE id = ?", u.id);
       return json({ ok: true, handle: u.handle, suspended: b === 'suspend' });
     }
-    if (b === 'sweep' && m === 'POST') return json({ ok: true, deleted: await sweep('', 0) });
+    if (b === 'sweep' && m === 'POST') return json({ ok: true, deleted: await sweep('', 0), archiveFiles: await sync.sweep(40) });
     return fail(404, 'There is nothing at that address.');
   }
 
@@ -527,7 +557,10 @@ export function createApp(env: Env, opts: Options = {}) {
     const m = req.method, [a, b, c, d] = parts;
 
     if (a === 'status' && m === 'GET') return json({ ok: true, email: mail.configured, requireVerifiedEmail: mustVerify, reportReasons: REPORT_REASONS,
-      limits: { blocksPerRoom: LIMITS.blocks, pictureBytes: LIMITS.file, roomBytes: max.roomBytes, accountBytes: max.accountBytes, rooms: max.rooms, sessionDays: SESSION_DAYS } });
+      limits: { blocksPerRoom: LIMITS.blocks, pictureBytes: LIMITS.file, roomBytes: max.roomBytes, accountBytes: max.accountBytes, rooms: max.rooms, sessionDays: SESSION_DAYS, archiveBytes: max.archiveBytes, fileBytes: BLOB_MAX, chunkBytes: CHUNK },
+      // This service keeps a private archive for whoever signs in, and shares rooms by link as well as publicly.
+      sync: true, links: true });
+    if (a === 'sync') return sync.api(req, parts.slice(1), url);
     if (a === 'admin') return admin(req, parts.slice(1), url);
 
     if (a === 'signup' && m === 'POST') {
@@ -605,15 +638,17 @@ export function createApp(env: Env, opts: Options = {}) {
           db.prepare('DELETE FROM rooms WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM follows WHERE follower = ? OR followee = ?').bind(user.id, user.id),
           db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM email_tokens WHERE user_id = ?').bind(user.id),
           db.prepare('DELETE FROM gone WHERE user_id = ?').bind(user.id),
+          // The private archive goes with the account: its records now, its files marked and deleted in the sweeps that follow.
+          ...sync.forget(user.id, iso()),
           // Their pictures belong to nobody now; the sweep deletes the ones no other room uses, now and on later sweeps.
           db.prepare("UPDATE files SET user_id = '' WHERE user_id = ?").bind(user.id), db.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
         ]);
-        await sweep('', 0);
+        await sweep('', 0); await sync.sweep(40);
         return json({ ok: true });
       }
       // Your own profile also says what only you may know: your address, rooms taken down, and how much space is used.
       const mine = (await profile(user.handle, null, pageOf(url, 60, 100), true))!;
-      return json({ ...mine, email: user.email, emailVerified: !!user.email_verified_at, usage: { bytes: await usedBytes(user.id), rooms: mine.roomCount }, limits: { accountBytes: max.accountBytes, roomBytes: max.roomBytes, rooms: max.rooms } });
+      return json({ ...mine, email: user.email, emailVerified: !!user.email_verified_at, usage: { bytes: await usedBytes(user.id), rooms: mine.roomCount, archiveBytes: await sync.used(user.id) }, limits: { accountBytes: max.accountBytes, roomBytes: max.roomBytes, rooms: max.rooms, archiveBytes: max.archiveBytes } });
     }
 
     // Files: pictures, addressed by the hash of their bytes, so the same picture is stored once.
@@ -654,6 +689,8 @@ export function createApp(env: Env, opts: Options = {}) {
       if (!SLUG.test(b)) fail(400, 'That room address isn’t valid.');
       const p = await body(req);
       const title = clip(p.title, 120).trim() || fail(400, 'A room needs a name.');
+      // Public unless it says otherwise, as it always was. By link: the same room at an address nobody could guess, in no list.
+      const visibility = p.visibility === 'link' ? 'link' : 'public', what = p.what === 'project' ? 'project' : 'room';
       const all: any[] = Array.isArray(p.blocks) ? p.blocks.filter((k: unknown) => k && typeof k === 'object') : [], list = all.slice(0, LIMITS.blocks);
       const hashes = [...new Set<unknown>(list.map(k => k.file).filter(Boolean))];
       const files = hashes.every(h => typeof h === 'string' && HASH.test(h)) ? await filesByHash(hashes as string[]) : new Map();
@@ -662,29 +699,33 @@ export function createApp(env: Env, opts: Options = {}) {
       if (pictures.some(f => f.blocked_at)) fail(403, 'A picture in this room was removed from Ghast and can’t be published.');
       const bytes = pictures.reduce((n, f) => n + f.size, 0);
       if (bytes > max.roomBytes) fail(413, `A public room can hold ${size(max.roomBytes)} of pictures. This one has ${size(bytes)}.`, { limit: max.roomBytes });
-      const existing = await one<{ id: string; created_at: string; taken_down_at: string | null; taken_down_reason: string }>('SELECT id, created_at, taken_down_at, taken_down_reason FROM rooms WHERE user_id = ? AND slug = ?', user.id, b);
+      const existing = await one<{ id: string; created_at: string; taken_down_at: string | null; taken_down_reason: string; visibility: string; link: string }>('SELECT id, created_at, taken_down_at, taken_down_reason, visibility, link FROM rooms WHERE user_id = ? AND slug = ?', user.id, b);
       if (existing?.taken_down_at) fail(403, `This room was taken down${existing.taken_down_reason ? `: ${existing.taken_down_reason}` : ' and can’t be published again.'}`, { takenDown: true });
       if (!existing && (await one<{ n: number }>('SELECT COUNT(*) AS n FROM rooms WHERE user_id = ?', user.id))!.n >= max.rooms) fail(403, `An account can have ${max.rooms} public rooms. Take one down to publish another.`, { limit: max.rooms });
       const roomID = existing?.id ?? id(), at = iso();
+      // The link is made once and kept while the room stays shared by link, so the address someone was sent keeps working.
+      const link = visibility === 'link' ? (existing?.visibility === 'link' && LINK.test(existing.link) ? existing.link : secret()) : '';
       await db.batch([
-        db.prepare('INSERT INTO rooms (id, user_id, slug, title, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET title = excluded.title, note = excluded.note, updated_at = excluded.updated_at')
-          .bind(roomID, user.id, b, title, clip(p.note), existing?.created_at ?? at, at),
+        db.prepare('INSERT INTO rooms (id, user_id, slug, title, note, created_at, updated_at, visibility, link, what) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET title = excluded.title, note = excluded.note, updated_at = excluded.updated_at, visibility = excluded.visibility, link = excluded.link, what = excluded.what')
+          .bind(roomID, user.id, b, title, clip(p.note), existing?.created_at ?? at, at, visibility, link, what),
         db.prepare('DELETE FROM blocks WHERE room_id = ?').bind(roomID),
-        db.prepare('DELETE FROM gone WHERE handle = ? AND slug = ?').bind(user.handle, b),
+        // A public room that becomes link-only leaves its public address saying it is gone; public again, the address is good again.
+        visibility === 'public' ? db.prepare('DELETE FROM gone WHERE handle = ? AND slug = ?').bind(user.handle, b)
+          : existing?.visibility === 'public' ? db.prepare('INSERT OR REPLACE INTO gone (handle, slug, user_id, at) VALUES (?, ?, ?, ?)').bind(user.handle, b, user.id, at) : db.prepare('SELECT 1'),
         ...list.map((k, i) => db.prepare('INSERT OR REPLACE INTO blocks (room_id, id, pos, title, why, kind, body, link, project, made_at, file, w, h, via_handle, via_slug, via_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
           .bind(roomID, clip(k.id, 80) || id(), i, clip(k.title, 300), clip(k.why), clip(k.kind, 30) || 'capture', clip(k.body), /^https?:\/\//i.test(k.link ?? '') ? clip(k.link, 2000) : '', clip(k.project, 120), clip(k.madeAt, 40),
             clip(k.file, 64), Number.isFinite(k.w) ? Math.round(k.w) : null, Number.isFinite(k.h) ? Math.round(k.h) : null, clip(k.via?.handle, 40).toLowerCase(), clip(k.via?.slug, 60), clip(k.via?.id, 80))),
       ]);
       // dropped: blocks past the five hundred a public room holds, so the app can say so.
-      return json({ ok: true, handle: user.handle, slug: b, path: `/${user.handle}/${b}`, count: list.length, ...(all.length > list.length ? { dropped: all.length - list.length } : {}) });
+      return json({ ok: true, handle: user.handle, slug: b, path: link ? `/s/${link}` : `/${user.handle}/${b}`, visibility, count: list.length, ...(all.length > list.length ? { dropped: all.length - list.length } : {}) });
     }
     if (a === 'rooms' && b && m === 'DELETE') {
       const user = await need(req);
-      const r = await one<{ id: string }>('SELECT id FROM rooms WHERE user_id = ? AND slug = ?', user.id, b);
+      const r = await one<{ id: string; visibility: string }>('SELECT id, visibility FROM rooms WHERE user_id = ? AND slug = ?', user.id, b);
       if (r) {
-        // The address is remembered as gone, so its page answers 410 and search engines drop it at once.
+        // The address is remembered as gone, so its page answers 410 and search engines drop it at once. A link is simply forgotten: it says nothing was ever there.
         await db.batch([db.prepare('DELETE FROM blocks WHERE room_id = ?').bind(r.id), db.prepare('DELETE FROM rooms WHERE id = ?').bind(r.id),
-          db.prepare('INSERT OR REPLACE INTO gone (handle, slug, user_id, at) VALUES (?, ?, ?, ?)').bind(user.handle, b, user.id, iso())]);
+          r.visibility === 'public' ? db.prepare('INSERT OR REPLACE INTO gone (handle, slug, user_id, at) VALUES (?, ?, ?, ?)').bind(user.handle, b, user.id, iso()) : db.prepare('SELECT 1')]);
         await sweep(user.id);
       }
       return json({ ok: true });
@@ -732,6 +773,20 @@ export function createApp(env: Env, opts: Options = {}) {
       try { await reset(req, f.token, f.password); }
       catch (e) { if (e instanceof Fail && e.status === 400) return html(resetPage(s, f.token ?? '', e.message), 400, true); throw e; }
       return html(messagePage(s, 'Password changed', 'Your password is changed and every device is signed out. Sign in again in Ghast with the new one.'), 200, true);
+    }
+    // A room shared by link: read-only, never cached, never indexed, and it sends no referrer, because its address is the permission.
+    if (parts[0] === 's' && parts.length === 2 && (m === 'GET' || m === 'HEAD')) {
+      const r = await roomByLink(parts[1]);
+      return r ? html(linkPage(s, r.room, parts[1]), 200, true) : html(notFoundPage(s), 404);
+    }
+    if (parts[0] === 'report' && parts[1] === 's' && parts.length === 3 && (m === 'GET' || m === 'POST')) {
+      const r = await roomByLink(parts[2]), at = `/s/${parts[2]}`;
+      if (!r) return html(notFoundPage(s), 404);
+      if (m === 'GET') return html(reportPage(s, r.room, REPORT_REASONS, '', at), 200, true);
+      const f = await form();
+      try { await report(req, { link: parts[2], reason: f.reason, details: f.details }, null); }
+      catch (e) { if (e instanceof Fail && e.status === 400) return html(reportPage(s, r.room, REPORT_REASONS, 'Choose a reason first.', at), 400, true); throw e; }
+      return html(messagePage(s, 'Report sent', 'Thank you. Someone will look at this room. Its owner isn’t told who sent the report.'), 200, true);
     }
     if (parts[0] === 'report' && parts.length === 3 && (m === 'GET' || m === 'POST')) {
       const r = await room(parts[1], parts[2], { limit: 1 });

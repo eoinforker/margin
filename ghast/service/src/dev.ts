@@ -1,6 +1,6 @@
 // Runs the service on this computer: node dist/service-dev.js [port] [data folder]
 // Settings come from the environment, as on Workers: ADMIN_SECRET, PUBLIC_URL,
-// SITE_URL, RESEND_API_KEY and MAIL_FROM, REQUIRE_VERIFIED_EMAIL, MAX_*. See the README.
+// SITE_URL, RESEND_API_KEY and MAIL_FROM, REQUIRE_VERIFIED_EMAIL, MAX_* (MAX_ARCHIVE_BYTES is the private archive's). See the README.
 import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as path from 'node:path';
@@ -15,7 +15,7 @@ fs.mkdirSync(data, { recursive: true });
 const migrations = readMigrations(process.env.GHAST_MIGRATIONS || path.join(__dirname, '..', 'service', 'migrations'));
 const e = process.env;
 const env = { ...localEnv('', data), ADMIN_SECRET: e.ADMIN_SECRET, PUBLIC_URL: e.PUBLIC_URL, SITE_URL: e.SITE_URL, RESEND_API_KEY: e.RESEND_API_KEY, MAIL_FROM: e.MAIL_FROM,
-  REQUIRE_VERIFIED_EMAIL: e.REQUIRE_VERIFIED_EMAIL, MAX_ACCOUNT_BYTES: e.MAX_ACCOUNT_BYTES, MAX_ROOM_BYTES: e.MAX_ROOM_BYTES, MAX_ROOMS: e.MAX_ROOMS };
+  REQUIRE_VERIFIED_EMAIL: e.REQUIRE_VERIFIED_EMAIL, MAX_ACCOUNT_BYTES: e.MAX_ACCOUNT_BYTES, MAX_ROOM_BYTES: e.MAX_ROOM_BYTES, MAX_ROOMS: e.MAX_ROOMS, MAX_ARCHIVE_BYTES: e.MAX_ARCHIVE_BYTES };
 
 migrate(env.DB, migrations).then(applied => {
   if (applied.length) console.log(`Applied ${applied.join(', ')}`);

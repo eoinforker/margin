@@ -167,6 +167,9 @@ export function isImageFile(f?: string): boolean {
   return !!f && /\.(png|jpe?g|gif|webp|heic|avif|bmp)$/i.test(f);
 }
 
+/** Where a room or project is shared on the service. `how` is absent for public (as it was before links), or 'link': an address nobody could guess, in no list. */
+export interface Shared { slug: string; url: string; at: string; how?: 'link' }
+
 /** What a room is for. It decides how the room is worded when it is handed to an agent. */
 export type RoomKind = 'guidelines' | 'context' | 'references' | 'collection';
 /**
@@ -175,7 +178,7 @@ export type RoomKind = 'guidelines' | 'context' | 'references' | 'collection';
  * say what it is for (kind) and which of its blocks stands for it (cover).
  */
 export interface ThemeGroup {
-  id: string; title: string; ids: string[]; note?: string; x?: number; y?: number; pub?: { slug: string; url: string; at: string };
+  id: string; title: string; ids: string[]; note?: string; x?: number; y?: number; pub?: Shared;
   skipped?: string[]; kind?: RoomKind; cover?: string;
 }
 export interface ThemeBoard { groups: ThemeGroup[]; touched?: boolean }
@@ -210,6 +213,10 @@ export interface ProjectMeta {
   cover?: { file: string; from: string };
   /** Last commit / file time already pulled, so nothing comes in twice. */
   cursor?: Record<string, string>;
+  /** Kept on this computer only: nothing of it is sent to the account, and what was there is removed. */
+  localOnly?: boolean;
+  /** Shared as a read-only page: by link, or publicly. */
+  pub?: Shared;
 }
 
 export type DocMode = 'quiet' | 'remind' | 'off';
@@ -239,6 +246,8 @@ export interface Settings {
   figmaToken?: string;
   /** The Ghast service you're signed in to, if any. The token is encrypted by the system keychain where there is one. */
   service?: { url: string; handle: string; name?: string; token: string };
+  /** Keep a private copy of the archive in the account. Set when signing in; a session from before this existed leaves it unset, and nothing is sent until the person says so. */
+  sync?: boolean;
   onboarded: boolean;
   /** Where the first run was left, until it's finished. */
   firstRun?: import('./firstrun').FirstRun;

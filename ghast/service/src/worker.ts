@@ -1,11 +1,13 @@
 // Cloudflare Workers entry. DB is a D1 database. FILES holds the pictures:
 // an R2 bucket where the account has R2, otherwise a Workers KV namespace
-// (pictures are capped at 10 MB, well inside KV's limit). See wrangler.toml.
+// (public pictures are capped at 10 MB, and the private archive's files are
+// kept in 8 MB parts, both well inside KV's 25 MB a value). See wrangler.toml.
 import { Asset, Bucket, Env, createApp } from './app';
 import { Migration, migrate } from './migrate';
 import m0001 from '../migrations/0001_init.sql';
 import m0002 from '../migrations/0002_hardening.sql';
 import m0003 from '../migrations/0003_gone.sql';
+import m0004 from '../migrations/0004_sync.sql';
 // The website's own fonts, icon and preview card (site/public), bundled as bytes so the public pages can use them
 // from this address: their Content-Security-Policy allows nothing from anywhere else.
 import geist400 from '../../../site/public/fonts/geist-400.woff2';
@@ -16,7 +18,7 @@ import card from '../../../site/public/og.png';
 import icon from '../../../site/public/favicon.svg';
 
 // Every numbered file in ../migrations is listed here, so a deploy brings its own schema changes with it.
-const MIGRATIONS: Migration[] = [{ id: '0001_init', sql: m0001 }, { id: '0002_hardening', sql: m0002 }, { id: '0003_gone', sql: m0003 }];
+const MIGRATIONS: Migration[] = [{ id: '0001_init', sql: m0001 }, { id: '0002_hardening', sql: m0002 }, { id: '0003_gone', sql: m0003 }, { id: '0004_sync', sql: m0004 }];
 const font = (body: ArrayBuffer): Asset => ({ body, type: 'font/woff2' });
 const ASSETS: Record<string, Asset> = {
   '/fonts/geist-400.woff2': font(geist400), '/fonts/geist-500.woff2': font(geist500), '/fonts/geist-mono-400.woff2': font(geistMono), '/fonts/newsreader-400-italic.woff2': font(newsreader),

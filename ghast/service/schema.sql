@@ -12,8 +12,10 @@ CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT N
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
 CREATE TABLE IF NOT EXISTS rooms (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, slug TEXT NOT NULL, title TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, taken_down_at TEXT, taken_down_reason TEXT NOT NULL DEFAULT '', UNIQUE (user_id, slug)
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, taken_down_at TEXT, taken_down_reason TEXT NOT NULL DEFAULT '',
+  visibility TEXT NOT NULL DEFAULT 'public', link TEXT NOT NULL DEFAULT '', what TEXT NOT NULL DEFAULT 'room', UNIQUE (user_id, slug)
 );
+CREATE INDEX IF NOT EXISTS rooms_link ON rooms (link);
 CREATE INDEX IF NOT EXISTS rooms_recent ON rooms (updated_at DESC);
 CREATE TABLE IF NOT EXISTS blocks (
   room_id TEXT NOT NULL, id TEXT NOT NULL, pos INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', why TEXT NOT NULL DEFAULT '',
@@ -37,5 +39,19 @@ CREATE INDEX IF NOT EXISTS reports_open ON reports (status, created_at DESC);
 CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, until INTEGER NOT NULL, n INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS gone (handle TEXT NOT NULL, slug TEXT NOT NULL, user_id TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (handle, slug));
 CREATE INDEX IF NOT EXISTS gone_user ON gone (user_id);
+CREATE TABLE IF NOT EXISTS sync_records (
+  user_id TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, project TEXT NOT NULL DEFAULT '', seq INTEGER NOT NULL,
+  gone INTEGER NOT NULL DEFAULT 0, size INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL DEFAULT '', writer TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, kind, id)
+);
+CREATE INDEX IF NOT EXISTS sync_records_seq ON sync_records (user_id, seq, kind, id);
+CREATE INDEX IF NOT EXISTS sync_records_writer ON sync_records (writer);
+CREATE TABLE IF NOT EXISTS sync_state (user_id TEXT PRIMARY KEY, seq INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS sync_blobs (
+  user_id TEXT NOT NULL, hash TEXT NOT NULL, size INTEGER NOT NULL, parts INTEGER NOT NULL, type TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL, done_at TEXT, dead_at TEXT, PRIMARY KEY (user_id, hash)
+);
+CREATE INDEX IF NOT EXISTS sync_blobs_dead ON sync_blobs (dead_at);
+CREATE TABLE IF NOT EXISTS sync_parts (user_id TEXT NOT NULL, hash TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (user_id, hash, n));
 CREATE TABLE IF NOT EXISTS _migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL);
-INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql'), ('0003_gone', 'schema.sql');
+INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql'), ('0003_gone', 'schema.sql'), ('0004_sync', 'schema.sql');

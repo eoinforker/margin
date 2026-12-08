@@ -33,17 +33,19 @@ export function memoryBucket(): Bucket {
   };
 }
 
+/** A public picture is named by its hash; a part of someone's private archive by the account, the hash and which part. Nothing else is a file here. */
+const KEY = /^([a-f0-9]{64}|s-[a-f0-9]{24}-[a-f0-9]{64}-\d{1,3})$/;
 export function folderBucket(dir: string): Bucket {
   fs.mkdirSync(dir, { recursive: true });
   return {
-    put: async (key, body, opts) => { fs.writeFileSync(path.join(dir, key), Buffer.from(body)); fs.writeFileSync(path.join(dir, key + '.type'), opts?.httpMetadata?.contentType ?? ''); },
+    put: async (key, body, opts) => { if (!KEY.test(key)) throw new Error('Not a name a file is kept under.'); fs.writeFileSync(path.join(dir, key), Buffer.from(body)); fs.writeFileSync(path.join(dir, key + '.type'), opts?.httpMetadata?.contentType ?? ''); },
     get: async key => {
       const file = path.join(dir, key);
-      if (!/^[a-f0-9]{64}$/.test(key) || !fs.existsSync(file)) return null;
+      if (!KEY.test(key) || !fs.existsSync(file)) return null;
       const buf = fs.readFileSync(file);
       return { arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, httpMetadata: { contentType: fs.readFileSync(file + '.type', 'utf8') } };
     },
-    delete: async key => { if (/^[a-f0-9]{64}$/.test(key)) for (const f of [key, key + '.type']) fs.rmSync(path.join(dir, f), { force: true }); },
+    delete: async key => { if (KEY.test(key)) for (const f of [key, key + '.type']) fs.rmSync(path.join(dir, f), { force: true }); },
   };
 }
 
