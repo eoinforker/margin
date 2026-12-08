@@ -349,12 +349,17 @@ const PASSWORD = 'correct horse battery';
     await until('the map moved under the finger', async () => (await where()) !== before);
     const m = t => t.match(/matrix\(([^)]+)\)/)[1].split(',').map(Number);
     assert.ok(Math.abs(m(await where())[4] - m(before)[4]) > 60, 'the map pans by touch');
+    // Two fingers drawn apart: the map grows around the point between them.
+    const wide = m(await where())[0], cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    const pinch = (type, d) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: cx - d, y: cy, id: 1 }, { x: cx + d, y: cy, id: 2 }] });
+    await pinch('touchStart', 40); for (let i = 1; i <= 8; i++) await pinch('touchMove', 40 + i * 10); await pinch('touchEnd', 0);
+    await until('the map grew under two fingers', async () => m(await where())[0] > wide * 1.5);
     await phone.pic('web-phone-map');
     await phone.page.locator('.dock .me').tap(); await phone.page.waitForSelector('.pop.me-menu');
     const menu = await phone.page.locator('.pop.me-menu').boundingBox();
     assert.ok(menu.x >= 0 && menu.x + menu.width <= 390 && menu.y + menu.height <= bar.y, 'the menu comes up from the bar, inside the screen');
     await phone.pic('web-phone-menu');
-    step('on a phone: the dock is a bottom bar, the block page stacks, the map pans by touch, nothing is wider than the screen');
+    step('on a phone: the dock is a bottom bar, the block page stacks, the map pans and pinches by touch, nothing is wider than the screen');
 
     assert.deepEqual(errors, [], 'no errors in any page, and nothing the policy had to block');
     console.log('\nAll of it works in a browser.');
