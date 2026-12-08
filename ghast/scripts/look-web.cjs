@@ -45,7 +45,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
     const from = shipped.find(s => s.imageFile.replace(/^demo-/, '').replace(/\.[^.]+$/, '') === e.label) ?? shipped[i];
     await call('update', e.id, { title: from?.title || from?.ai?.title || e.label.replace(/-/g, ' '), rationale: from?.rationale ?? '', pivot: i === 3, createdAt: from?.createdAt ?? e.createdAt });
   }
-  await call('addNote', 'Umbrella', { kind: 'decision', title: 'One accent colour', body: 'Green is the only colour. Everything else is ink on paper.', rationale: 'Two colours read as two products.' });
+  await call('addNote', 'Umbrella', { kind: 'decision', title: 'One accent colour', body: 'Orange is the only accent. Everything else is plum on paper.', rationale: 'Two accents read as two products.' });
   await call('addNote', 'Umbrella', { kind: 'link', link: 'https://www.are.na/', label: 'are.na' });
   const ids = (await state()).entries.filter(e => e.project === 'Umbrella').map(e => e.id);
   await call('saveThemes', '@rooms', { touched: true, groups: [{ id: 'room-1', title: 'Brand guidelines', note: 'What every screen has to keep.', kind: 'guidelines', ids: ids.slice(0, 6), at: new Date().toISOString() }, { id: 'room-2', title: 'References', ids: ids.slice(6, 10), kind: 'references', at: new Date().toISOString() }] });
