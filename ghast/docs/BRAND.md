@@ -288,6 +288,42 @@ agent, by Copy as context or over MCP.
   the ghost is asleep, the sentence says which it is, and it always says
   what still works: everything that is on this computer.
 
+## The export studio
+
+![A picture framed for sharing](studio.png)
+
+From a block's page, *Frame for sharing* (or E) opens one picture dressed
+for showing to someone (`src/renderer/views/studio.tsx`, the arithmetic in
+`src/core/frame.ts`). It is the original app's export studio brought back
+for pictures. The manner is Figma's right panel crossed with Raindrop's
+menus: small exact controls in ruled groups, not a settings form.
+
+- **The preview has the room.** One raised surface, the framed picture in
+  the middle at the largest size that fits. What is drawn there is what
+  is exported, by the same code at a different size.
+- **Backdrops are quiet.** Six swatches (paper, linen, stone, sage, clay,
+  sky), each with a night version under *Tone*. Then the picture itself
+  out of focus, nothing at all (the PNG stays see-through), a colour of
+  one's own, or a picture of one's own, chosen or dropped on the preview.
+  No gradients are offered.
+- **Three measures.** Padding, corners, shadow: a name, a hairline track
+  with an ink thumb, and the number in mono. The arrows move them, the
+  number can be typed, a double-click on the name puts it back.
+- **Shape** is drawn, not described: auto, 16:9, 4:3, 1:1, 9:16 as small
+  outlines. The picture is never scaled or cropped; the frame grows.
+- **The caption is the person's why**, in the serif italic, exactly as
+  written, and only if they switch it on. A block with no why says so
+  and offers nothing in its place.
+- **Four things to do with it**, at the foot of the panel: export a PNG at
+  1x or 2x (Ctrl/⌘S), copy it (Ctrl/⌘C), keep it beside the original as a
+  block of its own, or use it as the project's cover, which then leads
+  the project's row in the library.
+- What was set is remembered for the next picture. Nothing in the studio
+  changes the block itself.
+
+Recordings are left out: trimming and a GIF or MP4 could not be made
+dependable with what Electron provides alone.
+
 ## References
 
 Patterns studied, not copied. No assets from these are used.

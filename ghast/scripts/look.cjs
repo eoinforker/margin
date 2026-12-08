@@ -66,6 +66,10 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.waitForSelector('.ask'); await win.waitForTimeout(900); await shot('09-ask');
   await win.keyboard.press('Control+k'); await win.keyboard.type('? zeppelins'); await win.keyboard.press('Enter'); await shot('09-ask-nothing'); await win.keyboard.press('Escape');
   await win.locator('.channel .block').nth(2).click(); await shot('07-block');
+  // The export studio: the picture framed for sharing, with the person's why under it.
+  if (await win.locator('.f-actions .f-frame').count()) { await win.keyboard.press('e'); await win.waitForSelector('.studio canvas'); await look('12-studio');
+    await win.locator('.st-swatches [aria-label="Sage"]').click(); await win.locator('.st-shapes button', { hasText: '4:3' }).click(); if (await win.locator('.st-switch:not(.on)').count()) await win.locator('.st-switch').click(); await look('12-studio-caption');
+    await win.locator('.st-panel header .st-link').click(); await win.keyboard.press('Escape'); await win.waitForSelector('.zoomer img'); }
   await win.locator('.f-connect .btn').first().click(); await shot('07-connect'); await win.keyboard.press('Escape');
   await win.locator('.focus').evaluate(el => el.scrollTo(0, 700)); await shot('07-related'); await win.keyboard.press('Escape');
   await tab('Timeline'); await shot('06-timeline');
