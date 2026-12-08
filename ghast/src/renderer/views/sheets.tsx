@@ -8,6 +8,7 @@ import { useLayer, useLeave, useScrim } from '../dialog';
 import { frontSays } from '../../core/front';
 import { statusLine } from '../../core/syncstatus';
 import { Choose, Icon, I, Mark, Seg } from '../parts';
+import { AgentAccess } from './memory';
 
 export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
@@ -53,7 +54,7 @@ export function ModePicker({ mode, set, only }: { mode: Settings['mode']; set: (
   return <div className="modes" role="radiogroup" aria-label="Documenting">{MODES.map((m, i) => <button key={m.id} role="radio" aria-checked={mode === m.id} tabIndex={mode === m.id ? 0 : -1} className={mode === m.id ? 'on' : ''} onClick={() => set(m.id)} onKeyDown={e => move(e, i)}><i /><b>{m.name}</b><span>{m.text}</span></button>)}</div>;
 }
 
-const ALL_SECTIONS = [['documenting', 'Documenting'], ['capturing', 'Capturing'], ['appearance', 'Appearance'], ['intelligence', 'Intelligence'], ['archive', 'Archive'], ['account', 'Account'], ['about', 'About']] as const;
+const ALL_SECTIONS = [['documenting', 'Documenting'], ['capturing', 'Capturing'], ['appearance', 'Appearance'], ['intelligence', 'Intelligence'], ['agents', 'Agents'], ['archive', 'Archive'], ['account', 'Account'], ['about', 'About']] as const;
 type SectionID = typeof ALL_SECTIONS[number][0];
 // In a browser there is nothing to capture with and nowhere safe to keep a key: those sections are the desktop app's, and one line says so.
 const SECTIONS = onWeb ? ALL_SECTIONS.filter(([id]) => id !== 'documenting' && id !== 'capturing' && id !== 'intelligence') : ALL_SECTIONS;
@@ -151,6 +152,8 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
             <Row label="Provider" hint={s.ai.provider === 'none' ? 'Off. Nothing is sent to a model.' : 'Pictures of new captures, and Ask’s titles and whys, go to this provider with your key.'}><Seg label="Provider" value={s.ai.provider} options={[['none', 'Off'], ['anthropic', 'Claude'], ['gemini', 'Gemini']] as const} set={p => { if (p !== s.ai.provider) { setKey(''); save({ ai: { ...s.ai, provider: p, key: '' } }); } }} /></Row>
             {s.ai.provider !== 'none' && <Row label="API key" hint={kept}><input className="wide" aria-label="API key" type="password" value={key} placeholder={s.ai.provider === 'anthropic' ? 'sk-ant-…' : 'AIza…'} onChange={e => setKey(e.target.value)} onBlur={() => key.trim() !== (s.ai.key ?? '') && save({ ai: { ...s.ai, key: key.trim() } })} /></Row>}
           </> })}
+
+          {Section({ id: 'agents', note: 'Who may read your design memory: what Ghast has learned of your taste, with the blocks it came from. Nobody, until you say so here or on the Memory page.', children: <AgentAccess state={state} toast={toast} /> })}
 
           {onWeb && Section({ id: 'archive', note: 'In the account, privately. This browser keeps a copy so it opens at once and keeps working without a connection; signing out clears that copy.', children: <>
             <Row label="In it" hint={inIt(state)} />

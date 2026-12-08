@@ -30,6 +30,7 @@ import { OnComputer } from './web';
 import { Cmd, Palette, rememberAsked } from './views/palette';
 import { AccountSheet, ProjectSheet, SettingsPage } from './views/sheets';
 import { Tell } from './views/tell';
+import { MemoryPage } from './views/memory';
 import { Themes } from './views/themes';
 import { Timeline } from './views/timeline';
 
@@ -61,6 +62,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const [sheet, setSheet] = useState<'project' | 'account' | null>(null);
   // Settings is a page of its own, so a sheet (signing in) can open over it.
   const [settings, setSettings] = useState(false);
+  // The Memory page, for one project or the whole archive (null).
+  const [memory, setMemory] = useState<{ scope: string | null } | null>(null);
   const [where, setWhere] = useState<Where>(linked ?? { at: 'explore' });
   const [pop, setPop] = useState<Pop>(null);
   const [draft, setDraft] = useState('');
@@ -319,6 +322,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       { label: e.pivot ? 'Not a turning point' : 'Turning point', on: !!e.pivot, run: () => call('update', e.id, { pivot: !e.pivot }) },
       null, ...places, null,
       { label: 'Copy for agent', icon: I.agent, run: async () => { await call('copyContext', e.project, [e.id]); toast('Copied for your agent'); } },
+      { label: 'Never share', on: !!e.neverShare, run: () => { call('update', e.id, { neverShare: !e.neverShare }); toast(e.neverShare ? 'Can be shared again' : 'Never given to an agent, or put on a page'); } },
       ...(e.imageFile ? [{ label: 'Copy picture', icon: I.copy, run: () => { call('copyImage', e.imageFile); toast('Picture copied'); } },
         { label: 'Save picture…', icon: I.out, run: async () => { if (await call('saveImage', e.imageFile, displayTitle(e))) toast('Picture saved'); } }] : []),
       ...(e.imageFile && !/\.html?$/i.test(e.mediaFile ?? '') ? [{ label: isVideoFile(e.mediaFile) ? 'Frame the poster…' : 'Frame for sharing…', icon: I.frame, run: () => { setFrameFirst(e.id); selection.setCursor(e.id); setFocus(e.id); } }] : []),
@@ -381,6 +385,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
         { id: 'do:record', kind: 'action' as const, title: 'Record an area', icon: I.rec, words: 'film video screen recording', run: () => call('record') }]),
       { id: 'do:note', kind: 'action', title: 'Write a note', icon: I.note, sub: current ? `Into ${current}` : undefined, words: 'new note text', run: () => { setFocus(null); setDraft(''); setPop('note'); } },
       { id: 'do:link', kind: 'action', title: 'Paste a link', icon: I.link, sub: current ? `Into ${current}` : undefined, words: 'new website url bookmark', run: () => { setFocus(null); setDraft(''); setPop('link'); } },
+      { id: 'go:memory', kind: 'view', title: 'Design memory', sub: 'What Ghast has learned, and what agents read', words: 'memory taste principles agents mcp token', run: () => { setFocus(null); setMemory({ scope: view === 'project' ? current : null }); } },
       { id: 'do:ask', kind: 'action', title: 'Ask a question', icon: I.search, sub: model ? `${model} reads titles and whys` : 'On this computer', words: 'find search answer', run: () => openPalette('? ') },
       { id: 'do:files', kind: 'action', title: 'Add files', icon: I.clip, words: 'import bring in pictures', run: async () => { if (current) { const n = await call('pickFiles', current); if (n) toast(`${n} brought in`); } } },
       { id: 'do:project', kind: 'action', title: 'New project', icon: I.plus, words: 'create add', run: () => { setFocus(null); setPop('switch'); setTimeout(() => (document.querySelector('.switcher .side-new') as HTMLElement | null)?.focus(), 60); } },
@@ -492,6 +497,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
           <button className="pop-row" onClick={() => { setSettings(true); setPop(null); }}><Icon d={I.gear} size={14} /><span>Settings</span><kbd>{state.platform === 'darwin' ? '⌘,' : 'Ctrl ,'}</kbd></button>
           {meta && <button className="pop-row" onClick={() => { setSheet('project'); setPop(null); }}><Icon d={I.git} size={14} /><span>{web ? `About ${current}` : `Sources for ${current}`}</span></button>}
           <button className="pop-row" onClick={() => { setView('project'); setTab('tell'); setPop(null); }}><Icon d={I.agent} size={14} /><span>Hand off to your agent</span></button>
+          <button className="pop-row" onClick={() => { setMemory({ scope: null }); setPop(null); }}><Icon d={I.note} size={14} /><span>Design memory</span></button>
         </Pop>
       )}
       {pop === 'view' && (
@@ -555,6 +561,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
         onAsk={runAsk} onNew={(what, name) => { if (what === 'project') start(name); else { const made = addRoom(rooms, name); saveRooms(made.rooms); setRoom(made.room.id); setLib('rooms'); setView('home'); setFocus(null); toast(`Made a room: ${made.room.title}`); } }}
         onClose={() => setPalette(null)} />}
       {menu && menuEntry && <ContextMenu at={menu} items={menuFor(menuEntry)} onClose={() => setMenu(null)} />}
+      {memory && <MemoryPage state={state} scope={memory.scope} onClose={() => setMemory(null)} onOpen={id => { setMemory(null); setFocus(id); }} toast={toast} />}
       {settings && <SettingsPage state={state} onClose={() => setSettings(false)} toast={toast} onAccount={() => setSheet('account')} onProfile={toMyPage} />}
       {sheet === 'account' && <AccountSheet state={state} onClose={() => setSheet(null)} toast={toast} />}
       {sheet === 'project' && meta && <ProjectSheet project={meta} state={state} count={entries.length} onClose={() => setSheet(null)} toast={toast} onRename={to => rename(meta.name, to)} onDeleted={() => { setSheet(null); setProject(null); setFocus(null); setView('home'); setLib('projects'); toast(`${meta.name} deleted`); }} />}
