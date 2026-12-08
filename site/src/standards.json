@@ -1,0 +1,292 @@
+{
+ "note": "Written by scripts/standards.cjs from memory.ts, the example project and src/covers.json. Do not edit.",
+ "blocks": 27,
+ "worded": 22,
+ "principles": [
+  {
+   "text": "A simple intervention you can dismiss like a reminder.",
+   "basis": "Said in 2 reasons, 2026-03-14 to 2026-03-20",
+   "about": "pressure and dark patterns",
+   "cites": [
+    {
+     "id": "D010A79C-BFF5-5903-93A6-FDDB9705D32D",
+     "at": "2026-03-14",
+     "title": "Tier 1",
+     "words": "Tier 1 made simpler. A simple intervention you can dismiss like a reminder."
+    },
+    {
+     "id": "F138F527-2951-5C8A-B59D-87C39BCE0FB3",
+     "at": "2026-03-20",
+     "title": "popup5",
+     "words": "Blocking the reply entirely. Only as the very last step, if ever."
+    }
+   ]
+  },
+  {
+   "text": "Nobody reads a dashboard in the middle of a conversation.",
+   "basis": "Said in 2 reasons, 2026-03-09 to 2026-03-18",
+   "about": "Against dashboards and stats",
+   "cites": [
+    {
+     "id": "C5F5671E-5C6E-52DE-B05F-F866772FCF77",
+     "at": "2026-03-09",
+     "title": "info bar on side + color coded text",
+     "words": "Nobody reads a dashboard in the middle of a conversation."
+    },
+    {
+     "id": "735A18BE-9902-546C-B06D-F3077C9FC82C",
+     "at": "2026-03-18",
+     "title": "Analytics dashboard",
+     "words": "Dashboards feel like surveillance. Any score stays private to the teen."
+    }
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "title": "Every idea sits between lightweight and heavy-handed",
+   "why": "Info bar, hover to reveal, popups, full block. Start light and only escalate if the conversation keeps going.",
+   "cite": {
+    "id": "16DE0E38-FA50-5849-B92B-71562BECF822",
+    "at": "2026-03-09",
+    "title": "Every idea sits between lightweight and heavy-handed",
+    "words": "Info bar, hover to reveal, popups, full block. Start light and only escalate if the conversation keeps going."
+   }
+  },
+  {
+   "title": "Final presentation slide deck prep",
+   "why": "Lead with the friend quote, then the spectrum from lightweight to heavy-handed, then the three tiers.",
+   "cite": {
+    "id": "4D0B72A8-05BD-5511-855F-06D407BDFB76",
+    "at": "2026-03-24",
+    "title": "Final presentation slide deck prep",
+    "words": "Lead with the friend quote, then the spectrum from lightweight to heavy-handed, then the three tiers."
+   }
+  }
+ ],
+ "rejected": [
+  {
+   "what": "popups",
+   "why": "Offering a summary for a counselor is strong. Maybe too strong for the first time.",
+   "how": "dropped",
+   "cite": {
+    "id": "E29B09AA-2948-5759-ACBC-307D2C3E51BF",
+    "at": "2026-03-09",
+    "title": "popups",
+    "words": "Offering a summary for a counselor is strong. Maybe too strong for the first time."
+   }
+  },
+  {
+   "what": "card variants",
+   "why": "Smaller heading and less rounding won. The white border was too loud next to the chat.",
+   "how": "dropped",
+   "cite": {
+    "id": "A70EE2AB-D63A-5A86-8D45-8DC57F904AD2",
+    "at": "2026-03-17",
+    "title": "card variants",
+    "words": "Smaller heading and less rounding won. The white border was too loud next to the chat."
+   }
+  }
+ ],
+ "palette": [
+  {
+   "hex": "#0d1512",
+   "cites": [
+    {
+     "id": "70CF131D-D463-5CBE-BE9F-4E0D04136579",
+     "at": "2026-03-03",
+     "title": "HMW",
+     "words": "Scoped it to emotional dependence, not homework cheating."
+    },
+    {
+     "id": "848FE805-0182-5F5A-8688-AB1E82431A94",
+     "at": "2026-03-03",
+     "title": "Problem",
+     "words": "This is the number that picked our audience."
+    },
+    {
+     "id": "EEFE1217-35CF-5151-8F23-B4A67E24EB5B",
+     "at": "2026-03-05",
+     "title": "Gemini",
+     "words": "Asked it to be my friend. It said it would be honored. That's the problem in one line."
+    },
+    {
+     "id": "22CA9AA6-686B-5512-9F54-177232CF4014",
+     "at": "2026-03-05",
+     "title": "BRAIN FOG",
+     "words": "This is how a long chat with it feels. Blur as a material?"
+    }
+   ]
+  },
+  {
+   "hex": "#2a3b2e",
+   "cites": [
+    {
+     "id": "70CF131D-D463-5CBE-BE9F-4E0D04136579",
+     "at": "2026-03-03",
+     "title": "HMW",
+     "words": "Scoped it to emotional dependence, not homework cheating."
+    },
+    {
+     "id": "848FE805-0182-5F5A-8688-AB1E82431A94",
+     "at": "2026-03-03",
+     "title": "Problem",
+     "words": "This is the number that picked our audience."
+    },
+    {
+     "id": "2E23F221-AA18-546D-92FB-3E7A1CC10836",
+     "at": "2026-03-05",
+     "title": "Type specimen",
+     "words": ""
+    },
+    {
+     "id": "AB963643-DE75-5CE0-8DA2-D5586DC17828",
+     "at": "2026-03-05",
+     "title": "Halftone type",
+     "words": ""
+    }
+   ]
+  },
+  {
+   "hex": "#555f40",
+   "cites": [
+    {
+     "id": "70CF131D-D463-5CBE-BE9F-4E0D04136579",
+     "at": "2026-03-03",
+     "title": "HMW",
+     "words": "Scoped it to emotional dependence, not homework cheating."
+    },
+    {
+     "id": "848FE805-0182-5F5A-8688-AB1E82431A94",
+     "at": "2026-03-03",
+     "title": "Problem",
+     "words": "This is the number that picked our audience."
+    },
+    {
+     "id": "EEFE1217-35CF-5151-8F23-B4A67E24EB5B",
+     "at": "2026-03-05",
+     "title": "Gemini",
+     "words": "Asked it to be my friend. It said it would be honored. That's the problem in one line."
+    },
+    {
+     "id": "C5F5671E-5C6E-52DE-B05F-F866772FCF77",
+     "at": "2026-03-09",
+     "title": "info bar on side + color coded text",
+     "words": "Nobody reads a dashboard in the middle of a conversation."
+    }
+   ]
+  },
+  {
+   "hex": "#fafcfb",
+   "cites": [
+    {
+     "id": "70CF131D-D463-5CBE-BE9F-4E0D04136579",
+     "at": "2026-03-03",
+     "title": "HMW",
+     "words": "Scoped it to emotional dependence, not homework cheating."
+    },
+    {
+     "id": "2E23F221-AA18-546D-92FB-3E7A1CC10836",
+     "at": "2026-03-05",
+     "title": "Type specimen",
+     "words": ""
+    },
+    {
+     "id": "22CA9AA6-686B-5512-9F54-177232CF4014",
+     "at": "2026-03-05",
+     "title": "BRAIN FOG",
+     "words": "This is how a long chat with it feels. Blur as a material?"
+    },
+    {
+     "id": "AB963643-DE75-5CE0-8DA2-D5586DC17828",
+     "at": "2026-03-05",
+     "title": "Halftone type",
+     "words": ""
+    }
+   ]
+  },
+  {
+   "hex": "#757380",
+   "cites": [
+    {
+     "id": "70CF131D-D463-5CBE-BE9F-4E0D04136579",
+     "at": "2026-03-03",
+     "title": "HMW",
+     "words": "Scoped it to emotional dependence, not homework cheating."
+    },
+    {
+     "id": "848FE805-0182-5F5A-8688-AB1E82431A94",
+     "at": "2026-03-03",
+     "title": "Problem",
+     "words": "This is the number that picked our audience."
+    },
+    {
+     "id": "EEFE1217-35CF-5151-8F23-B4A67E24EB5B",
+     "at": "2026-03-05",
+     "title": "Gemini",
+     "words": "Asked it to be my friend. It said it would be honored. That's the problem in one line."
+    },
+    {
+     "id": "AB963643-DE75-5CE0-8DA2-D5586DC17828",
+     "at": "2026-03-05",
+     "title": "Halftone type",
+     "words": ""
+    }
+   ]
+  },
+  {
+   "hex": "#bebfc9",
+   "cites": [
+    {
+     "id": "848FE805-0182-5F5A-8688-AB1E82431A94",
+     "at": "2026-03-03",
+     "title": "Problem",
+     "words": "This is the number that picked our audience."
+    },
+    {
+     "id": "2E23F221-AA18-546D-92FB-3E7A1CC10836",
+     "at": "2026-03-05",
+     "title": "Type specimen",
+     "words": ""
+    },
+    {
+     "id": "22CA9AA6-686B-5512-9F54-177232CF4014",
+     "at": "2026-03-05",
+     "title": "BRAIN FOG",
+     "words": "This is how a long chat with it feels. Blur as a material?"
+    },
+    {
+     "id": "AB963643-DE75-5CE0-8DA2-D5586DC17828",
+     "at": "2026-03-05",
+     "title": "Halftone type",
+     "words": ""
+    }
+   ]
+  }
+ ],
+ "type": [],
+ "titles": {
+  "how-might-we": "HMW",
+  "problem-slide": "Problem",
+  "gemini-reply": "Gemini",
+  "ref-grid": "Type specimen",
+  "ref-type": "BRAIN FOG",
+  "ref-dots": "Halftone type",
+  "concept-info-bar": "info bar on side + color coded text",
+  "concept-counselor-popup": "popups",
+  "concept-full-filtration": "full filtration",
+  "concept-see-original": "complete filter",
+  "filter-v1": "Filter v1",
+  "filter-v2": "Filter v2",
+  "filter-v3": "Tier 1",
+  "annotation-gdoc": "gdoc style annotation",
+  "card-minimized": "card variants",
+  "annotation-sidebar": "sidebar",
+  "parent-dashboard": "Analytics dashboard",
+  "popup-take-a-break": "popup3",
+  "popup-blocked": "popup5",
+  "deck-title": "Title",
+  "brand-hero": "Hero",
+  "deck-agenda": "Agenda"
+ }
+}
