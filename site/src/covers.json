@@ -10,122 +10,62 @@
   {
    "id": "garden",
    "name": "Garden",
-   "stops": [
-    "#0b3d2e",
-    "#0c7a57",
-    "#3ddba4",
-    "#c8f169"
-   ]
+   "fill": "#0c7a57"
   },
   {
    "id": "dusk",
    "name": "Dusk",
-   "stops": [
-    "#2a1b4d",
-    "#6b3fa0",
-    "#ff8a5b",
-    "#f2c6de"
-   ]
+   "fill": "#5b3a8e"
   },
   {
    "id": "tide",
    "name": "Tide",
-   "stops": [
-    "#082f49",
-    "#1d4ed8",
-    "#22d3ee",
-    "#a5f3fc"
-   ]
+   "fill": "#1d4ed8"
   },
   {
    "id": "ember",
    "name": "Ember",
-   "stops": [
-    "#3b0d0c",
-    "#b3261e",
-    "#ff5a36",
-    "#ffc857"
-   ]
+   "fill": "#c2410c"
   },
   {
    "id": "orchid",
    "name": "Orchid",
-   "stops": [
-    "#2e1065",
-    "#7e22ce",
-    "#c084fc",
-    "#fbcfe8"
-   ]
+   "fill": "#e9b8e4"
   },
   {
    "id": "citrus",
    "name": "Citrus",
-   "stops": [
-    "#2f3a05",
-    "#ea8f0c",
-    "#facc15",
-    "#bef264"
-   ]
+   "fill": "#f2c230"
   },
   {
    "id": "rose",
    "name": "Rose",
-   "stops": [
-    "#4c0519",
-    "#be123c",
-    "#fb7185",
-    "#fecdd3"
-   ]
+   "fill": "#b4233f"
   },
   {
    "id": "sky",
    "name": "Sky",
-   "stops": [
-    "#0c1e4a",
-    "#4f46e5",
-    "#60a5fa",
-    "#e0e7ff"
-   ]
+   "fill": "#a9c8f0"
   },
   {
    "id": "clay",
    "name": "Clay",
-   "stops": [
-    "#3a1d12",
-    "#9a4a2a",
-    "#e07a4f",
-    "#f5d0b5"
-   ]
+   "fill": "#d9825b"
   },
   {
    "id": "lagoon",
    "name": "Lagoon",
-   "stops": [
-    "#003c3c",
-    "#0f766e",
-    "#2dd4bf",
-    "#fde68a"
-   ]
+   "fill": "#0f6b64"
   },
   {
    "id": "sage",
    "name": "Sage",
-   "stops": [
-    "#1f3326",
-    "#40513b",
-    "#9dc08b",
-    "#edf1d6"
-   ]
+   "fill": "#b9c9a4"
   },
   {
    "id": "night",
    "name": "Night",
-   "stops": [
-    "#0b0c10",
-    "#1a1d29",
-    "#3d4a6e",
-    "#a3b1d6"
-   ]
+   "fill": "#1f2230"
   }
  ],
  "pictures": {
@@ -267,355 +207,139 @@
  },
  "covers": {
   "umbrella": {
-   "css": "radial-gradient(ellipse 42.2% 58.2% at 7.4% -15.9%, #f7e597, #f7e59700), radial-gradient(ellipse 60.2% 65.8% at 81.9% 24.3%, #df0c1e, #df0c1e00), radial-gradient(ellipse 58.3% 55.7% at 37.3% 98.3%, #4b2506, #4b250600), linear-gradient(#fdba9b, #4b2506)",
-   "ink": "#ffffff",
-   "glow": "#df0c1e",
-   "top": "#fdba9b",
-   "foot": "#4b2506",
-   "from": "pictures",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0,
-    "from": 1
-   }
+   "css": "#f1a989",
+   "ink": "#16171b",
+   "from": "pictures"
   },
   "umbrella-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.16) 45%), radial-gradient(ellipse 42.2% 58.2% at 7.4% -15.9%, #f7e597, #f7e59700), radial-gradient(ellipse 60.2% 65.8% at 81.9% 24.3%, #df0c1e, #df0c1e00), radial-gradient(ellipse 58.3% 55.7% at 37.3% 98.3%, #4b2506, #4b250600), linear-gradient(#fdba9b, #4b2506)",
-   "ink": "#ffffff",
-   "glow": "#df0c1e",
-   "top": "#fdba9b",
-   "foot": "#4b2506",
-   "from": "pictures",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.16,
-    "from": 0.45
-   }
+   "css": "#f1a989",
+   "ink": "#16171b",
+   "from": "pictures"
   },
   "brand-guidelines": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 63.5% 74.2% at 11.9% -14.4%, #a7abe6, #a7abe600), radial-gradient(ellipse 62.7% 75.7% at 79.3% 29.3%, #2cb9bf, #2cb9bf00), radial-gradient(ellipse 63.8% 67.4% at 21.6% 103.2%, #0f2542, #0f254200), linear-gradient(#afd0e9, #0f2542)",
-   "ink": "#ffffff",
-   "glow": "#2cb9bf",
-   "top": "#afd0e9",
-   "foot": "#0f2542",
-   "from": "pictures",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.32,
-    "from": 0.45
-   }
+   "css": "#9fc0db",
+   "ink": "#16171b",
+   "from": "pictures"
   },
   "garden": {
-   "css": "linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)), radial-gradient(ellipse 56.2% 66% at 12.7% -3.5%, #c8f169, #c8f16900), radial-gradient(ellipse 70.8% 78.1% at 84.9% 23.1%, #3ddba4, #3ddba400), radial-gradient(ellipse 63.7% 60% at 22.7% 105.6%, #0b3d2e, #0b3d2e00), linear-gradient(#0c7a57, #0b3d2e)",
-   "ink": "#16171b",
-   "glow": "#3ddba4",
-   "top": "#0c7a57",
-   "foot": "#0b3d2e",
-   "from": "garden",
-   "veil": {
-    "c": "#ffffff",
-    "a": 0.4,
-    "from": 0
-   }
+   "css": "#0c7a57",
+   "ink": "#ffffff",
+   "from": "garden"
   },
   "garden-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 66.1% 59.2% at 15.5% -15.8%, #c8f169, #c8f16900), radial-gradient(ellipse 60.1% 62.4% at 78.1% 27%, #3ddba4, #3ddba400), radial-gradient(ellipse 73.5% 66.5% at 27.1% 96.7%, #0b3d2e, #0b3d2e00), linear-gradient(#0c7a57, #0b3d2e)",
+   "css": "#0c7a57",
    "ink": "#ffffff",
-   "glow": "#3ddba4",
-   "top": "#0c7a57",
-   "foot": "#0b3d2e",
-   "from": "garden",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.32,
-    "from": 0.45
-   }
+   "from": "garden"
   },
   "dusk": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0.48), rgba(12, 13, 16, 0.48)), radial-gradient(ellipse 44.2% 63.1% at 71% 1.7%, #f2c6de, #f2c6de00), radial-gradient(ellipse 67.3% 77.7% at 20.4% 21%, #ff8a5b, #ff8a5b00), radial-gradient(ellipse 66.3% 52.3% at 77.6% 105.5%, #2a1b4d, #2a1b4d00), linear-gradient(#6b3fa0, #2a1b4d)",
+   "css": "#5b3a8e",
    "ink": "#ffffff",
-   "glow": "#ff8a5b",
-   "top": "#6b3fa0",
-   "foot": "#2a1b4d",
-   "from": "dusk",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.48,
-    "from": 0
-   }
+   "from": "dusk"
   },
   "dusk-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.24) 45%), radial-gradient(ellipse 66.2% 58% at 89.5% -1%, #f2c6de, #f2c6de00), radial-gradient(ellipse 57% 62.6% at 17% 29.7%, #ff8a5b, #ff8a5b00), radial-gradient(ellipse 59.7% 52.6% at 78.5% 93.4%, #2a1b4d, #2a1b4d00), linear-gradient(#6b3fa0, #2a1b4d)",
+   "css": "#5b3a8e",
    "ink": "#ffffff",
-   "glow": "#ff8a5b",
-   "top": "#6b3fa0",
-   "foot": "#2a1b4d",
-   "from": "dusk",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.24,
-    "from": 0.45
-   }
+   "from": "dusk"
   },
   "tide": {
-   "css": "linear-gradient(rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0.44)), radial-gradient(ellipse 54% 63.9% at 87.5% -1.3%, #a5f3fc, #a5f3fc00), radial-gradient(ellipse 67.3% 63% at 26.4% 21.1%, #22d3ee, #22d3ee00), radial-gradient(ellipse 64.9% 57.1% at 85.9% 111.5%, #082f49, #082f4900), linear-gradient(#1d4ed8, #082f49)",
-   "ink": "#16171b",
-   "glow": "#22d3ee",
-   "top": "#1d4ed8",
-   "foot": "#082f49",
-   "from": "tide",
-   "veil": {
-    "c": "#ffffff",
-    "a": 0.44,
-    "from": 0
-   }
+   "css": "#1d4ed8",
+   "ink": "#ffffff",
+   "from": "tide"
   },
   "tide-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 45.4% 52.1% at 19% -13.3%, #a5f3fc, #a5f3fc00), radial-gradient(ellipse 58.1% 68.5% at 73.4% 25.5%, #22d3ee, #22d3ee00), radial-gradient(ellipse 62.5% 58% at 21.8% 94.8%, #082f49, #082f4900), linear-gradient(#1d4ed8, #082f49)",
+   "css": "#1d4ed8",
    "ink": "#ffffff",
-   "glow": "#22d3ee",
-   "top": "#1d4ed8",
-   "foot": "#082f49",
-   "from": "tide",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.32,
-    "from": 0.45
-   }
+   "from": "tide"
   },
   "ember": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0.48), rgba(12, 13, 16, 0.48)), radial-gradient(ellipse 47.5% 71.5% at 26% 7.6%, #ffc857, #ffc85700), radial-gradient(ellipse 64.6% 79.1% at 84.2% 21.8%, #ff5a36, #ff5a3600), radial-gradient(ellipse 52% 54.5% at 22.4% 103.5%, #3b0d0c, #3b0d0c00), linear-gradient(#b3261e, #3b0d0c)",
+   "css": "#c2410c",
    "ink": "#ffffff",
-   "glow": "#ff5a36",
-   "top": "#b3261e",
-   "foot": "#3b0d0c",
-   "from": "ember",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.48,
-    "from": 0
-   }
+   "from": "ember"
   },
   "ember-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.08) 45%), radial-gradient(ellipse 57.9% 66.9% at 8.6% -5.1%, #ffc857, #ffc85700), radial-gradient(ellipse 69% 81.2% at 87.9% 21%, #ff5a36, #ff5a3600), radial-gradient(ellipse 58.4% 48.9% at 18.9% 104.3%, #3b0d0c, #3b0d0c00), linear-gradient(#b3261e, #3b0d0c)",
+   "css": "#c2410c",
    "ink": "#ffffff",
-   "glow": "#ff5a36",
-   "top": "#b3261e",
-   "foot": "#3b0d0c",
-   "from": "ember",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.08,
-    "from": 0.45
-   }
+   "from": "ember"
   },
   "orchid": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0.52), rgba(12, 13, 16, 0.52)), radial-gradient(ellipse 47.2% 52.9% at 19.1% 7.8%, #fbcfe8, #fbcfe800), radial-gradient(ellipse 54.9% 66.3% at 72.3% 30.4%, #c084fc, #c084fc00), radial-gradient(ellipse 50.6% 53.5% at 21.8% 110%, #2e1065, #2e106500), linear-gradient(#7e22ce, #2e1065)",
-   "ink": "#ffffff",
-   "glow": "#c084fc",
-   "top": "#7e22ce",
-   "foot": "#2e1065",
-   "from": "orchid",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.52,
-    "from": 0
-   }
+   "css": "#e9b8e4",
+   "ink": "#16171b",
+   "from": "orchid"
   },
   "orchid-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.12) 45%), radial-gradient(ellipse 63.7% 60.8% at 16.6% 1.1%, #fbcfe8, #fbcfe800), radial-gradient(ellipse 57.7% 73.2% at 82.8% 19.1%, #c084fc, #c084fc00), radial-gradient(ellipse 63.5% 63.8% at 25.5% 102%, #2e1065, #2e106500), linear-gradient(#7e22ce, #2e1065)",
-   "ink": "#ffffff",
-   "glow": "#c084fc",
-   "top": "#7e22ce",
-   "foot": "#2e1065",
-   "from": "orchid",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.12,
-    "from": 0.45
-   }
+   "css": "#e9b8e4",
+   "ink": "#16171b",
+   "from": "orchid"
   },
   "citrus": {
-   "css": "linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)), radial-gradient(ellipse 66.7% 57% at 28.6% -12.7%, #bef264, #bef26400), radial-gradient(ellipse 65.8% 72.9% at 81.9% 15.1%, #facc15, #facc1500), radial-gradient(ellipse 70.3% 51.6% at 24.4% 93.8%, #2f3a05, #2f3a0500), linear-gradient(#ea8f0c, #2f3a05)",
+   "css": "#f2c230",
    "ink": "#16171b",
-   "glow": "#facc15",
-   "top": "#ea8f0c",
-   "foot": "#2f3a05",
-   "from": "citrus",
-   "veil": {
-    "c": "#ffffff",
-    "a": 0.4,
-    "from": 0
-   }
+   "from": "citrus"
   },
   "citrus-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.4) 45%), radial-gradient(ellipse 64.6% 56.2% at 13.1% -5.4%, #bef264, #bef26400), radial-gradient(ellipse 71.4% 66.2% at 88.5% 25.4%, #facc15, #facc1500), radial-gradient(ellipse 53.8% 68.2% at 24% 106.5%, #2f3a05, #2f3a0500), linear-gradient(#ea8f0c, #2f3a05)",
-   "ink": "#ffffff",
-   "glow": "#facc15",
-   "top": "#ea8f0c",
-   "foot": "#2f3a05",
-   "from": "citrus",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.4,
-    "from": 0.45
-   }
+   "css": "#f2c230",
+   "ink": "#16171b",
+   "from": "citrus"
   },
   "rose": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0.52), rgba(12, 13, 16, 0.52)), radial-gradient(ellipse 43.1% 62.1% at 32.4% 10.4%, #fecdd3, #fecdd300), radial-gradient(ellipse 70.2% 61.6% at 81% 16.8%, #fb7185, #fb718500), radial-gradient(ellipse 64.3% 67.7% at 33.5% 109.4%, #4c0519, #4c051900), linear-gradient(#be123c, #4c0519)",
+   "css": "#b4233f",
    "ink": "#ffffff",
-   "glow": "#fb7185",
-   "top": "#be123c",
-   "foot": "#4c0519",
-   "from": "rose",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.52,
-    "from": 0
-   }
+   "from": "rose"
   },
   "rose-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.2) 45%), radial-gradient(ellipse 54.5% 68.6% at 79.8% 12.9%, #fecdd3, #fecdd300), radial-gradient(ellipse 50.8% 69.4% at 29.7% 18.7%, #fb7185, #fb718500), radial-gradient(ellipse 50.6% 67.1% at 90% 95.9%, #4c0519, #4c051900), linear-gradient(#be123c, #4c0519)",
+   "css": "#b4233f",
    "ink": "#ffffff",
-   "glow": "#fb7185",
-   "top": "#be123c",
-   "foot": "#4c0519",
-   "from": "rose",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.2,
-    "from": 0.45
-   }
+   "from": "rose"
   },
   "sky": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0.52), rgba(12, 13, 16, 0.52)), radial-gradient(ellipse 52.8% 73.2% at 92.1% -9.7%, #e0e7ff, #e0e7ff00), radial-gradient(ellipse 74.9% 61.5% at 28.1% 18.5%, #60a5fa, #60a5fa00), radial-gradient(ellipse 52% 65.4% at 72.9% 92.5%, #0c1e4a, #0c1e4a00), linear-gradient(#4f46e5, #0c1e4a)",
-   "ink": "#ffffff",
-   "glow": "#60a5fa",
-   "top": "#4f46e5",
-   "foot": "#0c1e4a",
-   "from": "sky",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.52,
-    "from": 0
-   }
+   "css": "#a9c8f0",
+   "ink": "#16171b",
+   "from": "sky"
   },
   "sky-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.08) 45%), radial-gradient(ellipse 66.5% 63.2% at 12.4% -16.2%, #e0e7ff, #e0e7ff00), radial-gradient(ellipse 67.3% 72.4% at 72% 15.4%, #60a5fa, #60a5fa00), radial-gradient(ellipse 56% 45.7% at 31.8% 104.8%, #0c1e4a, #0c1e4a00), linear-gradient(#4f46e5, #0c1e4a)",
-   "ink": "#ffffff",
-   "glow": "#60a5fa",
-   "top": "#4f46e5",
-   "foot": "#0c1e4a",
-   "from": "sky",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.08,
-    "from": 0.45
-   }
+   "css": "#a9c8f0",
+   "ink": "#16171b",
+   "from": "sky"
   },
   "clay": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0.5), rgba(12, 13, 16, 0.5)), radial-gradient(ellipse 51.3% 71.8% at 90.8% -1.9%, #f5d0b5, #f5d0b500), radial-gradient(ellipse 61% 70.5% at 10.5% 16.8%, #e07a4f, #e07a4f00), radial-gradient(ellipse 62.8% 65.7% at 90.5% 94.4%, #3a1d12, #3a1d1200), linear-gradient(#9a4a2a, #3a1d12)",
-   "ink": "#ffffff",
-   "glow": "#e07a4f",
-   "top": "#9a4a2a",
-   "foot": "#3a1d12",
-   "from": "clay",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.5,
-    "from": 0
-   }
+   "css": "#d9825b",
+   "ink": "#16171b",
+   "from": "clay"
   },
   "clay-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.16) 45%), radial-gradient(ellipse 61.7% 56% at 75.7% 7.8%, #f5d0b5, #f5d0b500), radial-gradient(ellipse 61.6% 76.1% at 25.7% 17.1%, #e07a4f, #e07a4f00), radial-gradient(ellipse 66.8% 54.8% at 85% 109.7%, #3a1d12, #3a1d1200), linear-gradient(#9a4a2a, #3a1d12)",
-   "ink": "#ffffff",
-   "glow": "#e07a4f",
-   "top": "#9a4a2a",
-   "foot": "#3a1d12",
-   "from": "clay",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.16,
-    "from": 0.45
-   }
+   "css": "#d9825b",
+   "ink": "#16171b",
+   "from": "clay"
   },
   "lagoon": {
-   "css": "linear-gradient(rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0.44)), radial-gradient(ellipse 64.2% 68.8% at 25.9% 1.3%, #fde68a, #fde68a00), radial-gradient(ellipse 53.8% 71.3% at 80.4% 22.7%, #2dd4bf, #2dd4bf00), radial-gradient(ellipse 52.1% 45.3% at 31.6% 109.8%, #003c3c, #003c3c00), linear-gradient(#0f766e, #003c3c)",
-   "ink": "#16171b",
-   "glow": "#2dd4bf",
-   "top": "#0f766e",
-   "foot": "#003c3c",
-   "from": "lagoon",
-   "veil": {
-    "c": "#ffffff",
-    "a": 0.44,
-    "from": 0
-   }
+   "css": "#0f6b64",
+   "ink": "#ffffff",
+   "from": "lagoon"
   },
   "lagoon-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.36) 45%), radial-gradient(ellipse 59.8% 74.3% at 65.8% -16.7%, #fde68a, #fde68a00), radial-gradient(ellipse 58.9% 71.8% at 24.7% 28.4%, #2dd4bf, #2dd4bf00), radial-gradient(ellipse 58.9% 69.1% at 74.5% 111.7%, #003c3c, #003c3c00), linear-gradient(#0f766e, #003c3c)",
+   "css": "#0f6b64",
    "ink": "#ffffff",
-   "glow": "#2dd4bf",
-   "top": "#0f766e",
-   "foot": "#003c3c",
-   "from": "lagoon",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.36,
-    "from": 0.45
-   }
+   "from": "lagoon"
   },
   "sage": {
-   "css": "linear-gradient(rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0.44)), radial-gradient(ellipse 51.2% 72.5% at 29.1% -0.1%, #edf1d6, #edf1d600), radial-gradient(ellipse 62.6% 74.1% at 78.1% 12.6%, #9dc08b, #9dc08b00), radial-gradient(ellipse 53.6% 65.6% at 35.1% 93.2%, #1f3326, #1f332600), linear-gradient(#40513b, #1f3326)",
+   "css": "#b9c9a4",
    "ink": "#16171b",
-   "glow": "#9dc08b",
-   "top": "#40513b",
-   "foot": "#1f3326",
-   "from": "sage",
-   "veil": {
-    "c": "#ffffff",
-    "a": 0.44,
-    "from": 0
-   }
+   "from": "sage"
   },
   "sage-band": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 55.6% 68.6% at 84.1% 8.4%, #edf1d6, #edf1d600), radial-gradient(ellipse 68% 72% at 22.3% 30.3%, #9dc08b, #9dc08b00), radial-gradient(ellipse 70.2% 46.9% at 72.6% 99.7%, #1f3326, #1f332600), linear-gradient(#40513b, #1f3326)",
-   "ink": "#ffffff",
-   "glow": "#9dc08b",
-   "top": "#40513b",
-   "foot": "#1f3326",
-   "from": "sage",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.32,
-    "from": 0.45
-   }
+   "css": "#b9c9a4",
+   "ink": "#16171b",
+   "from": "sage"
   },
   "night": {
-   "css": "linear-gradient(rgba(12, 13, 16, 0.38), rgba(12, 13, 16, 0.38)), radial-gradient(ellipse 61.2% 57.7% at 90.3% 7.2%, #a3b1d6, #a3b1d600), radial-gradient(ellipse 58.6% 79.1% at 23.8% 26.1%, #3d4a6e, #3d4a6e00), radial-gradient(ellipse 65.5% 63.3% at 89.7% 104.1%, #0b0c10, #0b0c1000), linear-gradient(#1a1d29, #0b0c10)",
+   "css": "#1f2230",
    "ink": "#ffffff",
-   "glow": "#3d4a6e",
-   "top": "#1a1d29",
-   "foot": "#0b0c10",
-   "from": "night",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0.38,
-    "from": 0
-   }
+   "from": "night"
   },
   "night-band": {
-   "css": "radial-gradient(ellipse 49.7% 65.4% at 65.6% -1.1%, #a3b1d6, #a3b1d600), radial-gradient(ellipse 74.7% 64.4% at 22.8% 14.6%, #3d4a6e, #3d4a6e00), radial-gradient(ellipse 54.8% 50.2% at 85.8% 107%, #0b0c10, #0b0c1000), linear-gradient(#1a1d29, #0b0c10)",
+   "css": "#1f2230",
    "ink": "#ffffff",
-   "glow": "#3d4a6e",
-   "top": "#1a1d29",
-   "foot": "#0b0c10",
-   "from": "night",
-   "veil": {
-    "c": "#0c0d10",
-    "a": 0,
-    "from": 0.45
-   }
+   "from": "night"
   }
  }
 }

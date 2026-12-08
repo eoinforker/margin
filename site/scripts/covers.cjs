@@ -6,10 +6,10 @@
 //   node scripts/covers.cjs          (from site/; needs Playwright's Chromium and ghast's esbuild)
 //
 // What it writes:
-//   pictures   each example picture's colours, most telling first (for its glow)
-//   covers     Umbrella's cover from its latest pictures, as the app draws it on a
-//              card and on its band; the Brand guidelines room's; and every theme,
-//              for words anywhere on it ("<id>") and for words on its lower part ("<id>-band")
+//   pictures   each example picture's colours, most telling first
+//   covers     Umbrella's cover from its latest pictures, as the app draws it (one flat
+//              colour, and the ink words are set in on it); the Brand guidelines room's;
+//              and every theme ("<id>", and "<id>-band" for the same theme on Umbrella)
 const fs = require('node:fs'), path = require('node:path');
 const ghast = path.join(__dirname, '..', '..', 'ghast');
 const need = n => require(require.resolve(n, { paths: [ghast, ...module.paths] }));
@@ -43,21 +43,21 @@ const pictured = entries.filter(e => (e.imageFile || '').startsWith('demo-')).so
     pictures[n] = extractColours(data);
   }
   await b.close();
-  const keep = c => ({ css: c.css, ink: c.ink, glow: c.glow, top: c.top, foot: c.foot, from: c.from, veil: c.veil });
+  const keep = c => ({ css: c.css, ink: c.ink, from: c.from });
   const palette = files => mergePalettes(files.map(f => pictures[f]).filter(Boolean));
   // A project's cover is drawn from its latest four pictures, as useCover does.
   const latest = pictured.slice(0, 4).map(name);
   const room = ['ref-type', 'parent-dashboard', 'brand-hero', 'deck-agenda', 'problem-slide', 'filter-v3'];
   const covers = {
-    umbrella: keep(coverOf({ seed: 'Umbrella', colours: palette(latest), words: 1 })),
-    'umbrella-band': keep(coverOf({ seed: 'Umbrella', colours: palette(latest), words: .45 })),
-    'brand-guidelines': keep(coverOf({ seed: 'Brand guidelines', colours: palette(room), words: .45 })),
+    umbrella: keep(coverOf({ seed: 'Umbrella', colours: palette(latest) })),
+    'umbrella-band': keep(coverOf({ seed: 'Umbrella', colours: palette(latest) })),
+    'brand-guidelines': keep(coverOf({ seed: 'Brand guidelines', colours: palette(room) })),
   };
   for (const t of THEMES) {
-    covers[t.id] = keep(coverOf({ seed: 'Ghast', theme: t.id, words: 0 }));
-    covers[t.id + '-band'] = keep(coverOf({ seed: 'Umbrella', theme: t.id, words: .45 }));
+    covers[t.id] = keep(coverOf({ seed: 'Ghast', theme: t.id }));
+    covers[t.id + '-band'] = keep(coverOf({ seed: 'Umbrella', theme: t.id }));
   }
-  const out = { note: 'Written by scripts/covers.cjs from cover.ts and the example project\'s pictures. Do not edit.', latest, themes: THEMES.map(t => ({ id: t.id, name: t.name, stops: t.stops })), pictures, covers };
+  const out = { note: 'Written by scripts/covers.cjs from cover.ts and the example project\'s pictures. Do not edit.', latest, themes: THEMES.map(t => ({ id: t.id, name: t.name, fill: t.fill })), pictures, covers };
   fs.writeFileSync(path.join(__dirname, '..', 'src', 'covers.json'), JSON.stringify(out, null, 1) + '\n');
-  console.log('latest', latest.join(', '), '\numbrella', covers.umbrella.from, covers.umbrella.top, covers.umbrella.foot, covers['umbrella-band'].ink);
+  console.log('latest', latest.join(', '), '\numbrella', covers.umbrella.from, covers.umbrella.css, covers.umbrella.ink);
 })().catch(e => { console.error(e); process.exit(1); });
