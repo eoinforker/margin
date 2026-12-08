@@ -75,3 +75,43 @@ describe('Related on the block page', () => {
     expect(relatedOrNear([e('alone')], 'alone')).toEqual([]);
   });
 });
+
+describe('search, as a page of results', () => {
+  const list = [
+    e('presentation', { title: 'Final presentation slide deck prep', createdAt: at(9) }),
+    e('popup', { title: 'popup3', createdAt: at(1) }),
+    e('lolli', { title: 'Lollipop colours', createdAt: at(2) }),
+    e('why', { title: 'Tier 1', rationale: 'Popups get louder only when the chat does.', createdAt: at(3), imageFile: 'a.png' }),
+    e('none', { title: 'Something else', createdAt: at(4) }),
+  ];
+
+  it('ranks a word that starts with the query first, then the reasons, then inside a word, then letters in order', async () => {
+    const { findEntries } = await import('../src/core/find');
+    expect(findEntries(list, 'pop').map(x => x.e.id)).toEqual(['popup', 'why', 'lolli', 'presentation']);
+    expect(findEntries(list, 'pop').find(x => x.e.id === 'why')!.in).toBe('why');
+    expect(findEntries(list, 'louder chat').map(x => x.e.id)).toEqual(['why']);
+    expect(findEntries(list, 'zzqx')).toEqual([]);
+  });
+
+  it('filters by kind, project, a why and date', async () => {
+    const { findEntries } = await import('../src/core/find');
+    expect(findEntries(list, 'pop', { why: true }).map(x => x.e.id)).toEqual(['why']);
+    expect(findEntries(list, 'pop', { kind: 'picture' }).map(x => x.e.id)).toEqual(['why']);
+    expect(findEntries(list, 'pop', { project: 'Q' })).toEqual([]);
+    expect(findEntries(list, 'pop', { when: 'week' }, Date.parse(at(9))).map(x => x.e.id)).toEqual(['why', 'lolli', 'presentation']);
+  });
+
+  it('ranks the palette the same way: letters in order never beat the word as typed', async () => {
+    const { fuzzy } = await import('../src/core/palette');
+    const word = fuzzy('pop', 'lollipop colours')!, scattered = fuzzy('pop', 'Final presentation slide deck prep')!;
+    expect(word.score).toBeGreaterThan(scattered.score);
+  });
+
+  it('opens from the palette and from Enter in the search field, and Escape closes the palette at once', () => {
+    const pal = read('src/renderer/views/palette.tsx'), app = read('src/renderer/app.tsx');
+    expect(pal).toMatch(/type: 'find'/);
+    expect(pal).toMatch(/else if \(e\.key === 'Escape'\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); onClose\(\); \}/);
+    expect(pal).not.toMatch(/onKeyDown=\{key\} \/>\s*<kbd>/);
+    expect(app).toMatch(/openFind\(q, view === 'project' \? current : null\)/);
+  });
+});

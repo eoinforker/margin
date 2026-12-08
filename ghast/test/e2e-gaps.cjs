@@ -139,7 +139,7 @@ async function launch(data, env = {}) {
     await win.locator('.search input').fill('');
     await win.keyboard.press('Control+k'); await win.waitForSelector('.palette'); await win.keyboard.type('agnd');
     await until('the palette finds the same block', async () => (await win.locator('.pal-row', { hasText: 'Agenda' }).count()) > 0);
-    await win.keyboard.press('Escape'); await win.keyboard.press('Escape'); await until('palette closed', async () => !(await win.locator('.palette').count()));
+    await win.keyboard.press('Escape'); await until('palette closed', async () => !(await win.locator('.palette').count()));
     await tab('Timeline'); await win.locator('.search input').fill('agnd');
     await until('the timeline too', async () => (await win.locator('.timeline .thumb').count()) >= 1 && (await win.locator(`.timeline .thumb[data-id="${agenda.id}"]`).count()) === 1);
     await win.locator('.search input').fill(''); await tab('Blocks');

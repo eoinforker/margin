@@ -201,8 +201,7 @@ async function until(what, fn, ms = 8000) {
   assert.match(await top(), /Dark theme/);
   await win.keyboard.type('zzqx');
   assert.match(await win.locator('.pal-none').innerText(), /Nothing is called/);
-  await win.keyboard.press('Escape'); assert.equal(await win.locator('.pal-field input').inputValue(), '', 'Escape clears first');
-  await win.keyboard.press('Escape'); await until('then closes', async () => !(await win.locator('.palette').count()));
+  await win.keyboard.press('Escape'); await until('Escape closes, words and all, as in Linear', async () => !(await win.locator('.palette').count()));
   await palette('Keepers'); await win.locator('.pal-row.r-new', { hasText: 'New room' }).click();
   await until('a room made by name', async () => ((await state()).themes['@rooms']?.groups ?? []).some(r => r.title === 'Keepers'));
   step('palette');
@@ -509,7 +508,7 @@ async function until(what, fn, ms = 8000) {
     await until('said plainly', async () => /can’t be called/.test(await toast()));
     assert.ok(!(await state()).projects.some(p => p.name === 'constructor')); await win.keyboard.press('Escape');
     await palette('@rooms'); assert.equal(await win.locator('.pal-row.r-new', { hasText: 'New project' }).count(), 0, 'not offered as a project');
-    assert.equal(await win.locator('.pal-row.r-new', { hasText: 'New room' }).count(), 1); await win.keyboard.press('Escape'); await win.keyboard.press('Escape');
+    assert.equal(await win.locator('.pal-row.r-new', { hasText: 'New room' }).count(), 1); await win.keyboard.press('Escape');
     await until('palette closed', async () => !(await win.locator('.palette').count()));
 
     // Renaming the project on screen: the page follows it. A name that is taken is refused, and said.
