@@ -83,9 +83,10 @@ export function reorder(ids: string[], moving: string[], before: string | null):
 /**
  * Where a carried block would land among the others: before which block,
  * and the line to draw there. The nearest block decides; the half of it
- * the pointer is over says which side.
+ * the pointer is over says which side. In a list the halves are top and
+ * bottom and the line lies flat.
  */
-export function slot(rects: Rect[], x: number, y: number): { before: string | null; line: Box } | null {
+export function slot(rects: Rect[], x: number, y: number, list = false): { before: string | null; line: Box } | null {
   if (!rects.length) return null;
   let best = 0, bestD = Infinity;
   rects.forEach((r, i) => {
@@ -93,9 +94,13 @@ export function slot(rects: Rect[], x: number, y: number): { before: string | nu
     const d = dx + dy * 4; // rows matter more than columns
     if (d < bestD) { bestD = d; best = i; }
   });
-  const r = rects[best], after = x > r.x + r.w / 2;
-  const next = rects[best + 1], gap = next && Math.abs(next.y - r.y) < 2 ? (next.x - (r.x + r.w)) / 2 : 8;
-  const prev = rects[best - 1], gapBefore = prev && Math.abs(prev.y - r.y) < 2 ? (r.x - (prev.x + prev.w)) / 2 : 8;
+  const r = rects[best], next = rects[best + 1], prev = rects[best - 1];
+  if (list) {
+    const after = y > r.y + r.h / 2;
+    return { before: after ? next?.id ?? null : r.id, line: { x: r.x, y: after ? r.y + r.h : r.y, w: r.w, h: 0 } };
+  }
+  const after = x > r.x + r.w / 2;
+  const gap = next && Math.abs(next.y - r.y) < 2 ? (next.x - (r.x + r.w)) / 2 : 8, gapBefore = prev && Math.abs(prev.y - r.y) < 2 ? (r.x - (prev.x + prev.w)) / 2 : 8;
   return { before: after ? next?.id ?? null : r.id, line: { x: after ? r.x + r.w + gap : r.x - gapBefore, y: r.y, w: 0, h: r.h } };
 }
 

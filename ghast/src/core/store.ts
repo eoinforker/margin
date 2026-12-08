@@ -134,17 +134,52 @@ export class Archive extends EventEmitter {
     return e;
   }
 
-  remove(ids: string[]) {
+  /**
+   * Takes captures out. With `keepFiles` their pictures stay on disk, so
+   * the delete can be undone; `dropFiles` lets them go for good later.
+   */
+  remove(ids: string[], keepFiles = false): Entry[] {
     const gone = new Set(ids);
     const removed = this.entries.filter(e => gone.has(e.id));
+    if (!removed.length) return removed;
     this.entries = this.entries.filter(e => !gone.has(e.id));
+    if (!keepFiles) this.dropFiles(removed);
+    this.saveEntries();
+    this.emit('change');
+    return removed;
+  }
+
+  /** Puts back captures that `remove` took out. */
+  restore(list: Entry[]): number {
+    const have = new Set(this.entries.map(e => e.id));
+    const back = list.filter(e => !have.has(e.id));
+    if (!back.length) return 0;
+    this.entries.push(...back);
+    for (const e of back) if (!this.projects.some(p => p.name === e.project)) this.projects.push({ name: e.project });
+    this.saveEntries(); this.saveProjects();
+    this.emit('change');
+    return back.length;
+  }
+
+  /** Deletes the files of captures already removed, unless something still here (or in `keep`) uses them. */
+  dropFiles(removed: Entry[], keep: Entry[] = []) {
     // A capture's own files go with it; the shipped examples aren't ours to delete.
-    const still = new Set(this.entries.flatMap(filesOf));
+    const still = new Set([...this.entries, ...keep].flatMap(filesOf));
     for (const f of removed.flatMap(filesOf)) {
       if (!still.has(f)) try { fs.unlinkSync(path.join(this.imagesDir, f)); } catch { /* not there */ }
     }
-    this.saveEntries();
+  }
+
+  /** Several captures changed at once, said once: a move, or a mark on a whole selection. */
+  updateMany(patches: { id: string; patch: Partial<Entry> }[]): number {
+    const by = new Map(this.entries.map(e => [e.id, e]));
+    let n = 0;
+    for (const { id, patch } of patches) { const e = by.get(id); if (e) { Object.assign(e, patch); n++; } }
+    if (!n) return 0;
+    for (const { patch } of patches) if (patch.project && !this.projects.some(p => p.name === patch.project)) this.projects.push({ name: patch.project });
+    this.saveEntries(); this.saveProjects();
     this.emit('change');
+    return n;
   }
 
   get(id: string) { return this.entries.find(e => e.id === id) ?? null; }

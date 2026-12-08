@@ -120,7 +120,7 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
           const mine = drag?.kind === 'card' && drag.id === it.id ? drag : null, group = drag?.kind === 'group' && drag.id === c.id ? drag : null;
           const lit = hover === it.id || near.includes(it.id);
           return (
-            <figure key={it.id} className={`pin ${mine?.moved ? 'lifting' : ''} ${lit ? 'lit' : ''}`} style={{ left: it.x + (mine?.dx ?? group?.dx ?? 0), top: it.y + (mine?.dy ?? group?.dy ?? 0), width: it.w, height: it.h }}
+            <figure key={it.id} className={`pin ${mine?.moved ? 'lifting' : ''} ${lit ? 'lit' : ''}`} data-id={it.id} style={{ left: it.x + (mine?.dx ?? group?.dx ?? 0), top: it.y + (mine?.dy ?? group?.dy ?? 0), width: it.w, height: it.h }}
               onPointerEnter={() => setHover(it.id)} onPointerLeave={() => setHover(h => h === it.id ? null : h)}
               onPointerDown={ev => { if (ev.button !== 0) return; ev.stopPropagation(); box.current!.setPointerCapture(ev.pointerId); setDrag({ kind: 'card', id: it.id, sx: ev.clientX, sy: ev.clientY, dx: 0, dy: 0, moved: false }); }}>
               {e.imageFile ? <img src={media(e.imageFile)} loading="lazy" decoding="async" alt="" draggable={false} style={{ height: it.h - CELL.caption }} />

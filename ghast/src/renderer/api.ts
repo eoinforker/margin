@@ -15,6 +15,7 @@ interface Bridge {
   call<T = any>(method: string, ...args: unknown[]): Promise<T>;
   on(channel: string, fn: (...args: any[]) => void): () => void;
   pathOf(file: File): string;
+  dragOut(file: string): void;
 }
 
 export const ghast: Bridge = (window as any).ghast;

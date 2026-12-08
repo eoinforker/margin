@@ -41,7 +41,7 @@ export function Home({ state, where, go, onAccount, view, setView, rooms, saveRo
     for (const e of [...entries].sort(byTime).reverse()) { if (isAutomatic(e) || !e.imageFile) continue; const l = m.get(e.project) ?? []; if (l.length < 6) { l.push(e); m.set(e.project, l); } }
     return m;
   }, [entries]);
-  const all = useMemo(() => view === 'blocks' ? applyView(entries, opts, query).slice(0, 400) : [], [entries, opts, query, view]);
+  const all = useMemo(() => view === 'blocks' ? applyView(entries, opts, query) : [], [entries, opts, query, view]);
 
   return (
     <div className="home">
@@ -61,7 +61,7 @@ export function Home({ state, where, go, onAccount, view, setView, rooms, saveRo
         <section className="chans">
           {stats.map(s => (
             <div className="chan" key={s.name}>
-              <button className="chan-card" onClick={() => onProject(s.name)}>
+              <button className="chan-card" data-drop={`project:${s.name}`} onClick={() => onProject(s.name)}>
                 <b>{s.name}</b>
                 <span>{s.count ? `${s.count} blocks · ${s.whys} with a why` : 'Empty'}</span>
                 {s.count > 0 && <span>{fmtDay(s.from!)} – {fmtDay(s.to!)}</span>}
@@ -172,7 +172,7 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
             <button className="link" onClick={async () => { if (confirm('Take this room down? The public page stops working; the room stays here.')) { const r = await call('unpublish', room.id); toast(r?.error ?? 'Room is private again'); } }}>Make private</button></div>}
         </header>
         {list.length ? <BlockList list={list} view={opts} onOpen={onOpen} onMenu={onMenu} />
-          : <Empty title="An empty room" mood="curious"><p className="quiet">Open any block, choose Connect, and tick this room. A block can sit in as many rooms as you like.</p></Empty>}
+          : <Empty title="An empty room" mood="curious"><p className="quiet">Drag blocks onto the project button in the dock and let go on this room, or open a block, choose Connect, and tick it. A block can sit in as many rooms as you like.</p></Empty>}
       </section>
     );
   }
@@ -189,7 +189,7 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
         const list = roomEntries(r, entries);
         return (
           <div className="chan" key={r.id}>
-            <button className="chan-card room-card" onClick={() => setOpen(r.id)}><b>{r.title}</b>{r.pub && <span className="pub">Public</span>}<span>{list.length} block{list.length === 1 ? '' : 's'}</span></button>
+            <button className="chan-card room-card" data-drop={`room:${r.id}`} onClick={() => setOpen(r.id)}><b>{r.title}</b>{r.pub && <span className="pub">Public</span>}<span>{list.length} block{list.length === 1 ? '' : 's'}</span></button>
             {list.filter(e => e.imageFile).slice(-6).reverse().map(e => <Block key={e.id} entry={e} small onClick={ev => onOpen(e.id, ev)} />)}
             {!list.length && <span className="chan-none">{r.note || 'Nothing here yet'}</span>}
           </div>

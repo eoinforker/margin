@@ -1,8 +1,11 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Win, gridCols, windowOf } from '../../core/select';
 import { Thread, reconcileBoard } from '../../core/sense';
 import { Entry, ProjectMeta, ThemeBoard, byTime, hasWhy, isAutomatic, isKeyMoment, searchText } from '../../core/types';
 import { ago, call, fmtDay } from '../api';
 import { Block, Empty, Icon, I } from '../parts';
+import { Near, chunks } from '../near';
+import { marks, useMarks, useShown } from '../selection';
 
 export interface ViewOptions { layout: 'grid' | 'mood' | 'list'; sort: 'new' | 'old'; show: 'all' | 'key' | 'nowhy' | 'fav' | 'auto'; whys: boolean }
 export const DEFAULT_VIEW: ViewOptions = { layout: 'grid', sort: 'new', show: 'all', whys: true };
@@ -16,26 +19,84 @@ export function applyView(entries: Entry[], v: ViewOptions, query: string): Entr
   return v.sort === 'new' ? list.reverse() : list;
 }
 
-/** Blocks laid out the way the view menu says: an even grid, a moodboard, or a list. */
-export function BlockList({ list, view, threadSize, selected, onOpen, onMenu }: {
+// Past this many blocks a list draws only what is near the screen.
+const WINDOW_FROM = 160, GRID = { min: 228, gapX: 34, gapY: 46 }, ROW = 61, RUN = 60;
+interface Geo { cols: number; cell: number; pitch: number; win: Win }
+
+function Row({ e, onOpen, onMenu }: { e: Entry; onOpen: (id: string, e: React.MouseEvent) => void; onMenu?: (id: string, e: React.MouseEvent) => void }) {
+  const mark = useMarks(e.id);
+  return (
+    <button className={`row-block ${marks(mark)}`} data-id={e.id} onClick={ev => onOpen(e.id, ev)} onContextMenu={ev => { ev.preventDefault(); onMenu?.(e.id, ev); }}>
+      <Block entry={e} small />
+      <span className="t">{e.favorite ? '★ ' : ''}{e.title || e.body.slice(0, 80) || e.label || e.kind}</span>
+      <span className="why">{e.rationale.trim()}</span>
+      <span className="m">{e.project}</span><span className="m">{fmtDay(e.createdAt)}</span>
+    </button>
+  );
+}
+
+/**
+ * Blocks laid out the way the view menu says: an even grid, a moodboard,
+ * or a list. A long grid or list keeps every row the same height and
+ * draws only the rows near the screen; a long moodboard is set in runs,
+ * each drawn as it comes near.
+ */
+export function BlockList({ list, view, threadSize, onOpen, onMenu }: {
   list: Entry[]; view: ViewOptions; threadSize?: Map<string, number>; selected?: Set<string>;
   onOpen: (id: string, e: React.MouseEvent) => void; onMenu?: (id: string, e: React.MouseEvent) => void;
 }) {
-  if (view.layout === 'list') return (
-    <div className="rows">
-      {list.map(e => (
-        <button className={`row-block ${selected?.has(e.id) ? 'sel' : ''}`} key={e.id} onClick={ev => onOpen(e.id, ev)} onContextMenu={ev => { ev.preventDefault(); onMenu?.(e.id, ev); }}>
-          <Block entry={e} small />
-          <span className="t">{e.favorite ? '★ ' : ''}{e.title || e.body.slice(0, 80) || e.label || e.kind}</span>
-          <span className="why">{e.rationale.trim()}</span>
-          <span className="m">{e.project}</span><span className="m">{fmtDay(e.createdAt)}</span>
-        </button>
-      ))}
+  const ids = useMemo(() => list.map(e => e.id), [list]);
+  const box = useRef<HTMLDivElement>(null);
+  const rows = view.layout === 'list', mood = view.layout === 'mood', windowed = list.length > WINDOW_FROM && !mood;
+  const caption = view.whys ? 76 : 32;
+  const [geo, setGeo] = useState<Geo | null>(null);
+  const at = useRef(geo); at.current = geo;
+  const scroller = () => box.current?.closest<HTMLElement>('.content') ?? null;
+
+  useLayoutEffect(() => {
+    const el = box.current, sc = scroller();
+    if (!windowed || !el || !sc) { setGeo(null); return; }
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      const width = el.clientWidth;
+      if (!width) return;
+      const cols = rows ? 1 : gridCols(width, GRID.min, GRID.gapX);
+      const cell = rows ? ROW : Math.round((width - (cols - 1) * GRID.gapX) / cols) + caption, pitch = rows ? ROW : cell + GRID.gapY;
+      const win = windowOf(list.length, cols, pitch, sc.getBoundingClientRect().top - el.getBoundingClientRect().top, sc.clientHeight, rows ? 8 : 2);
+      setGeo(g => g && g.cols === cols && g.cell === cell && g.win.first === win.first && g.win.last === win.last && g.win.after === win.after ? g : { cols, cell, pitch, win });
+    };
+    const later = () => { if (!raf) raf = requestAnimationFrame(read); };
+    read();
+    sc.addEventListener('scroll', later, { passive: true });
+    const ro = new ResizeObserver(later); ro.observe(el); ro.observe(sc);
+    return () => { sc.removeEventListener('scroll', later); ro.disconnect(); cancelAnimationFrame(raf); };
+  }, [windowed, rows, caption, list.length]);
+
+  // The keyboard can go to a block that isn't drawn: scroll to where its row is.
+  useShown(ids, id => {
+    const g = at.current, el = box.current, sc = scroller(), i = ids.indexOf(id);
+    if (!g || !el || !sc || i < 0) return;
+    const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop + Math.floor(i / g.cols) * g.pitch;
+    if (y < sc.scrollTop + 24) sc.scrollTop = y - 24; else if (y + g.cell > sc.scrollTop + sc.clientHeight - 110) sc.scrollTop = y + g.cell - sc.clientHeight + 110;
+  });
+
+  const shown = !windowed ? list : geo ? list.slice(geo.win.first, geo.win.last) : list.slice(0, 24);
+  const space = windowed && geo ? { paddingTop: geo.win.before, paddingBottom: geo.win.after } : undefined;
+  const cell = (e: Entry) => <div key={e.id} onContextMenu={ev => { ev.preventDefault(); onMenu?.(e.id, ev); }}><Block entry={e} why={view.whys} count={threadSize?.get(e.id)} onClick={ev => onOpen(e.id, ev)} /></div>;
+  if (rows) return (
+    <div className={`rows ${space ? 'win' : ''}`} ref={box} style={space && { ...space, gridAutoRows: ROW }}>
+      {shown.map(e => <Row key={e.id} e={e} onOpen={onOpen} onMenu={onMenu} />)}
+    </div>
+  );
+  if (mood && list.length > WINDOW_FROM) return (
+    <div ref={box}>
+      {chunks(list, RUN).map((run, i) => <Near key={run[0].id} className="blocks mood" first={i === 0} guess={Math.ceil(run.length / 4) * 320}>{() => run.map(cell)}</Near>)}
     </div>
   );
   return (
-    <div className={`blocks ${view.layout}`}>
-      {list.map(e => <div key={e.id} onContextMenu={ev => { ev.preventDefault(); onMenu?.(e.id, ev); }}><Block entry={e} why={view.whys} count={threadSize?.get(e.id)} selected={selected?.has(e.id)} onClick={ev => onOpen(e.id, ev)} /></div>)}
+    <div className={`blocks ${view.layout} ${space ? 'win' : ''}`} ref={box} style={space && geo ? { ...space, gridTemplateColumns: `repeat(${geo.cols}, minmax(0, 1fr))`, gridAutoRows: geo.cell } : undefined}>
+      {shown.map(cell)}
     </div>
   );
 }
@@ -44,8 +105,8 @@ export function BlockList({ list, view, threadSize, selected, onOpen, onMenu }: 
  * A project's front page, set out like a channel: what it is, where it
  * comes from, what it connects to, then every block in an even grid.
  */
-export function Blocks({ meta, entries, threads, saved, view, query, selected, onOpen, onMenu, onThemes, onSources, onAdd, gesture }: {
-  meta: ProjectMeta; entries: Entry[]; threads: Thread[]; saved?: ThemeBoard; view: ViewOptions; query: string; selected: Set<string>;
+export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onMenu, onThemes, onSources, onAdd, gesture }: {
+  meta: ProjectMeta; entries: Entry[]; threads: Thread[]; saved?: ThemeBoard; view: ViewOptions; query: string;
   onOpen: (id: string, e: React.MouseEvent) => void; onMenu: (id: string, e: React.MouseEvent) => void;
   onThemes: () => void; onSources: () => void; onAdd: (what: 'note' | 'link') => void; gesture: string;
 }) {
@@ -80,7 +141,7 @@ export function Blocks({ meta, entries, threads, saved, view, query, selected, o
         </section>
       </div>
       {query.trim() && <p className="tl-count">{list.length} of {entries.length} match “{query.trim()}”</p>}
-      {list.length ? <BlockList list={list} view={view} threadSize={threadSize} selected={selected} onOpen={onOpen} onMenu={onMenu} />
+      {list.length ? <BlockList list={list} view={view} threadSize={threadSize} onOpen={onOpen} onMenu={onMenu} />
         : <Empty title="Nothing matches" mood="curious"><p className="quiet">Try fewer words, or change what the view shows.</p></Empty>}
     </div>
   );

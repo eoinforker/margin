@@ -11,4 +11,6 @@ contextBridge.exposeInMainWorld('ghast', {
     return () => ipcRenderer.removeListener(channel, wrapped);
   },
   pathOf: (file: File) => webUtils.getPathForFile(file),
+  /** Carries one of the archive's files out of the window. Call inside a dragstart. */
+  dragOut: (file: string) => ipcRenderer.send('ghast:drag', file),
 });

@@ -3,6 +3,11 @@ import { Chapter, Zoom, chapters, days } from '../../core/sense';
 import { Entry, displayTitle, hasWhy, isAutomatic, isKeyMoment, searchText } from '../../core/types';
 import { fmtDay, fmtLong } from '../api';
 import { Empty, Thumb } from '../parts';
+import { Near, chunks } from '../near';
+import { useShown } from '../selection';
+
+// Past this many captures on screen, days are drawn in runs as they come near.
+const LONG = 300, RUN = 48;
 
 const LEVELS: { zoom: Zoom; name: string; hint: string }[] = [
   { zoom: 0, name: 'Every step', hint: 'Everything, in order' },
@@ -13,14 +18,14 @@ const LEVELS: { zoom: Zoom; name: string; hint: string }[] = [
 
 export interface TimelineProps {
   entries: Entry[]; zoom: Zoom; setZoom: (z: Zoom) => void; query: string;
-  selected: Set<string>; onOpen: (id: string, e: React.MouseEvent) => void; gesture: string;
+  onOpen: (id: string, e: React.MouseEvent) => void; gesture: string;
 }
 
 /**
  * The process in order. One slider takes it from every step to the whole
  * project, so a thousand captures over six months still read as a story.
  */
-export function Timeline({ entries, zoom, setZoom, query, selected, onOpen, gesture }: TimelineProps) {
+export function Timeline({ entries, zoom, setZoom, query, onOpen, gesture }: TimelineProps) {
   const [showAuto, setShowAuto] = useState(false);
   const [filter, setFilter] = useState<'all' | 'fav' | 'nowhy'>('all');
 
@@ -41,6 +46,12 @@ export function Timeline({ entries, zoom, setZoom, query, selected, onOpen, gest
     if (zoom === 0) return showAuto ? filtered : filtered.filter(e => !isAutomatic(e) || e.favorite);
     return filtered.filter(isKeyMoment);
   }, [filtered, zoom, showAuto, searching]);
+
+  const byDay = zoom <= 1 || searching;
+  const dayList = useMemo(() => byDay ? days(visible) : [], [visible, byDay]);
+  // What the arrows and a shift-click walk through, in the order it is drawn. A long timeline draws its days in runs, only near the screen.
+  useShown(useMemo(() => byDay ? dayList.flatMap(d => d.entries.map(e => e.id)) : null, [dayList, byDay]));
+  const long = visible.length > LONG;
 
   if (!entries.length) {
     return <Empty title="Nothing here yet" mood="happy">
@@ -69,22 +80,26 @@ export function Timeline({ entries, zoom, setZoom, query, selected, onOpen, gest
       {searching && <p className="tl-count">{visible.length} of {entries.length} captures</p>}
       {!visible.length && <Empty title="Nothing matches" mood="curious"><p className="quiet">Try fewer words, or clear the filter.</p></Empty>}
 
-      {(zoom <= 1 || searching) && days(visible).map(d => (
-        <section className="day" key={d.key}>
-          <header><h3>{fmtLong(d.date)}</h3><span className="n">{d.entries.length}</span></header>
-          <div className={`table ${zoom === 1 && !searching ? 'key' : ''}`}>
-            {d.entries.map(e => <Thumb key={e.id} entry={e} height={zoom === 1 && !searching ? 190 : 132} caption why={zoom === 1 || searching} selected={selected.has(e.id)} onClick={ev => onOpen(e.id, ev)} />)}
-          </div>
-        </section>
-      ))}
+      {byDay && dayList.map((d, n) => {
+        const key = zoom === 1 && !searching, height = key ? 190 : 132;
+        const thumb = (e: Entry) => <Thumb key={e.id} entry={e} height={height} caption why={zoom === 1 || searching} onClick={ev => onOpen(e.id, ev)} />;
+        return (
+          <section className="day" key={d.key}>
+            <header><h3>{fmtLong(d.date)}</h3><span className="n">{d.entries.length}</span></header>
+            {long
+              ? <div className="runs">{chunks(d.entries, RUN).map((run, i) => <Near key={run[0].id} className={`table ${key ? 'key' : ''}`} first={n < 3 && i === 0} guess={Math.ceil(run.length / 4) * (height + (key ? 110 : 60))}>{() => run.map(thumb)}</Near>)}</div>
+              : <div className={`table ${key ? 'key' : ''}`}>{d.entries.map(thumb)}</div>}
+          </section>
+        );
+      })}
 
-      {zoom === 2 && !searching && <Chapters list={chapters(entries.filter(e => !isAutomatic(e)))} onOpen={onOpen} selected={selected} />}
+      {zoom === 2 && !searching && <Chapters list={chapters(entries.filter(e => !isAutomatic(e)))} onOpen={onOpen} />}
       {zoom === 3 && !searching && <Weeks entries={entries} onOpen={onOpen} />}
     </div>
   );
 }
 
-function Chapters({ list, onOpen, selected }: { list: Chapter[]; onOpen: TimelineProps['onOpen']; selected: Set<string> }) {
+function Chapters({ list, onOpen }: { list: Chapter[]; onOpen: TimelineProps['onOpen'] }) {
   return (
     <div className="chapters">
       {list.map((c, i) => {
@@ -99,7 +114,7 @@ function Chapters({ list, onOpen, selected }: { list: Chapter[]; onOpen: Timelin
             </div>
             {lead && <blockquote className="ch-lead" onClick={ev => onOpen(lead.id, ev)}>{lead.rationale.trim()}<cite>{displayTitle(lead)}</cite></blockquote>}
             <div className="table">
-              {shown.map(e => <Thumb key={e.id} entry={e} height={112} selected={selected.has(e.id)} onClick={ev => onOpen(e.id, ev)} />)}
+              {shown.map(e => <Thumb key={e.id} entry={e} height={112} onClick={ev => onOpen(e.id, ev)} />)}
               {c.entries.length > shown.length && <span className="more">+{c.entries.length - shown.length}</span>}
             </div>
           </section>

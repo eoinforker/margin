@@ -4,6 +4,8 @@ import { Room, addRoom, roomsWith, toggleInRoom } from '../core/rooms';
 import { Thread, moveCard, related } from '../core/sense';
 import { Entry, KIND_LABEL, ThemeBoard, displayTitle, isAutomatic, isVideoFile } from '../core/types';
 import { ago, call, fmtDay, fmtTime, media } from './api';
+import { marks, useMarks } from './selection';
+import { Zoomable } from './zoomable';
 
 export const Icon = ({ d, size = 16 }: { d: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
@@ -41,7 +43,7 @@ export function Thumb({ entry, height, onClick, selected, caption, why, draggabl
   entry: Entry; height: number; onClick?: (e: React.MouseEvent) => void; selected?: boolean;
   caption?: boolean; why?: boolean; draggable?: boolean; onDragStart?: (e: React.DragEvent) => void;
 }) {
-  const title = displayTitle(entry);
+  const title = displayTitle(entry), mark = useMarks(entry.id);
   const video = !entry.imageFile && isVideoFile(entry.mediaFile);
   const ratio = entry.width && entry.height ? entry.width / entry.height : undefined;
   let body: React.ReactNode;
@@ -60,7 +62,7 @@ export function Thumb({ entry, height, onClick, selected, caption, why, draggabl
     );
   }
   return (
-    <figure className={`thumb ${selected ? 'sel' : ''} ${isAutomatic(entry) ? 'auto' : ''}`} onClick={onClick} draggable={draggable} onDragStart={onDragStart} data-id={entry.id} title={caption ? undefined : title}>
+    <figure className={`thumb ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''}`} onClick={onClick} draggable={draggable} onDragStart={onDragStart} data-id={entry.id} title={caption ? undefined : title}>
       <div className="pic">
         {body}
         {(entry.kind === 'recording' || isVideoFile(entry.mediaFile)) && <span className="badge"><Icon d={I.play} size={10} />{entry.duration ? `${Math.round(entry.duration)}s` : ''}</span>}
@@ -82,11 +84,11 @@ export function Thumb({ entry, height, onClick, selected, caption, why, draggabl
 export function Block({ entry, onClick, selected, why, count, small }: {
   entry: Entry; onClick?: (e: React.MouseEvent) => void; selected?: boolean; why?: boolean; count?: number; small?: boolean;
 }) {
-  const title = displayTitle(entry);
+  const title = displayTitle(entry), mark = useMarks(entry.id);
   const video = !entry.imageFile && isVideoFile(entry.mediaFile);
   const text = entry.kind === 'iteration' ? (entry.prompt || entry.title) : entry.kind === 'link' ? (entry.label || entry.link) : (entry.body || entry.title);
   return (
-    <figure className={`block ${selected ? 'sel' : ''} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''}`} onClick={onClick} data-id={entry.id}>
+    <figure className={`block ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''}`} onClick={onClick} data-id={entry.id}>
       <div className="b-pic">
         {entry.imageFile ? <img src={media(entry.imageFile)} loading="lazy" decoding="async" alt={title} draggable={false} />
           : video ? <video src={media(entry.mediaFile) + '#t=0.1'} preload="metadata" muted />
@@ -101,21 +103,22 @@ export function Block({ entry, onClick, selected, why, count, small }: {
 }
 
 /** One capture, big, with its why and the way back to the real thing. */
-export function Focus({ entry, list, thread, all, board, projects, rooms, saveRooms, onRoom, onClose, onGo, onEvolution, onProject, onThemes, toast }: {
+export function Focus({ entry, list, thread, all, board, projects, rooms, saveRooms, onRoom, onClose, onGo, onEvolution, onProject, onThemes, onDelete, onMove, toast }: {
   entry: Entry; list: Entry[]; thread: Thread | null; all: Entry[]; board: ThemeBoard; projects: string[];
   rooms: Room[]; saveRooms: (r: Room[]) => void; onRoom: (id: string) => void;
   onClose: () => void; onGo: (id: string) => void; onEvolution: (threadID: string) => void;
   onProject: (name: string) => void; onThemes: () => void; toast: (t: string) => void;
+  /** Deleting and moving go through the app, so they can be undone. */
+  onDelete: (id: string) => void; onMove: (id: string, project: string) => void;
 }) {
   const [title, setTitle] = useState(entry.title);
   const [why, setWhy] = useState(entry.rationale);
   const [alt, setAlt] = useState(entry.alternatives);
   const [frame, setFrame] = useState(0);
-  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [below, setBelow] = useState<'related' | 'connections'>('related');
   const page = useRef<HTMLDivElement>(null);
-  useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); setZoom(null); setConnecting(false); page.current?.scrollTo(0, 0); }, [entry.id]);
+  useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); setConnecting(false); page.current?.scrollTo(0, 0); }, [entry.id]);
   const i = list.findIndex(e => e.id === entry.id);
   const prev = i > 0 ? list[i - 1] : null, next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
   const save = (patch: Partial<Entry>) => call('update', entry.id, patch);
@@ -128,14 +131,14 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const typing = /INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName);
-      if (e.key === 'Escape') { if (typing) (e.target as HTMLElement).blur(); else if (connecting) setConnecting(false); else if (zoom) setZoom(null); else onClose(); }
+      if (e.key === 'Escape') { if (typing) (e.target as HTMLElement).blur(); else if (connecting) setConnecting(false); else onClose(); }
       if (typing) return;
       if (e.key === 'ArrowLeft' && prev) onGo(prev.id);
       if (e.key === 'ArrowRight' && next) onGo(next.id);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [prev?.id, next?.id, connecting, !!zoom]);
+  }, [prev?.id, next?.id, connecting]);
 
   const frames = entry.frames?.length ? entry.frames : null;
   const image = frames ? frames[frame]?.imageFile : entry.imageFile;
@@ -158,8 +161,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
         <div className="focus-stage">
           {film ? <video key={film} src={media(film)} poster={media(entry.imageFile) || undefined} controls autoPlay muted loop />
             : live ? <iframe key={live} src={media(live)} sandbox="allow-scripts" title={displayTitle(entry)} />
-            : image ? <img key={image} src={media(image)} alt={displayTitle(entry)} className={zoom ? 'zoomed' : ''} style={zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
-                onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setZoom(zoom ? null : { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 }); }} />
+            : image ? <Zoomable key={image} file={image} title={displayTitle(entry)} toast={toast} />
             : <div className="focus-words">
                 {entry.kind === 'iteration' && entry.prompt ? <p className="quote">“{entry.prompt}”</p> : null}
                 {entry.body.trim() ? <p className={entry.kind === 'text' ? 'quote' : ''}>{entry.kind === 'text' ? `“${entry.body.trim()}”` : entry.body.trim()}</p> : null}
@@ -198,7 +200,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
                 <label className="f-label">Themes in {entry.project}</label>
                 {board.groups.map(g => <button key={g.id} className={`pop-row ${g.id === group?.id ? 'on' : ''}`} onClick={() => connect(g.id)}><span>{g.title}</span><em>{g.ids.length}</em></button>)}
                 {projects.filter(p => p !== entry.project).length > 0 && <label className="f-label">Move to</label>}
-                {projects.filter(p => p !== entry.project).map(p => <button key={p} className="pop-row" onClick={async () => { await call('move', [entry.id], p); setConnecting(false); toast(`Moved to ${p}`); }}><span>{p}</span></button>)}
+                {projects.filter(p => p !== entry.project).map(p => <button key={p} className="pop-row" onClick={() => { setConnecting(false); onMove(entry.id, p); }}><span>{p}</span></button>)}
                 <div className="pop-toggles">
                   <button className={entry.pivot ? 'on mark' : ''} onClick={() => save({ pivot: !entry.pivot })}>◆ Turning point</button>
                   <button className={entry.favorite ? 'on' : ''} onClick={() => save({ favorite: !entry.favorite })}>★ Favourite</button>
@@ -228,9 +230,10 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
 
           <div className="f-actions">
             <button onClick={async () => { await call('copyContext', entry.project, [entry.id]); toast('Copied for your agent'); }}><Icon d={I.agent} />Copy for agent</button>
-            {entry.imageFile && <button onClick={() => { call('copyImage', entry.imageFile); toast('Picture copied'); }}><Icon d={I.copy} />Copy picture</button>}
+            {image && <button onClick={() => { call('copyImage', image); toast('Picture copied'); }}><Icon d={I.copy} />Copy picture</button>}
+            {image && <button onClick={async () => { if (await call('saveImage', image, displayTitle(entry))) toast('Picture saved'); }}><Icon d={I.out} />Save picture</button>}
             {(entry.imageFile || entry.mediaFile) && <button onClick={() => call('reveal', entry.mediaFile ?? entry.imageFile)}><Icon d={I.folder} />Show file</button>}
-            <button className="danger" onClick={() => { if (confirm('Delete this capture? Its file is removed too.')) { call('remove', [entry.id]); onClose(); } }}><Icon d={I.trash} />Delete</button>
+            <button className="danger" onClick={() => onDelete(entry.id)}><Icon d={I.trash} />Delete</button>
           </div>
         </aside>
       </div>
@@ -248,10 +251,12 @@ const ORIGIN: Record<string, string> = {
   git: 'from git history', 'figma-history': 'from Figma’s version history', agent: 'filed by your agent', import: 'brought in',
 };
 
-export function useToast(): [string | null, (t: string) => void] {
-  const [text, setText] = useState<string | null>(null);
+export interface ToastAction { label: string; run: () => void }
+/** A line said at the bottom of the window. With something to take back it stays longer and carries the button. */
+export function useToast(): [string | null, (t: string, action?: ToastAction) => void, ToastAction | null] {
+  const [said, setSaid] = useState<{ text: string; action: ToastAction | null } | null>(null);
   const timer = useRef<number>(0);
-  return [text, (t: string) => { setText(t); clearTimeout(timer.current); timer.current = window.setTimeout(() => setText(null), 2200); }];
+  return [said?.text ?? null, (t, action) => { setSaid({ text: t, action: action ?? null }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setSaid(null), action ? 7000 : 2200); }, said?.action ?? null];
 }
 
 export function Empty({ title, children, mood = 'sleepy' }: { title: string; children?: React.ReactNode; mood?: Mood }) {

@@ -103,6 +103,12 @@ describe('rearranging', () => {
     expect(slot(grid, 200, 50)?.line.x).toBe(230);  // the line sits in the middle of the gap
     expect(slot([], 0, 0)).toBeNull();
   });
+  it('in a list, top and bottom halves decide', () => {
+    const rows: Rect[] = ['a', 'b', 'c'].map((id, i) => ({ id, x: 0, y: i * 60, w: 800, h: 60 }));
+    expect(slot(rows, 700, 70, true)).toEqual({ before: 'b', line: { x: 0, y: 60, w: 800, h: 0 } });
+    expect(slot(rows, 10, 110, true)?.before).toBe('c');
+    expect(slot(rows, 10, 170, true)?.before).toBeNull();
+  });
 });
 
 describe('windowing', () => {
@@ -167,5 +173,54 @@ describe('zooming a picture', () => {
   });
   it('stays centred on an axis that still fits', () => {
     expect(clamp({ k: 1.1, x: 300, y: 300 }, pic, stage)).toEqual({ k: 1.1, x: 0, y: 0 });
+  });
+});
+
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { Archive } from '../src/core/store';
+
+describe('taking a delete back', () => {
+  const open = () => new Archive(fs.mkdtempSync(path.join(os.tmpdir(), 'ghast-undo-')));
+  const withPicture = (a: Archive, project: string, file: string) => { const e = newEntry('capture', project); e.imageFile = file; fs.writeFileSync(path.join(a.imagesDir, file), 'x'); return a.add(e); };
+  it('keeps the picture until the delete is final, and restores the capture', () => {
+    const a = open(), e = withPicture(a, 'One', 'a.png'), other = withPicture(a, 'One', 'b.png');
+    const gone = a.remove([e.id], true);
+    expect(gone.map(x => x.id)).toEqual([e.id]);
+    expect(a.get(e.id)).toBeNull();
+    expect(fs.existsSync(path.join(a.imagesDir, 'a.png'))).toBe(true);
+    expect(a.restore(gone)).toBe(1);
+    expect(a.get(e.id)?.imageFile).toBe('a.png');
+    expect(a.restore(gone)).toBe(0); // not twice
+    expect(a.entries.length).toBe(2);
+    a.dropFiles(a.remove([other.id], true));
+    expect(fs.existsSync(path.join(a.imagesDir, 'b.png'))).toBe(false);
+    expect(fs.existsSync(path.join(a.imagesDir, 'a.png'))).toBe(true);
+    a.close();
+  });
+  it('never drops a file something else still uses', () => {
+    const a = open(), e = withPicture(a, 'One', 'same.png'), twin = withPicture(a, 'One', 'same.png');
+    const first = a.remove([e.id], true), second = a.remove([twin.id], true);
+    a.dropFiles(first, second); // the second delete can still be undone
+    expect(fs.existsSync(path.join(a.imagesDir, 'same.png'))).toBe(true);
+    a.dropFiles(second);
+    expect(fs.existsSync(path.join(a.imagesDir, 'same.png'))).toBe(false);
+    a.close();
+  });
+  it('deleting for good still removes the file at once', () => {
+    const a = open(), e = withPicture(a, 'One', 'c.png');
+    a.remove([e.id]);
+    expect(fs.existsSync(path.join(a.imagesDir, 'c.png'))).toBe(false);
+    a.close();
+  });
+  it('moves many at once and says so once', () => {
+    const a = open(), x = a.add(newEntry('note', 'One')), y = a.add(newEntry('note', 'One'));
+    let told = 0; a.on('change', () => told++);
+    expect(a.updateMany([{ id: x.id, patch: { project: 'Two' } }, { id: y.id, patch: { project: 'Two' } }, { id: 'nope', patch: { project: 'Two' } }])).toBe(2);
+    expect(told).toBe(1);
+    expect(a.entriesOf('Two').length).toBe(2);
+    expect(a.projects.some(p => p.name === 'Two')).toBe(true);
+    a.close();
   });
 });

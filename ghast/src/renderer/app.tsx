@@ -2,11 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { answer as answerAsk, planFor, sentNote, withModel } from '../core/ask';
 import { questionsFor } from '../core/questions';
 import { ROOMS_KEY, Room, addRoom, roomsOf } from '../core/rooms';
+import { UndoStack, placesOf, said } from '../core/undo';
 import { Zoom, reconcileBoard, threadOf, threads as findThreads } from '../core/sense';
 import { LensID } from '../core/story';
 import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic } from '../core/types';
 import { call, ghast, useAppState } from './api';
+import { GridLayer, GridOpts, clickSelect, quickLook, useGrid } from './grid';
 import { ContextMenu, Focus, Ghost, Icon, I, MenuItem, useToast } from './parts';
+import { selection, useSelection } from './selection';
 import { AskState, AskView } from './views/ask';
 import { Blocks, DEFAULT_VIEW, ViewOptions } from './views/blocks';
 import { Evolution } from './views/evolution';
@@ -42,7 +45,6 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const [zoom, setZoom] = useState<Zoom>(1);
   const [query, setQuery] = useState('');
   const [focus, setFocus] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [thread, setThread] = useState<string | null>(null);
   const [lens, setLens] = useState<LensID>('agent');
   const [sheet, setSheet] = useState<'settings' | 'project' | 'account' | null>(null);
@@ -52,7 +54,12 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const [opts, setOpts] = useState<ViewOptions>(DEFAULT_VIEW);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [dropping, setDropping] = useState(false);
-  const [toastText, toast] = useToast();
+  const [toastText, toast, toastAct] = useToast();
+  // What was just deleted, moved or rearranged, and how to put it back.
+  const undos = useRef(new UndoStack<() => Promise<string> | string>());
+  const roomsNow = useRef<Room[]>([]);
+  const gridOpts = useRef<GridOpts | null>(null);
+  const gridDown = useGrid(gridOpts);
   const search = useRef<HTMLInputElement>(null);
   // The palette: open or not, and what its field starts with. `n` remounts it so a reopen starts clean.
   const [palette, setPalette] = useState<{ start: string; n: number } | null>(null);
@@ -87,29 +94,28 @@ export function App({ initialRoute }: { initialRoute: string }) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'f') { e.preventDefault(); setFocus(null); setAsked(null); setTimeout(() => search.current?.focus(), 30); }
       if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); setSheet('settings'); }
       if (e.key === 'Escape' && pop) { setPop(null); return; }
-      if (e.key === 'Escape' && !typing && !focus) setSelected(new Set());
       if (!typing && !focus && !e.metaKey && !e.ctrlKey && e.key >= '1' && e.key <= '6') { setAsked(null); setView('project'); setTab(TABS[Number(e.key) - 1].id); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [focus, pop, onboarded, !!palette]);
   // An answer is a temporary group: going anywhere else lets it go.
-  useEffect(() => { askSeq.current++; setAsked(null); }, [view, tab, lib, room, project]);
+  useEffect(() => { askSeq.current++; setAsked(null); selection.clear(); }, [view, tab, lib, room, project]);
   useEffect(() => { if (focus) setAsked(a => { const i = a ? a.answer.hits.findIndex(h => h.id === focus) : -1; return a && i >= 0 && i !== a.at ? { ...a, at: i } : a; }); }, [focus]);
 
   if (!state) return <div className="boot"><Ghost size={44} mood="sleepy" float /></div>;
 
-  const open = (name: string) => { setAsked(null); setProject(name); setView('project'); setTab('blocks'); setFocus(null); setSelected(new Set()); setQuery(''); setPop(null); call('saveSettings', { currentProject: name }); };
+  const open = (name: string) => { setAsked(null); setProject(name); setView('project'); setTab('blocks'); setFocus(null); selection.clear(); setQuery(''); setPop(null); call('saveSettings', { currentProject: name }); };
   const openEntry = (id: string, e?: React.MouseEvent) => {
-    if (e && (e.metaKey || e.ctrlKey || e.shiftKey)) {
-      const next = new Set(selected); next.has(id) ? next.delete(id) : next.add(id); setSelected(next); return;
-    }
-    if (selected.size) { setSelected(new Set()); }
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey)) { clickSelect(id, e); return; }
+    if (selection.get().ids.size) selection.set({ ids: new Set(), anchor: null });
+    selection.setCursor(id);
     setFocus(id);
   };
   const openMenu = (id: string, e: React.MouseEvent) => setMenu({ id, x: e.clientX, y: e.clientY });
   const meta = state.projects.find(p => p.name === current);
   const rooms = roomsOf(state.themes);
+  roomsNow.current = rooms;
   const saveRooms = (next: Room[]) => call('saveThemes', ROOMS_KEY, { groups: next, touched: true });
   const names = state.projects.filter(p => !p.archived).map(p => p.name);
   const askList = asked ? asked.answer.hits.map(h => state.entries.find(e => e.id === h.id)).filter((e): e is Entry => !!e) : null;
@@ -142,17 +148,86 @@ export function App({ initialRoute }: { initialRoute: string }) {
     else await call('addNote', current, { kind: 'note', body: text });
     setDraft(''); setPop(null); toast(`Kept in ${current}`);
   };
-  const menuFor = (e: Entry): (MenuItem | null)[] => [
-    { label: 'Open', icon: I.out, run: () => setFocus(e.id) },
-    { label: e.favorite ? 'Remove favourite' : 'Favourite', icon: I.star, on: !!e.favorite, run: () => call('update', e.id, { favorite: !e.favorite }) },
-    { label: e.pivot ? 'Not a turning point' : 'Turning point', on: !!e.pivot, run: () => call('update', e.id, { pivot: !e.pivot }) },
-    null,
-    { label: 'Copy for agent', icon: I.agent, run: async () => { await call('copyContext', e.project, [e.id]); toast('Copied for your agent'); } },
-    ...(e.imageFile ? [{ label: 'Copy picture', icon: I.copy, run: () => { call('copyImage', e.imageFile); toast('Picture copied'); } }] : []),
-    ...(e.imageFile || e.mediaFile ? [{ label: 'Show file', icon: I.folder, run: () => call('reveal', e.mediaFile ?? e.imageFile) }] : []),
-    null,
-    { label: 'Delete', icon: I.trash, danger: true, run: () => { if (confirm('Delete this capture? Its file is removed too.')) call('remove', [e.id]); } },
-  ];
+  // Deleting, moving and connecting are not asked about: each says what it did and can be taken back.
+  const did = (label: string, undo: () => Promise<string> | string) => { undos.current.push(label, undo); toast(label, { label: 'Undo', run: undoLast }); };
+  const undoLast = async () => { const last = undos.current.pop(); toast(last ? await last.undo() : 'Nothing to undo'); };
+  const removeIDs = async (ids: string[]) => {
+    const n = await call<number>('remove', ids);
+    if (!n) return;
+    selection.set({ ids: new Set([...selection.get().ids].filter(id => !ids.includes(id))), anchor: null });
+    did(said.deleted(n), async () => { const back = await call<number>('restore', ids); return back === 1 ? '1 block put back' : `${back} blocks put back`; });
+  };
+  const moveIDs = async (ids: string[], to: string) => {
+    const places = placesOf(state.entries, ids).filter(p => p.project !== to);
+    if (!places.length) return;
+    await call('move', places.map(p => p.id), to);
+    selection.clear();
+    did(said.moved(places.length, to), async () => { await call('place', places); return places.length === 1 ? 'Moved back' : `${places.length} blocks moved back`; });
+  };
+  // Rooms are read afresh when something is taken back, so an undo never brings back a stale copy of the others.
+  const patchRoom = (id: string, ids: (now: string[]) => string[]) => saveRooms(roomsNow.current.map(r => r.id === id ? { ...r, ids: ids(r.ids) } : r));
+  const connectIDs = (ids: string[], roomID: string) => {
+    const r = rooms.find(x => x.id === roomID);
+    if (!r) return;
+    const add = ids.filter(id => !r.ids.includes(id));
+    if (!add.length) { toast(`Already in ${r.title}`); return; }
+    patchRoom(roomID, now => [...now, ...add.filter(id => !now.includes(id))]);
+    did(said.connected(add.length, r.title), () => { patchRoom(roomID, now => now.filter(id => !add.includes(id))); return `Taken out of ${r.title} again`; });
+  };
+  const disconnectIDs = (ids: string[], roomID: string) => {
+    const r = rooms.find(x => x.id === roomID);
+    if (!r) return;
+    const was = r.ids, out = ids.filter(id => was.includes(id));
+    if (!out.length) return;
+    patchRoom(roomID, now => now.filter(id => !out.includes(id)));
+    selection.clear();
+    did(said.removed(out.length, r.title), () => { patchRoom(roomID, now => was.filter(id => out.includes(id) || now.includes(id)).concat(now.filter(id => !was.includes(id)))); return `Back in ${r.title}`; });
+  };
+  const rearrange = (roomID: string, next: string[]) => {
+    const r = rooms.find(x => x.id === roomID);
+    if (!r) return;
+    const was = r.ids;
+    patchRoom(roomID, () => next);
+    did(said.reordered(r.title), () => { patchRoom(roomID, now => was.filter(id => now.includes(id)).concat(now.filter(id => !was.includes(id)))); return 'Back in the order it was'; });
+  };
+  const openRoom = view === 'home' && lib === 'rooms' && room ? rooms.find(r => r.id === room) ?? null : null;
+  // One menu for a block, wherever it is met: a grid, the timeline, the map, what's related.
+  const menuFor = (e: Entry): (MenuItem | null)[] => {
+    const sel = selection.get().ids, many = sel.has(e.id) && sel.size > 1 ? [...sel] : null;
+    if (many) return [
+      { label: `Copy ${many.length} for agent`, icon: I.agent, run: async () => { await call('copyContext', e.project, many); toast(`${many.length} copied for your agent`); } },
+      { label: `Favourite ${many.length}`, icon: I.star, run: () => { call('updateMany', many, { favorite: true }); } },
+      ...(openRoom ? [null, { label: `Take ${many.length} out of this room`, icon: I.close, run: () => disconnectIDs(many, openRoom.id) }] : []),
+      null,
+      { label: `Delete ${many.length}`, icon: I.trash, danger: true, hint: '⌫', run: () => removeIDs(many) },
+    ];
+    return [
+      { label: 'Open', icon: I.out, hint: '↵', run: () => { selection.setCursor(e.id); setFocus(e.id); } },
+      ...(focus ? [] : [{ label: 'Quick look', icon: I.search, hint: 'Space', run: () => { selection.setCursor(e.id); quickLook(true); } }]),
+      null,
+      { label: e.favorite ? 'Remove favourite' : 'Favourite', icon: I.star, on: !!e.favorite, run: () => call('update', e.id, { favorite: !e.favorite }) },
+      { label: e.pivot ? 'Not a turning point' : 'Turning point', on: !!e.pivot, run: () => call('update', e.id, { pivot: !e.pivot }) },
+      null,
+      { label: 'Copy for agent', icon: I.agent, run: async () => { await call('copyContext', e.project, [e.id]); toast('Copied for your agent'); } },
+      ...(e.imageFile ? [{ label: 'Copy picture', icon: I.copy, run: () => { call('copyImage', e.imageFile); toast('Picture copied'); } },
+        { label: 'Save picture…', icon: I.out, run: async () => { if (await call('saveImage', e.imageFile, displayTitle(e))) toast('Picture saved'); } }] : []),
+      ...(e.imageFile || e.mediaFile ? [{ label: 'Show file', icon: I.folder, run: () => call('reveal', e.mediaFile ?? e.imageFile) }] : []),
+      null,
+      ...(openRoom?.ids.includes(e.id) ? [{ label: 'Take out of this room', icon: I.close, run: () => disconnectIDs([e.id], openRoom.id) }] : []),
+      { label: 'Delete', icon: I.trash, danger: true, hint: '⌫', run: () => { if (focus === e.id) setFocus(null); removeIDs([e.id]); } },
+    ];
+  };
+  // A right-click on a block anywhere in the window, unless the view has a menu of its own for it.
+  const blockMenu = (e: React.MouseEvent) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+    if (!el || e.defaultPrevented || el.closest('.palette, .onboarding') || !state.entries.some(x => x.id === el.dataset.id)) return;
+    e.preventDefault(); openMenu(el.dataset.id!, e);
+  };
+  gridOpts.current = {
+    on: onboarded && !focus && !palette && !sheet && !pop && !asked && !menu,
+    entries: state.entries, rooms, room: openRoom,
+    open: id => { selection.setCursor(id); setFocus(id); }, remove: removeIDs, moveTo: moveIDs, connect: connectIDs, rearrange, undo: undoLast,
+  };
   const menuEntry = menu ? state.entries.find(e => e.id === menu.id) : null;
 
   // Ask. The answer from this computer is on screen at once; if a key is set, a model's plan is folded in when it arrives.
@@ -164,7 +239,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
     const seq = ++askSeq.current, all = state.entries, boards = state.themes;
     const plan = planFor(q);
     rememberAsked({ q, scope });
-    setFocus(null); setSelected(new Set()); setPop(null);
+    setFocus(null); selection.clear(); setPop(null);
     setAsked({ answer: answerAsk(q, all, scope, plan, { boards }), at: 0, seq, note: HERE, busy: model ? `${model} is reading titles and whys to plan the search` : null });
     if (!model) return;
     const r = await call<{ reply?: string; keys?: [string, string][]; error?: string; sent: { count: number; model: string; provider: string } } | null>('askPlan', q, scope).catch(() => null);
@@ -218,7 +293,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   if (!state.settings.onboarded) return <div className={`app ${state.platform}`}><Onboarding state={state} onDone={(name, everything) => { if (name) open(name); if (everything) setOpts({ ...opts, show: 'auto' }); }} /></div>;
 
   return (
-    <div className={`app ${state.platform}`} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={e => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={onDrop}>
+    <div className={`app ${state.platform}`} onContextMenu={blockMenu} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={e => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={onDrop}>
       <header className="topbar">
         <nav className="tabs">
           {view === 'home'
@@ -234,7 +309,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
         </div>
       </header>
 
-      <main className="main">
+      <main className="main" onPointerDown={gridDown}>
         <div className="crumb">
           <h1>
             <button onClick={() => { setAsked(null); setView('home'); }}>Ghast</button><i>/</i>
@@ -247,9 +322,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
         {asked ? <div className="content" key="ask"><AskView ask={asked} entries={state.entries} blocked={!!focus || !!palette || !!sheet || !!pop} onStep={at => setAsked(a => a && { ...a, at })} onOpen={id => setFocus(id)} onKeep={keepAsk} onAgain={() => openPalette('? ' + asked.answer.question)} onDismiss={() => { askSeq.current++; setAsked(null); }} onMenu={openMenu} /></div>
         : view === 'home' ? <div className="content" key={'lib' + lib}><Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} /></div> : current && meta && (
           <div className="content" key={current + tab}>
-            {tab === 'blocks' && <Blocks meta={meta} entries={entries} threads={threads} saved={state.themes[current]} view={opts} query={query} selected={selected} onOpen={openEntry} onMenu={openMenu}
+            {tab === 'blocks' && <Blocks meta={meta} entries={entries} threads={threads} saved={state.themes[current]} view={opts} query={query} onOpen={openEntry} onMenu={openMenu}
               onThemes={() => setTab('themes')} onSources={() => setSheet('project')} onAdd={w => { setDraft(''); setPop(w); }} gesture={state.gesture} />}
-            {tab === 'timeline' && <Timeline entries={entries} zoom={zoom} setZoom={setZoom} query={query} selected={selected} onOpen={openEntry} gesture={state.gesture} />}
+            {tab === 'timeline' && <Timeline entries={entries} zoom={zoom} setZoom={setZoom} query={query} onOpen={openEntry} gesture={state.gesture} />}
             {tab === 'evolution' && <Evolution threads={threads} active={thread} setActive={setThread} onOpen={id => setFocus(id)} />}
             {tab === 'themes' && <Themes project={current} entries={entries} saved={state.themes[current]} onOpen={openEntry} />}
             {tab === 'lookback' && <LookBack entries={entries} onOpen={id => setFocus(id)} toast={toast} />}
@@ -262,7 +337,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
 
       <nav className="dock">
         <button className={`tile lib ${view === 'home' ? 'on' : ''}`} onClick={() => { setAsked(null); setView('home'); setPop(null); }}><Ghost size={22} /><span>Library</span></button>
-        <button className={`tile proj ${view === 'project' ? 'on' : ''}`} onClick={() => setPop(pop === 'switch' ? null : 'switch')} title="Switch project"><Icon d={I.folder} size={20} /><span>{current ?? 'Project'}</span></button>
+        <button className={`tile proj ${view === 'project' ? 'on' : ''}`} data-drop={current ? `project:${current}` : undefined} onClick={() => setPop(pop === 'switch' ? null : 'switch')} title="Switch project"><Icon d={I.folder} size={20} /><span>{current ?? 'Project'}</span></button>
         <i className="gap" />
         <button className="round" onClick={() => { setView('project'); setTab('lookback'); setPop(null); }} title="Look back" aria-label="Look back"><Icon d={I.inbox} size={18} />{asks > 0 && <em>{asks}</em>}</button>
         <button className={`round me ${pop === 'me' ? 'on' : ''}`} onClick={() => setPop(pop === 'me' ? null : 'me')} title="Ghast" aria-label="Settings"><Icon d={I.gear} size={18} /><i className={`dot ${mode}`} /></button>
@@ -331,22 +406,12 @@ export function App({ initialRoute }: { initialRoute: string }) {
         <button className={`fab ${pop === 'add' || pop === 'note' || pop === 'link' ? 'on' : ''}`} onClick={() => setPop(pop === 'add' || pop === 'note' || pop === 'link' ? null : 'add')} aria-label="Add" title="Add"><Icon d={I.plus} size={22} /></button>
       </div>
 
-      {selected.size > 0 && (
-        <div className="selbar">
-          <b>{selected.size} selected</b>
-          <button onClick={async () => { await call('copyContext', current, [...selected]); toast(`${selected.size} copied for your agent`); }}><Icon d={I.agent} />Copy for agent</button>
-          <button onClick={() => { for (const id of selected) call('update', id, { favorite: true }); setSelected(new Set()); }}><Icon d={I.star} />Favourite</button>
-          <select value="" onChange={async e => { const to = e.target.value; if (to) { await call('move', [...selected], to); toast(`${selected.size} moved to ${to}`); setSelected(new Set()); } }}>
-            <option value="">Move to…</option>{names.filter(n => n !== current).map(n => <option key={n}>{n}</option>)}
-          </select>
-          <button onClick={() => { if (confirm(`Delete ${selected.size} captures?`)) { call('remove', [...selected]); setSelected(new Set()); } }}><Icon d={I.trash} />Delete</button>
-          <button className="icon" onClick={() => setSelected(new Set())}><Icon d={I.close} /></button>
-        </div>
-      )}
+      {!focused && <SelBar current={current} projects={names} rooms={rooms} room={openRoom} toast={toast} onMove={moveIDs} onConnect={connectIDs} onTakeOut={disconnectIDs} onDelete={removeIDs} />}
 
       {focused && <Focus entry={focused} list={focusList} thread={focusThread} all={state.entries} board={reconcileBoard(state.themes[focused.project], focusEntries)} projects={names} rooms={rooms} saveRooms={saveRooms}
         onRoom={id => { setRoom(id); setLib('rooms'); setView('home'); setFocus(null); }}
         onClose={() => setFocus(null)} onGo={setFocus} toast={toast}
+        onDelete={id => { setFocus(null); removeIDs([id]); }} onMove={(id, to) => moveIDs([id], to)}
         onProject={name => { open(name); }}
         onThemes={() => { if (focused.project !== current) open(focused.project); setTab('themes'); setView('project'); setFocus(null); }}
         onEvolution={id => { if (focused.project !== current) open(focused.project); setThread(id); setTab('evolution'); setView('project'); setFocus(null); }} />}
@@ -358,7 +423,34 @@ export function App({ initialRoute }: { initialRoute: string }) {
       {sheet === 'account' && <AccountSheet state={state} onClose={() => setSheet(null)} toast={toast} />}
       {sheet === 'project' && meta && <ProjectSheet key={meta.name} project={meta} state={state} count={entries.length} onClose={() => setSheet(null)} toast={toast} />}
       {dropping && <div className="dropzone"><div>Drop to bring into <b>{current}</b></div></div>}
-      {toastText && <div className="toast">{toastText}</div>}
+      <GridLayer entries={state.entries} projects={names} rooms={rooms} current={current} onOpen={id => setFocus(id)} />
+      {toastText && <div className={`toast ${toastAct ? 'act' : ''}`} role="status"><span>{toastText}</span>{toastAct && <button onClick={toastAct.run}>{toastAct.label}<kbd>{state.platform === 'darwin' ? '⌘Z' : 'Ctrl Z'}</kbd></button>}</div>}
+    </div>
+  );
+}
+
+/** What can be done to a selection, in the dark of the dock. It listens for the selection itself, so the page behind it doesn't redraw. */
+function SelBar({ current, projects, rooms, room, toast, onMove, onConnect, onTakeOut, onDelete }: {
+  current: string | null; projects: string[]; rooms: Room[]; room: Room | null; toast: (t: string) => void;
+  onMove: (ids: string[], to: string) => void; onConnect: (ids: string[], roomID: string) => void; onTakeOut: (ids: string[], roomID: string) => void; onDelete: (ids: string[]) => void;
+}) {
+  const sel = useSelection();
+  if (!sel.ids.size) return null;
+  const ids = [...sel.ids];
+  return (
+    <div className="selbar" role="toolbar" aria-label="Selection">
+      <b>{ids.length} selected</b>
+      <button onClick={async () => { await call('copyContext', current, ids); toast(`${ids.length} copied for your agent`); }}><Icon d={I.agent} />Copy for agent</button>
+      <button onClick={() => { call('updateMany', ids, { favorite: true }); selection.clear(); }}><Icon d={I.star} />Favourite</button>
+      <select value="" aria-label="Move to a project" onChange={e => { if (e.target.value) onMove(ids, e.target.value); }}>
+        <option value="">Move to…</option>{projects.map(n => <option key={n}>{n}</option>)}
+      </select>
+      {rooms.length > 0 && <select value="" aria-label="Connect to a room" onChange={e => { if (e.target.value) { onConnect(ids, e.target.value); selection.clear(); } }}>
+        <option value="">Connect to…</option>{rooms.filter(r => r.id !== room?.id).map(r => <option key={r.id} value={r.id}>{r.title}</option>)}
+      </select>}
+      {room && <button onClick={() => onTakeOut(ids, room.id)}><Icon d={I.close} />Take out</button>}
+      <button onClick={() => onDelete(ids)}><Icon d={I.trash} />Delete</button>
+      <button className="icon" onClick={() => selection.clear()} aria-label="Clear the selection"><Icon d={I.close} /></button>
     </div>
   );
 }

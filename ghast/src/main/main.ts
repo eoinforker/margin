@@ -122,7 +122,7 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => { /* Ghast keeps running in the tray */ if (testing) app.quit(); });
-app.on('before-quit', () => { quitting = true; archive?.close(); sources?.stop(); front?.stop(); stopDoubleTap(); });
+app.on('before-quit', () => { quitting = true; emptyBin(); archive?.close(); sources?.stop(); front?.stop(); stopDoubleTap(); });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 
 // MARK: Windows
@@ -314,13 +314,27 @@ function wireIPC() {
 
     // Entries
     update: (id: string, patch: Partial<Entry>) => archive.update(id, patch),
-    remove: (ids: string[]) => archive.remove(ids),
+    // Deleting is not asked about, so it can be taken back: the pictures stay on disk until the delete is too old to undo, or Ghast quits.
+    remove: (ids: string[]) => {
+      const gone = archive.remove(ids, true);
+      if (gone.length) bin.push(gone);
+      while (bin.length > 30) archive.dropFiles(bin.shift()!, bin.flat());
+      return gone.length;
+    },
+    restore: (ids: string[]) => {
+      const want = new Set(ids), back: Entry[] = [];
+      for (let i = bin.length - 1; i >= 0; i--) { back.push(...bin[i].filter(e => want.has(e.id))); bin[i] = bin[i].filter(e => !want.has(e.id)); if (!bin[i].length) bin.splice(i, 1); }
+      return archive.restore(back);
+    },
+    updateMany: (ids: string[], patch: Partial<Entry>) => archive.updateMany(ids.map(id => ({ id, patch }))),
+    /** Puts each block in the project named for it: a move taken back, when the blocks came from several places. */
+    place: (places: { id: string; project: string }[]) => archive.updateMany(places.map(p => ({ id: p.id, patch: { project: p.project } }))),
     addNote: (project: string, fields: Partial<Entry>) => {
       const e = newEntry(fields.kind ?? 'note', project);
       Object.assign(e, fields, { origin: 'manual' });
       return archive.add(e);
     },
-    move: (ids: string[], project: string) => { for (const id of ids) archive.update(id, { project }); },
+    move: (ids: string[], project: string) => archive.updateMany(ids.map(id => ({ id, patch: { project } }))),
     answer: (q: Question, text: string) => {
       const r = answer(q, text);
       if (r.patch) archive.update(r.patch.id, r.patch.patch);
@@ -395,6 +409,7 @@ function wireIPC() {
     askPlan: (question: string, scope: string | null) => askPlan(question, scope),
     copy: (text: string) => writeText(text),
     copyImage: (file: string) => { const p = archive.mediaPath(file); if (p) return writeImage(nativeImage.createFromPath(p)); },
+    saveImage: (file: string, name: string) => saveImage(file, name),
     mcpConfig: () => mcpConfig(),
 
     // Updates. Restarting only ever happens from here: a button the person pressed.
@@ -428,6 +443,15 @@ function wireIPC() {
     'overlay:cancel': () => capture.closeOverlay(),
   };
 
+  // Dragging a picture out of the window, onto the desktop or into another app. It has to start inside the drag event, so it is sent, not asked.
+  ipcMain.on('ghast:drag', (e, file: string) => {
+    const p = typeof file === 'string' ? archive.mediaPath(file) : null;
+    if (!p) return;
+    let icon = nativeImage.createFromPath(p);
+    if (icon.isEmpty()) icon = nativeImage.createFromPath(asset('icon.png')); else { const s = icon.getSize(), k = Math.min(1, 160 / Math.max(s.width, s.height, 1)); icon = icon.resize({ width: Math.max(1, Math.round(s.width * k)), height: Math.max(1, Math.round(s.height * k)) }); }
+    try { e.sender.startDrag({ file: p, icon }); } catch { /* nothing to carry */ }
+  });
+
   ipcMain.handle('ghast', async (_e, method: string, ...args: unknown[]) => {
     const fn = api[method];
     if (!fn) throw new Error(`Unknown request: ${method}`);
@@ -436,6 +460,29 @@ function wireIPC() {
 
   // For end-to-end tests: drive what a gesture would.
   if (testing) (globalThis as any).__ghast = { archive, capture, island, sources, front, showMain, gesture, openLink, get updates() { return updates; } };
+}
+
+/** Deleted captures that can still be put back, oldest first. Their files are let go when they leave this list. */
+const bin: Entry[][] = [];
+function emptyBin() { if (!archive) return; for (const gone of bin.splice(0)) archive.dropFiles(gone); }
+
+/** Saves a copy of a picture where the person chooses. Returns where it went, or null if they changed their mind. */
+async function saveImage(file: string, name: string): Promise<string | null> {
+  const from = archive.mediaPath(file);
+  if (!from) return null;
+  const ext = path.extname(from) || '.png';
+  const base = (name.replace(/[\\/:*?"<>|\n\r]+/g, ' ').trim().slice(0, 80) || 'Capture') + ext;
+  let to: string | undefined;
+  // Under test there is no dialog to click: GHAST_SAVE_TO is the folder the copy goes to.
+  if (testing && process.env.GHAST_SAVE_TO) { fs.mkdirSync(process.env.GHAST_SAVE_TO, { recursive: true }); to = path.join(process.env.GHAST_SAVE_TO, base); }
+  else if (testing) return null;
+  else {
+    const r = main && !main.isDestroyed() ? await dialog.showSaveDialog(main, { title: 'Save picture', defaultPath: path.join(app.getPath('downloads'), base) }) : await dialog.showSaveDialog({ title: 'Save picture', defaultPath: base });
+    if (r.canceled || !r.filePath) return null;
+    to = r.filePath;
+  }
+  fs.copyFileSync(from, to);
+  return to;
 }
 
 async function pickFolder(title: string): Promise<string | null> {
