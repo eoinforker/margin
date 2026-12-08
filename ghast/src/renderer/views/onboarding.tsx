@@ -41,8 +41,9 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
   // One block from an example project, a picture with a short why, to show on the first screen what Ghast keeps.
   const example = useMemo(() => {
     const ex = new Set(state.projects.filter(p => p.example).map(p => p.name));
-    return state.entries.filter(e => ex.has(e.project) && e.imageFile && hasWhy(e) && e.rationale.trim().length <= 90 && (e.width ?? 4) >= (e.height ?? 3))
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null;
+    const fit = state.entries.filter(e => ex.has(e.project) && e.imageFile && hasWhy(e) && e.rationale.trim().length <= 90 && (e.width ?? 4) >= (e.height ?? 3));
+    // The same slide the web's sign-in shows, where the example has it; otherwise its earliest such block.
+    return fit.find(e => e.imageFile === 'demo-problem-slide.jpg') ?? fit.sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null;
   }, []);
   const target = (whyID ? blocks.find(e => e.id === whyID) : null) ?? firstBlock(state.entries, project);
   const landed = !!whyID && !!target && hasWhy(target);
