@@ -524,7 +524,7 @@ export function createApp(env: Env, opts: Options = {}) {
   }
 
   async function api(req: Request, parts: string[], url: URL): Promise<Response> {
-    const m = req.method, [a, b, c] = parts;
+    const m = req.method, [a, b, c, d] = parts;
 
     if (a === 'status' && m === 'GET') return json({ ok: true, email: mail.configured, requireVerifiedEmail: mustVerify, reportReasons: REPORT_REASONS,
       limits: { blocksPerRoom: LIMITS.blocks, pictureBytes: LIMITS.file, roomBytes: max.roomBytes, accountBytes: max.accountBytes, rooms: max.rooms, sessionDays: SESSION_DAYS } });
@@ -699,8 +699,17 @@ export function createApp(env: Env, opts: Options = {}) {
       const { rooms, next } = await roomsOf(['r.user_id IN (SELECT followee FROM follows WHERE follower = ?)'], [user.id], pageOf(url, 60, 100));
       return json({ people, rooms, next });
     }
+    // Who follows you is yours to see, and nobody else's: a profile only ever gives the number.
+    if (a === 'followers' && !b && m === 'GET') {
+      const user = await need(req);
+      const people = await many<{ handle: string; name: string; since: string }>('SELECT u.handle, u.name, f.created_at AS since FROM follows f JOIN users u ON u.id = f.follower WHERE f.followee = ? AND u.suspended_at IS NULL ORDER BY f.created_at DESC LIMIT 200', user.id);
+      const mine = new Set((await many<{ handle: string }>('SELECT u.handle FROM follows f JOIN users u ON u.id = f.followee WHERE f.follower = ?', user.id)).map(r => r.handle));
+      return json({ people: people.map(p => ({ ...p, followed: mine.has(p.handle) })) });
+    }
+    // One block of a public room, as its page on the web shows it: its neighbours, and the public rooms it was connected to.
+    if (a === 'u' && b && c && d && parts.length === 4 && m === 'GET') return json((await blockView(b, c, d)) ?? fail(404, 'That block isn’t public.'));
     if (a === 'u' && b && !c && m === 'GET') return json((await profile(b, await who(req), pageOf(url, 60, 100))) ?? fail(404, 'Nobody has that handle.'));
-    if (a === 'u' && b && c && m === 'GET') return json((await room(b, c, url.searchParams.has('limit') || url.searchParams.has('cursor') ? pageOf(url, 100, LIMITS.blocks) : undefined)) ?? fail(404, 'That room isn’t public.'));
+    if (a === 'u' && b && c && parts.length === 3 && m === 'GET') return json((await room(b, c, url.searchParams.has('limit') || url.searchParams.has('cursor') ? pageOf(url, 100, LIMITS.blocks) : undefined)) ?? fail(404, 'That room isn’t public.'));
     if (a === 'follow' && b && (m === 'PUT' || m === 'DELETE')) {
       const user = await need(req);
       const them = (await one<User>('SELECT * FROM users WHERE handle = ?', b)) ?? fail(404, 'Nobody has that handle.');

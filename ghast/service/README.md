@@ -18,8 +18,8 @@ local development and tests.
 | Rooms | `PUT /api/rooms/:slug` publishes or updates one; `DELETE` takes it down. |
 | Pictures | content-addressed by SHA-256, so a picture is stored once. PNG, JPEG, WebP and GIF only, 10 MB each. What a file is, is read from its bytes, not from what the upload calls it. |
 | Limits | 500 blocks and 500 MB of pictures a room; 200 rooms and 2 GB of pictures an account. Tries at signing up, signing in and uploading are counted. |
-| People | follow and unfollow; `/api/following` is only who you chose. |
-| Connections | a block kept from someone else's room carries where it came from, and the original counts it. |
+| People | follow and unfollow; `/api/following` is only who you chose. `GET /api/followers` (signed in) is who follows you: `{ people: [{ handle, name, since, followed }] }`, told to you alone; a profile only ever gives the number. `PATCH /api/me { name?, bio? }` changes your own page. |
+| Connections | a block kept from someone else's room carries where it came from, and the original counts it. `GET /api/u/:handle/:slug/:block` is one block as its page shows it: `{ room, block, index, total, prev?, next?, rooms }`, where `rooms` are the public rooms it was connected to. |
 | Reports | anyone can report a public room; an admin with the secret can take a room down, block its pictures, or suspend an account. |
 | Pages | `/`, `/:handle`, `/:handle/:slug` and `/:handle/:slug/:block` are plain HTML with no scripts, in the website's design. So are the two with a form: `/reset` and `/report/:handle/:slug`. See "The public pages". |
 

@@ -103,6 +103,24 @@ describe('service', () => {
     await call('PUT', '/api/rooms/refs', { title: 'References', blocks: [{ id: 'x9', title: 'Scale', body: 'Four sizes.', via: { handle: 'mira', slug: 'type', id: 'b1' } }] }, jon);
     expect((await call('GET', '/api/u/mira/type')).data.blocks[0].connections).toBe(1);
     expect((await call('GET', '/jon/refs')).data).toContain('via <a href="/mira/type/b1">@mira</a>');
+    // Who follows you is told to you alone, newest first, with whether you follow them back.
+    expect((await call('GET', '/api/followers')).status).toBe(401);
+    expect((await call('GET', '/api/followers', undefined, jon)).data.people).toEqual([]);
+    const fans = (await call('GET', '/api/followers', undefined, mira)).data.people;
+    expect(fans).toMatchObject([{ handle: 'jon', name: 'jon', followed: false }]);
+    expect(Object.keys(fans[0]).sort()).toEqual(['followed', 'handle', 'name', 'since']);
+    await call('PUT', '/api/follow/jon', {}, mira);
+    expect((await call('GET', '/api/followers', undefined, mira)).data.people[0].followed).toBe(true);
+    // One block, as the app's block page reads it: the block, where it sits, and the public rooms it was connected to.
+    const view = (await call('GET', '/api/u/mira/type/b1')).data;
+    expect(view).toMatchObject({ block: { id: 'b1', title: 'Scale', body: 'Four sizes.', connections: 1 }, room: { handle: 'mira', slug: 'type', title: 'Type' }, index: 1, total: 1 });
+    expect(view.rooms).toMatchObject([{ handle: 'jon', slug: 'refs', title: 'References', id: 'x9' }]);
+    expect((await call('GET', '/api/u/jon/refs/x9')).data.block.via).toEqual({ handle: 'mira', slug: 'type', id: 'b1' });
+    expect((await call('GET', '/api/u/mira/type/nope')).status).toBe(404);
+    expect((await call('GET', '/api/u/mira/type/b1/more')).status).toBe(404);
+    // A name and a few words about yourself can be changed; the answer is the profile as it now stands.
+    expect((await call('PATCH', '/api/me', { name: 'Mira Okafor', bio: 'Type, mostly.' }, mira)).data).toMatchObject({ handle: 'mira', name: 'Mira Okafor', bio: 'Type, mostly.' });
+    expect((await call('GET', '/api/u/mira')).data).toMatchObject({ name: 'Mira Okafor', bio: 'Type, mostly.' });
     await call('DELETE', '/api/follow/mira', undefined, jon);
     expect((await call('GET', '/api/u/mira')).data.followers).toBe(0);
     // Deleting an account takes its rooms with it.
