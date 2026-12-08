@@ -169,22 +169,19 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
 
   const pages: Record<Step, React.ReactNode> = {
     hello: <>
-      <span className="ob-eyebrow">First run</span>
-      <h1>A design leaves a trail. <em>Ghast keeps it.</em></h1>
-      <p>The frames, the builds, the dead ends, and the reasons there were at the time. All of it is kept on this computer, and nowhere else unless you sign in.</p>
+      <h1>Ghast keeps your design work, and the reasons behind it.</h1>
+      <p>Screens, files, notes and git history, each with a line on why it was done that way. It all stays on this computer unless you sign in.</p>
       <p className="fine">Setting up takes a couple of minutes. It ends inside a project that already has something in it.</p>
     </>,
     name: <>
-      <span className="ob-eyebrow">The project</span>
-      <h1>What is being <em>worked on?</em></h1>
+      <h1>What are you working on?</h1>
       <input className="ob-line" data-first autoFocus value={name} maxLength={60} placeholder="A name will do" aria-label="Project name" spellCheck={false} onChange={e => setName(e.target.value)} />
       <p>A project is one piece of work from start to finish. It can be renamed later, and there can be as many as needed.</p>
       {cleanName(name) && !validProjectName(cleanName(name)) && <p className="fine" role="status">A project can’t be called that. Any other name will do.</p>}
       {cleanName(name) !== project && state.projects.some(p => p.name === cleanName(name)) && <p className="fine" role="status">There is already a project called {cleanName(name)}. Setup will carry on inside it.</p>}
     </>,
     first: <>
-      <span className="ob-eyebrow">The first block</span>
-      <h1>Put <em>something in it.</em></h1>
+      <h1>Add something to it.</h1>
       {blocks.length > 0 && <p className="ob-kept" role="status"><i className="live" />{tally(blocks)} in {project}. More can follow, or this is enough to go on.</p>}
       <div className="ob-capture">
         <div className="ob-keys" aria-hidden><kbd className={taps > 0 ? 'on' : ''}>{key}</kbd><kbd className={taps > 1 ? 'on' : ''}>{key}</kbd></div>
@@ -209,8 +206,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
       {said && said !== 'screen' && <p className="fine" role="status">{said}</p>}
     </>,
     why: <>
-      <span className="ob-eyebrow">The why</span>
-      <h1>{landed ? <>That line <em>is yours.</em></> : <>Why <em>this one?</em></>}</h1>
+      <h1>{landed ? 'Kept, in your words.' : 'Why this one?'}</h1>
       {landed
         ? <p>It sits under the block from now on, and it goes along whenever the work is handed to an agent or told as a story.</p>
         : <textarea className="ob-line" data-first autoFocus rows={2} value={why} placeholder="Because…" aria-label="Why this one" onChange={e => setWhy(e.target.value.replace(/\n/g, ' '))} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); next(); } }} />}
@@ -218,8 +214,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
       {!landed && <button className="ob-skip" onClick={() => go('rhythm')}>Not now</button>}
     </>,
     rhythm: <>
-      <span className="ob-eyebrow">The rest of the time</span>
-      <h1>How much should Ghast <em>do on its own?</em></h1>
+      <h1>How much should Ghast do on its own?</h1>
       {cant
         ? <div className="ob-perm" role="note"><label>On this computer</label><p><b>{cant.title}.</b> {cant.text}</p></div>
         : <p>Nobody remembers to document for long. This can be changed at any time from the dock.</p>}
@@ -228,8 +223,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
       {mac && !cant && !state.screenAccess && s.mode !== 'off' && screenNote('take its quiet pictures while a design tool is in front')}
     </>,
     ready: <>
-      <span className="ob-eyebrow">Ready</span>
-      <h1>{project} <em>has a beginning.</em></h1>
+      <h1>{project} is set up.</h1>
       <dl className="ob-facts">
         <dt>In it</dt><dd>{standing(blocks)}</dd>
         <dt>Documenting</dt><dd>{cant ? 'Only what is captured by hand' : s.mode === 'quiet' ? 'Quietly' : s.mode === 'remind' ? 'Quietly, with a reminder or two' : 'Only what is captured by hand'}</dd>
@@ -343,6 +337,7 @@ function Stage({ step, name, live, blocks, target, draft, landed, mode }: {
           {!blocks.length && <div className="ob-slot">The first block lands here</div>}
         </div>
       )}
+      {step === 'hello' && <p className="ob-sign"><Mark size={34} /><b>Ghast</b></p>}
       {step === 'ready' && blocks.some(hasWhy) && <p className="ob-draft ob-ready-why">{blocks.find(hasWhy)!.rationale.trim()}</p>}
     </aside>
   );

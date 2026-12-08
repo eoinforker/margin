@@ -14,8 +14,9 @@
 /* A team's page. */
 .team-page .focus-top { gap: 12px; }
 .team-page .focus-top .choose-btn { max-width: 240px; }
-.team-head { padding-bottom: 46px; --ghost: #fff; --ghost-eye: #0b3d2e; }
-.team-head .team-plan { position: absolute; left: 26px; bottom: 16px; font: 10.5px/1 var(--mono); text-transform: none; letter-spacing: 0; opacity: .85; }
+.team-head { padding-bottom: 40px; }
+.team-swatch { width: 22px; height: 22px; border-radius: var(--r-s); flex: none; }
+.team-head .team-plan { position: absolute; left: 0; bottom: 16px; font: 12px/1 var(--sans); color: var(--ink3); text-transform: none; letter-spacing: 0; opacity: .85; }
 .team-page .set-main section > h2 { font: 500 22px/1.2 var(--display); letter-spacing: -.01em; }
 .team-h3 { font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); margin: 26px 0 0; }
 .team-empty { margin-top: 12px; display: grid; gap: 6px; }

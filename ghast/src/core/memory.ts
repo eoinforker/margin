@@ -302,9 +302,10 @@ function leanOf(text: string): { pos: string[]; neg: string[] } {
   return { pos: [...l].filter(([, v]) => v.stance > 0).map(([c]) => c), neg: [...l].filter(([, v]) => v.stance < 0).map(([c]) => c) };
 }
 /** What something turned down stood for, as ideas: "rating" for it, "!rating" against it. */
-const signed = (text: string) => {
+const signed = (text: string, bare = false) => {
   const sum = new Map<string, number>();
-  for (const m of mentions(text, 'proposal')) if (!m.only) sum.set(m.concept, (sum.get(m.concept) ?? 0) + m.stance);
+  // A dropped block's title names what was tried, and may say what was wrong with it ("Too loud"): only the first is what was dropped.
+  for (const m of mentions(text, 'proposal')) if (!m.only && !(bare && m.judged)) sum.set(m.concept, (sum.get(m.concept) ?? 0) + m.stance);
   return [...sum].filter(([, n]) => n).map(([c, n]) => n > 0 ? c : `!${c}`);
 };
 
@@ -445,7 +446,7 @@ export function buildMemory(input: MemoryInput): Memory {
     if (e.alternatives?.trim()) rejected.push({ what: clip(e.alternatives, 300), why: quoteOf(e), how: 'considered', cite: citeOf(e), neg: signed(e.alternatives), text: choseLine(e) ?? theirLine(`Not chosen: ${clip(e.alternatives, 300).replace(/[.\s]+$/, '')}`, quoteOf(e)) });
     const w = wordsOf(e);
     // A decision is what was chosen: what it let go is in its alternatives, not in the words that killed them.
-    if ((e.kind !== 'decision' && w && (DROPPED.test(w) || TOO.test(w))) || (e.tags ?? []).some(t => DROP_TAGS.has(t.toLowerCase()))) rejected.push({ what: displayTitle(e), why: quoteOf(e), how: 'dropped', cite: citeOf(e), neg: signed(e.title ?? ''), text: theirLine(`Dropped “${displayTitle(e)}”`, quoteOf(e)) });
+    if ((e.kind !== 'decision' && w && (DROPPED.test(w) || TOO.test(w))) || (e.tags ?? []).some(t => DROP_TAGS.has(t.toLowerCase()))) rejected.push({ what: displayTitle(e), why: quoteOf(e), how: 'dropped', cite: citeOf(e), neg: signed(e.title ?? '', true), text: theirLine(`Dropped “${displayTitle(e)}”`, quoteOf(e)) });
     TOO.lastIndex = 0;
   }
 

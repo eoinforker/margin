@@ -32,7 +32,7 @@ textarea.c-note.editing { display: block; z-index: 6; min-height: 46px; field-si
 .map-tools .tool.on, .map-tools .fit.on { background: var(--fill2); color: var(--ink); font-weight: 500; }
 .map-tools em { font: 10.5px var(--mono); font-style: normal; color: var(--ink3); }
 .map-tools { transition: bottom .2s var(--ease); } .map.has-sel .map-tools { bottom: 78px; }
-.map-over { position: absolute; right: 20px; top: 16px; width: 252px; padding: 8px; border-radius: var(--r-l); background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 16px 44px rgba(0,0,0,.16); cursor: default; display: grid; gap: 6px; animation: fade .16s; }
+.map-over { position: absolute; right: 20px; top: 16px; width: 252px; padding: 8px; border-radius: var(--r-l); background: var(--paper); box-shadow: var(--sh-3); cursor: default; display: grid; gap: 6px; animation: fade .16s; }
 .map-mini { display: block; border-radius: 9px; background: var(--canvas); cursor: crosshair; touch-action: none; }
 .map-mini .g { fill: var(--paper); stroke: var(--edge); stroke-width: .75; } .map-mini .v { fill: color-mix(in srgb, var(--ink) 7%, transparent); stroke: var(--ink); stroke-width: 1.25; }
 .map-groups { max-height: min(38vh, 290px); overflow-y: auto; display: grid; gap: 1px; }

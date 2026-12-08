@@ -80,12 +80,12 @@
 .map.steered .pin:not(.answers):not(.nearby):not(.sel) { opacity: .16; }
 .map.steered .pin.nearby { opacity: .55; }
 /* Lit the way an offer lights what it means; ink stays for what is selected. */
-.map.steered .pin.answers > img, .map.steered .pin.answers > .pin-words { box-shadow: 0 0 0 1px var(--edge), 0 14px 32px rgba(0,0,0,.16); }
-.map-steer { position: absolute; left: 24px; top: 16px; max-width: min(440px, calc(100% - 48px)); padding: 14px 16px 12px; border-radius: var(--r-l); background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0,0,0,.1); display: grid; gap: 6px; cursor: default; z-index: 3; }
+.map.steered .pin.answers > img, .map.steered .pin.answers > .pin-words { box-shadow: 0 0 0 1px var(--ink3); }
+.map-steer { position: absolute; left: 24px; top: 16px; max-width: min(440px, calc(100% - 48px)); padding: 14px 16px 12px; border-radius: var(--r-l); background: var(--paper); box-shadow: var(--sh-3); display: grid; gap: 6px; cursor: default; z-index: 3; }
 .map-steer .q { margin: 0; font: italic 400 19px/1.25 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .map-steer .n { margin: 0; font: 12px/1.45 var(--sans); color: var(--ink); } .map-steer .n span { color: var(--ink3); display: block; }
 .map-steer .row { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; } .map-steer kbd { margin-left: 4px; }
-.map-ask { position: absolute; left: 50%; bottom: 78px; translate: -50% 0; width: min(460px, calc(100% - 48px)); display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-radius: var(--r-l); background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0,0,0,.12); z-index: 3; }
+.map-ask { position: absolute; left: 50%; bottom: 78px; translate: -50% 0; width: min(460px, calc(100% - 48px)); display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-radius: var(--r-l); background: var(--paper); box-shadow: var(--sh-3); z-index: 3; }
 .map-ask input { flex: 1; min-width: 0; border: 0; background: none; padding: 7px 0; font: italic 400 16px var(--serif); color: var(--ink); outline: none; }
 .map-ask input::placeholder { font-style: normal; font-family: var(--sans); font-size: 13.5px; color: var(--ink3); }
 @media (prefers-reduced-motion: reduce) { .map.steered .pin { transition: none; } }

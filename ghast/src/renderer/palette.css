@@ -11,7 +11,7 @@
 
 /* The palette */
 .pal-scrim { position: fixed; inset: 0; z-index: 95; display: grid; justify-items: center; align-items: start; padding: 13vh 20px 20px; background: color-mix(in srgb, #0c0d10 30%, transparent); animation: fade .14s; -webkit-app-region: no-drag; }
-.palette { width: min(640px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--paper); border-radius: var(--r-l); box-shadow: 0 0 0 1px var(--line), 0 24px 70px rgba(0,0,0,.24); animation: pop .2s var(--ease); overflow: hidden; }
+.palette { width: min(640px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--paper); border-radius: var(--r-l); box-shadow: var(--sh-3); animation: pop .2s var(--ease); overflow: hidden; }
 .pal-field { display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 16px 0 18px; border-bottom: 1px solid var(--line); color: var(--ink3); flex: none; }
 .pal-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16px; letter-spacing: -.01em; color: var(--ink); }
 .pal-field input::placeholder { color: var(--ink3); }
@@ -54,7 +54,7 @@
 .ask-cell.near .b-pic { opacity: .72; } .ask-cell.near:hover .b-pic, .ask-cell.near.on .b-pic { opacity: 1; }
 .ask-why { display: block; margin-top: 7px; text-align: left; font: 10.5px var(--mono); color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ask-none { display: grid; place-items: center; padding: 9vh 0 0; border-top: 1px solid var(--line); } .ask-none .ghost { --ghost: var(--ink); }
-.askbar { position: fixed; left: 50%; bottom: 22px; translate: -50% 0; z-index: 30; display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: var(--r-l); background: var(--side); color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 14px 40px rgba(0,0,0,.3); font-size: 12.5px; white-space: nowrap; animation: rise .3s var(--ease); }
+.askbar { position: fixed; left: 50%; bottom: 22px; translate: -50% 0; z-index: 30; display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: var(--r-l); background: var(--side); color: #fff; box-shadow: var(--sh-3); font-size: 12.5px; white-space: nowrap; animation: rise .3s var(--ease); }
 .askbar button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 9px; color: inherit; font-weight: 500; } .askbar button:hover { background: rgba(255,255,255,.12); }
 .askbar .icon { width: 32px; padding: 0; justify-content: center; color: inherit; } .askbar svg { opacity: .7; }
 .askbar b { font: 500 11.5px var(--mono); min-width: 62px; text-align: center; color: rgba(255,255,255,.82); }

@@ -6,10 +6,10 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  NO_EDITS, addOwn, buildMemory, checkAgainst, citedIn, cleanEdits, fromRecords, memoryMarkdown, pin, removeOwn, reword, strike,
+  NO_EDITS, addOwn, buildMemory, checkAgainst, checkMarkdown, citedIn, cleanEdits, fromRecords, memoryMarkdown, pin, removeOwn, reword, strike,
 } from '../src/core/memory';
 import { MEMORY_TOOLS, agentConfigs, callMemoryTool, narrow } from '../src/core/memorytools';
-import { Entry, newEntry } from '../src/core/types';
+import { Entry, displayTitle, newEntry } from '../src/core/types';
 import { GhastMCP, READS_FILE } from '../src/mcp/server';
 
 const demo: Entry[] = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'Resources', 'Demo', 'entries.json'), 'utf8'));
@@ -20,23 +20,80 @@ const block = (fields: Partial<Entry>, project = 'Studio'): Entry => {
   return Object.assign(e, fields);
 };
 
-describe('design memory: what is learned', () => {
-  it('learns rules, patterns and recurring words from the example project, each with its blocks', () => {
-    const m = buildMemory({ entries: demo, scope: 'Margin', audience: 'agent', now: NOW });
-    expect(m.blocks).toBeGreaterThan(100);
-    const texts = m.principles.map(p => p.text);
-    // Decisions the person tagged principle are rules, in their own words.
-    expect(texts).toEqual(expect.arrayContaining(['Under five seconds', 'Seamless, but intentional', 'Context for free']));
-    expect(m.principles.find(p => p.text === 'Under five seconds')).toMatchObject({ from: 'rule', said: true, basis: 'Tagged principle' });
-    // "too heavy", "too cute", "too loud": one principle of restraint.
-    const too = m.principles.find(p => p.key === 'p:too')!;
-    expect(too.text).toMatch(/^Turns work down for being too .*loud/);
-    expect(too.cites.length).toBeGreaterThanOrEqual(3);
-    expect(texts).toContain('Says no to spinners.');
-    expect(texts).toContain('Chooses groups over folders.');
-    // "agree, NOT building B" and "good not good enough" are talk, not preferences.
-    expect(texts.some(t => /agree over|good over good/.test(t))).toBe(false);
-    expect(m.principles.some(p => p.from === 'theme' && /capture/.test(p.text))).toBe(true);
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const byId = new Map(demo.map(e => [e.id, e]));
+/** The person's own words on a block, as memory may quote them: the why, and a decision's or a note's text. */
+const ownWords = (e: Entry) => norm(`${e.rationale ?? ''} ${e.kind === 'decision' || e.kind === 'note' ? e.body ?? '' : ''}`);
+/** Every name a block goes by: its title, its frame's label, what a model called it, the tab it is filed under. */
+const names = new Set(demo.flatMap(e => [e.title, e.label, displayTitle(e), e.ai?.title, e.ai?.topic, e.tab]).filter((x): x is string => !!x).map(norm));
+
+describe('design memory: principles read like the person wrote them', () => {
+  for (const scope of ['Margin', 'Umbrella']) {
+    it(`in ${scope}, every principle is one of the person’s own sentences, from a block it cites, never a title, a fragment, a template or a word count`, () => {
+      const m = buildMemory({ entries: demo, scope, audience: 'agent', now: NOW });
+      expect(m.principles.length).toBeGreaterThanOrEqual(2);
+      for (const p of m.principles) {
+        // The lines the integration review found, and every template like them.
+        expect(p.text).not.toMatch(/^(Keeps coming back to|Chooses |Says no to |Always |Turns work down for being)/);
+        expect(p.text).not.toMatch(/capture\/margin\/work|over screenshot of words|text should read as WORDS over/i);
+        // Never a block's title or label ("how might we", "ref type", "Under five seconds"), nor a topic.
+        expect(names.has(norm(p.text)), p.text).toBe(false);
+        // A whole sentence: three words or more, a capital, a full stop, not a question.
+        expect(p.text, p.text).toMatch(/^[A-Z0-9“"]/);
+        expect(p.text, p.text).toMatch(/[.!…]$/);
+        expect((p.text.match(/[A-Za-z]+/g) ?? []).length, p.text).toBeGreaterThanOrEqual(3);
+        // Theirs, word for word, in a block it cites.
+        expect(p.said).toBe(true);
+        expect(p.cites.some(c => ownWords(byId.get(c.id)!).includes(norm(p.text))), p.text).toBe(true);
+        // Two blocks or more, or marked by the person.
+        if (p.from === 'pattern') expect(p.cites.length, p.text).toBeGreaterThanOrEqual(2);
+        else expect(p.from).toBe('rule');
+        if (p.from === 'rule') expect(byId.get(p.key.slice(2))!.tags).toContain('principle');
+      }
+    });
+  }
+
+  const m = buildMemory({ entries: demo, scope: 'Margin', audience: 'agent', now: NOW });
+  const find = (key: string) => m.principles.find(p => p.key === key)!;
+  const ids = (p: { cites: { id: string }[] }) => p.cites.map(c => c.id.slice(0, 8));
+
+  it('says a marked rule in its own sentence, with its title only as what it is about, and cites the whys that say the same', () => {
+    const fast = m.principles.find(p => p.about === 'Under five seconds')!;
+    expect(fast).toMatchObject({ from: 'rule', said: true, text: 'Any capture should take less time than the thought it records.' });
+    expect(fast.basis).toMatch(/^Tagged principle, and said in \d+ more reasons$/);
+    // "5 fields for a 5 sec thing?? no" and "card gone instantly, no waiting" are the same idea in other words.
+    expect(ids(fast)).toEqual(expect.arrayContaining(['226D4B5E', '46D8D75B', 'EEE4A209']));
+    expect(m.principles.find(p => p.about === 'Context for free')!.text).toBe('The designer only adds the why.');
+    expect(m.principles.find(p => p.about === 'Seamless, but intentional')!.text).toBe('Every feature balances being as seamless as possible with capturing intention.');
+  });
+
+  it('finds an idea the whys keep coming back to by meaning, not by the same word, and cites every block that says it', () => {
+    // "groups not folders", "blocks connect w/o folders", "clusters emerge, folders are imposed": one idea, three ways.
+    const folders = find('c:folders');
+    expect(folders.text).toBe('Groups not folders.');
+    expect(ids(folders).sort()).toEqual(['B83850B7', 'F5A06E2B', 'F866BA90']);
+    // "no bounce", "too jumpy", "no jumps", "kinda robotic", "smooth", "gentle slowdown": smooth motion.
+    expect(ids(find('c:motion')).sort()).toEqual(['0D5A70ED', '12328270', '2BC23521', '4C9B7AC6', '52AA90A2', 'FD1D11A6']);
+    expect(find('c:motion').text).toBe('Slow in, no bounce.');
+    expect(find('c:quiet').cites.map(c => c.id.slice(0, 8))).toEqual(expect.arrayContaining(['1F545521', '293F7CCB', '08CF8354', '73814666']));
+    expect(find('c:words').text).toMatch(/^(Kept as words not a screenshot|Text should read as WORDS not a screenshot of words)\.$/);
+    expect(find('c:authorship').text).toBe('Margin doesn\'t write the case study.');
+    // Ranked by how much stands behind each: the most said first among those Ghast found.
+    const found = m.principles.filter(p => p.from === 'pattern').map(p => p.cites.length);
+    expect(found[0]).toBeGreaterThanOrEqual(found[found.length - 1]);
+  });
+
+  it('makes no principle of a word that only recurs, of an idea said once, or of what the person changed their mind on', () => {
+    const keys = m.principles.map(p => p.key);
+    // "capture", "margin", "work" are in dozens of whys: words, not principles.
+    expect(m.principles.some(p => /^t:/.test(p.key))).toBe(false);
+    // "no spinners pls" is said once: no principle, but it still counts when a proposal is checked (below).
+    expect(keys).not.toContain('c:spinner');
+    expect(m.evidence!.find(v => v.concept === 'spinner')).toMatchObject({ stance: -1, cites: [expect.objectContaining({ id: expect.stringMatching(/^A04DF4DE/) })] });
+    // Auto capture went off, then came back quieter: the newest says otherwise, so there is no principle against it.
+    expect(keys).not.toContain('c:auto-capture:no');
+    // "parking spatial for now" is not settled, and "time first" is two words: better no principle about time than a poor one.
+    expect(m.principles.some(p => /for now/i.test(p.text))).toBe(false);
   });
 
   it('cites every claim with the block’s id, date, project and the person’s own words', () => {
@@ -61,6 +118,16 @@ describe('design memory: what is learned', () => {
     const stars = m.decisions.find(d => d.title === 'No stars, words instead')!;
     expect(stars.alternatives).toBe('Star the important captures and filter by stars.');
     expect(stars.why).toMatch(/killed stars/);
+    // "Chose X over Y because their words", only when the block says all three.
+    expect(stars.text).toBe('Chose “No stars, words instead” over “Star the important captures and filter by stars” because “killed stars. a star says nothing later, 3 words of why do”');
+    expect(m.decisions.find(d => d.title === 'Auto capture off, for now')!.text).toBe('Chose “Auto capture off, for now” over “Capture every few minutes” or “Capture on every Figma change” because “auto capture off for now. nudge instead, ask once after a quiet stretch”');
+    // A title that asks ("Who it's for") names no choice; a decision with nothing else considered chose over nothing: just their words.
+    expect(m.decisions.find(d => d.title === 'Who it\'s for')!.text).toBe('Who it\'s for: “designers + design students who have to explain how they got there. not managers. not yet”');
+    expect(m.decisions.find(d => d.title === 'Under five seconds')!.text).toBe('Under five seconds: “if it takes longer than the thought itself nobody will do it”');
+    for (const d of m.decisions) if (d.text!.startsWith('Chose ')) { expect(d.alternatives).toBeTruthy(); expect(d.why).toBeTruthy(); }
+    // A dead end reads the same way: chosen over, when a decision says so; otherwise their words.
+    expect(m.rejected.find(r => r.how === 'considered' && /Star the important/.test(r.what))!.text).toBe(stars.text);
+    expect(m.rejected.find(r => /Scale study 4/.test(r.what))!.text).toBe('Dropped “Scale study 4: one even rhythm”: “too even, can\'t tell busy days from quiet ones. dead end”');
     expect(m.rejected.some(r => r.how === 'considered' && /Star the important captures/.test(r.what))).toBe(true);
     expect(m.rejected.some(r => r.how === 'dropped' && /Scale study 4/.test(r.what) && /dead end/.test(r.why))).toBe(true);
     // Type named in their words, and whether it was spoken well of.
@@ -94,7 +161,7 @@ describe('design memory: the person’s edits', () => {
     block({ rationale: 'too loud next to the work' }), block({ rationale: 'the border was too heavy' }),
   ];
   const base = buildMemory({ entries, scope: 'Studio', audience: 'self', now: NOW });
-  const rule = base.principles.find(p => p.from === 'rule')!, too = base.principles.find(p => p.key === 'p:too')!;
+  const rule = base.principles.find(p => p.from === 'rule')!, too = base.principles.find(p => p.key === 'c:quiet')!;
 
   it('pins, strikes out, rewords and adds, and an agent never sees what was struck', () => {
     let e = pin(NO_EDITS, too.key);
@@ -153,24 +220,79 @@ describe('design memory: never share', () => {
 
 describe('design memory: checking a proposal', () => {
   const m = buildMemory({ entries: demo, scope: 'Margin', audience: 'agent', now: NOW });
-  it('says which principles a proposal breaks and which dead ends it walks back into, with citations', () => {
-    const c = checkAgainst(m, 'A loud notification with a spinner, and stars to rate the captures');
-    const broken = c.breaks.map(b => b.text).join('\n');
-    expect(broken).toMatch(/too .*loud/);
-    expect(broken).toMatch(/Says no to spinners/);
-    expect(broken).toMatch(/Considered and not chosen: Star the important captures/);
-    for (const b of c.breaks) expect(b.cites.length).toBeGreaterThan(0);
-    // One word shared with a rule's alternatives is not enough to call the rule broken.
-    expect(broken).not.toMatch(/Seamless, but intentional/);
+  const cited = (v: { cites: { id: string }[] }) => v.cites.map(c => c.id.slice(0, 8));
+  const every = (c: ReturnType<typeof checkAgainst>) => [...c.breaks, ...c.keeps];
+
+  it('flags “add star ratings to blocks” against the stars the person turned down, by the idea and not the word, and nothing on “add”', () => {
+    const c = checkAgainst(m, 'add star ratings to blocks');
+    expect(c.breaks.length).toBeGreaterThan(0);
+    const stars = c.breaks[0];
+    expect(stars).toMatchObject({ kind: 'rejected', confidence: 'high' });
+    expect(cited(stars)).toEqual(['8907CD4D']);
+    expect(stars.reason).toMatch(/^The proposal brings in scores and ratings \(“star”, “ratings”\), which was considered and not chosen\.$/);
+    expect(stars.text).toMatch(/^Chose “No stars, words instead” over “Star the important captures/);
+    // "Context for free" says the designer "adds" the why: sharing "add" is nothing.
+    expect(every(c).some(v => /Context for free|only adds the why/.test(v.text))).toBe(false);
+    expect(c.keeps).toEqual([]);
+    expect(checkMarkdown(c, 'add star ratings to blocks')).toMatch(/## Breaks\n- Brings back something turned down: Chose “No stars, words instead”.*Confidence: high\. \[8907CD4D/);
   });
+
+  it('knows a leaderboard, streaks and a score are the same idea as stars, and says it is less sure', () => {
+    for (const d of ['Add a leaderboard and weekly streaks for designers', 'Give every capture a score out of ten']) {
+      const c = checkAgainst(m, d);
+      expect(c.breaks.map(cited).flat(), d).toContain('8907CD4D');
+      expect(c.breaks.find(v => cited(v).includes('8907CD4D'))!.confidence, d).toBe('medium');
+    }
+  });
+
+  it('flags a proposal that goes against a principle, with the reason, the blocks and a plain confidence', () => {
+    const c = checkAgainst(m, 'A loud notification with a spinner');
+    expect(c.breaks.find(v => v.key === 'c:quiet')).toMatchObject({ kind: 'principle', confidence: 'high' });
+    expect(c.breaks.find(v => v.key === 'c:quiet')!.reason).toBe('The proposal works against quiet, calm design (“loud”); the designer is for it.');
+    // The notification was tried and dropped for being too loud; the spinner was said no to once.
+    expect(c.breaks.some(v => v.kind === 'rejected' && cited(v).includes('1F545521'))).toBe(true);
+    expect(c.breaks.find(v => v.kind === 'said' && /spinners/.test(v.text))).toMatchObject({ confidence: 'medium', cites: [expect.objectContaining({ id: expect.stringMatching(/^A04DF4DE/) })] });
+    const fields = checkAgainst(m, 'A required form with ten fields before each capture');
+    expect(fields.breaks[0]).toMatchObject({ kind: 'principle', text: 'Any capture should take less time than the thought it records.', confidence: 'high' });
+    expect(checkAgainst(m, 'Put the captures into nested folders').breaks[0]).toMatchObject({ key: 'c:folders', confidence: 'high' });
+    expect(checkAgainst(m, 'A button that writes the case study for you').breaks.some(v => cited(v).includes('0752E152'))).toBe(true);
+    for (const v of every(c)) { expect(v.cites.length).toBeGreaterThan(0); expect(v.reason).toMatch(/^The proposal /); expect(['high', 'medium', 'low']).toContain(v.confidence); }
+  });
+
+  it('never flags on incidental shared words', () => {
+    for (const d of ['add a dark mode toggle', 'Add a search field to the archive', 'Make the capture card show the window title', 'Use the same date format on every page', 'add']) {
+      expect(checkAgainst(m, d).breaks, d).toEqual([]);
+    }
+  });
+
   it('says which it keeps, and what memory has nothing to say about', () => {
     const c = checkAgainst(m, 'Captured text kept as words, with groups instead of folders, and a xylophone');
-    expect(c.keeps.map(k => k.text)).toEqual(expect.arrayContaining(['Chooses groups over folders.']));
-    expect(c.breaks.map(k => k.text)).not.toContain('Chooses groups over folders.');
-    // What the proposal itself turns down keeps the principle that turned it down.
-    expect(checkAgainst(m, 'A calm loading state with no spinners').keeps.map(k => k.text)).toContain('Says no to spinners.');
+    expect(c.keeps.map(k => k.key)).toEqual(expect.arrayContaining(['c:folders', 'c:words']));
+    expect(c.breaks.map(k => k.key)).not.toContain('c:folders');
+    // What the proposal itself turns down keeps with the person who turned it down.
+    const calm = checkAgainst(m, 'A calm loading state with no spinners');
+    expect(calm.breaks).toEqual([]);
+    expect(calm.keeps.map(k => k.text)).toEqual(expect.arrayContaining(['What the designer said against spinners']));
     expect(c.silent).toContain('xylophone');
     expect(checkAgainst(m, '').breaks).toEqual([]);
+  });
+
+  it('reads only the scope it is given: Umbrella never turned stars down', () => {
+    const u = buildMemory({ entries: demo, scope: 'Umbrella', audience: 'agent', now: NOW });
+    expect(checkAgainst(u, 'add star ratings to blocks').breaks).toEqual([]);
+    expect(checkAgainst(u, 'A dashboard of stats for parents').breaks[0]).toMatchObject({ key: 'c:dashboard:no', kind: 'principle' });
+  });
+
+  it('holds up against what a proposal might be: long, odd, hostile', () => {
+    const long = 'loud '.repeat(2000) + 'stars';
+    expect(() => checkAgainst(m, long)).not.toThrow();
+    for (const d of ['<script>alert(1)</script> stars', '((((((((((', '.*+?^${}()|[]\\', '\u0000‮ stars', 'NO STARS. NO SPINNERS.']) {
+      const c = checkAgainst(m, d);
+      expect(Array.isArray(c.breaks)).toBe(true);
+      for (const v of every(c)) expect(v.cites.length).toBeGreaterThan(0);
+    }
+    // Saying no to stars is in keeping with the person, not against them.
+    expect(checkAgainst(m, 'NO STARS. NO SPINNERS.').breaks).toEqual([]);
   });
 });
 
@@ -225,7 +347,7 @@ describe('design memory: the agent server on this computer', () => {
     const own = demo.filter(e => e.project === 'Margin').map(e => ({ ...e }));
     const secret = { ...own[0], id: 'SECRET-1', title: 'Codename Bluebird', rationale: 'Never say Bluebird outside the studio.', kind: 'decision' as const, tags: ['principle'], neverShare: true };
     fs.writeFileSync(path.join(root, 'entries.json'), JSON.stringify([...own, secret]));
-    fs.writeFileSync(path.join(root, 'settings.json'), JSON.stringify({ agents, memory: { pinned: ['p:too'] } }));
+    fs.writeFileSync(path.join(root, 'settings.json'), JSON.stringify({ agents, memory: { pinned: ['c:quiet'] } }));
     return { root, mcp: new GhastMCP(root) };
   };
   const rpc = (mcp: any, method: string, params: any = {}) => mcp.handle({ jsonrpc: '2.0', id: 1, method, params });
@@ -264,7 +386,7 @@ describe('design memory: the agent server on this computer', () => {
     const { mcp, root } = make({ local: true });
     rpc(mcp, 'initialize', { clientInfo: { name: 'claude-code<script>' } });
     const mem = rpc(mcp, 'tools/call', { name: 'get_design_memory', arguments: { project: 'Margin' } }).result.content[0].text;
-    expect(mem).toMatch(/\(pinned\) Turns work down for being too/);
+    expect(mem).toMatch(/\(pinned\) “[^”]+” \(quiet, calm design; said in \d+ reasons/);
     expect(mem).toMatch(/\[[0-9A-F]{8} · 2026-10-\d\d · “/);
     const all = ['get_design_memory', 'get_principles', 'get_decisions', 'get_rejected', 'list_projects', 'recent_captures', 'get_context'].map(t => JSON.stringify(rpc(mcp, 'tools/call', { name: t, arguments: { project: 'Margin' } }))).join('')
       + JSON.stringify(rpc(mcp, 'tools/call', { name: 'search_captures', arguments: { query: 'bluebird' } }))
