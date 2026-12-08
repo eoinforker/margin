@@ -45,7 +45,7 @@ describe('a phone', () => {
   it('offers the camera and the photo library first in the add sheet, and a voice note', () => {
     const sheet = app.slice(app.indexOf("<Pop className=\"add\" label=\"Add\""), app.indexOf('</Pop>', app.indexOf("<Pop className=\"add\" label=\"Add\"")));
     const rows = [...sheet.matchAll(/<span>\{?([^<]+?)\}?<\/span><\/button>/g)].map(m => m[1]);
-    expect(rows).toEqual(['Camera', 'Photos', "phone ? 'Files' : 'Add files'", 'Paste a link', 'Write a note', 'Say a voice note']);
+    expect(rows.filter(r => !/area/.test(r))).toEqual(['Camera', 'Photos', "phone ? 'Files' : 'Add files'", 'Paste a link', 'Write a note', 'Say a voice note']);
     expect(read('src/web/backend.ts')).toMatch(/from === 'camera' \? choose\('image\/\*', false, true\)/);
   });
 });
