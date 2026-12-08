@@ -337,7 +337,7 @@
   /* The add sheet comes up from the foot of the screen over the bar, the width of the screen, with a grabber. */
   .app.web .fab-wrap .pop.add, .app.web .fab-wrap .pop.compose { position: fixed; left: 8px; right: 8px; width: auto; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); translate: none; --from: 50% 100%; padding-top: 18px; }
   .app.web:has(.fab-wrap .pop) .fab { opacity: 0; pointer-events: none; }
-  .app.web .pop-scrim { background: color-mix(in srgb, var(--ink) 14%, transparent); animation: fade-in var(--t-gentle) var(--ease); z-index: 30; }
+  .app.web .pop-scrim { background: color-mix(in srgb, #000 22%, transparent); animation: fade-in var(--t-gentle) var(--ease); z-index: 30; }
   .app.web .fab-wrap .pop.add .pop-row { min-height: 48px; font-size: 15px; gap: 14px; padding-left: 14px; }
   .app.web .fab-wrap .pop.add::before, .app.web .fab-wrap .pop.compose::before { content: ""; position: absolute; top: 7px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 999px; background: var(--edge); }
   .app.web .channel, .app.web .home, .app.web .timeline, .app.web .lookback, .app.web .content > .ask { padding-bottom: calc(var(--bar) + 24px); }
