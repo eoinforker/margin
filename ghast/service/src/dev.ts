@@ -1,11 +1,11 @@
 // Runs the service on this computer: node dist/service-dev.js [port] [data folder]
 // Settings come from the environment, as on Workers: ADMIN_SECRET, PUBLIC_URL,
-// RESEND_API_KEY and MAIL_FROM, REQUIRE_VERIFIED_EMAIL, MAX_*. See the README.
+// SITE_URL, RESEND_API_KEY and MAIL_FROM, REQUIRE_VERIFIED_EMAIL, MAX_*. See the README.
 import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as path from 'node:path';
 import { createApp } from './app';
-import { localEnv, readMigrations } from './local';
+import { localEnv, readAssets, readMigrations } from './local';
 import { migrate } from './migrate';
 
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -14,12 +14,13 @@ fs.mkdirSync(data, { recursive: true });
 // The data folder may hold a database from an earlier version, so it is migrated rather than made from schema.sql.
 const migrations = readMigrations(process.env.GHAST_MIGRATIONS || path.join(__dirname, '..', 'service', 'migrations'));
 const e = process.env;
-const env = { ...localEnv('', data), ADMIN_SECRET: e.ADMIN_SECRET, PUBLIC_URL: e.PUBLIC_URL, RESEND_API_KEY: e.RESEND_API_KEY, MAIL_FROM: e.MAIL_FROM,
+const env = { ...localEnv('', data), ADMIN_SECRET: e.ADMIN_SECRET, PUBLIC_URL: e.PUBLIC_URL, SITE_URL: e.SITE_URL, RESEND_API_KEY: e.RESEND_API_KEY, MAIL_FROM: e.MAIL_FROM,
   REQUIRE_VERIFIED_EMAIL: e.REQUIRE_VERIFIED_EMAIL, MAX_ACCOUNT_BYTES: e.MAX_ACCOUNT_BYTES, MAX_ROOM_BYTES: e.MAX_ROOM_BYTES, MAX_ROOMS: e.MAX_ROOMS };
 
 migrate(env.DB, migrations).then(applied => {
   if (applied.length) console.log(`Applied ${applied.join(', ')}`);
-  const app = createApp(env);
+  // The website's fonts and icon, when this runs from the repository (or GHAST_SITE says where site/public is).
+  const app = createApp(env, { assets: readAssets(process.env.GHAST_SITE || path.join(__dirname, '..', '..', 'site', 'public')) });
   http.createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);

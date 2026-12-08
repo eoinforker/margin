@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { Env, Options, createApp, slugify } from '../service/src/app';
-import { localEnv, readMigrations, sqliteDB } from '../service/src/local';
+import { localEnv, readAssets, readMigrations, sqliteDB } from '../service/src/local';
 import { Mail, Mailer, resend } from '../service/src/mail';
 import { migrate, statements } from '../service/src/migrate';
 
@@ -86,7 +86,7 @@ describe('service', () => {
     expect((await call('GET', '/api/u/mira/brand')).status).toBe(200);
     await call('DELETE', '/api/rooms/brand', undefined, token);
     expect((await call('GET', '/api/u/mira/brand')).status).toBe(404);
-    expect((await call('GET', '/mira/brand')).status).toBe(404);
+    expect((await call('GET', '/mira/brand')).status).toBe(410);
   });
 
   it('follows people and counts blocks connected from someone else’s room', async () => {
@@ -102,7 +102,7 @@ describe('service', () => {
     expect((await call('GET', '/api/u/mira', undefined, jon)).data).toMatchObject({ followers: 1, followed: true });
     await call('PUT', '/api/rooms/refs', { title: 'References', blocks: [{ id: 'x9', title: 'Scale', body: 'Four sizes.', via: { handle: 'mira', slug: 'type', id: 'b1' } }] }, jon);
     expect((await call('GET', '/api/u/mira/type')).data.blocks[0].connections).toBe(1);
-    expect((await call('GET', '/jon/refs')).data).toContain('via <a href="/mira/type">@mira</a>');
+    expect((await call('GET', '/jon/refs')).data).toContain('via <a href="/mira/type/b1">@mira</a>');
     await call('DELETE', '/api/follow/mira', undefined, jon);
     expect((await call('GET', '/api/u/mira')).data.followers).toBe(0);
     // Deleting an account takes its rooms with it.
@@ -419,7 +419,7 @@ describe('service: reports, takedowns and limits', () => {
     const down = await admin('POST', '/api/admin/takedown', { handle: 'mira', slug: 'brand', reason: 'Copyright complaint' });
     expect(down.data).toMatchObject({ ok: true, path: '/mira/brand', takenDown: true, filesBlocked: 0 });
     expect((await call('GET', '/api/u/mira/brand')).status).toBe(404);
-    expect((await call('GET', '/mira/brand')).status).toBe(404);
+    expect((await call('GET', '/mira/brand')).status).toBe(410);
     expect((await call('GET', '/api/explore')).data.rooms.map((r: any) => r.slug)).toEqual(['type']);
     const pub = (await call('GET', '/api/u/mira')).data;
     expect(pub.rooms.map((r: any) => r.slug)).toEqual(['type']);
@@ -466,7 +466,7 @@ describe('service: reports, takedowns and limits', () => {
     expect((await call('POST', '/api/login', { id: 'mira', password: 'wrong horse' })).status).toBe(401);
     expect((await call('GET', '/api/u/mira')).status).toBe(404);
     expect((await call('GET', '/api/u/mira/type')).status).toBe(404);
-    expect((await call('GET', '/mira')).status).toBe(404);
+    expect((await call('GET', '/mira')).status).toBe(410);
     expect((await call('GET', '/api/explore')).data.rooms).toHaveLength(0);
     expect((await call('GET', '/api/following', undefined, jon)).data).toMatchObject({ people: [], rooms: [] });
     await admin('POST', '/api/admin/unsuspend', { handle: 'mira' });
@@ -702,5 +702,299 @@ describe('service: the log', () => {
     expect(await r.json()).toEqual({ error: 'Something went wrong on our side.' });
     expect(logs.map(l => JSON.parse(l))).toMatchObject([{ level: 'error', path: '/api/explore', error: 'the database fell over' }, { path: '/api/explore', status: 500 }]);
     expect((await app(new Request('https://ghast.test/%E0%A4%A'))).status).toBe(400);
+  });
+});
+
+describe('service: the public pages', () => {
+  /** mira with a room of three blocks (a picture, a decision in words, a picture with a link), and jon, who connected the first. */
+  const town = async (vars: Partial<Env> = {}, opts: Options = {}) => {
+    const s = make(vars, opts), mira = await s.join('mira'), jon = await s.join('jon');
+    await s.call('PATCH', '/api/me', { name: 'Mira Okafor', bio: 'Brand & type.' }, mira);
+    const two = png(2);
+    for (const f of [{ bytes: PNG, hash }, two]) await s.call('PUT', `/api/files/${f.hash}`, f.bytes, mira, 'image/png');
+    await s.call('PUT', '/api/rooms/brand', { title: 'Brand <guidelines>', note: 'The rules as they stand.', blocks: [
+      { id: 'b1', title: 'Wordmark', why: 'Lowercase, "always".', kind: 'capture', file: hash, w: 1200, h: 700, madeAt: '2026-03-01T10:00:00Z', project: 'Halden' },
+      { id: 'b2', title: 'No centred text', kind: 'decision', body: 'Set it left.\u0007', why: 'It read like an invitation.', madeAt: '2026-03-03T10:00:00Z' },
+      { id: 'b 3', title: 'Scale', kind: 'capture', file: two.hash, link: 'https://example.com/scale?a=1&b=2', madeAt: '2026-03-02T10:00:00Z' },
+    ] }, mira);
+    await s.call('PUT', '/api/rooms/notes', { title: 'Notes', blocks: [{ id: 'n1', title: 'Voice', body: 'Say what it does.', madeAt: '2026-03-04T10:00:00Z' }] }, mira);
+    await s.call('PUT', '/api/rooms/kept', { title: 'Kept', blocks: [{ id: 'k1', title: 'Wordmark', file: hash, via: { handle: 'mira', slug: 'brand', id: 'b1' }, madeAt: '2026-03-05T10:00:00Z' }] }, jon);
+    return { ...s, mira, jon, two };
+  };
+  const meta = (page: string, name: string) => new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`).exec(page)?.[1];
+
+  it('a block has a page of its own: the picture, the why, where it sits in the room, and who connected it', async () => {
+    const { call } = await town();
+    const page = await call('GET', '/mira/brand/b1');
+    expect(page.status).toBe(200);
+    expect(page.data).toContain(`<img src="/files/${hash}" alt="Wordmark" width="1200" height="700">`);
+    expect(page.data).toContain('<p class="why">Lowercase, &quot;always&quot;.</p>');
+    expect(page.data).toContain('1 of 3');
+    // No way back from the first block; the way on is to the second.
+    expect(page.data).not.toContain('rel="prev"');
+    expect(page.data).toContain('href="/mira/brand/b2" rel="next"');
+    // Jon connected it to a room of his own, and his copy says where it came from.
+    expect(page.data).toContain('<a href="/jon/kept/k1"><span>Kept</span>');
+    expect((await call('GET', '/jon/kept/k1')).data).toContain('First kept by</dt><dd><a href="/mira/brand/b1">@mira</a>');
+    // An id with a space in it still has an address, and the room links to every block's page.
+    const last = await call('GET', '/mira/brand/b%203');
+    expect(last.data).toContain('3 of 3');
+    expect(last.data).toContain('href="/mira/brand/b2" rel="prev"');
+    expect(last.data).toContain('href="https://example.com/scale?a=1&amp;b=2" rel="nofollow noopener"');
+    const room = (await call('GET', '/mira/brand')).data;
+    for (const to of ['/mira/brand/b1', '/mira/brand/b2', '/mira/brand/b%203']) expect(room).toContain(`href="${to}"`);
+    // A block of words shows the words.
+    expect((await call('GET', '/mira/brand/b2')).data).toContain('Set it left.');
+    expect((await call('GET', '/mira/brand/nothing')).status).toBe(404);
+    expect((await call('GET', '/mira/brand/b1/more')).status).toBe(404);
+  });
+
+  it('a connection from a room that was taken down is not shown', async () => {
+    const { call } = await town({ ADMIN_SECRET: 'the-secret' });
+    await call('POST', '/api/admin/takedown', { handle: 'jon', slug: 'kept' }, 'the-secret');
+    const page = (await call('GET', '/mira/brand/b1')).data;
+    expect(page).not.toContain('/jon/kept');
+    expect(page).toContain('Nobody else has connected this');
+  });
+
+  it('rooms, profiles and blocks describe themselves to link previews, with a real picture and absolute addresses', async () => {
+    const { call, two } = await town({ PUBLIC_URL: 'https://rooms.example/' });
+    const block = (await call('GET', '/mira/brand/b1')).data;
+    expect(meta(block, 'og:title')).toBe('Wordmark · Brand &lt;guidelines&gt; · Mira Okafor');
+    expect(meta(block, 'og:description')).toBe('Lowercase, &quot;always&quot;.');
+    expect(meta(block, 'og:type')).toBe('article');
+    expect(meta(block, 'og:url')).toBe('https://rooms.example/mira/brand/b1');
+    expect(meta(block, 'og:image')).toBe(`https://rooms.example/files/${hash}`);
+    expect(meta(block, 'og:image:width')).toBe('1200');
+    expect(meta(block, 'twitter:card')).toBe('summary_large_image');
+    expect(meta(block, 'twitter:image')).toBe(`https://rooms.example/files/${hash}`);
+    expect(block).toContain('<link rel="canonical" href="https://rooms.example/mira/brand/b1">');
+    const room = (await call('GET', '/mira/brand')).data;
+    expect(meta(room, 'og:image')).toBe(`https://rooms.example/files/${hash}`);
+    expect(meta(room, 'og:description')).toBe('The rules as they stand.');
+    expect(room).toContain('<link rel="alternate" type="application/rss+xml" title="Brand &lt;guidelines&gt; · Mira Okafor" href="https://rooms.example/mira/brand/feed.xml">');
+    expect(room).toContain('type="application/feed+json"');
+    const profile = (await call('GET', '/mira')).data;
+    expect(meta(profile, 'og:type')).toBe('profile');
+    expect(meta(profile, 'og:description')).toBe('Brand &amp; type.');
+    // The newest room has no picture, so the preview is the first picture of the next one that has.
+    expect(meta(profile, 'og:image')).toBe(`https://rooms.example/files/${hash}`);
+    expect(profile).toContain('href="https://rooms.example/mira/feed.xml"');
+    // Words only, and no card to fall back on: a small preview, and no picture claimed.
+    const words = (await call('GET', '/mira/notes/n1')).data;
+    expect(meta(words, 'og:image')).toBeUndefined();
+    expect(meta(words, 'twitter:card')).toBe('summary');
+    expect(meta(words, 'og:description')).toBe('Say what it does.');
+    expect(two.hash).not.toBe(hash);
+  });
+
+  it('with the website’s files it serves its fonts, icon and preview card, and falls back to the card', async () => {
+    const assets = { '/fonts/geist-400.woff2': { body: new Uint8Array([1, 2, 3]), type: 'font/woff2' }, '/og.png': { body: PNG, type: 'image/png' }, '/favicon.svg': { body: new TextEncoder().encode('<svg/>'), type: 'image/svg+xml' } };
+    const { call } = await town({}, { assets });
+    const font = await call('GET', '/fonts/geist-400.woff2');
+    expect(font.headers.get('content-type')).toBe('font/woff2');
+    expect(font.headers.get('cache-control')).toContain('immutable');
+    expect((await call('GET', '/og.png')).headers.get('content-type')).toBe('image/png');
+    const words = (await call('GET', '/mira/notes/n1')).data;
+    expect(words).toContain('@font-face');
+    expect(words).toContain('<link rel="icon" href="/favicon.svg"');
+    expect(meta(words, 'og:image')).toBe('https://ghast.test/og.png');
+    expect(meta(words, 'twitter:card')).toBe('summary_large_image');
+    // Without them a page asks for none of it.
+    const bare = (await (await town()).call('GET', '/mira/notes/n1')).data;
+    expect(bare).not.toContain('@font-face');
+    expect(bare).not.toContain('favicon');
+    expect((await (await town()).call('GET', '/fonts/geist-400.woff2')).status).toBe(404);
+  });
+
+  it('the files the Worker bundles are where it looks for them', () => {
+    const found = readAssets(path.join(__dirname, '..', '..', 'site', 'public'));
+    expect(Object.keys(found).sort()).toEqual(['/favicon.svg', '/fonts/geist-400.woff2', '/fonts/geist-500.woff2', '/fonts/geist-mono-400.woff2', '/fonts/newsreader-400-italic.woff2', '/og.png']);
+    const worker = fs.readFileSync(path.join(__dirname, '..', 'service', 'src', 'worker.ts'), 'utf8');
+    for (const p of Object.keys(found)) { expect(worker).toContain(`site/public${p}'`); expect(worker).toContain(`'${p}':`); }
+    for (const m of migrations) expect(worker).toContain(`migrations/${m.id}.sql`);
+  });
+
+  it('links to the website only when it knows where the website is', async () => {
+    const alone = (await (await town()).call('GET', '/mira/brand')).data;
+    expect(alone).not.toContain('Download');
+    expect(alone).toContain('<a class="brand" href="/"');
+    const withSite = (await (await town({ SITE_URL: 'https://ghast.example/' })).call('GET', '/mira/brand')).data;
+    for (const to of ['https://ghast.example/download/', 'https://ghast.example/manifesto/', 'https://ghast.example/privacy/', 'https://ghast.example/terms/']) expect(withSite).toContain(`href="${to}"`);
+    // Only a web address counts.
+    expect((await (await town({ SITE_URL: 'javascript:alert(1)' })).call('GET', '/mira/brand')).data).not.toContain('javascript:');
+  });
+
+  it('every page keeps the strict policy: no scripts, nothing from elsewhere', async () => {
+    const { call } = await town();
+    for (const to of ['/', '/mira', '/mira/brand', '/mira/brand/b1', '/nobody', '/report/mira/brand']) {
+      const page = await call('GET', to);
+      expect(page.headers.get('content-security-policy')).toBe(`default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action ${to.startsWith('/report') ? "'self'" : "'none'"}; frame-ancestors 'none'`);
+      expect(page.data).not.toMatch(/<script|<link rel="stylesheet"|\son[a-z]+=|url\(["']?https?:/i);
+      expect(page.data).not.toMatch(/<img[^>]+src="(?!\/files\/)/);
+    }
+  });
+
+  it('a room has a JSON feed and an RSS feed, newest first', async () => {
+    const { call, two } = await town({ PUBLIC_URL: 'https://rooms.example' });
+    const res = await call('GET', '/mira/brand/feed.json');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/feed+json; charset=utf-8');
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    const feed = res.data;
+    expect(feed).toMatchObject({ version: 'https://jsonfeed.org/version/1.1', title: 'Brand <guidelines> · Mira Okafor', description: 'The rules as they stand.', home_page_url: 'https://rooms.example/mira/brand', feed_url: 'https://rooms.example/mira/brand/feed.json', authors: [{ name: 'Mira Okafor', url: 'https://rooms.example/mira' }] });
+    expect(feed.items.map((i: any) => i.title)).toEqual(['No centred text', 'Scale', 'Wordmark']);
+    expect(feed.items[2]).toMatchObject({ id: 'https://rooms.example/mira/brand/b1', url: 'https://rooms.example/mira/brand/b1', image: `https://rooms.example/files/${hash}`, summary: 'Lowercase, "always".', date_published: '2026-03-01T10:00:00.000Z', tags: ['Brand <guidelines>'] });
+    expect(feed.items[2].content_html).toBe(`<p><img src="https://rooms.example/files/${hash}" alt="Wordmark" width="1200" height="700"></p><p><em>Lowercase, &quot;always&quot;.</em></p>`);
+    expect(feed.items[1]).toMatchObject({ url: 'https://rooms.example/mira/brand/b%203', external_url: 'https://example.com/scale?a=1&b=2' });
+
+    const rss = await call('GET', '/mira/brand/feed.xml');
+    expect(rss.headers.get('content-type')).toBe('application/rss+xml; charset=utf-8');
+    expect(rss.data.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"')).toBe(true);
+    expect(rss.data).toContain('<title>Brand &lt;guidelines&gt; · Mira Okafor</title>');
+    expect(rss.data).toContain('<atom:link href="https://rooms.example/mira/brand/feed.xml" rel="self" type="application/rss+xml"/>');
+    expect(rss.data).toContain('<guid isPermaLink="true">https://rooms.example/mira/brand/b1</guid>');
+    expect(rss.data).toContain('<pubDate>Sun, 01 Mar 2026 10:00:00 GMT</pubDate>');
+    expect(rss.data).toContain(`<enclosure url="https://rooms.example/files/${two.hash}" type="image/png" length="${PNG.length + 1}"/>`);
+    // What a reader shows is HTML, escaped once more to sit inside XML; a control character XML can't hold is dropped.
+    expect(rss.data).toContain('&lt;p&gt;&lt;em&gt;It read like an invitation.&lt;/em&gt;&lt;/p&gt;&lt;p&gt;Set it left.&lt;/p&gt;');
+    expect(rss.data).not.toMatch(/[\u0000-\u0008]/);
+    expect((rss.data.match(/<item>/g) ?? []).length).toBe(3);
+    expect((rss.data.match(/<\/item>/g) ?? []).length).toBe(3);
+  });
+
+  it('a person has feeds of everything they have made public, and a feed stops with its room', async () => {
+    const { call, mira } = await town({ ADMIN_SECRET: 'the-secret' });
+    const feed = (await call('GET', '/mira/feed.json')).data;
+    expect(feed).toMatchObject({ title: 'Mira Okafor on Ghast', description: 'Brand & type.', home_page_url: 'https://ghast.test/mira', feed_url: 'https://ghast.test/mira/feed.json' });
+    expect(feed.items.map((i: any) => i.url)).toEqual(['https://ghast.test/mira/notes/n1', 'https://ghast.test/mira/brand/b2', 'https://ghast.test/mira/brand/b%203', 'https://ghast.test/mira/brand/b1']);
+    expect((await call('GET', '/mira/feed.xml')).data).toContain('<link>https://ghast.test/mira/notes/n1</link>');
+    expect((await call('GET', '/nobody/feed.json')).status).toBe(404);
+    expect((await call('GET', '/mira/nothing/feed.xml')).status).toBe(404);
+    // A room taken down leaves the person's feed, and its own feed is gone.
+    await call('POST', '/api/admin/takedown', { handle: 'mira', slug: 'brand' }, 'the-secret');
+    expect((await call('GET', '/mira/feed.json')).data.items.map((i: any) => i.title)).toEqual(['Voice']);
+    expect((await call('GET', '/mira/brand/feed.json')).status).toBe(410);
+    await call('DELETE', '/api/rooms/notes', undefined, mira);
+    expect((await call('GET', '/mira/notes/feed.xml')).status).toBe(410);
+    expect((await call('GET', '/mira/feed.json')).data.items).toEqual([]);
+  });
+
+  it('a feed holds the sixty newest blocks', async () => {
+    const { call, join } = make(), mira = await join('mira');
+    const blocks = Array.from({ length: 70 }, (_, i) => ({ id: `b${i}`, title: `Block ${i}`, body: 'x', madeAt: new Date(START + i * HOUR).toISOString() }));
+    await call('PUT', '/api/rooms/long', { title: 'Long', blocks }, mira);
+    const items = (await call('GET', '/mira/long/feed.json')).data.items;
+    expect(items).toHaveLength(60);
+    expect(items[0].title).toBe('Block 69');
+  });
+
+  it('lists every public room and its owner in sitemap.xml, and says in robots.txt where that is', async () => {
+    const { call, jon } = await town({ PUBLIC_URL: 'https://rooms.example', ADMIN_SECRET: 'the-secret' });
+    await call('PUT', '/api/rooms/empty', { title: 'Empty', blocks: [] }, jon);
+    const map = await call('GET', '/sitemap.xml');
+    expect(map.headers.get('content-type')).toBe('application/xml; charset=utf-8');
+    const locs = [...map.data.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m: RegExpMatchArray) => m[1]);
+    expect(locs.sort()).toEqual(['https://rooms.example/', 'https://rooms.example/jon', 'https://rooms.example/jon/kept', 'https://rooms.example/mira', 'https://rooms.example/mira/brand', 'https://rooms.example/mira/notes']);
+    expect(map.data).toMatch(/<loc>https:\/\/rooms\.example\/mira\/brand<\/loc><lastmod>2026-12-01T09:00:0\d\.\d+Z<\/lastmod>/);
+    await call('POST', '/api/admin/suspend', { handle: 'jon' }, 'the-secret');
+    expect((await call('GET', '/sitemap.xml')).data).not.toContain('/jon');
+    const robots = await call('GET', '/robots.txt');
+    expect(robots.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(robots.data).toContain('Sitemap: https://rooms.example/sitemap.xml');
+    expect(robots.data).toContain('Disallow: /api/');
+    expect(robots.data).toContain('Disallow: /reset');
+  });
+
+  it('answers 404 where nothing was ever public and 410 where something was, with a page for each', async () => {
+    const { call, mira, jon } = await town({ ADMIN_SECRET: 'the-secret' });
+    const never = await call('GET', '/mira/never');
+    expect(never.status).toBe(404);
+    expect(never.data).toContain('Nothing kept here.');
+    expect(never.data).toContain('<meta name="robots" content="noindex">');
+    expect(never.headers.get('x-robots-tag')).toBe('noindex');
+    expect(never.headers.get('cache-control')).toBe('no-cache');
+    expect((await call('GET', '/nobody')).status).toBe(404);
+    expect((await call('GET', '/a/b/c/d')).status).toBe(404);
+
+    // Unpublished by its owner: the room, its blocks and its report form are gone. Publishing again brings it back.
+    await call('DELETE', '/api/rooms/notes', undefined, mira);
+    const gone = await call('GET', '/mira/notes');
+    expect(gone.status).toBe(410);
+    expect(gone.data).toContain('It isn’t now.');
+    expect(gone.headers.get('cache-control')).toBe('no-cache');
+    expect((await call('GET', '/mira/notes/n1')).status).toBe(410);
+    expect((await call('GET', '/report/mira/notes')).status).toBe(410);
+    // The API keeps answering 404, as the app expects.
+    expect((await call('GET', '/api/u/mira/notes')).status).toBe(404);
+    await call('PUT', '/api/rooms/notes', { title: 'Notes', blocks: [{ id: 'n1', title: 'Voice' }] }, mira);
+    expect((await call('GET', '/mira/notes')).status).toBe(200);
+
+    // Taken down by Ghast reads the same as unpublished: the page doesn't say which.
+    await call('POST', '/api/admin/takedown', { handle: 'mira', slug: 'brand', reason: 'copyright' }, 'the-secret');
+    const down = await call('GET', '/mira/brand/b1');
+    expect(down.status).toBe(410);
+    expect(down.data).not.toContain('copyright');
+    expect(down.data).toBe(gone.data);
+
+    // A suspended account is gone with all its addresses; a deleted one leaves nothing behind, not even that.
+    await call('DELETE', '/api/rooms/kept', undefined, jon);
+    await call('POST', '/api/admin/suspend', { handle: 'jon' }, 'the-secret');
+    expect((await call('GET', '/jon')).status).toBe(410);
+    expect((await call('GET', '/jon/anything')).status).toBe(410);
+    await call('DELETE', '/api/rooms/notes', undefined, mira);
+    await call('DELETE', '/api/me', undefined, mira);
+    expect((await call('GET', '/mira/notes')).status).toBe(404);
+    expect((await call('GET', '/mira')).status).toBe(404);
+  });
+
+  it('caches pages briefly, feeds a little longer and pictures for good, and answers 304 when nothing changed', async () => {
+    const { call, mira } = await town();
+    const page = await call('GET', '/mira/brand');
+    expect(page.headers.get('cache-control')).toBe('public, max-age=60, stale-while-revalidate=300');
+    const etag = page.headers.get('etag')!;
+    expect(etag).toMatch(/^"[a-f0-9]{20}"$/);
+    const again = await call('GET', '/mira/brand', undefined, undefined, undefined, { 'if-none-match': `W/${etag}` });
+    expect(again.status).toBe(304);
+    expect(again.data).toBe('');
+    expect(again.headers.get('etag')).toBe(etag);
+    // Once the room changes, so does its tag.
+    await call('PUT', '/api/rooms/brand', { title: 'Brand', blocks: [{ id: 'b1', title: 'Wordmark', file: hash }] }, mira);
+    const changed = await call('GET', '/mira/brand', undefined, undefined, undefined, { 'if-none-match': etag });
+    expect(changed.status).toBe(200);
+    expect(changed.headers.get('etag')).not.toBe(etag);
+
+    expect((await call('GET', '/mira/brand/b1')).headers.get('cache-control')).toBe('public, max-age=60, stale-while-revalidate=300');
+    const feed = await call('GET', '/mira/feed.xml');
+    expect(feed.headers.get('cache-control')).toBe('public, max-age=300, stale-while-revalidate=3600');
+    expect((await call('GET', '/mira/feed.xml', undefined, undefined, undefined, { 'if-none-match': feed.headers.get('etag')! })).status).toBe(304);
+    expect((await call('GET', '/sitemap.xml')).headers.get('cache-control')).toBe('public, max-age=3600');
+    expect((await call('GET', '/robots.txt')).headers.get('etag')).toBeTruthy();
+
+    const file = await call('GET', `/files/${hash}`);
+    expect(file.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(file.headers.get('etag')).toBe(`"${hash}"`);
+    expect((await call('GET', `/files/${hash}`, undefined, undefined, undefined, { 'if-none-match': `"${hash}"` })).status).toBe(304);
+
+    // Forms, and anything from the API, are never kept; a page of older rooms isn't for search engines.
+    expect((await call('GET', '/report/mira/brand')).headers.get('cache-control')).toBe('no-store');
+    expect((await call('GET', '/reset?token=x')).headers.get('etag')).toBeNull();
+    expect((await call('GET', '/api/explore')).headers.get('etag')).toBeNull();
+    const first = (await call('GET', '/?limit=1')).data;
+    expect(first).toContain('<link rel="canonical" href="https://ghast.test/">');
+    const older = (await call('GET', `/?limit=1&cursor=${/\?cursor=([^"]+)"/.exec(first)![1]}`)).data;
+    expect(older).toContain('<meta name="robots" content="noindex">');
+    expect(older).not.toContain('rel="canonical"');
+  });
+
+  it('a picture that was blocked is not answered from a browser’s copy', async () => {
+    const { call } = await town({ ADMIN_SECRET: 'the-secret' });
+    await call('POST', '/api/admin/takedown', { handle: 'mira', slug: 'brand', files: true }, 'the-secret');
+    expect((await call('GET', `/files/${hash}`, undefined, undefined, undefined, { 'if-none-match': `"${hash}"` })).status).toBe(404);
+  });
+
+  it('new handles cannot shadow the addresses the pages use', async () => {
+    const call = fresh();
+    for (const handle of ['fonts', 'feed', 'download']) expect((await call('POST', '/api/signup', { handle, email: `${handle}@example.com`, password: 'correct horse' })).status).toBe(400);
   });
 });

@@ -4,7 +4,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { Bucket, DB, Env, Stmt } from './app';
+import type { Asset, Bucket, DB, Env, Stmt } from './app';
 import type { Migration } from './migrate';
 
 /** schema is run as it is (schema.sql makes a new database in one go); pass '' and use migrate() for one that may already exist. */
@@ -52,3 +52,13 @@ export const localEnv = (schema: string, dir?: string): Env => ({ DB: sqliteDB(d
 /** The numbered files in a migrations folder, in order. */
 export const readMigrations = (dir: string): Migration[] =>
   fs.readdirSync(dir).filter(f => /^\d{4}_.+\.sql$/.test(f)).sort().map(f => ({ id: f.replace(/\.sql$/, ''), sql: fs.readFileSync(path.join(dir, f), 'utf8') }));
+
+/** The website's fonts, icon and preview card from site/public, for the pages to use; whatever is missing is left out. */
+export function readAssets(dir: string): Record<string, Asset> {
+  const types: Record<string, string> = { '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml' }, out: Record<string, Asset> = {};
+  for (const p of ['/fonts/geist-400.woff2', '/fonts/geist-500.woff2', '/fonts/geist-mono-400.woff2', '/fonts/newsreader-400-italic.woff2', '/og.png', '/favicon.svg']) {
+    const file = path.join(dir, p);
+    if (fs.existsSync(file)) out[p] = { body: new Uint8Array(fs.readFileSync(file)), type: types[path.extname(p)] };
+  }
+  return out;
+}

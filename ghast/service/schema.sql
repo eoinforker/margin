@@ -35,5 +35,7 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 CREATE INDEX IF NOT EXISTS reports_open ON reports (status, created_at DESC);
 CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, until INTEGER NOT NULL, n INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS gone (handle TEXT NOT NULL, slug TEXT NOT NULL, user_id TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (handle, slug));
+CREATE INDEX IF NOT EXISTS gone_user ON gone (user_id);
 CREATE TABLE IF NOT EXISTS _migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL);
-INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql');
+INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql'), ('0003_gone', 'schema.sql');

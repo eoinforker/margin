@@ -21,7 +21,7 @@ local development and tests.
 | People | follow and unfollow; `/api/following` is only who you chose. |
 | Connections | a block kept from someone else's room carries where it came from, and the original counts it. |
 | Reports | anyone can report a public room; an admin with the secret can take a room down, block its pictures, or suspend an account. |
-| Pages | `/`, `/:handle` and `/:handle/:slug` are plain HTML with no scripts. So are the two with a form: `/reset` and `/report/:handle/:slug`. |
+| Pages | `/`, `/:handle`, `/:handle/:slug` and `/:handle/:slug/:block` are plain HTML with no scripts, in the website's design. So are the two with a form: `/reset` and `/report/:handle/:slug`. See "The public pages". |
 
 ## Run it here
 
@@ -55,7 +55,8 @@ with `npx wrangler secret put NAME` and never written down.
 |---|---|
 | `ADMIN_SECRET` (secret) | Opens `/api/admin`. Without it those addresses answer 404. Use a long random value. |
 | `RESEND_API_KEY` (secret), `MAIL_FROM` | Turn email on. Both are needed; `MAIL_FROM` must be on a domain verified with Resend. |
-| `PUBLIC_URL` | Where links in emails point. Falls back to the address the request came to. |
+| `PUBLIC_URL` | This service's own address: where links in emails, feeds, the sitemap and link previews point. Falls back to the address the request came to. |
+| `SITE_URL` | The website's address. The pages link to its download, manifesto, changelog, privacy and terms; without it those links are left out. |
 | `REQUIRE_VERIFIED_EMAIL` | `1`: uploading and publishing need a confirmed address. Ignored while email is off. |
 | `MAX_ACCOUNT_BYTES`, `MAX_ROOM_BYTES`, `MAX_ROOMS` | The size limits, if the defaults above don't suit. |
 
@@ -119,6 +120,49 @@ and `/api/u/:handle/:slug` take `?limit=` and `?cursor=`. When there is more,
 the answer has `next`; pass it back as `cursor`. Without `limit` the first
 three return what they always did (48, 60 and 60 rooms) plus `next`, and a room
 returns all its blocks. A profile also has `roomCount`, the total.
+
+## The public pages
+
+`src/pages.ts` draws them and `src/feeds.ts` writes what machines read. They
+share the website's look (`site/src`): the same colours, type, floating
+navigation and footer, with every style inline.
+
+| | |
+|---|---|
+| `/`, `/explore` | Public rooms, newest change first. |
+| `/:handle` | A person and their rooms. |
+| `/:handle/:slug` | A room: every block in an even grid, each linking to its own page. |
+| `/:handle/:slug/:block` | One block: the picture large, the owner's why, its facts, the public rooms of other people who connected it, and the blocks before and after it. |
+| `/:handle/feed.json`, `/:handle/feed.xml` | JSON Feed 1.1 and RSS 2.0 of the sixty newest blocks in all of a person's public rooms. |
+| `/:handle/:slug/feed.json`, `.xml` | The same for one room. |
+| `/sitemap.xml`, `/robots.txt` | Every public room and its owner (up to 5,000 rooms); the API, the forms and one-time links are disallowed. |
+
+- **Nothing from anywhere else.** Every page is sent with
+  `default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'`:
+  no scripts at all, and pictures and fonts only from this address. So the
+  website's fonts, icon and preview card (`site/public/fonts`, `favicon.svg`,
+  `og.png`) are bundled into the Worker and served from `/fonts/...`,
+  `/favicon.svg` and `/og.png`. Run without them (as the tests do) and the
+  pages fall back to system fonts and ask for none of it.
+- **Link previews.** Open Graph and Twitter tags with absolute addresses. The
+  picture is real: a block's own picture, a room's first picture, a person's
+  newest room's first picture, and `og.png` when there is none. The service
+  does not draw a card of its own; that would need an image library.
+- **404 and 410.** An address where nothing was ever public answers 404. One
+  where something was answers 410 Gone: a room its owner unpublished (only
+  the address is remembered, in the `gone` table, until it is published again
+  or the account is deleted), a room taken down, a suspended account. The
+  page reads the same in each case and never says which. The API still
+  answers 404, as the app expects.
+- **Caching.** Pages: `max-age=60, stale-while-revalidate=300`. Feeds: five
+  minutes. Sitemap and robots: an hour. Pictures and fonts: a year, immutable.
+  Forms and the API: `no-store`. Errors: `no-cache`. Everything cacheable has
+  an `ETag` and answers 304 to `If-None-Match`.
+- **Feeds are ordered by when the thing was made**, which is the only date a
+  block has. An old capture added to a room today appears by its old date.
+
+To look at them, run the service here (below), publish a room to it, and open
+the address it prints.
 
 ## Moderation
 

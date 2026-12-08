@@ -27,6 +27,13 @@ type = "Text"
 globs = ["**/*.sql"]
 fallthrough = true
 
+# The website's fonts, icon and preview card are bundled as bytes and served from
+# this address, because the public pages load nothing from anywhere else.
+[[rules]]
+type = "Data"
+globs = ["**/*.woff2", "**/*.png", "**/*.svg"]
+fallthrough = true
+
 # Keeps the one-line-per-request log (no passwords, tokens or addresses in it) in Workers Logs.
 [observability]
 enabled = true
@@ -35,6 +42,9 @@ enabled = true
 [vars]
 # Where links in emails point. Change it when the service gets its own domain.
 PUBLIC_URL = "https://ghast.eoinfr7.workers.dev"
+# The website's address. The public pages link to its download, manifesto,
+# privacy and terms pages; until this is set those links are left out.
+# SITE_URL = "https://your-domain"
 # The address email comes from, on a domain verified with Resend. Email stays
 # off until this and the RESEND_API_KEY secret are both set.
 # MAIL_FROM = "Ghast <hello@your-domain>"

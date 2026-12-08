@@ -1,13 +1,27 @@
 // Cloudflare Workers entry. DB is a D1 database. FILES holds the pictures:
 // an R2 bucket where the account has R2, otherwise a Workers KV namespace
 // (pictures are capped at 10 MB, well inside KV's limit). See wrangler.toml.
-import { Bucket, Env, createApp } from './app';
+import { Asset, Bucket, Env, createApp } from './app';
 import { Migration, migrate } from './migrate';
 import m0001 from '../migrations/0001_init.sql';
 import m0002 from '../migrations/0002_hardening.sql';
+import m0003 from '../migrations/0003_gone.sql';
+// The website's own fonts, icon and preview card (site/public), bundled as bytes so the public pages can use them
+// from this address: their Content-Security-Policy allows nothing from anywhere else.
+import geist400 from '../../../site/public/fonts/geist-400.woff2';
+import geist500 from '../../../site/public/fonts/geist-500.woff2';
+import geistMono from '../../../site/public/fonts/geist-mono-400.woff2';
+import newsreader from '../../../site/public/fonts/newsreader-400-italic.woff2';
+import card from '../../../site/public/og.png';
+import icon from '../../../site/public/favicon.svg';
 
 // Every numbered file in ../migrations is listed here, so a deploy brings its own schema changes with it.
-const MIGRATIONS: Migration[] = [{ id: '0001_init', sql: m0001 }, { id: '0002_hardening', sql: m0002 }];
+const MIGRATIONS: Migration[] = [{ id: '0001_init', sql: m0001 }, { id: '0002_hardening', sql: m0002 }, { id: '0003_gone', sql: m0003 }];
+const font = (body: ArrayBuffer): Asset => ({ body, type: 'font/woff2' });
+const ASSETS: Record<string, Asset> = {
+  '/fonts/geist-400.woff2': font(geist400), '/fonts/geist-500.woff2': font(geist500), '/fonts/geist-mono-400.woff2': font(geistMono), '/fonts/newsreader-400-italic.woff2': font(newsreader),
+  '/og.png': { body: card, type: 'image/png' }, '/favicon.svg': { body: icon, type: 'image/svg+xml' },
+};
 
 interface KV {
   put(key: string, value: ArrayBuffer, opts?: { metadata?: unknown }): Promise<void>;
@@ -31,6 +45,6 @@ export default {
       console.error(JSON.stringify({ level: 'error', what: 'migrate', error: e instanceof Error ? e.message : String(e) }));
       return new Response(JSON.stringify({ error: 'The service is being updated. Try again in a moment.' }), { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'retry-after': '10' } });
     }
-    return createApp({ ...env, FILES: 'getWithMetadata' in env.FILES ? fromKV(env.FILES as KV) : env.FILES as Bucket })(req);
+    return createApp({ ...env, FILES: 'getWithMetadata' in env.FILES ? fromKV(env.FILES as KV) : env.FILES as Bucket }, { assets: ASSETS })(req);
   },
 };
