@@ -44,7 +44,7 @@ async function until(what, fn, ms = 8000) {
   await win.locator('.onboarding button', { hasText: 'Skip setup' }).click();
   await win.waitForSelector('.topbar');
   await win.locator('.dock .proj').click(); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click();
-  await win.locator('.channel .block').nth(2).click(); await win.waitForSelector('.zoomer img');
+  await win.locator('.channel .block:has(img)').nth(2).click(); await win.waitForSelector('.zoomer img');
   const before = await call('state');
   const words = await win.locator('.f-why').inputValue();
   const entry = before.entries.find(e => e.project === 'Umbrella' && e.rationale === words);

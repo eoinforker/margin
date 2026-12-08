@@ -42,11 +42,11 @@ const soft = async (what, fn) => { try { await fn(); } catch (e) { console.error
     await tab('Themes'); await rest(); await sleep(900); await look('themes');
     await tab('Look back'); await rest(); await look('lookback');
     await tab('Tell'); await rest(); await look('tell');
-    await tab('Blocks'); await win.locator('.channel .block').nth(2).click(); await win.waitForSelector('.zoomer img'); await rest(); await look('block'); await win.keyboard.press('Escape');
+    await tab('Blocks'); await win.locator('.channel .block:has(img)').nth(2).click(); await win.waitForSelector('.zoomer img'); await rest(); await look('block'); await win.keyboard.press('Escape');
 
     // A room of blocks from the project, each with its line; then what an agent is handed, and the library.
     const st = await win.evaluate(() => window.ghast.call('state'));
-    const ids = ['ref-type', 'parent-dashboard', 'brand-hero', 'deck-agenda', 'problem-slide', 'filter-v3'].map(n => st.entries.find(e => e.project === 'Umbrella' && (e.imageFile || '').includes(n))).filter(Boolean).map(e => e.id);
+    const ids = ['brand-moodboard', 'brand-colour', 'type-newsreader', 'brand-mark', 'card-annotation', 'poster-ask'].map(n => st.entries.find(e => e.project === 'Umbrella' && (e.imageFile || '').includes(n))).filter(Boolean).map(e => e.id);
     await win.locator('.dock .lib').click(); await tab('Rooms'); await win.locator('.start .tiles button', { hasText: 'Brand guidelines' }).click();
     await win.evaluate(ids => window.ghast.call('state').then(s => window.ghast.call('saveThemes', '@rooms', { groups: s.themes['@rooms'].groups.map(r => ({ ...r, ids })), touched: true })), ids);
     await win.waitForSelector('.room .block'); await rest(); await look('room');

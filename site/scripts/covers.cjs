@@ -47,7 +47,7 @@ const pictured = entries.filter(e => (e.imageFile || '').startsWith('demo-')).so
   const palette = files => mergePalettes(files.map(f => pictures[f]).filter(Boolean));
   // A project's cover is drawn from its latest four pictures, as useCover does.
   const latest = pictured.slice(0, 4).map(name);
-  const room = ['ref-type', 'parent-dashboard', 'brand-hero', 'deck-agenda', 'problem-slide', 'filter-v3'];
+  const room = ['brand-moodboard', 'brand-colour', 'type-newsreader', 'brand-mark', 'card-annotation', 'poster-ask'];
   const covers = {
     umbrella: keep(coverOf({ seed: 'Umbrella', colours: palette(latest) })),
     'umbrella-band': keep(coverOf({ seed: 'Umbrella', colours: palette(latest) })),
