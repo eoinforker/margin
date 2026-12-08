@@ -6,6 +6,7 @@ import { AppState, call, fmtDay, picture } from '../api';
 import { Avatar, KeepsakeArt } from '../avatar';
 import { Block, Empty, Icon, I } from '../parts';
 import { CoverArt, tilt } from '../cover';
+import { PWork, WorkCards } from './process';
 
 interface Via { handle: string; slug: string; id: string }
 export interface PRoom { handle: string; name: string; slug: string; title: string; note: string; updatedAt: string; count: number; covers: string[] }
@@ -14,9 +15,11 @@ export interface PProfile {
   handle: string; name: string; bio: string; joined: string; followers?: number; following?: number; followed?: boolean; rooms: PRoom[];
   place?: string; link?: string; open?: { blocks: number; whys: number }; roomCount?: number;
   facts?: { kept: number; whys: number; rooms: number; since: string }; keepsakes?: { kind: string; at: string; title?: string }[];
+  /** Public projects shown with their process, under Work. */
+  work?: PWork[];
 }
 interface Fan { handle: string; name: string; since?: string; followed?: boolean }
-export type PWhere = { at: 'person'; handle: string } | { at: 'room'; handle: string; slug: string } | { at: 'block'; handle: string; slug: string; id: string } | { at: 'explore' };
+export type PWhere = { at: 'person'; handle: string } | { at: 'room'; handle: string; slug: string } | { at: 'block'; handle: string; slug: string; id: string } | { at: 'process'; handle: string; slug: string } | { at: 'explore' };
 type Tab = 'rooms' | 'kept' | 'following' | 'followers';
 
 const pic = picture;
@@ -149,6 +152,8 @@ export function Profile({ p, mine, state, rooms, go, onAccount, onOpen, toast, a
 
     {mine ? <Shelf keepsakes={keepsakes} entries={state.entries} onOpen={onOpen} note={signedIn ? (shown.showKeepsakes ? 'Shown on your public page.' : 'Only you see the shelf.') : undefined} />
       : <Shelf keepsakes={p?.keepsakes ?? []} />}
+
+    {p && (signedIn || !mine) && <WorkCards handle={p.handle} work={p.work ?? []} mine={mine} open={slug => go({ at: 'process', handle: p.handle, slug })} />}
 
     <nav className="seg pf-tabs" role="tablist" aria-label={`${name}’s page`}>
       {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
