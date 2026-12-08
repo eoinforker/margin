@@ -53,8 +53,10 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.keyboard.press('Escape');
   await win.mouse.move(30, 260); await win.mouse.down(); await win.mouse.move(420, 420, { steps: 4 }); await win.mouse.move(700, 560, { steps: 4 }); await look('10-band'); await win.mouse.up();
   { const seen = await win.locator('.channel .block').evaluateAll((els, H) => els.findIndex(el => { const r = el.getBoundingClientRect(), y = r.top + r.height / 2; return y > 190 && y < H - 190 && r.left > 300; }), H);
-    const from = await cellAt(Math.max(seen, 1)), dock = await win.locator('.dock .proj').boundingBox();
-    await win.mouse.move(from.x, from.y); await win.mouse.down(); await win.mouse.move(from.x + 30, from.y + 60, { steps: 3 }); await win.mouse.move(dock.x + 30, dock.y + 20, { steps: 6 });
+    const from = await cellAt(Math.max(seen, 1));
+    await win.mouse.move(from.x, from.y); await win.mouse.down(); await win.mouse.move(from.x + 30, from.y + 60, { steps: 3 });
+    // The dock may have stepped aside while the page was scrolled; it is back the moment something is carried.
+    await win.waitForTimeout(400); const dock = await win.locator('.dock .proj').boundingBox(); await win.mouse.move(dock.x + 30, dock.y + 20, { steps: 6 });
     const row = await win.locator('.shelf [data-drop^="project:"]').nth(1).boundingBox(); await win.mouse.move(row.x + 150, row.y + 14, { steps: 4 }); await look('10-carry');
     await win.mouse.up(); await look('10-undo'); await win.keyboard.press('Control+z'); await win.waitForTimeout(300); }
   await win.keyboard.press('Escape'); await win.keyboard.press('ArrowRight'); await win.keyboard.press('ArrowRight'); await win.keyboard.press('Space'); await win.waitForSelector('.quick'); await look('10-quicklook'); await win.keyboard.press('Space');
@@ -99,6 +101,8 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
     await win.locator('.room .btn', { hasText: 'See what’s sent' }).click(); await win.waitForSelector('.ctx .n'); await look('12-room-context'); await win.keyboard.press('Escape');
     await win.locator('.room .link', { hasText: 'All rooms' }).click(); await shot('12-rooms');
     await win.locator('.dock .proj').click(); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click(); }
+  // The look-back asks only about work that is the person's own. For the picture of being caught up, the example project is taken as theirs.
+  await app.evaluate(() => { const a = globalThis.__ghast.archive; for (const e of a.entries) delete e.example; for (const p of a.projects) delete p.example; a.flush(); a.saveProjects(); a.emit('change'); }); await tab('Look back'); await win.waitForSelector('.q-ask textarea');
   for (let i = 0; i < 60 && await win.locator('.q-ask textarea').count(); i++) { await tab('Look back'); await win.locator('.q-ask textarea').fill('Because the first version buried the point.'); await win.locator('.q-ask .btn.primary').click(); await win.waitForTimeout(300); }
   await win.waitForTimeout(250); await win.screenshot({ path: path.join(out, '13-caughtup.png') });
   await win.locator('.dock .proj').click(); await win.locator('.side-new').fill('Fresh'); await win.keyboard.press('Enter'); await shot('14-start');

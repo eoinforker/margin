@@ -24,7 +24,8 @@ function inspect() {
     const name = (el.getAttribute('aria-label') || '').trim() || (el.getAttribute('aria-labelledby') || '').split(' ').map(id => document.getElementById(id)?.textContent || '').join(' ').trim() || (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' ? (el.closest('label')?.textContent || el.getAttribute('placeholder') || el.getAttribute('title') || '').trim() : (el.textContent || el.getAttribute('title') || '').trim()) || (el.querySelector('img[alt]')?.getAttribute('alt') || '').trim();
     if (!name) out.unnamed.push(say(el));
   }
-  const reach = 'button, a[href], input, select, textarea, [tabindex], [data-id], label';
+  // Being a block (data-id) is not being reachable: it has to take the keyboard too, as a capture on the map now does.
+  const reach = 'button, a[href], input, select, textarea, [tabindex], label';
   for (const el of scope.querySelectorAll('*')) {
     if (!shown(el) || getComputedStyle(el).cursor !== 'pointer' || el.closest(reach)) continue;
     if (el.parentElement && getComputedStyle(el.parentElement).cursor === 'pointer') continue; // inherits it
@@ -74,8 +75,10 @@ function inspect() {
   await win.locator('.tools .icon[aria-label="View options"]').click(); await at('view menu'); await esc();
   await win.locator('.dock .me').click(); await at('ghast menu'); await esc();
   await win.locator('.fab').click(); await at('add menu'); await esc();
-  await win.locator('.channel .block').nth(1).click({ button: 'right' }); await at('block menu'); await esc();
-  await win.locator('.channel .block').nth(0).click({ modifiers: ['Control'] }); await win.locator('.channel .block').nth(1).click({ modifiers: ['Control'] }); await at('selection'); await esc();
+  await win.locator('.channel .block').nth(1).click({ button: 'right' }); await at('block menu');
+  await win.locator('.pop.menu .pop-row', { hasText: 'Move to…' }).click(); await at('block menu: move to'); await esc(); await esc();
+  await win.locator('.channel .block').nth(0).click({ modifiers: ['Control'] }); await win.locator('.channel .block').nth(1).click({ modifiers: ['Control'] }); await at('selection');
+  await win.locator('.selbar .choose-btn').first().click(); await at('selection: move to'); await esc(); await esc();
   await win.keyboard.press('ArrowRight'); await win.keyboard.press('Space'); await win.waitForSelector('.quick'); await at('quick look'); await win.keyboard.press('Space'); await esc();
   await win.locator('.channel .block').nth(2).click(); await win.waitForSelector('.focus'); await at('block page');
   await win.locator('.f-connect .btn').first().click(); await at('block page: connect'); await esc();
@@ -83,6 +86,7 @@ function inspect() {
   await win.locator('.focus').evaluate(el => el.scrollTo(0, 700)); await at('block page: related'); await esc();
   await win.keyboard.press('Control+k'); await win.waitForSelector('.palette'); await at('palette'); await win.keyboard.type('how do the popups get louder?'); await win.keyboard.press('Enter'); await win.waitForSelector('.content > .ask'); await at('ask'); await esc();
   await win.keyboard.press('Control+,'); await win.waitForSelector('.settings'); await at('settings');
+  await win.locator('.settings .choose-btn').first().click(); await at('settings: a menu'); await esc();
   await win.locator('.set-page').evaluate(el => el.scrollTo(0, el.scrollHeight)); await at('settings: end'); await esc();
   await win.locator('.tools .icon[aria-label="Project"]').click(); await win.waitForSelector('.sheet'); await at('project sheet'); await esc();
   await win.locator('.dock .me').click(); await win.locator('.me-menu .pop-row', { hasText: 'Sign in' }).click(); await win.waitForSelector('.sheet'); await at('account sheet'); await esc();

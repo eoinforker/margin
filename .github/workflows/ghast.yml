@@ -41,6 +41,8 @@ jobs:
         run: xvfb-run -a node test/e2e.cjs
       - name: End to end, with the service
         run: xvfb-run -a node test/e2e-service.cjs
+      - name: End to end, what a review found missing
+        run: xvfb-run -a node test/e2e-gaps.cjs
 
   build:
     needs: test

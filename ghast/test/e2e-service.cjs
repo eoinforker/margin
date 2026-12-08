@@ -31,10 +31,19 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     const tab = t => win.locator('.tabs button', { hasText: t }).first().click();
     const signUp = async (name, handle) => {
       await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to share rooms' }).click();
+      await win.waitForSelector('.sheet .acct');
+      assert.equal(await win.evaluate(() => document.activeElement?.closest('label')?.firstChild.textContent.trim()), 'Handle or email', 'the keyboard starts in the first field, which is not a service address');
       await win.locator('.sheet .seg button', { hasText: 'Create an account' }).click();
+      // A newcomer is asked for a name, a handle, an email and a password, in that order. Which service it is sits under Advanced, closed.
       const f = win.locator('.acct input');
-      assert.equal(await f.nth(0).inputValue(), base);
-      await f.nth(1).fill(name); await f.nth(2).fill(handle); await f.nth(3).fill(`${handle}@example.com`); await f.nth(4).fill('correct horse battery');
+      assert.equal(await f.count(), 4, 'four fields, and no service address among them');
+      assert.deepEqual(await win.locator('.acct label').evaluateAll(els => els.map(el => el.firstChild.textContent.trim())), ['Name', 'Handle', 'Email', 'Password']);
+      assert.equal(await win.locator('.acct-adv').getAttribute('aria-expanded'), 'false');
+      if (handle === 'mira') {
+        await win.locator('.acct-adv').click(); assert.equal(await win.locator('#acct-adv input').inputValue(), base, 'the service is there for whoever needs it');
+        await pic('svc-signup-advanced'); await win.locator('.acct-adv').click(); assert.equal(await win.locator('#acct-adv').count(), 0);
+      }
+      await f.nth(0).fill(name); await f.nth(1).fill(handle); await f.nth(2).fill(`${handle}@example.com`); await f.nth(3).fill('correct horse battery');
       if (handle === 'mira') await pic('svc-signup');
       await win.locator('.acct .btn.primary').click();
       await until('signed in', async () => !(await win.locator('.sheet').count()));
@@ -123,7 +132,7 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     await win.locator('.acct-forgot').click(); await win.waitForSelector('.sheet[aria-label="Forgotten password"]');
     assert.match(await win.locator('.sheet .set-note').innerText(), /no way to send email/); await pic('svc-forgot');
     await win.locator('.sheet .btn', { hasText: 'Back to signing in' }).click(); await win.waitForSelector('.acct-forgot'); step('a forgotten password, on a service that can’t send email');
-    { const f = win.locator('.acct input'); await f.nth(1).fill('mira'); await f.nth(2).fill('correct horse battery'); await win.locator('.acct .btn.primary').click(); await until('signed in again', async () => !(await win.locator('.sheet').count())); }
+    { const f = win.locator('.acct input'); await f.nth(0).fill('mira'); await f.nth(1).fill('correct horse battery'); await win.locator('.acct .btn.primary').click(); await until('signed in again', async () => !(await win.locator('.sheet').count())); }
     await win.locator('.people-bar button.people-state').click();
     await win.waitForSelector('.fans .chip'); assert.match(await win.locator('.fans').innerText(), /Jon Bell/);
     await win.locator('.room-head .btn', { hasText: 'Edit profile' }).click();
@@ -168,7 +177,7 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
 
     // Jon looks after his account from Settings: the address, the password, and in the end deleting it.
     await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to share rooms' }).click();
-    { const f = win.locator('.acct input'); await f.nth(1).fill('jon'); await f.nth(2).fill('correct horse battery'); await win.locator('.acct .btn.primary').click(); await until('jon signed in', async () => !(await win.locator('.sheet').count())); }
+    { const f = win.locator('.acct input'); await f.nth(0).fill('jon'); await f.nth(1).fill('correct horse battery'); await win.locator('.acct .btn.primary').click(); await until('jon signed in', async () => !(await win.locator('.sheet').count())); }
     await win.keyboard.press('Control+,'); await win.waitForSelector('.settings'); await win.locator('.set-nav button', { hasText: 'Account' }).click();
     const acct = win.locator('#set-account');
     await until('his address is shown', async () => /jon@example\.com/.test(await acct.innerText()));
