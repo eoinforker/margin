@@ -99,6 +99,36 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
     return () => el.removeEventListener('wheel', wheel);
   }, []);
 
+  // Two fingers: the map grows and shrinks around the point between them, and follows them as they move. One finger
+  // is left to the handlers below (it pans, or carries a capture); a second one takes over from it.
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const fingers = new Map<number, { x: number; y: number }>();
+    let last: { d: number; mx: number; my: number } | null = null;
+    const span = () => { const [a, b] = [...fingers.values()]; return { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) { last = span(); setDrag(null); e.stopPropagation(); }
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch' || !fingers.has(e.pointerId)) return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size < 2 || !last) return;
+      e.stopPropagation();
+      const was = last, now = span(), r = el.getBoundingClientRect();
+      last = now; setSmooth(false);
+      setView(v => {
+        const k = Math.min(2.4, Math.max(0.15, v.k * now.d / was.d));
+        const wx = (was.mx - r.left - v.x) / v.k, wy = (was.my - r.top - v.y) / v.k;
+        return { k, x: now.mx - r.left - wx * k, y: now.my - r.top - wy * k };
+      });
+    };
+    const up = (e: PointerEvent) => { if (!fingers.delete(e.pointerId)) return; if (fingers.size < 2) { if (last) e.stopPropagation(); last = null; } };
+    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }, []);
+
   // V selects, H moves the map, Escape lets go of whatever is held: the list, then the selection.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
