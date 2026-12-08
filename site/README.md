@@ -49,7 +49,7 @@ address is relative (`/og.png`), which most link previews will not follow.
 ## Downloads
 
 The download page links to this repository's GitHub releases. Its script
-asks the GitHub API for the newest release and points each button at the
+asks the GitHub API for the recent releases, takes the newest one that carries Ghast files, and points each button at the
 matching file, by the names electron-builder gives them
 (`Ghast-<version>-mac-arm64.dmg`, `-mac-x64.dmg`, `-win-x64.exe`; for Linux
 an `.AppImage`, `.deb` or `-linux-*.tar.gz`). Until a release carries those

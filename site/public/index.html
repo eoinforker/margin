@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ghast. Keep the work, remember why.</title>
-<meta name="description" content="Ghast is a desktop app that keeps a designer's process while it happens: what you made, in the order you made it, and one line about why. Local-first, for Mac, Windows and Linux.">
+<meta name="description" content="Ghast keeps a designer's process while it happens: what you made, in the order you made it, and one line about why. Yours, private by default, shared only when you choose.">
 
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fcfbf9" media="(prefers-color-scheme: light)">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ghast">
 <meta property="og:title" content="Ghast. Keep the work, remember why.">
-<meta property="og:description" content="Ghast is a desktop app that keeps a designer's process while it happens: what you made, in the order you made it, and one line about why. Local-first, for Mac, Windows and Linux.">
+<meta property="og:description" content="Ghast keeps a designer's process while it happens: what you made, in the order you made it, and one line about why. Yours, private by default, shared only when you choose.">
 <meta property="og:image" content="/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,136 +26,261 @@
 <link rel="stylesheet" href="/assets/site.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
-<body class="">
+<body class="home">
 <a class="skip" href="#main">Skip to the page</a>
 <header class="nav">
   <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="22" height="22" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
-  <nav aria-label="Site">
-    <a class="pill more" href="/manifesto/">Manifesto</a>
-    <a class="pill more" href="/changelog/">Changelog</a>
-    <a class="pill ink" href="/download/">Download</a>
+  <nav class="links" aria-label="Site">
+    <a href="/#capture">How it works</a>
+    <a href="/#house">Rooms</a>
+    <a href="/#agents">For agents</a>
+    <a href="/manifesto/">Manifesto</a>
+    <a href="/changelog/">Changelog</a>
   </nav>
+  <a class="pill ink" href="/download/">Download</a>
 </header>
 
 <main id="main">
-<section class="hero">
-  <h1>Keep the work. <em>Remember why.</em></h1>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="a-poster" viewBox="0 0 160 100"><rect width="160" height="100" fill="#ff6a3d"/><circle cx="104" cy="58" r="34" fill="#fcfbf9"/><rect x="14" y="14" width="46" height="5" fill="#16171b"/><rect x="14" y="24" width="30" height="5" fill="#16171b"/><rect x="14" y="82" width="20" height="4" fill="#16171b" opacity=".5"/></symbol>
+  <symbol id="a-type" viewBox="0 0 160 100"><rect width="160" height="100" fill="#fcfbf9"/><text x="14" y="66" font-family="Geist, system-ui, sans-serif" font-weight="500" font-size="58" letter-spacing="-4" fill="#16171b">Aa</text><g fill="#16171b" opacity=".28"><rect x="100" y="26" width="46" height="3"/><rect x="100" y="36" width="38" height="3"/><rect x="100" y="46" width="44" height="3"/><rect x="100" y="56" width="26" height="3"/></g><rect x="14" y="82" width="132" height="1" fill="#16171b" opacity=".16"/></symbol>
+  <symbol id="a-night" viewBox="0 0 160 100"><rect width="160" height="100" fill="#121317"/><rect x="48" y="44" width="64" height="7" fill="#f0efeb"/><rect x="64" y="58" width="32" height="3" fill="#f0efeb" opacity=".4"/><circle cx="16" cy="86" r="3" fill="#3ddba4"/></symbol>
+  <symbol id="a-wire" viewBox="0 0 160 100"><rect width="160" height="100" fill="#f5f3ee"/><g fill="none" stroke="#16171b" stroke-opacity=".5"><rect x="12.500" y="12.500" width="135" height="14"/><rect x="12.500" y="34.500" width="62" height="53"/><rect x="82.500" y="34.500" width="65" height="22"/><rect x="82.500" y="64.500" width="65" height="23"/><path d="M12.500 34.500l62 53M74.500 34.500l-62 53"/></g></symbol>
+  <symbol id="a-swatch" viewBox="0 0 160 100"><rect width="32" height="100" fill="#16171b"/><rect x="32" width="32" height="100" fill="#3ddba4"/><rect x="64" width="32" height="100" fill="#ffe270"/><rect x="96" width="32" height="100" fill="#ff6a3d"/><rect x="128" width="32" height="100" fill="#b9d4ff"/></symbol>
+  <symbol id="a-mark" viewBox="0 0 160 100"><rect width="160" height="100" fill="#fcfbf9"/><path d="M78 34h-10v32h10" fill="none" stroke="#16171b" stroke-width="5"/><circle cx="88" cy="50" r="4" fill="#16171b"/></symbol>
+  <symbol id="a-chart" viewBox="0 0 160 100"><rect width="160" height="100" fill="#b9d4ff"/><path d="M14 76 46 58 74 64 104 34 146 22" fill="none" stroke="#16171b" stroke-width="2"/><g fill="#16171b"><circle cx="14" cy="76" r="3.500"/><circle cx="46" cy="58" r="3.500"/><circle cx="74" cy="64" r="3.500"/><circle cx="104" cy="34" r="3.500"/><circle cx="146" cy="22" r="3.500"/></g></symbol>
+  <symbol id="a-page" viewBox="0 0 160 100"><rect width="160" height="100" fill="#fcfbf9"/><rect width="160" height="13" fill="#ecebe7"/><g fill="#16171b"><circle cx="9" cy="6.500" r="2" opacity=".3"/><circle cx="16" cy="6.500" r="2" opacity=".3"/><rect x="30" y="30" width="100" height="8"/><rect x="46" y="43" width="68" height="8"/><rect x="50" y="60" width="60" height="3" opacity=".3"/></g><rect x="62" y="72" width="36" height="12" rx="6" fill="#3ddba4"/></symbol>
+  <symbol id="a-code" viewBox="0 0 160 100"><rect width="160" height="100" fill="#121317"/><g fill="#f0efeb"><rect x="14" y="18" width="20" height="4" fill="#3ddba4"/><rect x="40" y="18" width="70" height="4" opacity=".7"/><rect x="14" y="32" width="12" height="4" fill="#ffe270"/><rect x="32" y="32" width="54" height="4" opacity=".4"/><rect x="24" y="46" width="88" height="4" opacity=".4"/><rect x="24" y="60" width="46" height="4" opacity=".4"/><rect x="14" y="74" width="30" height="4" opacity=".7"/></g></symbol>
+  <symbol id="a-note" viewBox="0 0 160 100"><rect width="160" height="100" fill="#ffe270"/><g fill="#3d3000"><rect x="16" y="22" width="112" height="5"/><rect x="16" y="35" width="124" height="5"/><rect x="16" y="48" width="96" height="5"/><rect x="16" y="61" width="64" height="5"/></g></symbol>
+  <symbol id="a-photo" viewBox="0 0 160 100"><rect width="160" height="100" fill="#0c7a57"/><circle cx="118" cy="30" r="13" fill="#ffe270"/><path d="M0 100V70l38-28 34 26 30-18 58 38v12Z" fill="#16171b"/><path d="M0 100V84l52-24 44 22 64-16v34Z" fill="#3ddba4"/></symbol>
+  <symbol id="a-grid" viewBox="0 0 160 100"><rect width="160" height="100" fill="#16171b"/><g fill="#f0efeb"><rect x="14" y="14" width="40" height="32" opacity=".9"/><rect x="60" y="14" width="40" height="32" fill="#3ddba4"/><rect x="106" y="14" width="40" height="32" opacity=".35"/><rect x="14" y="54" width="40" height="32" opacity=".35"/><rect x="60" y="54" width="40" height="32" opacity=".9"/><rect x="106" y="54" width="40" height="32" fill="#ff6a3d"/></g></symbol>
+</svg>
+<section class="hero room night" data-hero>
+  <div class="sky" aria-hidden="true">
+    <div class="fl f-a" data-depth=".9"><div class="fl-in"><figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-poster"/></svg><figcaption><b>Hero</b><i>the line stays. the name can change</i></figcaption></figure></div></div>
+    <div class="fl f-b" data-depth=".5"><div class="fl-in"><div class="pill-island"><svg class="ghost wink" width="26" height="26" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg><span><small>Kept in Umbrella</small>Filter, v2</span></div></div></div>
+    <div class="fl f-c" data-depth="1.3"><div class="fl-in"><span class="slip">because nobody read the long version</span></div></div>
+    <div class="fl f-d" data-depth=".7"><div class="fl-in"><span class="caps"><kbd data-key>&#8984;</kbd><kbd data-key>&#8984;</kbd></span></div></div>
+    <div class="fl f-e" data-depth="1.1"><div class="fl-in"><figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-swatch"/></svg><figcaption><b>Palette</b><i>one green. small amounts</i></figcaption></figure></div></div>
+    <div class="fl f-f" data-depth=".4"><div class="fl-in"><svg class="capmark" viewBox="0 0 60 60" width="60" height="60"><path d="M26 10H14v40h12" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="40" cy="30" r="6" fill="currentColor"/></svg></div></div>
+    <div class="fl f-g" data-depth="1.5"><div class="fl-in"><figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-chart"/></svg><figcaption><b>Week 6</b></figcaption></figure></div></div>
+  </div>
+  <p class="label hero-kicker"><i class="dot"></i>A designer&rsquo;s process, kept</p>
+  <h1><span class="l1">Keep the work.</span> <em>Remember <span class="hl">why.</span></em></h1>
   <p class="lede"><b>Ghast keeps your design process while it happens.</b> What you made, in the order you made it, and one line about why.</p>
   <div class="cta">
-    <a class="pill ink big" href="/download/" data-for-os>Download Ghast</a>
-    <a class="pill big" href="#capture">See how it works</a>
+    <a class="pill go big" href="/download/" data-for-os>Download Ghast</a>
+    <a class="pill glass big" href="#capture">See it work <span aria-hidden="true">&darr;</span></a>
   </div>
-  <p class="label fine">Mac, Windows, Linux &middot; no account &middot; v0.7.0</p>
-  <div class="stage">
-    <div class="peek"><svg class="ghost curious" width="124" height="124" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-eyes"><ellipse cx="50" cy="51" rx="8" ry="10" fill="var(--eye)"/><ellipse cx="78" cy="51" rx="8" ry="10" fill="var(--eye)"/></g></g></svg></div>
-    <div class="frame crop">
-      <picture>
-        <source srcset="/shots/blocks-dark.webp" media="(prefers-color-scheme: dark)">
-        <img src="/shots/blocks.webp" width="1360" height="860" alt="A project in Ghast: what is known about it in ruled columns, then every capture as a block in an even grid, each with the designer's own line about why." fetchpriority="high">
-      </picture>
-    </div>
+  <p class="label fine">Mac, Windows, Linux &middot; v0.7.0</p>
+</section>
+<div class="hero-app">
+  <button class="peek" type="button" data-poke aria-label="The ghost. Poke it."><svg class="ghost happy" width="220" height="220" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></button>
+  <div class="frame crop">
+    <picture>
+      <source srcset="/shots/blocks-dark.webp" media="(prefers-color-scheme: dark)">
+      <img src="/shots/blocks.webp" width="1360" height="860" alt="A project in Ghast: what is known about it in ruled columns, then every capture as a block in an even grid, each with the designer's own line about why." fetchpriority="high">
+    </picture>
+  </div>
+</div>
+
+<section class="tell" data-scrub aria-label="Why Ghast exists">
+  <p class="fillin" data-words>A finished design is the last frame of a long film. Six months on, nobody can say why the button moved, what was tried before it, or which Tuesday the idea turned. <em>Ghast was there.</em> It kept the frame, the order, and the one line you wrote.</p>
+</section>
+
+<section class="kinds" aria-label="What Ghast keeps">
+  <p class="label">Kept as what it is, with its way back</p>
+  <div class="marquee" data-marquee>
+    <ul>
+      <li><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-poster"/></svg><span>(figma frame)</span></li>
+      <li><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-page"/></svg><span>(web page)</span></li>
+      <li><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-note"/></svg><span>(text)</span></li>
+      <li><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-photo"/></svg><span>(picture)</span></li>
+      <li><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-code"/></svg><span>(git commit)</span></li>
+      <li><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-type"/></svg><span>(file)</span></li>
+      <li><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-grid"/></svg><span>(screenshot)</span></li>
+      <li><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-wire"/></svg><span>(figma version)</span></li>
+    </ul>
   </div>
 </section>
 
-<section class="sec" id="capture">
-  <span class="label">Capturing</span>
-  <h2 class="say">Double-tap one key on whatever you are working on. <span>Ghast keeps it, and asks one thing.</span></h2>
-  <div class="board rise">
-    <div class="keys go" aria-label="Double-tap Command, or Ctrl on Windows and Linux"><kbd data-key>&#8984;</kbd><kbd data-key>&#8984;</kbd><span class="label">twice, quickly</span></div>
-    <div class="island" role="img" aria-label="The island: a small dark panel that shows what was kept and asks why. The designer has typed: The line stays, the name can change.">
-      <div class="island-top">
-        <svg class="ghost wink" width="34" height="34" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class=""><ellipse cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></svg>
-        <img src="/shots/block.webp" width="1360" height="860" alt="" loading="lazy">
-        <div><span class="label">Kept in Umbrella</span><b>Hero</b></div>
+<section class="sec scene" id="capture" data-steps>
+  <div class="scene-head">
+    <span class="label"><i class="dot"></i>Capturing</span>
+    <h2 class="say">Two taps. <em>One question.</em></h2>
+  </div>
+  <div class="scene-grid">
+    <ol class="steps">
+      <li class="step"><span class="label">01</span><h3>Double-tap one key on whatever you are working on.</h3><p><span data-key-name>Command</span>, twice, quickly. No window to find, nothing to name, no save button.</p></li>
+      <li class="step"><span class="label">02</span><h3>Ghast keeps it as what it is.</h3><p>A Figma frame with its link, a page with its address, some text, a picture, a file. Not a flat screenshot of each. <em>Open the real thing</em> is always one click away.</p></li>
+      <li class="step"><span class="label">03</span><h3>Then it asks one thing.</h3><p>The island shows what was kept and waits for a sentence. Type it and press return, or press esc and carry on. It never writes one for you.</p></li>
+      <li class="step"><span class="label">04</span><h3>It lands as a block, in the order it was made.</h3><p>Your line sits under it in italic. If it is italic, a person wrote it.</p></li>
+    </ol>
+    <div class="stagebox">
+      <div class="cap" data-stage role="img" aria-label="A design on screen is captured with a double tap. A small dark panel, the island, shows what was kept and asks why. The designer types one line, and the capture lands as a block in the project.">
+        <div class="desk">
+          <div class="desk-bar"><i></i><i></i><i></i><span>Umbrella Deck</span></div>
+          <div class="desk-canvas">
+            <div class="shot"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-poster"/></svg><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span></div>
+          </div>
+        </div>
+        <div class="keys" aria-hidden="true"><kbd data-key>&#8984;</kbd><kbd data-key>&#8984;</kbd><span class="label">twice, quickly</span></div>
+        <div class="island">
+          <div class="island-top">
+            <svg class="ghost wink" width="34" height="34" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg>
+            <svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-poster"/></svg>
+            <div><span class="label">Kept in Umbrella</span><b>Hero</b></div>
+          </div>
+          <div class="island-why" data-type="The line stays. The name can change."><span>The line stays. The name can change.</span><i class="caret"></i></div>
+        </div>
+        <div class="landed">
+          <div class="landed-head"><b><span>Ghast /</span> Umbrella</b><span class="label"><i class="dot"></i>28 blocks</span></div>
+          <div class="landed-grid">
+            <div class="new"><figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-poster"/></svg><figcaption><b>Hero</b><i>The line stays. The name can change.</i></figcaption></figure></div>
+            <figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-type"/></svg><figcaption><b>Type scale</b><i>bigger than feels safe</i></figcaption></figure>
+            <figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-wire"/></svg><figcaption><b>Agenda</b><i>background, research, demo</i></figcaption></figure>
+            <figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-night"/></svg><figcaption><b>Title</b></figcaption></figure>
+            <figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-page"/></svg><figcaption><b>Landing v3</b><i>button moved up. people missed it</i></figcaption></figure>
+            <figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-chart"/></svg><figcaption><b>Week 6</b></figcaption></figure>
+          </div>
+        </div>
       </div>
-      <div class="island-why" data-type="The line stays. The name can change."><span>The line stays. The name can change.</span><i class="caret"></i></div>
     </div>
   </div>
-  <div class="cols">
-    <div>
-      <span class="label">01</span>
-      <h3>Kept as what it is</h3>
-      <p>A Figma frame with its link, a page with its address, some text, a picture, a file. Not a flat screenshot of each.</p>
+  <div class="cols rise">
+    <div><span class="label">Or without you</span><h3>Quiet mode</h3><p>Ghast keeps a picture when the work has visibly moved on, and picks up the screenshots you already take.</p></div>
+    <div><span class="label">From the source</span><h3>Git and Figma</h3><p>Connect a project and it reads the git history and Figma&rsquo;s named versions, so the steps you never captured are there too.</p></div>
+    <div><span class="label">No nagging</span><h3>Reminders are off</h3><p>Unless you ask. Then they back off, are capped per day, and stop after three are ignored.</p></div>
+  </div>
+</section>
+
+<section class="room yellow toy" id="try">
+  <div class="toy-in">
+    <div class="toy-say">
+      <span class="label">Yours to write</span>
+      <h2 class="say">Try it. <em>Why did you make the last thing you made?</em></h2>
     </div>
-    <div>
-      <span class="label">02</span>
-      <h3>One line of why</h3>
-      <p>The island shows what was kept and waits for a sentence. Type it and press return, or press esc and carry on.</p>
-    </div>
-    <div>
-      <span class="label">03</span>
-      <h3>Or without you</h3>
-      <p>In quiet mode Ghast notices when the work has visibly changed, and can read a project&rsquo;s git commits and Figma versions.</p>
+    <form class="toy-form" data-toy autocomplete="off">
+      <div class="island">
+        <div class="island-top">
+          <span data-toy-ghost><svg class="ghost happy" width="34" height="34" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></span>
+          <span data-toy-art><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-page"/></svg></span>
+          <div><span class="label">Kept in This page</span><b data-toy-title>Landing v3</b></div>
+        </div>
+        <label class="island-why"><span class="vh">Why? One line.</span><input name="why" type="text" maxlength="90" placeholder="Why? One line, then return" enterkeyhint="done"><kbd aria-hidden="true">&crarr;</kbd></label>
+      </div>
+      <p class="toy-note" data-toy-note>It stays on this page. Nothing you type here is sent anywhere.</p>
+    </form>
+    <div class="toy-grid" data-toy-grid aria-live="polite">
+      <figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-type"/></svg><figcaption><b>Type scale</b><i>bigger than feels safe. it is a poster, not a form</i></figcaption></figure>
+      <figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-night"/></svg><figcaption><b>Title</b></figcaption></figure>
     </div>
   </div>
 </section>
 
 <section class="sec" id="project">
-  <span class="label">A project</span>
-  <h2 class="say">Every capture is a block, in the order it was made. <span>The same blocks, seen several ways.</span></h2>
+  <span class="label"><i class="dot"></i>A project</span>
+  <h2 class="say">The same blocks, <em>seen several ways.</em></h2>
   <div class="tabs" role="tablist" aria-label="Views of a project">
     <button role="tab" id="t-evolution" aria-controls="p-evolution">Evolution</button>
-    <button role="tab" id="t-themes" aria-controls="p-themes">Themes</button>
     <button role="tab" id="t-lookback" aria-controls="p-lookback">Look back</button>
     <button role="tab" id="t-tell" aria-controls="p-tell">Tell</button>
     <button role="tab" id="t-block" aria-controls="p-block">A block</button>
   </div>
-  <div class="stage panes rise">
+  <div class="stage panes rise marks">
     <figure role="tabpanel" id="p-evolution" aria-labelledby="t-evolution">
       <div class="frame crop"><img src="/shots/evolution.webp" width="1360" height="860" loading="lazy" alt="Evolution: two versions of the same frame, a day apart, with a wipe between them."></div>
-      <figcaption>Capture the same frame twice and Ghast lines the versions up. Wipe between them, set them side by side, or follow one detail.</figcaption>
-    </figure>
-    <figure role="tabpanel" id="p-themes" aria-labelledby="t-themes">
-      <div class="frame crop"><img src="/shots/themes.webp" width="1360" height="860" loading="lazy" alt="The themes map: groups of captures as framed piles on one surface, with faint threads between groups that share meaning."></div>
-      <figcaption>One surface to pan and zoom. Groups as framed piles, faint threads between the ones that share meaning. A first guess; rename, drag, regroup.</figcaption>
+      <figcaption><span class="label">Evolution</span>Capture the same frame twice and Ghast lines the versions up. Wipe between them, set them side by side, or follow one detail.</figcaption>
     </figure>
     <figure role="tabpanel" id="p-lookback" aria-labelledby="t-lookback">
       <div class="frame crop"><img src="/shots/lookback.webp" width="1360" height="860" loading="lazy" alt="Look back: a decision on the left, and on the right one question about it with an empty box for the designer's answer."></div>
-      <figcaption>At the end of a week Ghast asks about the moments that have no reason yet, one question at a time. It only asks. It never answers for you.</figcaption>
+      <figcaption><span class="label">Look back</span>At the end of a week Ghast asks about the moments that have no reason yet, one question at a time. It only asks. It never answers for you.</figcaption>
     </figure>
     <figure role="tabpanel" id="p-tell" aria-labelledby="t-tell">
       <div class="frame crop"><img src="/shots/tell.webp" width="1360" height="860" loading="lazy" alt="Tell: the same archive cut for a coding agent, a stakeholder update, a portfolio, a presentation."></div>
-      <figcaption>One archive, many tellings: context for a coding agent, an update for the team, a case study, a talk. Capturing is one job; this is the other.</figcaption>
+      <figcaption><span class="label">Tell</span>One archive, many tellings: context for a coding agent, an update for the team, a case study, a talk. Capturing is one job; this is the other.</figcaption>
     </figure>
     <figure role="tabpanel" id="p-block" aria-labelledby="t-block">
       <div class="frame crop"><img src="/shots/block.webp" width="1360" height="860" loading="lazy" alt="An open block: the capture on the left with square corners; its why, its facts, a Connect button and its connections on the right."></div>
-      <figcaption>Open a block: the thing on the left, exactly as it was; your reason, where it came from and what it connects to on the right.</figcaption>
+      <figcaption><span class="label">A block</span>Open a block: the thing on the left, exactly as it was; your reason, where it came from and what it connects to on the right.</figcaption>
     </figure>
   </div>
 </section>
 
-<section class="sec" id="house">
-  <span class="label">The house</span>
-  <h2 class="say">Made for a working life, not one project. <span>The ghost has a house, with three kinds of place.</span></h2>
-  <div class="stage rise">
-    <div class="frame crop"><img src="/shots/room.webp" width="1360" height="860" loading="lazy" alt="A room called Brand guidelines: five blocks from different projects, each with the designer's line about it."></div>
+<section class="sec mapsec" id="themes" data-scrub>
+  <span class="label"><i class="dot"></i>Themes</span>
+  <h2 class="say">A first guess at what belongs together. <em>Then it is yours to move.</em></h2>
+  <div class="map" data-map>
+    <svg class="threads" aria-hidden="true"></svg>
+    <div class="grp" tabindex="0" data-g="research" data-to="concepts refs" style="--x:4%;--y:10%"><span class="grp-l">Research <small>4</small></span><div><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-note"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-chart"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-code"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-page"/></svg></div></div>
+    <div class="grp" tabindex="0" data-g="refs" data-to="type" style="--x:36%;--y:4%"><span class="grp-l">Visual references <small>4</small></span><div><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-photo"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-swatch"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-grid"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-poster"/></svg></div></div>
+    <div class="grp" tabindex="0" data-g="concepts" data-to="filter deck" style="--x:26%;--y:54%"><span class="grp-l">Intervention concepts <small>3</small></span><div><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-wire"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-night"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-page"/></svg></div></div>
+    <div class="grp" tabindex="0" data-g="type" data-to="deck" style="--x:70%;--y:12%"><span class="grp-l">Type <small>2</small></span><div><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-type"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-mark"/></svg></div></div>
+    <div class="grp" tabindex="0" data-g="filter" data-to="" style="--x:2%;--y:62%"><span class="grp-l">Filter overlay <small>2</small></span><div><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-grid"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-code"/></svg></div></div>
+    <div class="grp" tabindex="0" data-g="deck" data-to="" style="--x:64%;--y:58%"><span class="grp-l">Deck <small>4</small></span><div><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-night"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-poster"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-wire"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-chart"/></svg></div></div>
+    <div class="map-bar" aria-hidden="true"><span>&minus;</span><b>52%</b><span>+</span><i></i><span>Fit</span></div>
+    <p class="map-hint label">Drag a group. Arrow keys work too.</p>
   </div>
-  <div class="cols">
-    <div>
-      <span class="label">Projects</span>
-      <h3>Where work happened</h3>
-      <p>A channel of blocks in the order they were made, with a timeline, evolution, a themes map and the telling.</p>
+  <p class="note">In the app it is one surface you pan and zoom: groups as framed piles, faint threads between the ones that share meaning. Rename, drag, regroup.</p>
+</section>
+
+<section class="room green gather" id="house" data-scrub="pin">
+  <div class="pin">
+    <div class="gather-head">
+      <span class="label">The house</span>
+      <h2 class="say">Rooms are what you keep <em>for good.</em></h2>
+      <p class="note">Brand guidelines, references, moves worth repeating, whatever project they came from. A block can sit in as many rooms as you like.</p>
     </div>
-    <div>
-      <span class="label">Rooms</span>
-      <h3>What you keep for good</h3>
-      <p>Brand guidelines, references, moves worth repeating, whatever project they came from. A block can sit in as many rooms as you like.</p>
-    </div>
-    <div>
-      <span class="label">The library</span>
-      <h3>The whole house</h3>
-      <p>Every project, every room, everything in one grid, and the throughlines that keep coming back across your work.</p>
+    <div class="roomcard">
+      <div class="roomcard-head">
+        <b><span>Ghast / Library /</span> Brand guidelines</b>
+        <i>The rules as they stand: type, colour, voice, and the decisions behind them.</i>
+        <span class="label"><span data-count>5</span> blocks &middot; agents can read this room by name</span>
+      </div>
+      <div class="roomcard-grid">
+        <div class="gb" style="--dx:-21vw;--dy:5vh;--dr:-14deg;--d:0"><span class="from">Umbrella</span><figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-type"/></svg><figcaption><b>Type scale</b><i>bigger than feels safe</i></figcaption></figure></div>
+        <div class="gb" style="--dx:-37vw;--dy:-17vh;--dr:9deg;--d:.12"><span class="from">Margin</span><figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-mark"/></svg><figcaption><b>The mark</b><i>dot first, then bracket</i></figcaption></figure></div>
+        <div class="gb" style="--dx:-3vw;--dy:42vh;--dr:6deg;--d:.24"><span class="from">Umbrella</span><figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-swatch"/></svg><figcaption><b>Palette</b><i>one green. small amounts</i></figcaption></figure></div>
+        <div class="gb" style="--dx:37vw;--dy:-19vh;--dr:-8deg;--d:.36"><span class="from">Inbox</span><figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-note"/></svg><figcaption><b>Voice</b><i>third person. never cute</i></figcaption></figure></div>
+        <div class="gb" style="--dx:21vw;--dy:4vh;--dr:12deg;--d:.48"><span class="from">Margin</span><figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-page"/></svg><figcaption><b>Website v5</b><i>buttons fixed, names link out</i></figcaption></figure></div>
+      </div>
     </div>
   </div>
 </section>
+<section class="sec tight" aria-label="The three kinds of place">
+  <div class="cols rise">
+    <div><span class="label">Projects</span><h3>Where work happened</h3><p>A channel of blocks in the order they were made, with a timeline, evolution, a themes map and the telling.</p></div>
+    <div><span class="label">Rooms</span><h3>What you keep for good</h3><p>Guidelines, the context every agent should have, references. Agents can read a room by name, and a room can be published as one page.</p></div>
+    <div><span class="label">The library</span><h3>The whole house</h3><p>Every project, every room, everything in one grid, and the throughlines that keep coming back across your work.</p></div>
+  </div>
+  <div class="pair rise">
+    <figure><div class="frame crop"><img src="/shots/room.webp" width="1360" height="860" loading="lazy" alt="A room called Brand guidelines: blocks from different projects, each with the designer's line about it."></div><figcaption><span class="label">A room</span>Blocks from different projects, side by side, each with your line about it.</figcaption></figure>
+    <figure><div class="frame crop"><img src="/shots/library.webp" width="1360" height="860" loading="lazy" alt="The library: counts of blocks and projects, the words that keep coming back, and each project as a row of its blocks."></div><figcaption><span class="label">The library</span>Everything you have kept, and the words that keep coming back across projects.</figcaption></figure>
+  </div>
+</section>
 
-<section class="sec" id="agents">
-  <div class="night rise">
-    <div>
-      <span class="label">For agents</span>
-      <h2>Your agent can read the room. <span>It cannot put words in your mouth.</span></h2>
+<section class="room night agents" id="agents">
+  <div class="agents-in">
+    <div class="agents-say">
+      <span class="label"><i class="dot"></i>For agents</span>
+      <h2 class="say">Your agent can read the room. <em>It cannot put words in your mouth.</em></h2>
       <p>Ghast ships a small MCP server. Claude Code, Cursor or Codex can ask where the design stands, what was decided and why, and what was tried and dropped, without you dragging screenshots into a chat.</p>
-      <p>Lines marked <code>Why</code> are yours. Lines marked <code>Ghast saw</code> are a machine&rsquo;s description. An agent can file a note of what it built; it is told never to write a reason you did not give.</p>
+      <p>An agent can file a note of what it built. It is told never to write a reason you did not give.</p>
+    </div>
+    <div class="term rise" data-term role="img" aria-label="An agent calls get_context for the project Umbrella. Ghast replies with each capture: lines marked Why are the designer's own words, lines marked Ghast saw are a machine's description.">
+      <div class="term-bar"><i></i><i></i><i></i><span>ghast &middot; mcp &middot; stdio</span></div>
+      <div class="term-body">
+        <p class="t-call"><b>&rarr;</b> get_context <span>{ project: <u>"Umbrella"</u> }</span></p>
+        <p class="t-dim">Design context for &ldquo;Umbrella&rdquo; (from Ghast, 27 captures).</p>
+        <p class="t-row">1. Hero <span>(Figma frame, Mar 24)</span></p>
+        <p class="t-why"><span class="tag">Why</span><i>Placeholder name until we commit. The line stays.</i><span class="who yours">yours</span></p>
+        <p class="t-saw"><span class="tag">Ghast saw</span>Hero slide with an orange placeholder name and a small product screenshot<span class="who">a machine&rsquo;s</span></p>
+        <p class="t-row">2. Agenda <span>(Figma frame, Mar 24)</span></p>
+        <p class="t-why"><span class="tag">Why</span><i>Story order: background, research, demo, Q&amp;A.</i></p>
+        <p class="t-row">3. Filter <span>(page, 2 versions, Mar 12 &rarr; Mar 13)</span></p>
+        <p class="t-why none"><span class="tag">Why</span>not written down yet<span class="who">so it asks you</span></p>
+        <p class="t-cursor"><i class="caret"></i></p>
+      </div>
     </div>
     <ul class="tools" aria-label="The tools an agent gets">
       <li><code>list_projects</code><span>The projects in the archive, and when each was last touched.</span></li>
@@ -172,45 +297,63 @@
 </section>
 
 <section class="sec" id="people">
-  <span class="label">People</span>
-  <h2 class="say">Sharing is by the room, and only when you say so. <span>A public room is one plain page.</span></h2>
-  <div class="pair rise">
-    <figure>
-      <div class="frame crop"><img src="/shots/public-room.webp" width="1360" height="860" loading="lazy" alt="A room in the app with a line saying it is public, its address, and links to copy it, open it or make it private."></div>
-      <figcaption><span class="label">In Ghast</span>Sign in and make one room public. It gets an address; make it private again whenever you like.</figcaption>
-    </figure>
-    <figure>
-      <div class="frame crop"><img src="/shots/web-room.webp" width="1360" height="860" loading="lazy" alt="The same room on the web: a breadcrumb, a few ruled facts, and its blocks with the designer's words in italics."></div>
-      <figcaption><span class="label">On the web</span>Plain HTML with no scripts. People can follow you, and keep one of your blocks in a room of their own, marked with where it came from.</figcaption>
-    </figure>
+  <span class="label"><i class="dot"></i>Sharing</span>
+  <h2 class="say">A room becomes a page <em>when you say so.</em></h2>
+  <div class="pub rise" data-pub>
+    <div class="pub-app">
+      <div class="pub-head"><b><span>Library /</span> Brand guidelines</b></div>
+      <button class="switch" type="button" role="switch" aria-checked="false" data-pub-switch><i></i><span data-pub-label>Private</span></button>
+      <p class="pub-state" data-pub-state>Only you can see this room.</p>
+      <div class="pub-mini"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-type"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-mark"/></svg><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-swatch"/></svg></div>
+    </div>
+    <div class="pub-wire" aria-hidden="true"><svg viewBox="0 0 120 20" preserveAspectRatio="none"><path d="M0 10h120" pathLength="1"/></svg></div>
+    <div class="pub-web">
+      <div class="pub-bar"><i></i><i></i><i></i><span class="addr"><span data-pub-addr>ghast.eoinfr7.workers.dev/mira/brand-guidelines</span></span></div>
+      <div class="pub-page">
+        <p class="crumb"><span>Ghast / Mira Okafor /</span> Brand guidelines</p>
+        <div class="pub-blocks">
+          <figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-type"/></svg><figcaption><b>Type scale</b><i>bigger than feels safe</i></figcaption></figure>
+          <figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-mark"/></svg><figcaption><b>The mark</b><i>dot first, then bracket</i></figcaption></figure>
+          <figure class="blk"><svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-swatch"/></svg><figcaption><b>Palette</b><i>one green. small amounts</i></figcaption></figure>
+        </div>
+        <p class="pub-fine">Kept with Ghast. Words in italics are the designer&rsquo;s own.</p>
+      </div>
+      <div class="pub-gone"><svg class="ghost sleepy" width="72" height="72" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg><span>Nothing at this address.</span></div>
+    </div>
+  </div>
+  <div class="cols rise">
+    <div><span class="label">By the room</span><h3>Only what you choose</h3><p>Sign in and make one room public. Only that room&rsquo;s blocks are uploaded. Make it private again and the page is taken down.</p></div>
+    <div><span class="label">On the web</span><h3>One plain page</h3><p>A public room is plain HTML with no scripts, at its own address. Your words stay in italic there too.</p></div>
+    <div><span class="label">People</span><h3>Follow and keep</h3><p>People can follow you, and keep one of your blocks in a room of their own, marked with where it came from.</p></div>
   </div>
 </section>
 
-<section class="sec" id="local">
-  <span class="label">The promise</span>
-  <h2 class="say">Everything you have not made public stays on your computer.</h2>
-  <dl class="facts rise">
-    <div><dt>The archive</dt><dd>A folder on your computer: <code>entries.json</code> and a folder of pictures. Back it up, move it, read it without Ghast.</dd></div>
-    <div><dt>An account</dt><dd>Not needed. You sign in only to make a room public, and only that room&rsquo;s blocks are uploaded.</dd></div>
-    <div><dt>AI</dt><dd>Optional, with your own key. It describes what is in a capture so search works better. It never writes your reasons.</dd></div>
-    <div><dt>Streaks, scores, guilt</dt><dd>None. Ghast does not count your days or grade your process.</dd></div>
-    <div><dt>This website</dt><dd>No trackers, no cookies. <a href="/privacy/">The privacy page</a> is short.</dd></div>
-  </dl>
+<section class="sec" id="yours">
+  <span class="label"><i class="dot"></i>The promise</span>
+  <h2 class="say">Yours. <em>Private until you say otherwise.</em></h2>
+  <div class="vows rise">
+    <div><b>1</b><span class="label">question, ever</span><p>Why. Ghast asks, and waits. It never answers for you.</p></div>
+    <div><b>0</b><span class="label">reasons written by a machine</span><p>AI is optional, with your own key, and only describes what is in a capture so search works better.</p></div>
+    <div><b>0</b><span class="label">streaks, scores, guilt</span><p>Ghast does not count your days or grade your process.</p></div>
+    <div><b>&infin;</b><span class="label">ways out</span><p>Your archive is plain files, <code>entries.json</code> and a folder of pictures. Take it anywhere, read it without Ghast.</p></div>
+  </div>
+  <p class="smallprint">How it works today: captures are kept in a folder on your computer, and a room you make public lives at a web address until you make it private again. This website has no trackers and no cookies. <a href="/privacy/">The privacy draft</a> is short.</p>
 </section>
 
-<section class="ask">
-  <a class="giant" href="/download/"><svg class="mark" width="120" height="120" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg>Get Ghast</a>
-  <p class="lede">For Mac, Windows and Linux. Nothing to sign up for.</p>
+<section class="ask room night">
+  <h2 class="giant"><a href="/download/"><span>Get</span> <span class="ask-ghost" data-poke><svg class="ghost happy" width="200" height="200" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></span> <span>Ghast</span></a></h2>
+  <p class="lede">For Mac, Windows and Linux.</p>
+  <div class="cta"><a class="pill go big" href="/download/" data-for-os>Download Ghast</a><a class="pill glass big" href="/manifesto/">Read the manifesto</a></div>
 </section>
 </main>
 
 <footer class="foot">
-  <p class="foot-line">A designer&rsquo;s process, kept. <span>On your computer, in your words.</span></p>
+  <p class="foot-line">A designer&rsquo;s process, kept. <span>In your words, shared when you choose.</span></p>
   <div class="foot-panel">
     <div class="foot-top">
       <a class="foot-mark" href="/" aria-label="Ghast, home"><svg class="mark" width="30" height="30" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg></a>
       <span class="foot-word">Ghast</span>
-      <a class="pill ink" href="/download/">Download</a>
+      <span class="foot-btns"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill ink" href="/download/">Download</a></span>
     </div>
     <div class="foot-cols">
       <ul>
@@ -220,6 +363,7 @@
       </ul>
       <ul>
         <li><a href="/#capture">Capturing</a></li>
+        <li><a href="/#themes">Themes</a></li>
         <li><a href="/#house">Rooms</a></li>
         <li><a href="/#agents">For agents</a></li>
         <li><a href="/#people">Public rooms</a></li>
@@ -227,14 +371,15 @@
       <ul>
         <li><a href="/manifesto/">Manifesto</a></li>
         <li><a href="/changelog/">Changelog</a></li>
-        <li><a href="https://github.com/eoinforker/margin">Source</a></li>
+        <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
       </ul>
       <ul>
         <li><a href="/privacy/">Privacy</a></li>
         <li><a href="/terms/">Terms</a></li>
       </ul>
     </div>
-    <p class="foot-legal">&copy; Ghast 2026 <span>v0.7.0</span></p>
+    <p class="foot-legal"><span>&copy; Ghast 2026</span><span>v0.7.0</span><span class="foot-boo">Type &ldquo;boo&rdquo;.</span></p>
+    <div class="foot-giant" aria-hidden="true">Ghast</div>
   </div>
 </footer>
 <script src="/assets/site.js" defer></script>

@@ -1,20 +1,21 @@
 title: Download Ghast for Mac, Windows and Linux
-description: Get Ghast for your computer. Builds come straight from the project's GitHub releases. No account, nothing to sign up for.
+description: Get Ghast for your computer. Builds come straight from the project's GitHub releases.
 path: /download/
 ---
+<div class="page-head room green">
+  <span class="label"><i class="dot"></i>Download</span>
+  <h1>Get Ghast. <em>Keep going.</em></h1>
+  <p class="lede"><span><b>One app, three kinds of computer.</b> Every build comes straight from the project&rsquo;s releases on GitHub.</span></p>
+  <p class="label release" data-release="{{repo}}">v{{version}}</p>
+  <div class="head-ghost" data-poke>{{ghost:happy:330}}</div>
+</div>
 <section class="page">
-  <div class="page-head">
-    <span class="label">Download</span>
-    <h1>Get Ghast. <em>Keep going.</em></h1>
-    <p class="lede"><b>One app, three kinds of computer.</b> Every build comes straight from the project&rsquo;s releases on GitHub.</p>
-    <p class="label release" data-release="{{repo}}">v{{version}}</p>
-  </div>
-
   <p class="phone">Ghast is a desktop app. Open this page on your computer, or send yourself the link.</p>
 
   <div class="gets">
     <div class="get" data-os="mac">
-      <h2>Mac <span class="label here">This computer</span></h2>
+      <span class="label here"><i class="dot"></i>This computer</span>
+      <h2>Mac</h2>
       <p>A disk image. macOS will ask for Screen Recording, to capture, and Accessibility, to notice the double tap.</p>
       <div class="btns">
         <a class="pill big" href="https://github.com/{{repo}}/releases/latest" data-asset="-mac-arm64\.dmg$">Apple silicon</a>
@@ -22,14 +23,16 @@ path: /download/
       </div>
     </div>
     <div class="get" data-os="win">
-      <h2>Windows <span class="label here">This computer</span></h2>
+      <span class="label here"><i class="dot"></i>This computer</span>
+      <h2>Windows</h2>
       <p>A one-click installer for 64-bit Windows. It installs for you alone and asks for no permissions.</p>
       <div class="btns">
         <a class="pill big" href="https://github.com/{{repo}}/releases/latest" data-asset="-win-x64\.exe$">Windows installer</a>
       </div>
     </div>
     <div class="get" data-os="linux">
-      <h2>Linux <span class="label here">This computer</span></h2>
+      <span class="label here"><i class="dot"></i>This computer</span>
+      <h2>Linux</h2>
       <p>Whatever the newest release carries for Linux. If it carries nothing yet, the source builds with Node in a few minutes.</p>
       <div class="btns">
         <a class="pill big" href="https://github.com/{{repo}}/releases/latest" data-asset="(\.AppImage|\.deb|-linux-[^/]*\.(tar\.gz|zip))$">Linux build</a>
@@ -51,7 +54,7 @@ path: /download/
       <li><strong>Windows:</strong> nothing. Apps running as administrator cannot be read by the double tap unless Ghast is too.</li>
     </ul>
     <h2>Where your work goes</h2>
-    <p>Into a folder on your computer, and nowhere else: <code>~/Library/Application Support/Ghast/Archive</code> on a Mac, <code>%APPDATA%\Ghast\Archive</code> on Windows. Deleting the app leaves the folder alone.</p>
+    <p>For now, into a folder on your computer: <code>~/Library/Application Support/Ghast/Archive</code> on a Mac, <code>%APPDATA%\Ghast\Archive</code> on Windows. Deleting the app leaves the folder alone. A room you make public is also kept at its web address until you make it private again.</p>
     <h2>Older and newer</h2>
     <p>Every build is listed on the <a href="https://github.com/{{repo}}/releases">releases page</a>, and what changed in each is in the <a href="/changelog/">changelog</a>.</p>
   </div>

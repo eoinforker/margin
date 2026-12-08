@@ -1,19 +1,20 @@
 title: Privacy. What Ghast knows about you.
-description: A plain-language draft of Ghast's privacy policy. The app is local-first: your archive stays on your computer unless you sign in and make a room public.
+description: A plain-language draft of Ghast's privacy policy. What you keep is yours and private by default; a room is shared only when you choose.
 path: /privacy/
 ---
+<div class="page-head room themed raisedroom">
+  <span class="label"><i class="dot"></i>Privacy &middot; draft</span>
+  <h1>What Ghast knows. <em>Not much.</em></h1>
+</div>
 <section class="page">
-  <div class="page-head">
-    <span class="label">Privacy</span>
-    <h1>What Ghast knows. <em>Not much.</em></h1>
-  </div>
   <div class="prose">
     <p class="draft"><span class="label">Draft</span><span>This is a plain-language draft, not a finished policy. It has not been reviewed by a lawyer and must be before Ghast is offered to the public. Highlighted gaps are still to be filled in.</span></p>
-    <p class="first">Ghast is local-first. What you capture is written to a folder on your computer and stays there. Nobody at Ghast can see it, because it is never sent to us.</p>
+    <p class="first">What you keep in Ghast is yours. It is private by default, shared only when you choose, and you can take it with you.</p>
+    <p>As Ghast works today, what you capture is written to a folder on your computer, and nothing is sent to the Ghast service until you sign in and make a room public. If that changes, this page will change first.</p>
 
     <h2>The app, on its own</h2>
     <ul>
-      <li>Your archive (captures, pictures, your reasons, projects, rooms, settings) is stored only on your computer.</li>
+      <li>Your archive (captures, pictures, your reasons, projects, rooms, settings) is currently stored on your computer, as plain files you can copy or move.</li>
       <li>The app has no analytics, no crash reporting and no advertising, and it does not need an account.</li>
       <li>If you connect a project to Figma, the app asks Figma for that file&rsquo;s named versions using the token you gave it. If you connect it to a git repository, it reads the log on your computer.</li>
     </ul>
@@ -22,7 +23,7 @@ path: /privacy/
     <p>This is off unless you add your own key from Anthropic or Google in Settings. With a key, Ghast sends the picture of a capture to that company to get a one-line description, which makes search better. Their terms apply to what is sent. Ghast never asks them to write your reasons. Remove the key and it stops.</p>
 
     <h2>If you sign in and make a room public</h2>
-    <p>Signing in is optional. It exists so that a room can have a public address. If you do, the Ghast service stores:</p>
+    <p>Signing in exists so that a room can have a public address. If you do, the Ghast service stores:</p>
     <ul>
       <li>Your handle, name, email address and a salted hash of your password. Never the password itself.</li>
       <li>A hash of each sign-in token, so you stay signed in.</li>
