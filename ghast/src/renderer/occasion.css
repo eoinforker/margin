@@ -331,7 +331,7 @@
   .app.web .fab-wrap { left: 50%; right: auto; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); justify-items: center; }
   .app.web .fab { width: 50px; height: 50px; box-shadow: 0 0 0 4px var(--raised); }
   .app.web .dock { border-radius: 0; box-shadow: 0 -1px 0 var(--line); }
-  .app.web .dock .tile { flex: 1.5 1 0; } .app.web .dock .round { flex: 1 1 0; }
+  .app.web .dock .tile { flex: 1.15 1 0; } .app.web .dock .round { flex: 1 1 0; }
   .app.web .dock .proj { margin-right: 34px; } .app.web .dock .team { margin-left: 34px; }
   /* The add sheet rises from the bar as a bottom sheet the width of the screen, with a grabber; the add button's own
      box is centred by a translate, so the sheet is placed against the screen from there. */
