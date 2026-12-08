@@ -102,7 +102,7 @@ main{max-width:var(--page);margin:0 auto;padding:clamp(104px,15vh,148px) clamp(1
 .text{display:block;width:100%;height:100%;border:1px solid var(--edge);padding:16px;overflow:hidden;text-align:left;font-size:14px;line-height:1.45;color:var(--ink2)}.text .label{display:block;margin-bottom:10px}
 .blk .pic img,.blk .text{transition:box-shadow .15s,border-color .15s}.blk .pic:hover img{box-shadow:0 0 0 1px var(--ink3)}.blk .pic:hover .text{border-color:var(--ink3)}
 .cap{display:grid;gap:4px;padding-top:13px;text-align:center}.cap b{font:400 13px/1.35 var(--sans);color:var(--ink2);overflow-wrap:anywhere}.cap i{font-size:16.5px;line-height:1.3;overflow-wrap:anywhere}
-.cap .said{font:400 12.5px/1.45 var(--sans);color:var(--ink2);overflow-wrap:anywhere}.cap small{font:400 10.5px/1.5 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink3)}.cap small a{text-decoration:underline;text-underline-offset:2px}.cap small a:hover{color:var(--ink)}
+.cap .said{font:400 12.5px/1.45 var(--sans);color:var(--ink2);overflow-wrap:anywhere}.cap small{font:400 12px/1.5 var(--sans);letter-spacing:0;text-transform:none;color:var(--ink3)}.cap small a{text-decoration:underline;text-underline-offset:2px}.cap small a:hover{color:var(--ink)}
 
 .who{display:flex;align-items:flex-start;gap:clamp(16px,2.4vw,30px)}.who .avatar{flex:none;width:clamp(72px,9vw,112px);height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px var(--line)}.who>div{min-width:0}
 .from{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:14px;font:400 12.5px/1.4 var(--mono);letter-spacing:.02em;color:var(--ink2)}.from a{text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:3px}.from a:hover{text-decoration-color:var(--ink)}
@@ -121,7 +121,7 @@ main{max-width:var(--page);margin:0 auto;padding:clamp(104px,15vh,148px) clamp(1
 .hero>div{min-width:0}.hero h1{font:500 clamp(34px,5.2vw,72px)/1 var(--sans);letter-spacing:-.045em;text-wrap:balance;overflow-wrap:anywhere;color:var(--on)}
 .hero .by{display:block;margin-bottom:12px;font:500 14px/1.2 var(--sans);color:var(--on)}.hero .by a{text-decoration:underline;text-underline-offset:3px}
 .hero .prints{box-shadow:none}
-.none{margin-top:clamp(44px,6vw,80px);padding:clamp(40px,7vw,80px) 16px;border-radius:24px;background:var(--card);box-shadow:var(--sh-1);text-align:center;color:var(--ink2)}
+.none{margin-top:clamp(44px,6vw,80px);padding:clamp(40px,7vw,80px) 16px;border-radius:10px;background:var(--card);box-shadow:var(--sh-1);text-align:center;color:var(--ink2)}
 .older{display:flex;justify-content:center;margin-top:clamp(40px,5vw,64px)}
 
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:38px}.crumb{font:500 17px/1.25 var(--sans);letter-spacing:-.025em;min-width:0;overflow-wrap:anywhere}.crumb a,.crumb span{color:var(--ink3)}.crumb span{padding:0 .3em;font-weight:400}.crumb a:hover{color:var(--ink)}
@@ -137,7 +137,7 @@ main{max-width:var(--page);margin:0 auto;padding:clamp(104px,15vh,148px) clamp(1
 .conn{display:grid;gap:6px;margin-top:10px}.conn a{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 12px;border-radius:8px;background:var(--raised);font:500 14.5px/1.2 var(--sans);letter-spacing:-.015em;transition:background-color .15s}.conn a:hover{background:var(--pill)}
 .conn small{font:400 12px/1.2 var(--sans);color:var(--ink3);flex:none}.quiet{margin-top:10px;font-size:13px;color:var(--ink3)}
 .turn{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.4vw,16px);margin-top:clamp(40px,6vw,80px)}
-.turn a{display:flex;align-items:center;gap:16px;min-width:0;padding:clamp(12px,1.6vw,18px);border-radius:20px;background:var(--raised);transition:background-color .15s}.turn a:hover{background:var(--pill)}.turn a.next{flex-direction:row-reverse;text-align:right}
+.turn a{display:flex;align-items:center;gap:16px;min-width:0;padding:clamp(12px,1.6vw,18px);border-radius:10px;background:var(--raised);transition:background-color .15s}.turn a:hover{background:var(--pill)}.turn a.next{flex-direction:row-reverse;text-align:right}
 .turn .pic{width:clamp(52px,7vw,84px);flex:none}.turn .text{padding:6px;font-size:7px;line-height:1.3}.turn div:last-child{min-width:0}.turn .label{display:block;margin-bottom:8px}
 .turn b{display:block;font:500 clamp(15px,1.4vw,18px)/1.2 var(--sans);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 

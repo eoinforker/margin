@@ -185,7 +185,7 @@ select, .sheet input.wide { background: var(--paper); box-shadow: inset 0 0 0 1p
 .f-tabs { display: flex; margin-top: 18px; border-bottom: 1px solid var(--line); } .f-tabs button { padding: 8px 2px; font-size: 12.5px; font-weight: 500; border-bottom: 1.5px solid var(--ink); margin-bottom: -1px; display: flex; gap: 7px; align-items: center; } .f-tabs em { font: 10px var(--mono); font-style: normal; background: var(--fill2); border-radius: 4px; padding: 1px 5px; }
 .f-conns { display: grid; gap: 4px; padding-top: 10px; } .f-conns button { display: flex; align-items: baseline; gap: 8px; padding: 9px 11px; background: var(--raised); font-size: 13.5px; } .f-conns button:hover { background: var(--fill2); } .f-conns span { font-weight: 500; } .f-conns em { font: 10.5px var(--mono); font-style: normal; color: var(--ink3); } .f-conns i { margin-left: auto; font-style: normal; font-size: 12px; color: var(--ink3); }
 .f-actions { margin-top: 22px; padding-top: 0; }
-.related { margin: 0 20px 20px; padding: 26px 44px 150px; border-radius: 40px 40px 0 0; background: var(--raised); min-height: 60vh; } .related > .seg { display: flex; width: max-content; margin: 0 auto 40px; } .related > .quiet { text-align: center; }
+.related { margin: 0 20px 20px; padding: 26px 44px 150px; border-radius: var(--r-l) var(--r-l) 0 0; background: var(--raised); min-height: 60vh; } .related > .seg { display: flex; width: max-content; margin: 0 auto 40px; } .related > .quiet { text-align: center; }
 .related .b-words::after { background: linear-gradient(transparent, var(--raised)); } .related .b-count { background: var(--raised); }
 .f-title { font: 600 16px/1.3 var(--sans); }
 .p-about { font-size: 18px; }

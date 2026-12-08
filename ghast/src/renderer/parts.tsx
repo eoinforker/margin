@@ -114,7 +114,7 @@ export function Block({ entry, onClick, selected, why, count, small }: {
   const video = !entry.imageFile && isVideoFile(entry.mediaFile);
   const text = entry.kind === 'iteration' ? (entry.prompt || entry.title) : entry.kind === 'link' ? (entry.label || entry.link) : (entry.body || entry.title);
   return (
-    <figure className={`block ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''} ${entry.imageFile || video ? 'print' : 'card'}`} onClick={onClick} {...reach(entry, title, onClick)} {...(small ? {} : lean)} data-id={entry.id}>
+    <figure className={`block ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''} ${entry.imageFile || video ? 'print' : 'card'}`} onClick={onClick} {...reach(entry, title, onClick)} data-id={entry.id}>
       <div className="b-pic">
         {entry.imageFile ? <img src={media(entry.imageFile)} loading="lazy" decoding="async" alt={title} draggable={false} />
           : video ? <video src={media(entry.mediaFile) + '#t=0.1'} preload="metadata" muted />
@@ -132,15 +132,6 @@ export function Block({ entry, onClick, selected, why, count, small }: {
   );
 }
 
-/** A print leans toward the pointer a degree or two, as one does when it is picked up. Still when motion is not wanted (in CSS). */
-const lean = {
-  onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== 'mouse') return;
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--lx', ((e.clientX - r.left) / r.width - .5).toFixed(3)); e.currentTarget.style.setProperty('--ly', ((e.clientY - r.top) / r.height - .5).toFixed(3));
-  },
-  onPointerLeave: (e: React.PointerEvent<HTMLElement>) => { e.currentTarget.style.removeProperty('--lx'); e.currentTarget.style.removeProperty('--ly'); },
-};
 
 /** The site a link goes to, without its scheme or www. */
 export const domainOf = (url?: string) => { try { return new URL(url ?? '').hostname.replace(/^www\./, ''); } catch { return (url ?? '').replace(/^\w+:\/\//, '').split('/')[0]; } };

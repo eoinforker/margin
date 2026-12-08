@@ -1,0 +1,143 @@
+// Brand v6, made by people (docs/BRAND.md): the look the owner asked for is
+// held here, so the effects that read as machine-made can't creep back in.
+// Every sheet and every component of the app and the web app is read, with the
+// public pages the service draws. The allow-list is short, and each entry says
+// why it is not the thing being kept out.
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const root = path.join(__dirname, '..');
+const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+const rel = (f: string) => path.relative(root, f);
+const sheets = [...walk(path.join(root, 'src', 'renderer')), ...walk(path.join(root, 'src', 'web'))].filter(f => f.endsWith('.css'));
+const code = [...walk(path.join(root, 'src', 'renderer')), ...walk(path.join(root, 'src', 'web'))].filter(f => /\.tsx?$/.test(f));
+// The public pages carry their styles inline, as strings.
+const pages = ['pages.ts', 'process.ts'].map(f => path.join(root, 'service', 'src', f));
+const styled = [...sheets, ...pages];
+const read = (f: string) => fs.readFileSync(f, 'utf8');
+const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+/** Every declaration in a sheet, with the selector it sits under (media queries looked through). */
+function declarations(css: string): { sel: string; prop: string; value: string }[] {
+  const out: { sel: string; prop: string; value: string }[] = [];
+  for (const m of strip(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim();
+    for (const d of m[2].split(/;(?![^(]*\))/)) {
+      const i = d.indexOf(':'); if (i < 0) continue;
+      out.push({ sel, prop: d.slice(0, i).trim(), value: d.slice(i + 1).trim() });
+    }
+  }
+  return out;
+}
+
+/**
+ * Where a linear gradient is allowed, and why each is not a gradient as decoration:
+ * - a mask that fades a row of tabs or chips out at the edge of what scrolls;
+ * - the ruled lines of a note, drawn as a repeating pattern (a page from a notebook);
+ * - the fade that cuts long words off at the foot of a card, in the card's own colour;
+ * - the filled part of a slider's track, a hard stop between two flat colours.
+ */
+const LINEAR_OK: { why: string; ok: (d: { sel: string; prop: string; value: string }) => boolean }[] = [
+  { why: 'a scroll fade mask', ok: d => /^(-webkit-)?mask(-image)?$/.test(d.prop) },
+  { why: 'the ruled lines of a note', ok: d => /\.(k|fw)-(note|inspiration)\b/.test(d.sel) && /^repeating-linear-gradient\(transparent 0 \d+px, [^,]+(\([^)]*\))?[^,]* \d+px \d+px\)/.test(d.value.replace(/^#[0-9a-f]{6} /i, '')) },
+  { why: 'the fade that cuts off long words', ok: d => /\.b-words::after$/.test(d.sel) || /\.pin-words$/.test(d.sel) && /^(-webkit-)?mask/.test(d.prop) },
+  { why: 'a slider track filled to its value', ok: d => /slider-runnable-track/.test(d.sel) && /var\(--v\), var\(--edge\) var\(--v\)\)/.test(d.value) },
+];
+
+describe('Brand v6: made by people', () => {
+  it('reads the places it guards', () => {
+    expect(sheets.length).toBeGreaterThan(15);
+    expect(code.length).toBeGreaterThan(40);
+    expect(sheets.map(rel)).toEqual(expect.arrayContaining(['src/renderer/cover.css', 'src/renderer/occasion.css', 'src/web/web.css']));
+  });
+
+  it('has no mesh, radial or conic gradient: colour is flat, and comes from the work', () => {
+    const found: string[] = [];
+    for (const f of styled) for (const d of declarations(read(f))) {
+      if (!/(radial|conic)-gradient\(/.test(d.value)) continue;
+      // The one exception: the checkerboard that says "see-through here" behind a PNG in the export studio.
+      if (rel(f) === 'src/renderer/studio.css' && /^\.st-stage canvas\.clear(\.dark)?$/.test(d.sel) && /^repeating-conic-gradient\(/.test(d.value)) continue;
+      found.push(`${rel(f)} ${d.sel}`);
+    }
+    for (const f of code) if (/(radial|conic)-gradient\(|createRadialGradient|createConicGradient/.test(read(f))) found.push(rel(f));
+    expect(found).toEqual([]);
+  });
+
+  it('uses a linear gradient only where it is a mask, a ruled line, a cut-off fade or a slider, never as a cover, a glow or a fill', () => {
+    const found: string[] = [];
+    for (const f of styled) for (const d of declarations(read(f))) {
+      if (!/linear-gradient\(/.test(d.value)) continue;
+      if (!LINEAR_OK.some(a => a.ok(d))) found.push(`${rel(f)} ${d.sel} { ${d.prop} }`);
+    }
+    for (const f of code) if (/linear-gradient\(|createLinearGradient/.test(read(f))) found.push(rel(f));
+    expect(found).toEqual([]);
+  });
+
+  it('has no glass: nothing is blurred behind, or blended, or blurred as a backdrop', () => {
+    const found: string[] = [];
+    for (const f of styled) {
+      const css = strip(read(f));
+      for (const m of css.matchAll(/(-webkit-)?backdrop-filter\s*:\s*([^;}"`]+)/g)) if (m[2].trim() !== 'none') found.push(`${rel(f)}: ${m[0]}`);
+      for (const m of css.matchAll(/mix-blend-mode\s*:\s*([^;}"`]+)/g)) if (m[1].trim() !== 'normal') found.push(`${rel(f)}: ${m[0]}`);
+      for (const m of css.matchAll(/(?<![-\w])filter\s*:\s*[^;}"`]*(blur|drop-shadow)\(/g)) found.push(`${rel(f)}: ${m[0]}`);
+    }
+    for (const f of code) if (/\.filter\s*=\s*[`'"][^`'"]*blur\(/.test(read(f))) found.push(`${rel(f)}: a canvas blur`);
+    expect(found).toEqual([]);
+  });
+
+  it('never sets words in a gradient, or makes a wordmark of one', () => {
+    for (const f of styled) expect(strip(read(f)), rel(f)).not.toMatch(/background-clip\s*:\s*text|text-fill-color\s*:\s*transparent/);
+  });
+
+  it('has nothing that tilts toward the pointer, drifts, shimmers or throws confetti', () => {
+    const found: string[] = [];
+    for (const f of [...styled, ...code]) {
+      const s = read(f);
+      for (const re of [/perspective\(/, /rotate[XY]\(/, /--(tx|ty|lx|ly)\b/, /@keyframes\s+(drift|gcdrift|shimmer|sheen|bob|fling|float|glow)\b/, /\bConfetti\b|className="confetti"/, /export const tilt\b|\{\.\.\.tilt\}|\{\.\.\.lean\}/])
+        if (re.test(s)) found.push(`${rel(f)}: ${re}`);
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('keeps corners modest: no card, cover or panel rounder than 12px; only a pill (999px, or half its height) or a circle is round', () => {
+    const found: string[] = [];
+    for (const f of styled) for (const m of strip(read(f)).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const body = m[2], radius = body.match(/(?<![-\w])border-radius\s*:\s*([^;]+)/);
+      if (!radius) continue;
+      // A pill: the radius is half the height (or the width) of the thing it rounds.
+      const h = body.match(/(?<![-\w])(?:height|width|min-height)\s*:\s*(\d+)px/g)?.map(x => +x.replace(/\D+/g, '')) ?? [];
+      for (const px of [...radius[1].matchAll(/(\d+)px/g)].map(x => +x[1])) {
+        if (px <= 12 || px >= 999 || h.some(v => Math.abs(v - 2 * px) <= 2)) continue;
+        found.push(`${rel(f)} ${m[1].trim().slice(0, 60)}: ${px}px`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('keeps the ghost to the logo and the one empty page where the window has nothing else to show', () => {
+    // Where the drawn ghost (with eyes and moods) may appear; the flat mark (Mark) is the logo and goes where a logo goes.
+    const allowed = new Map([
+      ['src/renderer/parts.tsx', 'Empty, only when asked for with `ghost`'],
+      ['src/renderer/app.tsx', 'the library button in the dock, and the window while it opens'],
+      ['src/web/main.tsx', 'the page while it opens'],
+      ['src/renderer/island.tsx', 'the island: the wink when something is kept'],
+    ]);
+    const found = code.filter(f => /<Ghost\b/.test(read(f)) && !allowed.has(rel(f))).map(rel);
+    expect(found).toEqual([]);
+    // Of the empty pages, only the one that says the window could not be drawn asks for the ghost.
+    const asking = code.filter(f => /<Empty\b[^>]*\bghost\b/.test(read(f))).map(rel).sort();
+    expect(asking).toEqual(['src/renderer/main.tsx', 'src/web/main.tsx']);
+  });
+
+  it('has no eyebrows: no label in spaced capitals over a heading', () => {
+    const found: string[] = [];
+    for (const f of styled) for (const d of declarations(read(f))) if (d.prop === 'text-transform' && d.value === 'uppercase') found.push(`${rel(f)} ${d.sel}`);
+    expect(found).toEqual([]);
+  });
+
+  it('says things plainly: none of the generated cadence the owner named', () => {
+    const said = [...code, ...pages].map(f => [rel(f), read(f)] as const);
+    for (const [f, s] of said) expect(s, f).not.toMatch(/ready when you are|has a beginning|Ghast keeps it\.|tripped over something|Good (morning|afternoon|evening|night)\./i);
+  });
+});

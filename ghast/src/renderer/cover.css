@@ -178,7 +178,7 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 .search:focus-within { background: var(--card); box-shadow: 0 0 0 1px var(--edge); }
 .tools .icon:hover { background: var(--fill2); }
 
-.dock { background: var(--card); box-shadow: var(--sh-3); border-radius: 14px; }
+.dock { background: var(--card); box-shadow: var(--sh-3); border-radius: 12px; }
 .dock .tile { border-radius: 10px; }
 .dock .tile.on { background: var(--fill2); box-shadow: none; --ghost-eye: var(--card); }
 .dock .tile.lib.on { --ghost: var(--ink); }
