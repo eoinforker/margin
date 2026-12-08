@@ -1,0 +1,122 @@
+import { useEffect, useRef, useState } from 'react';
+import { displayTitle, Entry, KIND_LABEL } from '../core/types';
+import { call, ghast, media } from './api';
+
+type State =
+  | { type: 'hidden' }
+  | { type: 'card'; entry: Entry; ask: boolean; text?: string }
+  | { type: 'toast'; text: string; action?: string }
+  | { type: 'recording'; sourceId: string; rect: Rect; display: Rect }
+  | { type: 'nudge' }
+  | { type: 'review'; moments: number; questions: number };
+interface Rect { x: number; y: number; width: number; height: number }
+
+import { Ghost } from './parts';
+const Mark = ({ mood = 'happy' as const, size = 30 }: { mood?: 'happy' | 'curious' | 'proud'; size?: number }) => <Ghost size={size} mood={mood} float={false} />;
+
+/** The pill at the top centre of the screen. */
+export function IslandView() {
+  const [state, setState] = useState<State & { mac?: boolean }>({ type: 'hidden' });
+  const [shown, setShown] = useState<State & { mac?: boolean }>({ type: 'hidden' });
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => ghast.on('island:state', (s: State) => setState(s)), []);
+  useEffect(() => {
+    if (state.type === 'hidden') { setOpen(false); return; }
+    setShown(state);
+    const t = requestAnimationFrame(() => setOpen(true));
+    return () => cancelAnimationFrame(t);
+  }, [state]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') call('island:dismiss'); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
+
+  const s = shown;
+  return (
+    <div className={`island ${open ? 'open' : ''} ${s.type} ${s.mac ? 'mac' : ''}`}>
+      {s.type === 'card' && <Card key={s.entry.id} entry={s.entry} ask={s.ask} text={s.text} />}
+      {s.type === 'toast' && <button className="row" onClick={() => call('island:action', s.action ?? 'open')}><Mark /><span>{s.text}</span>{s.action === 'screen-access' && <b>Open Settings</b>}</button>}
+      {s.type === 'nudge' && <div className="row"><Mark mood="curious" /><button className="grow" onClick={() => call('island:action', 'capture')}>Capture this step?</button><button className="x" onClick={() => call('island:dismiss')} aria-label="Not now">Not now</button></div>}
+      {s.type === 'review' && <div className="row"><Mark mood="proud" /><button className="grow" onClick={() => call('island:action', 'review')}>{s.moments} moments this week{s.questions ? ` · ${s.questions} quick question${s.questions === 1 ? '' : 's'}` : ''}</button><button className="x" onClick={() => call('island:dismiss')}>Later</button></div>}
+      {s.type === 'recording' && <Recorder key={s.sourceId + s.rect.x + s.rect.y} {...s} />}
+    </div>
+  );
+}
+
+function Card({ entry, ask, text }: { entry: Entry; ask: boolean; text?: string }) {
+  const [why, setWhy] = useState('');
+  const [pivot, setPivot] = useState(!!entry.pivot);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (ask) setTimeout(() => input.current?.focus(), 120); }, [ask]);
+  const title = displayTitle(entry);
+  return (
+    <div className="card">
+      <div className="top">
+        {entry.imageFile ? <img src={media(entry.imageFile)} alt="" /> : <div className="ph">{entry.kind === 'text' ? '“”' : entry.kind === 'link' ? '↗' : '·'}</div>}
+        <div className="what">
+          <span className="kept"><Mark size={18} />{text ?? `Kept in ${entry.project}`}</span>
+          <span className="name">{title === KIND_LABEL[entry.kind] && entry.sourceApp ? `${title} · ${entry.sourceApp}` : title}</span>
+        </div>
+        <button className={`pin ${pivot ? 'on' : ''}`} title="Mark as a turning point" onClick={() => { setPivot(!pivot); call('island:pivot', entry.id, !pivot); call('island:hold'); }}>◆</button>
+      </div>
+      {ask && (
+        <form onSubmit={e => { e.preventDefault(); call('island:why', entry.id, why); }}>
+          <input ref={input} value={why} placeholder="Why? One line, or esc to skip" onChange={e => { setWhy(e.target.value); call('island:hold'); }} />
+          <kbd>↵</kbd>
+        </form>
+      )}
+    </div>
+  );
+}
+
+/** Records the chosen area: the screen's stream, cropped on a canvas, into a film. */
+function Recorder({ sourceId, rect, display }: { sourceId: string; rect: Rect; display: Rect }) {
+  const [seconds, setSeconds] = useState(0);
+  const stop = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    let cancelled = false;
+    let raf = 0;
+    const started = performance.now();
+    const tick = setInterval(() => setSeconds(Math.floor((performance.now() - started) / 1000)), 250);
+    (async () => {
+      let stream: MediaStream;
+      try {
+        stream = await (navigator.mediaDevices as any).getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: sourceId, maxFrameRate: 30 } } });
+      } catch { call('island:recorded', null, null, 'webm', 0); return; }
+      if (cancelled) { stream.getTracks().forEach(t => t.stop()); return; }
+      const video = document.createElement('video');
+      video.srcObject = stream; video.muted = true;
+      await video.play();
+      const sx = video.videoWidth / display.width, sy = video.videoHeight / display.height;
+      const canvas = document.createElement('canvas');
+      // Even sizes: encoders need them.
+      canvas.width = Math.max(2, Math.round(rect.width * sx / 2) * 2);
+      canvas.height = Math.max(2, Math.round(rect.height * sy / 2) * 2);
+      const ctx = canvas.getContext('2d')!;
+      const draw = () => { ctx.drawImage(video, rect.x * sx, rect.y * sy, rect.width * sx, rect.height * sy, 0, 0, canvas.width, canvas.height); raf = requestAnimationFrame(draw); };
+      draw();
+      const poster: Promise<Blob | null> = new Promise(r => setTimeout(() => canvas.toBlob(r, 'image/png'), 150));
+      const type = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) ?? 'video/webm';
+      const rec = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 8_000_000 });
+      const chunks: Blob[] = [];
+      rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        cancelAnimationFrame(raf);
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, { type });
+        const p = await poster;
+        call('island:recorded', await blob.arrayBuffer(), p ? await p.arrayBuffer() : null, type.includes('mp4') ? 'mp4' : 'webm', (performance.now() - started) / 1000, { width: canvas.width, height: canvas.height });
+      };
+      rec.start(500);
+      stop.current = () => { if (rec.state !== 'inactive') rec.stop(); };
+    })();
+    const off = ghast.on('recording:stop', () => stop.current());
+    return () => { cancelled = true; clearInterval(tick); off(); };
+  }, [sourceId]);
+
+  const mm = String(Math.floor(seconds / 60)).padStart(2, '0'), ss = String(seconds % 60).padStart(2, '0');
+  return <div className="row rec"><i className="dot" /><span className="time">{mm}:{ss}</span><button className="stop" onClick={() => stop.current()}>Stop</button></div>;
+}

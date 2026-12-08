@@ -1,0 +1,64 @@
+name: Ghast
+
+# Tests Ghast, then builds the Mac disk image and the Windows installer.
+# Nothing is published: each build is attached to the run as an artifact
+# (Actions tab -> this run -> Artifacts).
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["ghast/**", "Resources/Demo/**", ".github/workflows/ghast.yml"]
+  pull_request:
+    paths: ["ghast/**", "Resources/Demo/**", ".github/workflows/ghast.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ghast-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: ghast
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: ghast/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: End to end
+        run: xvfb-run -a node test/e2e.cjs
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, name: Ghast-mac, files: "ghast/release/*.dmg" }
+          - { os: windows-latest, name: Ghast-windows, files: "ghast/release/*.exe" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: ghast/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
