@@ -25,6 +25,11 @@ in it. An archive made with Margin opens as it is.
   nothing of it is sent, and what was in the account is removed.
 - A room or a project can be private, shared by a link nobody could guess,
   or public. The link opens one read-only page.
+- Ghast in a browser, at the service's `/app`: the same archive, signed in
+  to the same account, on any computer or phone. Add a note, a link or a
+  file, write a why, make a room public, and keep working offline. What
+  needs a computer (capturing the screen, recording, cropping, exporting a
+  film, a repository) is said in a sentence instead of offered.
 
 ### Arranged around blocks
 
@@ -94,7 +99,7 @@ in it. An archive made with Margin opens as it is.
 ### People
 
 - A service for sharing: sign in, and a room can be made public at its own
-  address. Everything else stays on the computer.
+  address. Nothing else is seen by anyone.
 - Follow people, and keep one of their blocks in a room of your own, marked
   with where it came from.
 - Open someone's block as a page of its own, and report a public room that

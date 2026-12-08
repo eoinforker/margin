@@ -49,7 +49,7 @@ one: `node build.mjs && xvfb-run -a node test/e2e.cjs`. `look` and `audit`
 resize the real window, so give xvfb a screen larger than the window:
 `xvfb-run -a -s "-screen 0 2000x1400x24" node scripts/look.cjs shots 1920x1200 dark`.
 `e2e:service` also covers the account's upkeep (password, deleting, a report) and
-what a window may not ask main for. There are three more runs with no npm script: `test/e2e-grid.cjs` (selection,
+what a window may not ask main for. There are four more runs with no npm script: `test/e2e-grid.cjs` (selection,
 carrying, undo, a 5,000-entry archive), `test/e2e-studio.cjs` (the
 export studio), `test/e2e-media.cjs` (trimming, film export, cropping, a spoken
 why, the map's undo and steering) and `test/e2e-gaps.cjs` (examples, the app's own menus, the
@@ -136,10 +136,12 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 | `test/service.test.ts` | The whole service, on SQLite in memory, including a section that attacks it. |
 | `test/sync.test.ts` | The private archive and sharing by link on the service: records, files in parts, the quota, and every way in without the token. |
 | `test/sync-core.test.ts` | The rules of sync between two pretend computers and the real service handler: edits both ways, deletes, offline, a project that never leaves, and what arrives read as data. |
+| `test/frame.test.ts`, `test/places.test.ts`, `test/polish.test.ts`, `test/hostile.test.ts` | The export studio's arithmetic; the map's offers, notes and overview and what a room is for; shortcuts, Tab in a sheet and the colours' contrast; the app handled roughly (see BRAND.md). |
 | `test/release.test.ts` | Packaging and signing decisions, changelog notes, update rules. |
 | `test/gaps.test.ts` | Examples never counted as the person's work, throughlines without filler, the app in front on Linux, sealed keys, one matcher for the palette and search, a flat icon. |
 | `test/security.test.ts` | What pages written to disk do with text from elsewhere, `ghast://` links, the agent server's limits, and the workflows' handling of secrets. |
 | `test/e2e.cjs`, `test/e2e-service.cjs`, `test/e2e-grid.cjs`, `test/e2e-studio.cjs`, `test/e2e-gaps.cjs` | The built app, driven like a person would. |
+| `test/site.test.ts` | The website in `site/`: its brand rules, honest downloads, and that no page scrolls sideways (where a Chromium is to hand). |
 | `test/media.test.ts` | The GIF encoder (read back by a decoder written apart from it), the MP4 and WebM containers, trimming, cropping, a voice kept as WAV, steering the map, and redo. |
 | `test/e2e-media.cjs` | A recording cut by keys and by pointer and exported as GIF, WebM and MP4 (each read back), a picture cropped, changed, taken off and put back, a why said on the island through a pretend microphone, and the map undone, redone, deleted from and steered. |
 | `test/rewards.test.ts` | The gentle rewards as rules: a handle's ghost, keepsakes that exist only once they happen, weeks tended that never go down, a year ago today, the seasons' letters. |
@@ -150,8 +152,8 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 | `test/e2e-sync.cjs` | Two copies of the built app as two computers on one account, then the service's database and files searched for anything that should not be there. |
 
 CI (`.github/workflows/ghast.yml`) runs the type check, the unit tests and
-four of the end-to-end runs (`e2e`, `e2e-service`, `e2e-gaps`, `e2e-sync`) on every push, then builds unsigned installers for the
-three systems as artifacts.
+every end-to-end run on every push, then builds unsigned installers for the
+three systems as artifacts. `audit.cjs` and `look.cjs` are run by hand.
 
 ## For agents
 

@@ -340,8 +340,9 @@ before anything else runs, and it answers the same calls:
   `/api/sync/file/:hash`, which answers only this account's session and
   says what a file is from its bytes.
 - **What needs a computer** (capturing the screen, recording, a repository,
-  a followed folder, Figma versions, the island, a handoff folder) is not
-  offered. The windows check `onWeb` (`src/renderer/api.ts`) and say one
+  a followed folder, Figma versions, the island, a handoff folder,
+  cropping, exporting a film, saying a why aloud) is not offered. A film's
+  cut can be changed, and a voice note played, in the browser too. The windows check `onWeb` (`src/renderer/api.ts`) and say one
   sentence with a link to the download page in its place (`OnComputer`); a
   call that slips through answers `That needs Ghast on a computer.`
 - **Adding** works by the add menu (a note, a link, files chosen), dropping
@@ -383,7 +384,7 @@ Nothing, until one of these. Each row is a decision the person makes.
 | People is opened, or a `ghast://` link is followed | Requests to read public rooms. No account needed, nothing about the archive. | The service |
 | Signing up or in | Handle, email, password, display name. | The service |
 | Ghast is used in a browser | The same as signing in with *Private copy* on, from that browser; and a copy of the archive is kept in that browser until it signs out. | The service |
-| Signed in, with *Private copy* on (signing in turns it on, and says so first; Settings turns it off) | The archive: every block with its words, why, link, dates and where it was captured; projects, theme boards, rooms; pictures and recordings up to 200 MB each; the settings that travel. Not keys, not repositories or followed folders, not the examples, and nothing of a project kept on this computer only. | The service, where only that account's session can read it |
+| Signed in, with *Private copy* on (signing in turns it on, and says so first; Settings turns it off) | The archive: every block with its words, why, link, dates and where it was captured; projects, theme boards, rooms; pictures, recordings, voice notes and the original behind a crop, up to 200 MB each; the settings that travel. Not keys, not repositories or followed folders, not the examples, and nothing of a project kept on this computer only. | The service, where only that account's session can read it |
 | A room or project is shared, or updated | Its blocks: title, the why, kind, words, link, project name, date, and the pictures. Blocks kept from someone else go without the person's own why, link or project; blocks of a project kept on this computer only are left out. | The service, then anyone with the link, or anyone |
 | Follow, keep, report | Who is followed; the report. Keeping a block downloads it. | The service |
 | Your profile is saved | Name, the line in your own words, where you are from, a link. Nothing of the archive. | The service, then anyone |

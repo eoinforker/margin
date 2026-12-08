@@ -17,7 +17,7 @@ last part matters as much as the first.
 | Projects: name, about, cover, Figma file, whether it is shared | `Archive/projects.json` | One record per project |
 | A project's repository and followed folders | `Archive/projects.json` | Never sent: they are places on one computer |
 | Theme boards and rooms | `Archive/themes.json` | One record per board, one per room |
-| Pictures, recordings, captured pages | `Archive/images/` | One blob per file, named by the SHA-256 of its bytes |
+| Pictures, recordings, captured pages, voice notes, the original behind a crop | `Archive/images/` | One blob per file, named by the SHA-256 of its bytes |
 | Settings that travel: documenting mode and its numbers, design tools, look-back day, theme, how a picture was last framed | `Archive/settings.json` | One record |
 | The AI key, the Figma token, the session token, the shortcut, the current project, the screenshot folder | `Archive/settings.json` (keys sealed by the keychain) | Never sent |
 | The examples that came with Ghast | the app itself | Never sent |
@@ -98,6 +98,29 @@ person's blocks (that is what sync is), but it cannot write outside
   everywhere;
 - deleting a block in the app keeps its picture until the delete can no
   longer be undone; Undo puts the block back on every computer.
+
+## In a browser
+
+Ghast at `/app` is the same private copy, read and written from a browser
+(`src/web`, `service/src/web.ts`; tested in `test/web.test.ts` and
+`test/e2e-web.cjs`).
+
+- **The session is a cookie no script can read**: `__Host-ghast`,
+  HttpOnly, Secure, SameSite=Strict. The service turns it back into the
+  same session token; nothing else about the archive changes.
+- **A change needs a second value.** Every request that changes something
+  carries `x-ghast-csrf` (or, from a public page's Follow and Keep forms,
+  a hidden field), derived from the session and told only to the app's own
+  page, and must come from this site as far as the browser says.
+- **The browser keeps a copy** of the archive, and of the pictures added
+  there, in IndexedDB, so it opens at once and works offline. It stays in
+  that browser until the person signs out there: closing the tab does not
+  remove it. Signing out ends the session, drops the cookie, asks the
+  browser to clear the site's storage, and deletes the database and caches
+  itself. On a shared computer, sign out.
+- The page may load only its own files and talk only to this address;
+  its worker keeps only the app's own files, never anything from `/api` or
+  `/files`.
 
 ## Sharing
 
@@ -187,3 +210,4 @@ These are true today. They are decisions or unfinished work.
 | A link is unguessable, read-only, unlisted, and dies when it should | `test/sync.test.ts`, "shared by link" |
 | A local-only project never leaves, in any form; what arrives is read as data; an archive that went missing is not deleted everywhere | `test/sync-core.test.ts` |
 | Two real copies of the app against a real service; then the service's database and files are searched for what must not be there | `test/e2e-sync.cjs` |
+| The browser's cookie, its second value, a form from a page with no referrer, and sign-out leaving nothing stored | `test/web.test.ts`, `test/e2e-web.cjs` |

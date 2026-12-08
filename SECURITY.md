@@ -121,9 +121,16 @@ reaches it is untrusted.
 
 - **Passwords** are PBKDF2-SHA256, salted, 100,000 rounds (the most Workers
   allows). **Session tokens** and one-time email links are 256 random bits,
-  stored only as SHA-256 hashes, sent as a bearer header (no cookies, so no
-  cross-site request forgery). Sessions end ninety days after last use; a
-  password change or reset ends all of them.
+  stored only as SHA-256 hashes. The desktop app sends its session as a
+  bearer header, which no other site can make a browser send. Ghast in a
+  browser (`/app`) holds it in a `__Host-` cookie, HttpOnly, Secure and
+  SameSite=Strict, so no script in the page can read it; every request that
+  changes something must also carry a second value derived from the
+  session that only the app's own page is told, and come from this site as
+  far as the browser says (`Sec-Fetch-Site`, or the Origin where that is
+  missing). A request with a bearer token is never read for a cookie.
+  Sessions end ninety days after last use; a password change or reset ends
+  all of them.
 - **Sign-in** answers the same, and does the same work, for a wrong password
   and for no such account. **Forgot password** answers the same either way, and
   on Workers does its lookup after answering.
@@ -140,7 +147,9 @@ reaches it is untrusted.
 - **Pages** are plain HTML with no scripts under
   `default-src 'none'`; every value is escaped; outside links are `http(s)`
   only and `rel="nofollow noopener"`. Pages with a form are never cached and
-  send no referrer.
+  send no referrer. The one place with a script is the app itself at
+  `/app`, which may load only its own files and talk only to this address,
+  and is framed by nothing.
 - **Admin** endpoints need `ADMIN_SECRET` and do not exist without it.
 - **Email** text contains nothing an account's maker typed.
 - All SQL is parameterised.
@@ -191,6 +200,12 @@ These are decisions or unfinished work, not surprises.
   which a caller can forge, and links in emails fall back to the request's
   `Host`. Set `PUBLIC_URL` and put a trusted proxy in front.
 - A picture already in someone's browser stays cached after a takedown.
+- A profile can carry four figures about the whole archive and its
+  keepsakes, but only once its owner switches each on. When someone keeps
+  a block and publishes it with a why of their own, that why is shown once
+  to the block's owner, unmoderated (280 characters at most, real public
+  blocks only, once per room and block). There is no way to block or mute
+  a person; the room can be reported.
 
 **The app**
 

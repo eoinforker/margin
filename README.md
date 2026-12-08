@@ -44,9 +44,19 @@ Windows and Linux.
   shot list for a launch film.
 - **Look back.** Once a week, if you want it, Ghast asks about what it kept,
   one question at a time.
-- **People.** Sign in and a room can be made public at its own address.
-  Follow people, and keep one of their blocks in a room of yours, marked
-  with where it came from.
+- **Films, crops and a spoken why.** Cut a recording with an in and an out
+  handle and export it as MP4, WebM or GIF; crop a picture and keep the
+  original beside it; hold Alt on the island and say the why instead.
+- **Everywhere you sign in.** With an account, a private copy of the
+  archive is kept in it, so it is the same on every computer, and in a
+  browser at the service's `/app`, phones included. A project can be kept
+  on one computer only.
+- **People.** A room or project can be shared by a link nobody could
+  guess, or made public at its own address. Follow people, and keep one of
+  their blocks in a room of yours, marked with where it came from.
+- **A page of your own.** A ghost drawn from your handle that grows a
+  little with the archive, keepsakes for the firsts, and a letter for each
+  season made of your own whys. Nothing to keep up, nothing to lose.
 
 ## What works where
 
@@ -64,16 +74,21 @@ same everywhere.
 
 ## What it will not do
 
-- **It does not send your work anywhere.** The archive is a folder of plain
-  files on your computer. Nothing leaves it unless you sign in and make a
-  room public, and then only that room. The few other requests Ghast can
-  make (an update check, a page preview, a model with your own key) are
-  listed, with when each happens, in
+- **It does not send your work anywhere you didn't ask.** The archive is a
+  folder of plain files on your computer, and without an account nothing
+  leaves it. Signing in keeps a private copy in your account, and the
+  sign-in sheet says so before anything is sent; it can be turned off in
+  Settings, and a project can be kept on one computer only. The copy is
+  private to the account, not end-to-end encrypted: whoever runs the
+  service could read it ([the threat model](ghast/SECURITY.md)). Nobody
+  else sees anything until you share it. Every request Ghast can make is
+  listed, with when it happens, in
   [the architecture notes](ghast/docs/ARCHITECTURE.md#what-leaves-the-computer-and-when).
 - **It does not write your reasons.** Ghast asks. A model, if you add a key,
   describes what is in a picture so it can be found. Neither ever writes a
   why. If it's in italics, a person wrote it.
-- **No streaks, scores or guilt.** Nothing counts what you didn't do.
+- **No streaks, scores or guilt.** Nothing counts what you didn't do, no
+  page shows a count of followers, and nothing pings you to come back.
 
 ## Get it
 
@@ -97,7 +112,7 @@ npm start
 | Where | What |
 |---|---|
 | [`ghast/`](ghast) | The app: Electron, TypeScript, React. [Developer notes](ghast/README.md). |
-| [`ghast/service/`](ghast/service) | The hosted service for accounts and public rooms: one dependency-free handler for Cloudflare Workers. [Its README](ghast/service/README.md). |
+| [`ghast/service/`](ghast/service) | The hosted service: accounts, the private copy, shared and public rooms, profiles, and Ghast in a browser at `/app`. One dependency-free handler for Cloudflare Workers. [Its README](ghast/service/README.md). |
 | [`site/`](site) | The website: static pages. [Its README](site/README.md). |
 | `Sources/`, `Package.swift`, `Resources/`, `Tests/`, `scripts/` | Margin, the original Mac app in Swift. Kept as the reference; not changed. |
 
