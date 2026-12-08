@@ -87,7 +87,7 @@ const timeline = () => {
     let thing;
     if (pic) { const [w, h] = size(`shots/ex-${pic}.webp`); thing = `<img src="/shots/ex-${pic}.webp" width="${w}" height="${h}" loading="lazy" alt="" draggable="false">`; }
     else thing = `<span class="tl-chip">${KIND[e.kind] || e.kind}</span>`;
-    return `<li class="tl-it${VERDICT[e.verdict] === 'Dead end' ? ' tl-dead' : ''}" style="--x:${px.toFixed(4)};--l:${l};--k:${k}" data-n="${n++}" ${data}><span class="tl-pic" aria-hidden="true">${thing}</span>${words}</li>`;
+    return `<li class="tl-it${pic ? '' : ' tl-word'}${VERDICT[e.verdict] === 'Dead end' ? ' tl-dead' : ''}" style="--x:${px.toFixed(4)};--l:${l};--k:${k}" data-n="${n++}" ${data}><span class="tl-pic" aria-hidden="true">${thing}</span>${words}</li>`;
   });
   const ticks = ['2026-03-03', '2026-03-10', '2026-03-17', '2026-03-24'].map((d) => `<span style="--x:${x(d + 'T12:00:00Z').toFixed(4)}">${day(d + 'T12:00:00Z')}</span>`).join('');
   const days = Array.from({ length: 23 }, (_, i) => `<i style="--x:${((i + 0.5) / 23).toFixed(4)}"></i>`).join('');
