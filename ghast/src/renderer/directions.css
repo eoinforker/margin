@@ -106,7 +106,7 @@
 .reasons .t { font-size: 13.5px; font-weight: 500; } .reasons .t button { font: inherit; color: inherit; text-align: left; } .reasons .t button:hover { text-decoration: underline; }
 .reasons q.said { font-size: 17px; }
 .reasons-none { padding: 4px 0; }
-.evo-stage.ds h2 .vs { font: italic 400 22px var(--serif); color: var(--ink3); }
+.evo-stage.ds h2 .vs { font: 400 22px var(--serif); font-style: normal; /* Ghast’s word between two names: upright, never the person’s italic. */ color: var(--ink3); }
 .ds-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 18px; }
 .ds-side { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 14px; border-radius: 20px; background: var(--card); box-shadow: var(--sh-1), var(--rim); }
 .ds-side .choose { max-width: 100%; justify-self: start; }
