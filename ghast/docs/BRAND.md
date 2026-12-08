@@ -32,8 +32,8 @@ designer.
 
 | v5 said | v6 says | Why |
 |---|---|---|
-| Covers are meshes: a wash and three soft ellipses | A cover is the latest pictures edge to edge on one flat colour sampled from them, or that colour alone | A mesh is the most recognisable mark of generated design. The work is more interesting than any wash. |
-| Cards are layered, with a long soft shadow and a light rim | Cards are flat: a hairline at rest, a darker hairline when lifted | Shadows under everything flatten nothing and say nothing. Depth is kept for what truly floats. |
+| Covers are meshes: a wash and three soft ellipses | A cover is the latest captures at their real shapes on the paper; with nothing in it, a dashed tile with one line | A mesh is the most recognisable mark of generated design. The work is more interesting than any wash. |
+| Cards are layered, with a long soft shadow and a light rim | Cards are flat: a hairline at rest, a darker hairline under the pointer | Shadows under everything flatten nothing and say nothing. Depth is kept for what truly floats. |
 | Three elevations, each with contact shadow, soft shadow and rim | One shadow (`--sh-3`), only for menus, sheets, the dock and the add button | One level is enough to say "this is over the page". |
 | Things that float over the page are glass | Everything is solid: paper, card or ink | Frosted panels are a house style of generated UI, and they muddy the work under them. |
 | Cards 18 to 22px, bands 26px | Two radii: 10px for anything with a corner, round for a pill or a dot (see The system) | Every corner at 20px is a tell. One small corner everywhere reads as drawn. |
@@ -134,7 +134,7 @@ ink and greys. Covers keep the colour that comes from the work (below).
 
 Things are divided by 1px rules (`--line`, `--edge`), not put in boxes. A
 row of facts is words; a list of ways in is ruled rows; a card at rest is a
-hairline on paper, and its hairline darkens when lifted.
+hairline on paper, and its hairline darkens under the pointer.
 
 ### Two radii, one shadow
 
@@ -142,19 +142,39 @@ hairline on paper, and its hairline darkens when lifted.
   menu, a field, the dock. **Round** (`999px`, or `50%` for a circle) for
   what is a pill or a dot: the rail's words, search, the icon buttons, a
   switch, the add button. Nothing else; `0` where a corner is square.
-- **Captures keep square corners.** The mat around a picture is rounded; the
-  picture never is.
+- **Captures keep square corners,** and sit flat on the paper with a
+  hairline: no mat, no shadow (pick 3). A card of words keeps `--r`.
 - **`--sh-3` is the one shadow**, only for what floats: menus, popovers,
   sheets, the palette, the dock, the add button, toasts, the selection bar.
   `--sh-1` and `--sh-2` are hairlines. No other blur anywhere.
 
 ### Motion
 
-Short, springy and tied to the reader: `--t-quick` (120ms) for hovers and
-presses, `--t` (220ms) for things arriving, `--ease` for most and
-`--spring` where something lands. Menus open from where they were asked
-for. Nothing loops, tilts, drifts or shimmers, and under reduced motion
-nothing moves at all.
+Quiet (`docs/TASTE.md`, picks 4 to 6; the whole of it is `docs/MOTION.md`).
+Fades and colour, short, never a spring, a bounce, a lift, a lean or a
+slide. Two durations do almost everything: `--t-quick` (120ms) answers a
+hover or a press, opens a menu and takes anything away; `--t-gentle`
+(200ms) is for what arrives: a capture fading in, a view crossfading in
+place, a sheet, a toast, the island. One curve for what arrives or answers
+(`--ease`), one for what changes in place (`--ease-swap`), one for what
+leaves (`--ease-exit`). They are written once, in `styles.css` and the
+site's `:root`, and nowhere else; a test keeps it so.
+
+- **Captures never move.** Hovering one darkens its hairline, and nothing
+  else (pick 5). A new one quietly fades in (pick 4). Changing view is a
+  crossfade where you are (pick 6).
+- **One press.** Under the pointer or the finger a control's fill goes one
+  step darker at once. Nothing shrinks or grows.
+- **Only what floats may travel,** and only a few pixels: a sheet, the
+  island and the bars rise 6px as they fade in; a menu grows from 98%.
+- **Hovers are for a pointer** (`@media (hover: hover)`), so a finger never
+  leaves one behind; the focus ring is for the keyboard only.
+- **One living detail:** the ghost. Its eyes follow you on the site; it
+  never hops, lifts or tilts. The only loops are a dot that breathes while
+  work you asked for runs, and the site's slow marquee of reasons.
+- **Still when asked:** with reduced motion every distance goes and every
+  arrival takes the quick time; fades and colour stay, so a sheet or a toast
+  still says it came and went.
 
 ### Light and dark
 
@@ -188,10 +208,13 @@ Every project and room has a cover (`src/core/cover.ts`, drawn by
 `src/renderer/cover.tsx`). **A cover is the work itself; its colour is
 never a field larger than the work.**
 
-- **On a shelf** (the library's projects and rooms) a cover is print-first,
-  as in Figma's file browser: up to four of the latest pictures on a quiet
-  mat, cut to a grid; one picture alone is shown whole. With nothing in it
-  yet, the cover is its flat colour with the name set on it in Bricolage.
+- **On a shelf** (the library's projects, rooms and team spaces, and the
+  public pages' rooms) a cover is the latest four captures at their real
+  shapes (pick 1): each picture whole, with its hairline, on the paper; a
+  capture with no picture is a small card of its first words. No mat, no
+  colour field, nothing cut to fill a square. With nothing in it yet, it is
+  a quiet dashed tile with one line that says what to do ("Nothing yet.
+  Drop something in.").
 - **At the head of a project or a room** the name is set large on the paper
   in Bricolage, the facts in one grey line, the person's description or note
   under it in their italic, and the latest prints sit small on the right on
@@ -398,9 +421,9 @@ is only a claim.
 - **The keyboard is enough.** Enter goes on, Escape goes back, arrows move
   between modes. Skip is always there. If macOS reopens Ghast after a
   permission, the run picks up on the step it was left on.
-- **Motion** is a slow rise for the words, a spring for a block landing, one
-  highlighter flash when the why lands, and the ghost. With reduced motion
-  all of it is still and nothing waits on an animation.
+- **Motion** is a quick fade for the words, a fade for a block arriving (no
+  drop), the why settling from grey into ink, and the ghost. With reduced
+  motion the fades are quick and nothing waits on an animation.
 
 Copy is third person and plain. It never says "you'll love" anything.
 
@@ -791,8 +814,8 @@ it (`src/renderer/chrome.css`, `src/main/main.ts`).
 - **Text meets WCAG AA** in both themes: 4.5:1, or 3:1 at display sizes.
   Quiet text is the lightest that still does. Red for deleting is a deeper
   red than the recording dot for the same reason.
-- **Still when asked.** With reduced motion nothing animates, lifts or
-  scrolls smoothly, and nothing waits on an animation to be seen. With
+- **Still when asked.** With reduced motion nothing travels or scrolls
+  smoothly, fades are quick, and nothing waits on an animation to be seen. With
   more contrast asked for, hairlines and quiet text come up.
 - `scripts/audit.cjs` walks the app and fails on any of these.
 

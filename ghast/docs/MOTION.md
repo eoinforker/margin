@@ -13,6 +13,8 @@ How every state in Ghast moves, for the app (desktop and web) and the site. Exac
 7. **Delight is in what you find, not in what flies.** Wit comes from words, the ghost's eyes, the file name, a reason typed back (section 5).
 8. **Still when asked.** Under reduced motion every transform and scroll-linked effect is gone; colour and opacity changes stay, capped at 120ms (Apple's own rule: replace motion with a dissolve).
 
+**Built (December 2026).** Sections 2 and 3 are in the app, the web app, the public pages and the site, and `test/motion.test.ts` holds them: no spring or overshooting curve, no hover or press that moves content, no raw duration outside the token blocks, every hover inside `@media (hover: hover) and (pointer: fine)`, the focus ring for the keyboard only. Two names differ from the first draft: the floating keyframe is `rise-in` (the brand test keeps a keyframe called `float` out), and the press is one darker fill everywhere (3.3). Not yet built: skeletons and blur-up (3.12), busy buttons and field errors (3.2, 3.5), the toast's in-place word swap (3.11), long press and haptics (3.23), the sleeping ghost waking (5.6), and the counted lines of 5.4.
+
 ## 2. Tokens
 
 Defined once in `ghast/src/renderer/styles.css` `:root` and mirrored in `site/public/assets/site.css` `:root`. Nothing outside these two blocks may write a raw duration or a `cubic-bezier`.
@@ -55,7 +57,7 @@ Only floating things use them, and both go to zero under reduced motion:
 }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
-@keyframes float-in { from { opacity: 0; transform: translateY(var(--rise)); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(var(--rise)); } }
 @keyframes grow-in { from { opacity: 0; transform: scale(var(--grow)); } }
 @media (prefers-reduced-motion: reduce) {
   :root { --t-gentle: var(--t-quick); --t-reveal: 0ms; --rise: 0px; --grow: 1; }
@@ -83,12 +85,12 @@ These four keyframes replace all fifteen in the app today (`rise`, `pop`, `up`, 
 - **Focus-visible:** ring, `--t-instant`.
 - **Disabled:** `opacity: .4`, `cursor: default`, no hover. Becoming enabled (a field filled in) fades to 1 in `--t-quick --ease`, so the person sees it wake.
 - **Busy:** the label swaps to its -ing word ("Saving…", "Signing in…") with a `--t-quick` crossfade; the button's width is frozen at its idle width (`min-width` set from `offsetWidth` before the swap) so nothing reflows; `pointer-events: none; aria-busy="true"`. If still busy after `--wait-busy` (600ms) a 6px dot appears left of the label and breathes (3.12). On success the label swaps to the past tense ("Saved") for `--hold-saved`, then back. On failure it swaps back at once and the error appears (3.5).
-- **Site soft button (`.soft`):** the photograph opens as a circle from the pointer: `clip-path` in `--t-gentle --ease` (today .55s), text colour in `--t-quick`; out `--t-quick --ease-exit`. Measured: Sublime's "try sublime" fades its picture in over 150ms (5 frames at 30fps, 85% of the change in the first two) and out in 100ms. No lean toward the pointer.
+- **Site soft button (`.soft`):** the photograph fades in under the word: `opacity` in `--t-gentle --ease`, text colour in `--t-quick`; out `--t-quick --ease-exit`. No circle opening from the pointer, no lean toward it (decided after the picks: a shape that follows the pointer is the lean in another form). Measured: Sublime's "try sublime" fades its picture in over 150ms (5 frames at 30fps, 85% of the change in the first two) and out in 100ms.
 - RM: colour and opacity only, as above; the soft button shows the photograph as a plain `--t-quick` fade with no circle.
 
 ### 3.3 Icon button and floating controls (`.icon`, `.round`, `.fab`, `.dock .tile`, `.jump`)
 - **Hover:** fill appears (`transparent` to `--fill2`), icon `--ink2` to `--ink`. `--t-quick --ease`. **No scale on hover** (today `.round:hover` 1.05, `.fab:hover` 1.06).
-- **Press:** these float, so they may give: `transform: scale(.96)` in `--t-instant`, back in `--t-quick --ease`. Only `.round`, `.fab`, `.dock .tile` and `.icon` inside the dock or a floating bar; never an icon inside content or a row.
+- **Press:** the same as every other control: one press treatment everywhere, the fill one step darker in `--t-instant`, back in `--t-quick --ease`. What floats presses to a solid fill (`--press-solid`, `--press-ink`) so the work never shows through it. No scale, here or anywhere.
 - **Focus-visible:** ring, `--t-instant`.
 - **Toggled on (`.on`):** pale pill fill appears in `--t-quick --ease-swap`.
 - RM: no scale; fill only.
@@ -133,7 +135,7 @@ Same as a capture: the edge darkens, `--t-quick`. Remove `translateY(-3px)` on `
 - RM: `--grow` is 1, so it is a 120ms fade.
 
 ### 3.9 Sheet and dialog (`.scrim` + `.sheet`, `.settings`, `.palette` + `.pal-scrim`, `.quick` lightbox)
-- **Open:** the scrim fades in `--t-gentle --ease`; the sheet `animation: float-in var(--t-gentle) var(--ease)` (opacity and a 6px rise). Focus moves in on the first frame.
+- **Open:** the scrim fades in `--t-gentle --ease`; the sheet `animation: rise-in var(--t-gentle) var(--ease)` (opacity and a 6px rise). Focus moves in on the first frame.
 - **Close (any way: Escape, button, done):** scrim and sheet `fade-out var(--t-quick) var(--ease-exit)`, opacity only; the `useLeave` copy in `dialog.ts` already does this and keeps doing it with `ms = 120`. Today `sheet-out` also drops 8px and shrinks; remove the transform.
 - **Settings, the focus page, studio:** these are pages, not sheets: they crossfade in like a view (3.13), no rise (today `rise .28s`).
 - **Palette:** `grow-in var(--t-quick) var(--ease)` from its top centre; scrim `--t-quick`. It is summoned by a key and must feel instant.
@@ -187,7 +189,7 @@ Exactly a menu (3.8): `grow-in var(--t-quick) var(--ease)` from the trigger, out
 - RM: the same fades.
 
 ### 3.17 The capture island (`.island`)
-- **Appear:** `float-in var(--t-gentle) var(--ease)` at the bottom centre (today `transform .42s var(--spring)`). The field has focus on the first frame. The ghost inside it does not hop (today `hop .5s var(--spring)`); it opens its eyes (5.1).
+- **Appear:** `rise-in var(--t-gentle) var(--ease)` at the bottom centre (today `transform .42s var(--spring)`). The field has focus on the first frame. The ghost inside it does not hop (today `hop .5s var(--spring)`); it opens its eyes (5.1).
 - **Typing the why:** nothing moves. The field grows a line at a time with no animation. The hint under it ("⌘↵ to keep") is quiet and does not change.
 - **Saved:** the tick draws (`stroke-dashoffset` 1 to 0, `--t-quick --ease`), the words crossfade (`--t-quick`) to *Kept in Posters.*, hold `--hold-saved` (1200ms), then the island `fade-out var(--t-quick) var(--ease-exit)`. At the same moment the capture arrives in the grid (3.6) if the grid is on screen. Today the tick runs `commit-in .5s var(--spring)` from `scale(.3)`.
 - **Dismissed (Escape, click away):** `fade-out var(--t-quick) var(--ease-exit)`; the capture is kept without a why and a toast says so with "Add a why".
@@ -222,7 +224,7 @@ Exactly a menu (3.8): `grow-in var(--t-quick) var(--ease)` from the trigger, out
 - RM: the same.
 
 ### 3.21 Selection bar, Ask bar, the dock (`.selbar`, `.askbar`, `.ov-bar`, `.dock`)
-- **Appear:** `float-in var(--t-gentle) var(--ease)` (today `up .3s var(--spring)`, `up .35s var(--spring)`, `rise .3s`).
+- **Appear:** `rise-in var(--t-gentle) var(--ease)` (today `up .3s var(--spring)`, `up .35s var(--spring)`, `rise .3s`).
 - **Leave:** `fade-out var(--t-quick) var(--ease-exit)`.
 - **Dock away (`.dock.away`):** it may move: `transform` to below the window edge and opacity 0 over `--t-gentle --ease-exit`; back in `--t-gentle --ease`. Today `.3s` and `.22s`.
 - **Map tools making room for the selection bar (`.map-tools`):** `bottom` in `--t-gentle --ease` (today `.2s`, keep; it takes the token).
@@ -247,7 +249,7 @@ Exactly a menu (3.8): `grow-in var(--t-quick) var(--ease)` from the trigger, out
 | State | Full motion | Reduced |
 |---|---|---|
 | Link, button, chip, input colours | 120ms | 120ms (colour) |
-| Press scale on floating controls | .96 | none |
+| Press (every control) | darker fill, instant | darker fill, instant |
 | Focus ring, selection | instant | instant |
 | Capture hover edge | 120ms | 120ms |
 | Capture arrives / leaves | 200 / 120ms fade | 120 / 120ms fade |
@@ -304,7 +306,7 @@ Do it in this order: tokens first, then the files top to bottom. Every line belo
 
 **Tokens and global rules**
 1. `styles.css:29` `:root`: add `--t-instant`, `--t-gentle`, `--ease-swap`, `--ease-exit`, `--rise`, `--grow` (section 2); set `--spring: var(--ease)` (temporary); `--t: var(--t-gentle)` (temporary).
-2. `styles.css`: replace keyframes `rise` (:110), `fade` (:175), `pop` (:177), `up` (:314) with `fade-in`, `fade-out`, `float-in`, `grow-in`; keep `breathe` (:95).
+2. `styles.css`: replace keyframes `rise` (:110), `fade` (:175), `pop` (:177), `up` (:314) with `fade-in`, `fade-out`, `rise-in`, `grow-in`; keep `breathe` (:95).
 3. `styles.css:111` and `chrome.css:62`: replace the blanket reduced-motion rule with section 2's overrides plus the named loops off. Delete the duplicate in `chrome.css`.
 4. `chrome.css:63` (reduced-motion transform resets): delete once items 20 to 30 are done (nothing will have a hover transform left to reset).
 5. `cover.css:9` `--spring-soft`: delete.
@@ -356,18 +358,18 @@ Do it in this order: tokens first, then the files top to bottom. Every line belo
 **Layers**
 46. `ghast.css:78` `.pop` `pop .22s var(--spring)` → `grow-in var(--t-quick) var(--ease)`; add the leaving copy with `fade-out var(--t-quick) var(--ease-exit)`. `craft.css:33` `.pop.menu.sub` → the token.
 47. `styles.css:300` `.scrim` `fade .2s` → `fade-in var(--t-gentle) var(--ease)`.
-48. `styles.css:302` `.sheet` `pop .32s var(--spring)` → `float-in var(--t-gentle) var(--ease)`.
+48. `styles.css:302` `.sheet` `pop .32s var(--spring)` → `rise-in var(--t-gentle) var(--ease)`.
 49. `craft.css:36-39` `.scrim.leaving`, `.sheet.leaving`, `scrim-out`, `sheet-out` → `fade-out var(--t-quick) var(--ease-exit)`; delete both keyframes; `dialog.ts` `useLeave` default `ms` 170 → 120.
 50. `styles.css:174` `.focus` `fade .2s` and `ghast.css:165` `.focus` `rise .28s` → view crossfade (3.13); delete both. `styles.css:176` `.focus-sheet` `pop .34s var(--spring)`: delete (`ghast.css:169` already sets none).
 51. `settings.css:4` `.settings` `rise .28s` → view crossfade.
 52. `studio.css:5` `.studio` `rise .28s` → view crossfade.
 53. `palette.css:13` `.pal-scrim` `fade .14s` → `fade-in var(--t-quick)`; `palette.css:14` `.palette` `pop .2s` → `grow-in var(--t-quick) var(--ease)`, origin top centre.
 54. `grid.css:38-39` `.quick` and `.quick figure` → `fade-in var(--t-gentle) var(--ease)`; remove the figure's rise.
-55. `grid.css:50` `.zoom-tools` → `float-in var(--t-gentle) var(--ease)`.
+55. `grid.css:50` `.zoom-tools` → `rise-in var(--t-gentle) var(--ease)`.
 56. `places.css:17` `.c-offer-look`, `places.css:35` `.map-over` `fade .16s` → `grow-in var(--t-quick) var(--ease)`.
 57. `styles.css:316` `.toast` `pop .3s var(--spring)` → `fade-in var(--t-gentle) var(--ease)`; add leaving `fade-out var(--t-quick)`; implement the single-toast replacement and hover pause (3.11).
-58. `styles.css:313` `.selbar` `up .3s var(--spring)` and `styles.css:343` `.ov-bar` `up .35s var(--spring)` → `float-in var(--t-gentle) var(--ease)` (they centre with the `translate` property, which `float-in`'s `transform` does not touch, so the two combine).
-59. `palette.css:57` `.askbar` `rise .3s` → `float-in var(--t-gentle) var(--ease)`. `palette.css:51` `.ask-cell` `lit .44s` → `fade-in var(--t-gentle)`, no stagger.
+58. `styles.css:313` `.selbar` `up .3s var(--spring)` and `styles.css:343` `.ov-bar` `up .35s var(--spring)` → `rise-in var(--t-gentle) var(--ease)` (they centre with the `translate` property, which `rise-in`'s `transform` does not touch, so the two combine).
+59. `palette.css:57` `.askbar` `rise .3s` → `rise-in var(--t-gentle) var(--ease)`. `palette.css:51` `.ask-cell` `lit .44s` → `fade-in var(--t-gentle)`, no stagger.
 60. `surfaces.css:151` `.keys` `pop var(--t) var(--spring)` → `grow-in var(--t-quick) var(--ease)`.
 61. `craft.css:42` `.dock` → `transform, opacity` at `--t-gentle` (`--ease` in, `--ease-exit` out).
 62. `places.css:34` `.map-tools` → `--t-gentle --ease`.
@@ -379,7 +381,7 @@ Do it in this order: tokens first, then the files top to bottom. Every line belo
 66. `grid.css:11` `.lifted` → `--t-quick`. `grid.css:19`, `:25` `.carry`, `.carry-to` `carry-in .16s` (with a .9 scale) → `fade-in var(--t-quick) var(--ease)`; delete `carry-in`.
 
 **The island**
-67. `styles.css:321` `.island` `transform .42s var(--spring), opacity .2s` → `float-in var(--t-gentle) var(--ease)` in, `fade-out var(--t-quick) var(--ease-exit)` out.
+67. `styles.css:321` `.island` `transform .42s var(--spring), opacity .2s` → `rise-in var(--t-gentle) var(--ease)` in, `fade-out var(--t-quick) var(--ease-exit)` out.
 68. `ghast.css:237` `.island.open .ghost` `hop .5s var(--spring)` → remove; the eyes open (5.1).
 69. `directions.css:125-126` `.island .commit .tick` `commit-in .5s var(--spring)` → stroke draw at `--t-quick --ease`; delete `commit-in`.
 70. `styles.css:332` `.island .pin` spring transform → colour at `--t-quick`.
