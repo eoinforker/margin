@@ -186,7 +186,8 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
   const [showing, setShowing] = useState(false);
   const [roomPop, setRoomPop] = useState<'share' | 'agents' | 'more' | null>(null);
   useEffect(() => { setRoomPop(null); }, [open]);
-  useEffect(() => { if (!roomPop) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setRoomPop(null); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [roomPop]);
+  // A menu goes with Escape or a press anywhere outside the row it came from; nothing is laid over the page to catch that press.
+  useEffect(() => { if (!roomPop) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setRoomPop(null); }, p = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.('.room-acts')) setRoomPop(null); }; window.addEventListener('keydown', k); window.addEventListener('pointerdown', p, true); return () => { window.removeEventListener('keydown', k); window.removeEventListener('pointerdown', p, true); }; }, [roomPop]);
   // The sheet belongs to the room it was opened on; a room closed or gone from under it takes the sheet with it.
   useEffect(() => { if (showing && !rooms.some(r => r.id === open)) setShowing(false); }, [open, rooms]);
   const make = (title: string, note = '', kind?: RoomKind) => { const made = addRoom(rooms, title, note, kind); save(made.rooms); setOpen(made.room.id); };
@@ -239,7 +240,6 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
             {state && <ShareToTeam compact state={state} what="room" refName={room.id} title={room.title} toast={toast} />}
             <button className={`btn glass icon-btn ${roomPop === 'more' ? 'on' : ''}`} aria-haspopup="dialog" aria-expanded={roomPop === 'more'} aria-label="More for this room" title="More" onClick={() => setRoomPop(roomPop === 'more' ? null : 'more')}><Icon d={I.more} size={14} /></button>
             <p className="quiet small room-count">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</p>
-            {roomPop && <div className="pop-scrim" onMouseDown={() => setRoomPop(null)} />}
             {roomPop === 'share' && <div className="pop room-pop share-pop" role="dialog" aria-label="Share this room">
               <span className="f-label">Share</span>
               {room.pub && <div className="pub-line"><i className="live" /><span>{linked ? 'Anyone with the link, and nobody else:' : 'Public at'} <b>{room.pub.url.replace(/^https?:\/\//, '')}</b></span>

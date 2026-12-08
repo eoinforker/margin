@@ -14,8 +14,9 @@ public/             what is deployed. assets/ (site.css, site.js), fonts/,
                     by build.mjs
 ```
 
-Pages: home, `/download/`, `/manifesto/`, `/changelog/`, `/privacy/`,
-`/terms/` and `404.html`. Privacy and terms are plain-language **drafts**,
+Pages: home, `/download/`, `/manifesto/`, `/pricing/`, `/changelog/`,
+`/privacy/`, `/terms/` and `404.html`. `/pricing/` is reached from the two
+cards beside the home page's questions; the footer has no link to it yet. Privacy and terms are plain-language **drafts**,
 marked as such on the page, with the gaps a lawyer must fill highlighted.
 
 ## How it is put together
@@ -116,6 +117,12 @@ does not lead with "stays on your computer" or "no account", and it does not
 claim sync or a web app. Where storage must be described as it is today, it
 is small print: captures are kept on your computer; a room you make public
 lives at a web address.
+
+On price, the site may say only what `ghast/src/core/plans.ts` says:
+every individual keeps everything, free, forever; Ghast for teams is in
+free preview, with no price set, nothing charged and no card asked for.
+It names what teams do not have yet (payment, SAML, SCIM) rather than
+implying it.
 
 ## Change something
 

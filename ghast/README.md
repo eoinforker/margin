@@ -39,6 +39,8 @@ npm run e2e:rewards    # the profile, keepsakes, seasons and a connection said o
 npm run e2e:web        # Ghast in a browser, a phone, a public page, and the desktop on one account
 npm run e2e:memory     # design memory: edits, the agent server, a token, the API and MCP, revoked
 npm run e2e:directions # version control: two directions, one let go, one chosen, the log and the diff of reasons
+npm run e2e:process    # the verified process: marks written as blocks sync, the public pages, one mark checked by the script
+npm run e2e:teams      # Ghast for teams with three accounts: invite, share, the team's memory, a guest, someone removed
 npm run look           # screenshots of every view into shots/
 npm run look:web       # the same for the browser (node scripts/look-web.cjs <dir> 390x844 dark)
 node scripts/audit.cjs # names, reach and contrast, on every surface (add: dark, 1024x700)

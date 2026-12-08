@@ -188,6 +188,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
   const [frame, setFrame] = useState(0);
   const [connecting, setConnecting] = useState(false);
   const [more, setMore] = useState(false);
+  useEffect(() => { if (!more) return; const p = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.('.f-actions')) setMore(false); }; window.addEventListener('pointerdown', p, true); return () => window.removeEventListener('pointerdown', p, true); }, [more]);
   const [below, setBelow] = useState<'related' | 'connections'>('related');
   const page = useRef<HTMLDivElement>(null), canFrame = useRef(false), canCrop = useRef(false);
   useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); setConnecting(false); setMore(false); setFraming(frameFirst === entry.id); setCropping(false); setDuration(entry.duration ?? 0); page.current?.scrollTo(0, 0); }, [entry.id]);
@@ -370,7 +371,6 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
               : <button className="primary" onClick={async () => { await call('copyContext', entry.project, [entry.id]); toast('Copied for your agent'); }}><Icon d={I.agent} />Copy for agent</button>}
             <button className={`f-more ${more ? 'on' : ''}`} onClick={() => setMore(!more)} aria-haspopup="menu" aria-expanded={more} aria-label="More" title="More"><Icon d={I.more} /></button>
             {more && <>
-              <div className="pop-scrim" onMouseDown={() => setMore(false)} />
               <div className="pop f-menu" role="menu" aria-label="More" onClick={e => { if ((e.target as HTMLElement).closest('button')) setMore(false); }}>
                 {framable && !film && <button className="pop-row" role="menuitem" onClick={async () => { await call('copyContext', entry.project, [entry.id]); toast('Copied for your agent'); }}><Icon d={I.agent} size={14} /><span>Copy for agent</span></button>}
                 {croppable && <button className="pop-row f-crop" role="menuitem" onClick={() => setCropping(true)} title="Crop this picture (C). The original is kept."><Icon d={I.crop} size={14} /><span>{entry.crop ? 'Change the crop' : 'Crop'}</span><kbd>C</kbd></button>}

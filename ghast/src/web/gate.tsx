@@ -64,7 +64,7 @@ export function Gate() {
             </form>
           </>}
         </> : <>
-          <p className="gate-say">{web.note || 'This opens the private copy of your archive in this browser, readable by your account alone; nothing is public unless it is shared.'}</p>
+          <p className="gate-say">{web.note || 'This opens the private copy of your archive in this browser, for your account alone. Nothing is public unless it is shared.'}</p>
           <Seg wide label="Sign in or create an account" value={mode} options={[['in', 'Sign in'], ['new', 'Create an account']] as const} set={m => { setMode(m); setError(''); }} />
           <form className="acct" onSubmit={e => { e.preventDefault(); if (ready && !busy) go(); }}>
             {mode === 'new' && <label>Name<input className="wide" autoComplete="name" value={name} placeholder="How you want to appear" onChange={e => setName(e.target.value)} /></label>}
