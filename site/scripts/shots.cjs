@@ -42,7 +42,7 @@ const soft = async (what, fn) => { try { await fn(); } catch (e) { console.error
     await tab('Themes'); await rest(); await sleep(900); await look('themes');
     await tab('Look back'); await rest(); await look('lookback');
     await tab('Tell'); await rest(); await look('tell');
-    await tab('Blocks'); await win.locator('.channel .block').nth(2).click(); await win.waitForSelector('.zoomer img'); await rest(); await look('block'); await win.keyboard.press('Escape');
+    await tab('Blocks'); await win.locator('.channel .block:has(img)').nth(2).click(); await win.waitForSelector('.zoomer img'); await rest(); await look('block'); await win.keyboard.press('Escape');
 
     // A room of blocks from the project, each with its line; then what an agent is handed, and the library.
     const st = await win.evaluate(() => window.ghast.call('state'));

@@ -81,7 +81,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.keyboard.type('how do the popups get louder?'); await shot('09-palette-ask'); await win.keyboard.press('Enter');
   await win.waitForSelector('.ask'); await win.waitForTimeout(900); await shot('09-ask');
   await win.keyboard.press('Control+k'); await win.keyboard.type('? zeppelins'); await win.keyboard.press('Enter'); await shot('09-ask-nothing'); await win.keyboard.press('Escape');
-  await win.locator('.channel .block').nth(2).click(); await shot('07-block');
+  await win.locator('.channel .block:has(img)').nth(2).click(); await shot('07-block');
   // The export studio: the picture framed for sharing, with the person's why under it.
   if (await win.locator('.f-actions .f-frame').count()) { await win.keyboard.press('e'); await win.waitForSelector('.studio canvas'); await look('12-studio');
     await win.locator('.st-swatches [aria-label="Sage"]').click(); await win.locator('.st-shapes button', { hasText: '4:3' }).click(); if (await win.locator('.st-switch:not(.on)').count()) await win.locator('.st-switch').click(); await look('12-studio-caption');
@@ -112,7 +112,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.waitForTimeout(250); await win.screenshot({ path: path.join(out, '13-caughtup.png') });
   await win.locator('.dock .proj').click(); await win.locator('.side-new').fill('Fresh'); await win.keyboard.press('Enter'); await shot('14-start');
   await win.locator('.dock .proj').click(); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click();
-  await win.emulateMedia({ colorScheme: 'dark' }); await shot('15-dark'); await win.locator('.channel .block').nth(2).click(); await shot('15-dark-block');
+  await win.emulateMedia({ colorScheme: 'dark' }); await shot('15-dark'); await win.locator('.channel .block:has(img)').nth(2).click(); await shot('15-dark-block');
   await win.keyboard.press('Escape'); await win.keyboard.press('Control+k'); await win.keyboard.type('type'); await shot('15-dark-palette');
   await win.keyboard.press('Escape'); await win.keyboard.type('? decisions'); await win.keyboard.press('Enter'); await win.waitForSelector('.ask'); await shot('15-dark-ask');
   console.log(JSON.stringify({ errors, windows: app.windows().map(w => w.url()) }, null, 1));
