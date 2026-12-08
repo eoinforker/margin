@@ -39,7 +39,7 @@
 
 .deck { display: grid; gap: 8px; margin: 0 0 32px; max-width: 760px; }
 .deck-about { font: italic 400 26px/1.22 var(--serif); letter-spacing: -.005em; color: var(--ink); text-wrap: pretty; max-width: 34ch; cursor: pointer; }
-.deck-about.none { font: 400 16px/1.4 var(--sans); letter-spacing: 0; color: var(--ink2); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; }
+.deck-about.none { font: 400 16px/1.4 var(--sans); letter-spacing: 0; color: var(--ink3); }
 @media (hover: hover) and (pointer: fine) { .deck-about:hover { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 5px; text-decoration-thickness: 1px; } }
 .deck-facts { font: 400 13px/1.4 var(--sans); color: var(--ink3); }
 .deck-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 6px; }

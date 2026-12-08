@@ -157,14 +157,15 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 /* Words from somewhere else: set as a quotation, upright, because they are not the person's. */
 .b-words.k-text p { font: 400 19px/1.3 var(--argue); font-style: normal; color: var(--ink); }
 .b-words.k-text .k { color: #6d28d9; }
-/* A link and a commit: the machine's words, on cards that say so. */
-.b-words.k-link { --fade: #eef3fb; background: #eef3fb; } .b-words.k-link .k { color: #1d4ed8; }
+/* A link is words on the paper card like any other, its address the one thing in blue; a commit is the machine's
+   words, on a card that says so. */
+.b-words.k-link .k { color: #1d4ed8; }
 .b-words.k-iteration { --fade: #16171b; background: #16171b; box-shadow: none; }
 .b-words.k-iteration .k { color: #3ddba4; } .b-words.k-iteration p { color: #e9e8e4; font: 13px/1.55 var(--sans); }
 @media (prefers-color-scheme: dark) {
   .b-words.k-note, .b-words.k-inspiration { --fade: #201e18; background-color: #201e18; background-image: repeating-linear-gradient(transparent 0 23px, rgba(255, 236, 180, .07) 23px 24px); }
   .b-words.k-note .k { color: #e8c766; }
-  .b-words.k-link { --fade: #161c27; background: #161c27; } .b-words.k-link .k { color: #8ab4ff; }
+  .b-words.k-link .k { color: #8ab4ff; }
   .b-words.k-text .k { color: #c4a5ff; }
   .b-words.k-iteration { --fade: #0c0d10; background: #0c0d10; box-shadow: 0 0 0 1px var(--line); }
 }
