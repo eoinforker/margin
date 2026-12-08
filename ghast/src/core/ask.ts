@@ -64,7 +64,7 @@ const ASKING = new Set(('show find give tell list where when what which who whom
 const KINDS: [RegExp, EntryKind[], string][] = [
   [/\bdecisions?\b|\bdecided\b/, ['decision'], 'decisions'],
   [/\bnotes?\b/, ['note'], 'notes'],
-  [/\b(links?|websites?|sites?|urls?)\b/, ['link'], 'websites'],
+  [/\b(links?|urls?|bookmarks?)\b/, ['link'], 'links'],
   [/\b(recordings?|films?|videos?)\b/, ['recording'], 'recordings'],
   [/\b(inspirations?|references?)\b/, ['inspiration', 'link'], 'references'],
   [/\b(commits?|iterations?|code changes?)\b/, ['iteration'], 'iterations'],
