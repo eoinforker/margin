@@ -124,24 +124,9 @@
   else {
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { rootMargin: '0px 0px -38% 0px' });
+    }, { rootMargin: '0px 0px -15% 0px' });
     fades.forEach(function (el) { io.observe(el); });
   }
-
-  // The search line types itself once, when it comes into view. The words are
-  // in the page from the start; this only takes them away and puts them back.
-  each('[data-type]', function (el) {
-    if (still || !('IntersectionObserver' in win)) return;
-    var words = el.getAttribute('data-type'), done = false;
-    var io2 = new IntersectionObserver(function (es) {
-      if (!es[0].isIntersecting || done) return;
-      done = true; io2.disconnect();
-      var i = 0; el.textContent = '';
-      var step = function () { el.textContent = words.slice(0, ++i); if (i < words.length) setTimeout(step, 55 + Math.random() * 60); };
-      setTimeout(step, 300);
-    }, { threshold: 1 });
-    io2.observe(el);
-  });
 
   // Once, when a thing is well on screen.
   var seen = function (el, fn, t) {
@@ -150,11 +135,12 @@
     var o = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { o.disconnect(); fn(); } }, { threshold: t || .6 });
     o.observe(el);
   };
-  // Types words into an element, then calls done. Under reduced motion the words are simply there.
-  var type = function (el, words, ms, done) {
+  // Types words into an element at an even hand (28ms a character, a breath after a comma or a stop), then calls
+  // done. Under reduced motion the words are simply there.
+  var type = function (el, words, done) {
     if (still) { el.textContent = words; if (done) done(); return; }
     var i = 0; el.textContent = '';
-    var step = function () { el.textContent = words.slice(0, ++i); if (i < words.length) setTimeout(step, ms + Math.random() * ms); else if (done) setTimeout(done, 380); };
+    var step = function () { var c = words.charAt(i); el.textContent = words.slice(0, ++i); if (i < words.length) setTimeout(step, 28 + (/[,.\u2014]/.test(c) ? 180 : 0)); else if (done) setTimeout(done, 380); };
     setTimeout(step, 260);
   };
 
@@ -178,7 +164,7 @@
     if (!still && 'IntersectionObserver' in win) isleWhy.textContent = '';
     seen(isleWhy.parentNode, function () {
       isleWhy.classList.add('typing');
-      type(isleWhy, said, 26, function () { isleWhy.classList.remove('typing'); if (landing) landing.classList.add('landed'); });
+      type(isleWhy, said, function () { isleWhy.classList.remove('typing'); if (landing) landing.classList.add('landed'); });
     });
   }
 
@@ -187,7 +173,7 @@
   each('[data-type]', function (el) {
     var words = el.getAttribute('data-type');
     if (still || !('IntersectionObserver' in win)) { if (hit) hit.classList.add('on'); return; }
-    seen(el, function () { type(el, words, 40, function () { if (hit) hit.classList.add('on'); }); }, 1);
+    seen(el, function () { type(el, words, function () { if (hit) hit.classList.add('on'); }); }, 1);
   });
   each('[data-roll]', function (row) {
     if (still) return;
@@ -195,10 +181,18 @@
     row.classList.add('rolling');
   });
 
-  // The soft button opens its photograph from where it is pointed at.
-  each('.soft', function (b) {
-    b.addEventListener('pointerenter', function (e) { var r = b.getBoundingClientRect(); b.style.setProperty('--x', e.clientX - r.left + 'px'); b.style.setProperty('--y', e.clientY - r.top + 'px'); });
-  });
+  // The ghost notices you: its eyes turn a little toward the pointer, and nothing else of it moves.
+  var sketches = $$('.sketch');
+  if (sketches.length && !still && win.matchMedia && matchMedia('(hover: hover)').matches) {
+    var look = function (e) {
+      sketches.forEach(function (sk) {
+        var r = sk.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+        var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 160);
+        sk.style.setProperty('--ex', (dx / d * 3.5 * k).toFixed(2) + 'px'); sk.style.setProperty('--ey', (dy / d * 3.5 * k).toFixed(2) + 'px');
+      });
+    };
+    doc.addEventListener('pointermove', look, { passive: true });
+  }
 
   // The parts of a feature, and the steps of how it works: choosing one swaps the picture,
   // with a view transition where the browser has one and nobody asked for less.
