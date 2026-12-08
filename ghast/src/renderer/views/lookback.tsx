@@ -191,7 +191,7 @@ function Keepsake({ entries, said, byID, toast, onBack }: { entries: Entry[]; sa
     <div className="cheer keepsake-moment">
       <Confetti />
       <figure className="keepsake" aria-label={`${project}, ${span}`}>
-        <CoverArt seed={project} files={files} bare className="ks-art">
+        <CoverArt seed={project} files={files} className="ks-art">
           <span className="ks-dates">{span}</span>
           <figcaption>
             <b>{project}</b>

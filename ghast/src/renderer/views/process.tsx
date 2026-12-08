@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { utc, whatWord } from '../../core/attest';
 import type { Trail, TrailStep } from '../../core/process';
 import { AppState, call, picture } from '../api';
-import { CoverArt, tilt } from '../cover';
+import { CoverArt } from '../cover';
 import { Empty, Icon, I } from '../parts';
 import './process.css';
 
@@ -24,8 +24,8 @@ export function WorkCards({ handle, work, open, mine }: { handle: string; work: 
       <h3 className="pf-work-h">Work<span>Shown with the process: the directions tried and why, each picture and why with a mark anyone can check.</span></h3>
       <div className="chans">{work.map(w => (
         <div className="chan" key={w.slug}>
-          <button className="chan-card cover-card room-card" onClick={() => open(w.slug)} {...tilt}>
-            <CoverArt seed={`${handle}/${w.slug}`} files={w.covers} src={picture} mood="happy" />
+          <button className="chan-card cover-card room-card" onClick={() => open(w.slug)}>
+            <CoverArt seed={`${handle}/${w.slug}`} files={w.covers} src={picture} />
             <span className="cc-body"><b>{w.title}</b>
               <span className="cc-meta">{count(w.counts.blocks, 'step')} · {count(w.counts.directions, 'direction')}{w.first ? ` · ${dayOf(w.first)}${w.shipped ? ` to ${dayOf(w.shipped.at)}` : ''}` : ''}</span>
               {w.verified > 0 && <span className="work-seal"><Seal />{w.verified} verified by Ghast</span>}
@@ -68,7 +68,7 @@ export function ProcessView({ handle, slug, state, back }: { handle: string; slu
     <article className="pr">
       <header className="room-head pr-head">
         <button className="link" onClick={back}>{r.name} @{r.handle}</button>
-        <div className="pr-cover"><CoverArt seed={`${r.handle}/${r.slug}`} files={[]} bare /></div>
+        <div className="pr-cover"><CoverArt seed={`${r.handle}/${r.slug}`} files={[]} /></div>
         <p className="pr-label">The process</p>
         <h2>{r.title}</h2>
         {r.note && <p className="g-note">{r.note}</p>}

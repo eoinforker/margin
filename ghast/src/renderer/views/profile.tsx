@@ -5,7 +5,7 @@ import { Entry, byTime } from '../../core/types';
 import { AppState, call, fmtDay, picture } from '../api';
 import { Avatar, KeepsakeArt } from '../avatar';
 import { BlankCovers, Block, Empty, Icon, I } from '../parts';
-import { CoverArt, tilt } from '../cover';
+import { CoverArt } from '../cover';
 import { PWork, WorkCards } from './process';
 
 interface Via { handle: string; slug: string; id: string }
@@ -109,7 +109,7 @@ export function Profile({ p, mine, state, rooms, go, onAccount, onOpen, toast, a
   return <>
     <header className="room-head person pf-head">
       <button className="link" onClick={() => go({ at: 'explore' })}>Explore</button>
-      <div className="pf-cover"><CoverArt seed={`@${handle}`} theme={handle ? undefined : 'garden'} files={[]} bare /></div>
+      <div className="pf-cover"><CoverArt seed={`@${handle}`} theme={handle ? undefined : 'garden'} files={[]} /></div>
       <div className="pf-who">
         <Avatar handle={handle} kept={kept} size={96} />
         {editing ? (
@@ -161,8 +161,8 @@ export function Profile({ p, mine, state, rooms, go, onAccount, onOpen, toast, a
 
     {tab === 'rooms' && (p?.rooms.length ? <section className="chans">{p.rooms.map(r => (
         <div className="chan" key={r.slug}>
-          <button className="chan-card cover-card room-card" onClick={() => go({ at: 'room', handle: r.handle, slug: r.slug })} {...tilt}>
-            <CoverArt seed={`${r.handle}/${r.slug}`} files={r.covers} src={pic} mood="happy" />
+          <button className="chan-card cover-card room-card" onClick={() => go({ at: 'room', handle: r.handle, slug: r.slug })}>
+            <CoverArt seed={`${r.handle}/${r.slug}`} files={r.covers} src={pic} />
             <span className="cc-body"><b>{r.title}</b><span className="cc-meta">{r.count} block{r.count === 1 ? '' : 's'}</span></span>
           </button>
         </div>))}</section>

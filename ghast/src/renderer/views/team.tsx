@@ -3,7 +3,7 @@ import { ROLE_SAYS, RETENTION_CHOICES, Role, can, inviteToken } from '../../core
 import { PLANS, PRICING_WORDS } from '../../core/plans';
 import { agentConfigs } from '../../core/memorytools';
 import { AppState, ago, call, fmtDay, onWeb, teamPicture } from '../api';
-import { CoverArt, coverStyle, tilt, useCover } from '../cover';
+import { CoverArt, coverStyle, useCover } from '../cover';
 import { useLayer } from '../dialog';
 import { Choose, Ghost, Icon, I, Pop } from '../parts';
 import { Row, Sheet, Toggle } from './sheets';
@@ -123,8 +123,8 @@ export function TeamSpaces({ state, onOpen }: { state: AppState; onOpen: (id: st
       <p>What your teams’ people chose to bring in. Yours goes in only when you share it.</p>
       <div className="team-cards">
         {teams.map(t => (
-          <button key={t.id} className="chan-card cover-card team-card" onClick={() => onOpen(t.id)} {...tilt}>
-            <CoverArt seed={t.name} files={[]} mood="happy" />
+          <button key={t.id} className="chan-card cover-card team-card" onClick={() => onOpen(t.id)}>
+            <CoverArt seed={t.name} files={[]} />
             <span className="cc-body"><b>{t.name}</b><span className="cc-meta">{plural(t.people, 'person').replace('persons', 'people')} · {plural(t.shares, 'share')}</span><em>{roleWord(t.role)}</em></span>
           </button>
         ))}
@@ -275,8 +275,8 @@ function ShareCard({ s, team: tid, open, onOpen, canTake, onTake }: { s: SpaceSh
   const src = (h: string) => teamPicture(tid, h);
   return (
     <article className={`space-card ${open ? 'open' : ''} ${s.available ? '' : 'gone'}`}>
-      <button className="chan-card cover-card" aria-expanded={open} onClick={onOpen} {...tilt}>
-        <CoverArt seed={s.title} files={pics.slice(0, 3)} src={src} mood="happy" />
+      <button className="chan-card cover-card" aria-expanded={open} onClick={onOpen}>
+        <CoverArt seed={s.title} files={pics.slice(0, 3)} src={src} />
         <span className="cc-body"><b>{s.title}</b><span className="cc-meta">{s.what === 'project' ? 'A project' : s.what === 'room' ? 'A room' : 'A direction'} · @{s.by.handle}{s.mine ? ' (you)' : ''}</span>
           <em>{s.available ? `${plural(s.blocks.length + (s.more ?? 0), 'block')} · ${s.blocks.filter(b => b.why).length} with a why` : 'No longer in its owner’s private copy'}</em></span>
       </button>

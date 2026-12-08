@@ -5,7 +5,7 @@ import { ROOM_KINDS, Room, STARTER_ROOMS, addRoom, kindOf, roomEntries, roomFace
 import { AppState, call, fmtDay, media, onWeb } from '../api';
 import { useLayer, useLeave, useScrim } from '../dialog';
 import { Block, Empty, Icon, I, Scene, Thumb, press } from '../parts';
-import { CoverArt, tilt } from '../cover';
+import { CoverArt } from '../cover';
 import { Ghost } from '../ghost';
 import { BlockList, ViewOptions, applyView } from './blocks';
 import { People, Where } from './people';
@@ -21,8 +21,8 @@ function roomCard(r: Room, entries: Entry[], open: () => void) {
   const list = roomEntries(r, entries), face = roomFace(r, entries);
   return (
     <div className="chan" key={r.id}>
-      <button className="chan-card cover-card room-card" data-drop={`room:${r.id}`} onClick={open} {...tilt}>
-        <CoverArt seed={r.title} files={face.map(e => e.imageFile!).filter(Boolean)} theme={r.look} mood={list.length ? 'happy' : 'sleepy'}>
+      <button className="chan-card cover-card room-card" data-drop={`room:${r.id}`} onClick={open}>
+        <CoverArt seed={r.title} files={face.map(e => e.imageFile!).filter(Boolean)} theme={r.look}>
           {r.pub && <span className="pub">{r.pub.how === 'link' ? 'By link' : 'Public'}</span>}
           <b className="cc-name">{r.title}</b>
         </CoverArt>
@@ -80,8 +80,8 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
   // Every project is a cover: its colours drawn from its own latest pictures, the pictures laid on it, its name under it.
   const chan = (s: typeof stats[number], peek = false) => (
     <div className="chan" key={s.name}>
-      <button className={`chan-card cover-card ${examples.has(s.name) ? 'ex' : ''}`} data-drop={`project:${s.name}`} onClick={() => onProject(s.name)} {...tilt}>
-        <CoverArt seed={s.name} files={(recent.get(s.name) ?? []).map(e => e.imageFile!)} theme={looks.get(s.name)} picture={covers.get(s.name)} mood={s.count ? 'happy' : 'sleepy'}>
+      <button className={`chan-card cover-card ${examples.has(s.name) ? 'ex' : ''}`} data-drop={`project:${s.name}`} onClick={() => onProject(s.name)}>
+        <CoverArt seed={s.name} files={(recent.get(s.name) ?? []).map(e => e.imageFile!)} theme={looks.get(s.name)} picture={covers.get(s.name)}>
           {examples.has(s.name) && <span className="ex-tag">Example</span>}
           {peek && <span className="cc-peek" aria-hidden><Ghost size={34} mood="happy" /></span>}
           <b className="cc-name">{s.name}</b>
@@ -225,7 +225,7 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
             are handed and the rest are each one glass menu beside it. */}
         <header>
           <div className="room-cover">
-            <CoverArt seed={room.title} files={roomFace(room, entries).map(e => e.imageFile!).filter(Boolean)} theme={room.look} mood="happy" className="room-art" />
+            <CoverArt seed={room.title} files={roomFace(room, entries).map(e => e.imageFile!).filter(Boolean)} theme={room.look} className="room-art" />
             <div className="room-words">
               <button className="link" onClick={() => setOpen(null)}>All rooms</button>
               <input className="p-title" defaultValue={room.title} aria-label="Room name" onBlur={e => e.target.value.trim() && e.target.value !== room.title && patch({ title: e.target.value.trim() })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
