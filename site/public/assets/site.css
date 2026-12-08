@@ -866,3 +866,10 @@ html:not(.js) .sw-row { display: none; }
 html:not(.js) [role="tablist"] { display: none; }
 /* Words in a pile step down the lane rather than over each other, so each can be read. */
 .tl-word .tl-pic { transform: translate(calc(var(--k, 0) * 16px), calc(var(--k, 0) * 22px)); }
+
+/* Pricing, said once on the home page beside the questions: two short cards that lead to /pricing/, and never a price. */
+.price-note { display: grid; gap: 10px; margin-top: clamp(22px, 2.4vw, 34px); }
+.price-note a { display: grid; gap: 8px; padding: 16px 18px; border-radius: 18px; background: var(--card); box-shadow: var(--sh-1); transition: transform .3s var(--ease); }
+.price-note a:hover { transform: translateY(-2px); }
+.price-note .label { margin: 0; text-align: left; }
+.price-note b { font: 500 16px/1.35 var(--sans); letter-spacing: -.015em; color: var(--ink); text-wrap: pretty; }
