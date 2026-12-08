@@ -51,7 +51,7 @@ export const STANDARDS_CSS = `
 .std-cite{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:start}
 .std-thumb{display:grid;place-items:center;width:56px;height:56px;overflow:hidden;background:var(--raised);box-shadow:0 0 0 1px var(--line)}
 .std-thumb img{display:block;width:100%;height:100%;object-fit:cover}
-.std-thumb span{font:500 10.5px/1.2 var(--sans);color:var(--ink3);text-align:center;padding:4px}
+.std-thumb span{font:400 34px/1 var(--argue);color:var(--ink3);transform:translateY(6px)}
 .std-ct{display:grid;gap:2px;min-width:0}
 .std-ct small{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;font:400 12.5px/1.45 var(--sans);color:var(--ink3)}
 .std-ct small b{font-weight:500;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}

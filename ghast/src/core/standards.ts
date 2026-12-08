@@ -196,7 +196,7 @@ export function standardsBody(s: Standards, o: PageLinks & { who?: 'you' | 'desi
   const who = o.who ?? 'designer';
   const live = s.principles.filter(p => !p.struck);
   const thumb = (c: Cite) => {
-    const p = o.pic?.(c.id), inner = p ? `<img src="${esc(p.src)}" alt="${esc(c.title)}"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''} loading="lazy" decoding="async">` : `<span>${esc(c.title.slice(0, 18))}</span>`;
+    const p = o.pic?.(c.id), inner = p ? `<img src="${esc(p.src)}" alt="${esc(c.title)}"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''} loading="lazy" decoding="async">` : '<span aria-hidden="true">“</span>';
     const to = o.href?.(c.id);
     return to ? `<a class="std-thumb" href="${esc(to)}" aria-label="${esc(c.title)}">${inner}</a>` : `<span class="std-thumb">${inner}</span>`;
   };
@@ -208,8 +208,8 @@ export function standardsBody(s: Standards, o: PageLinks & { who?: 'you' | 'desi
   const principles = live.length ? `<ol class="std-ps">${live.map((p, i) => `<li class="std-p${p.pinned ? ' pinned' : ''}"><span class="std-pn">${i + 1}</span><div class="std-pb"><p class="std-pt${p.said ? '' : ' ghast'}">${esc(p.text)}</p><span class="std-basis">${esc(basisOf(p, who))}</span>${p.cites.length ? `<ul class="std-cites">${p.cites.map(cite).join('')}</ul>` : ''}</div></li>`).join('')}</ol>` : none('principles');
   const palette = s.palette.length ? `<ul class="std-sws">${s.palette.map(x => `<li class="std-sw"><span class="std-chip" style="background:${esc(x.hex)}" aria-hidden="true"></span><span class="std-hex">${esc(x.hex)}</span><small>Seen in ${esc(x.cites.map(c => c.title).slice(0, 2).join(', '))}${x.cites.length > 2 ? ` and ${x.cites.length - 2} more` : ''}</small><span class="std-from">${x.cites.map(thumb).join('')}</span></li>`).join('')}</ul>` : none('palette');
   const type = s.type.length ? `<ul class="std-faces">${s.type.map(t => `<li class="std-face${t.liked ? '' : ' not'}"><div class="std-face-n"><b>${esc(t.name)}</b><span>${t.liked ? `Named in ${plural(t.cites.length, 'reason')}` : 'Spoken of as not right'}</span></div><ul class="std-cites">${t.cites.map(cite).join('')}</ul></li>`).join('')}</ul>` : none('type');
-  const decisions = s.decisions.length ? `<ol class="std-rows">${s.decisions.map(d => `<li class="std-row"><span class="std-date">${esc(d.cite.at)}</span><div class="std-rb">${d.pivot ? '<span class="std-tag">Turning point</span>' : ''}<h3>${esc(d.title)}</h3>${d.why ? `<p class="std-why">${esc(d.why)}</p>` : ''}${d.alternatives ? `<p class="std-alt">Not chosen: <i>${esc(d.alternatives)}</i></p>` : ''}<span class="std-from">${thumb(d.cite)}</span></div></li>`).join('')}</ol>` : none('decisions');
-  const dead = s.deadEnds.length ? `<ol class="std-rows">${s.deadEnds.map(d => `<li class="std-row dead"><span class="std-date">${esc(d.cite.at)}</span><div class="std-rb"><span class="std-kind">${DEAD[d.how]}</span><h3>${esc(d.what)}</h3>${d.why ? `<p class="std-why">${esc(d.why)}</p>` : ''}<span class="std-from">${thumb(d.cite)}</span></div></li>`).join('')}</ol>` : none('dead-ends');
+  const decisions = s.decisions.length ? `<ol class="std-rows">${s.decisions.map(d => `<li class="std-row"><span class="std-date">${esc(d.cite.at)}</span><div class="std-rb">${d.pivot ? '<span class="std-tag">Turning point</span>' : ''}<h3>${esc(d.title)}</h3>${d.why ? `<p class="std-why">${esc(d.why)}</p>` : ''}${d.alternatives ? `<p class="std-alt">Not chosen: <i>${esc(d.alternatives)}</i></p>` : ''}${o.pic?.(d.cite.id) ? `<span class="std-from">${thumb(d.cite)}</span>` : ''}</div></li>`).join('')}</ol>` : none('decisions');
+  const dead = s.deadEnds.length ? `<ol class="std-rows">${s.deadEnds.map(d => `<li class="std-row dead"><span class="std-date">${esc(d.cite.at)}</span><div class="std-rb"><span class="std-kind">${DEAD[d.how]}</span><h3>${esc(d.what)}</h3>${d.why ? `<p class="std-why">${esc(d.why)}</p>` : ''}${o.pic?.(d.cite.id) ? `<span class="std-from">${thumb(d.cite)}</span>` : ''}</div></li>`).join('')}</ol>` : none('dead-ends');
 
   return `<article class="std">
 <header class="std-head"><p class="std-kicker">Standards${o.by ? `<span>${esc(o.by)}</span>` : ''}${s.example ? '<span>An example that came with Ghast</span>' : ''}</p><h1>${esc(titleOf(s))}</h1>${s.about ? `<p class="std-lede said">${esc(s.about)}</p>` : `<p class="std-lede">How ${s.scope ? 'this project is' : 'the work is'} designed, from the designer’s own captures and reasons.</p>`}<p class="std-made">${esc(howMade(s, who))}${o.at ? ` Updated ${esc(long(o.at))}.` : ''}</p>
@@ -257,7 +257,7 @@ export function shareableStandards(src: StandardsSource, scope: string | null): 
   const here = new Set(src.projects.filter(x => x.localOnly).map(x => x.name)), shipped = new Set(src.projects.filter(x => x.example).map(x => x.name));
   const entries = src.entries.filter(e => !e.neverShare && !here.has(e.project) && (scope ? true : !e.example && !shipped.has(e.project)));
   const doc = buildStandards({ entries, projects: src.projects, rooms: src.rooms, edits: src.edits, scope, audience: 'agent', now: src.now });
-  if (doc.example || p?.example) return { error: 'This is an example that came with Ghast. Its standards aren’t yours to publish.' };
+  if (doc.example || p?.example) return { error: 'This is an example that came with Ghast. Its standards aren’t yours to share.' };
   const by = new Map(entries.map(e => [e.id, e]));
   return { doc, entries: citedBy(doc).map(id => by.get(id)).filter((e): e is Entry => !!e) };
 }

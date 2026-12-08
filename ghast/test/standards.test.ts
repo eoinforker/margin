@@ -8,7 +8,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { addOwn, buildMemory, pin, reword, strike, suggest } from '../src/core/memory';
+import { addOwn, buildMemory, fromRecords, pin, reword, strike, suggest } from '../src/core/memory';
 import { MEMORY_TOOLS, callMemoryTool, narrow } from '../src/core/memorytools';
 import { ROOMS_KEY } from '../src/core/rooms';
 import {
@@ -163,6 +163,22 @@ describe('standards: what leaves the computer', () => {
     expect(scopeOfRoom(all.room)).toBeNull(); expect(scopeOfRoom(one.room)).toBe('Margin');
     expect(standardsRoomOf(all.rooms, null)?.id).toBe(all.room.id);
     expect(ROOMS_KEY).toBe('@rooms');
+  });
+
+  it('never reads its own room back as rules: what a published page cites does not become a principle of its own', () => {
+    const before = buildStandards({ entries: mine, scope: 'Margin', audience: 'self', now: NOW });
+    const { room } = ensureStandardsRoom([], 'Margin');
+    const after = buildStandards({ entries: mine, scope: 'Margin', rooms: [{ ...room, ids: citedBy(before) }], audience: 'self', now: NOW });
+    expect(after.principles.map(p => p.text)).toEqual(before.principles.map(p => p.text));
+    expect(after.principles.some(p => /Margin standards/.test(p.basis))).toBe(false);
+  });
+
+  it('is known for what it is in the private copy too, so the memory an agent reads through the account is the same', () => {
+    const { room } = ensureStandardsRoom([], 'Margin');
+    const got = fromRecords([{ kind: 'room', id: room.id, fields: { ...room, ids: citedBy(buildStandards({ entries: mine, scope: 'Margin', audience: 'agent', now: NOW })) } }]);
+    expect(got.rooms[0].standards).toBe('Margin');
+    const viaAccount = buildStandards({ entries: mine, scope: 'Margin', rooms: got.rooms, audience: 'agent', now: NOW });
+    expect(viaAccount.principles.map(p => p.text)).toEqual(buildStandards({ entries: mine, scope: 'Margin', audience: 'agent', now: NOW }).principles.map(p => p.text));
   });
 
   it('is kept by the service only as clean data: nothing struck, no bad colour, no stray field, every word cut to length', () => {

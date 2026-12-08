@@ -340,7 +340,8 @@ export function buildMemory(input: MemoryInput): Memory {
   const edits = cleanEdits(input.edits);
   const { list, withheld, example } = scoped(input);
   const ids = new Set(list.map(e => e.id));
-  const rooms = (input.rooms ?? []).map(r => ({ ...r, ids: r.ids.filter(id => ids.has(id)) }));
+  // A room that publishes standards holds what they cite: read as rules, it would make every citation a rule of its own.
+  const rooms = (input.rooms ?? []).filter(r => !r.standards).map(r => ({ ...r, ids: r.ids.filter(id => ids.has(id)) }));
   const worded = list.filter(e => !!wordsOf(e));
 
   // Principles. First what the person marked as one: a block in a guidelines room, or tagged principle or rule.
@@ -713,7 +714,7 @@ export function fromRecords(records: { kind: string; id: string; project?: strin
     }
     else if (r.kind === 'room' && typeof f.title === 'string' && Array.isArray(f.ids)) {
       rooms.push({ id: String(r.id), title: f.title, ids: f.ids.filter((x): x is string => typeof x === 'string'), ...(typeof f.note === 'string' ? { note: f.note } : {}),
-        ...(typeof f.kind === 'string' && ROOM_KINDS.some(k => k.id === f.kind) ? { kind: f.kind as Room['kind'] } : {}), pos: Number.isInteger(f.pos) ? f.pos as number : 0 });
+        ...(typeof f.kind === 'string' && ROOM_KINDS.some(k => k.id === f.kind) ? { kind: f.kind as Room['kind'] } : {}), ...(typeof f.standards === 'string' ? { standards: f.standards.slice(0, 200) } : {}), pos: Number.isInteger(f.pos) ? f.pos as number : 0 });
     } else if (r.kind === 'settings') edits = cleanEdits(f.memory);
   }
   rooms.sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0));
