@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { sourceOf } from '../core/story';
-import { Thread } from '../core/sense';
-import { Entry, KIND_LABEL, displayTitle, isAutomatic, isVideoFile } from '../core/types';
+import { Thread, moveCard, related } from '../core/sense';
+import { Entry, KIND_LABEL, ThemeBoard, displayTitle, isAutomatic, isVideoFile } from '../core/types';
 import { ago, call, fmtDay, fmtTime, media } from './api';
 
 export const Icon = ({ d, size = 16 }: { d: string; size?: number }) => (
@@ -9,6 +9,13 @@ export const Icon = ({ d, size = 16 }: { d: string; size?: number }) => (
 );
 export const I = {
   search: 'M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Zm3.6-1.4L14 14',
+  back: 'M13 8H3m4-4L3 8l4 4', more: 'M3.5 8h.01M8 8h.01M12.5 8h.01',
+  inbox: 'M2 9l2-5.5h8L14 9v3.5H2V9Zm0 0h3.5a2.5 2.5 0 0 0 5 0H14',
+  note: 'M3 4h10M3 8h10M3 12h6',
+  link: 'M6.6 9.4a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2l-.8.8M9.4 6.6a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l.8-.8',
+  clip: 'M13 7.5 8 12.5A3 3 0 0 1 3.5 8l5-5a2 2 0 0 1 3 3l-5 5A1 1 0 0 1 5 9.5L9.5 5',
+  shuffle: 'M2 4h2.5c3 0 4 8 7 8H14m-2-2 2 2-2 2M2 12h2.5c1 0 1.8-.9 2.5-2M14 4h-2.5c-1 0-1.800.9-2.500 2M12 2l2 2-2 2',
+  rec: 'M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', git: 'M5 5.500v5M5 5.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3Zm0 5a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3Zm6-3a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3Zm0 0c0 2-6 1-6 3', arrow: 'M3 8h10m-4-4 4 4-4 4',
   close: 'M3.5 3.5l9 9m0-9l-9 9',
   left: 'M10 3 5 8l5 5', right: 'M6 3l5 5-5 5',
   star: 'M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6Z',
@@ -70,50 +77,86 @@ export function Thumb({ entry, height, onClick, selected, caption, why, draggabl
   );
 }
 
+/** A block in a grid: every capture gets the same square of space, like a channel on Are.na. */
+export function Block({ entry, onClick, selected, why, count, small }: {
+  entry: Entry; onClick?: (e: React.MouseEvent) => void; selected?: boolean; why?: boolean; count?: number; small?: boolean;
+}) {
+  const title = displayTitle(entry);
+  const video = !entry.imageFile && isVideoFile(entry.mediaFile);
+  const text = entry.kind === 'iteration' ? (entry.prompt || entry.title) : entry.kind === 'link' ? (entry.label || entry.link) : (entry.body || entry.title);
+  return (
+    <figure className={`block ${selected ? 'sel' : ''} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''}`} onClick={onClick} data-id={entry.id}>
+      <div className="b-pic">
+        {entry.imageFile ? <img src={media(entry.imageFile)} loading="lazy" decoding="async" alt={title} draggable={false} />
+          : video ? <video src={media(entry.mediaFile) + '#t=0.1'} preload="metadata" muted />
+          : <div className={`b-words k-${entry.kind}`}><span className="k">{entry.kind === 'iteration' ? (entry.diffStat ?? 'Iteration') : KIND_LABEL[entry.kind]}</span><p>{entry.kind === 'text' ? `“${(text ?? '').slice(0, 260)}”` : (text ?? '').slice(0, 260)}</p></div>}
+        {(count ?? 0) > 1 && <span className="b-count" title={`${count} versions`}>{count}</span>}
+        {(entry.kind === 'recording' || isVideoFile(entry.mediaFile)) && <span className="b-tag"><Icon d={I.play} size={9} />{entry.duration ? `${Math.round(entry.duration)}s` : 'Film'}</span>}
+        {entry.pivot && <span className="b-pivot" title="Turning point">◆</span>}
+      </div>
+      {!small && <figcaption><span className="t">{entry.favorite ? '★ ' : ''}{title}</span>{why && entry.rationale.trim() && <span className="why">{entry.rationale.trim()}</span>}</figcaption>}
+    </figure>
+  );
+}
+
 /** One capture, big, with its why and the way back to the real thing. */
-export function Focus({ entry, list, thread, onClose, onGo, onEvolution, toast }: {
-  entry: Entry; list: Entry[]; thread: Thread | null; onClose: () => void; onGo: (id: string) => void;
-  onEvolution: (threadID: string) => void; toast: (t: string) => void;
+export function Focus({ entry, list, thread, all, board, projects, onClose, onGo, onEvolution, onProject, onThemes, toast }: {
+  entry: Entry; list: Entry[]; thread: Thread | null; all: Entry[]; board: ThemeBoard; projects: string[];
+  onClose: () => void; onGo: (id: string) => void; onEvolution: (threadID: string) => void;
+  onProject: (name: string) => void; onThemes: () => void; toast: (t: string) => void;
 }) {
   const [title, setTitle] = useState(entry.title);
   const [why, setWhy] = useState(entry.rationale);
   const [alt, setAlt] = useState(entry.alternatives);
   const [frame, setFrame] = useState(0);
-  useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); }, [entry.id]);
+  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [below, setBelow] = useState<'related' | 'connections'>('related');
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); setZoom(null); setConnecting(false); page.current?.scrollTo(0, 0); }, [entry.id]);
   const i = list.findIndex(e => e.id === entry.id);
   const prev = i > 0 ? list[i - 1] : null, next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
   const save = (patch: Partial<Entry>) => call('update', entry.id, patch);
   const src = sourceOf(entry);
+  const near = useMemo(() => related(all, entry.id, 12), [all, entry.id]);
+  const group = board.groups.find(g => g.ids.includes(entry.id));
+  const inProject = useMemo(() => all.reduce((n, e) => n + (e.project === entry.project ? 1 : 0), 0), [all, entry.project]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const typing = /INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName);
-      if (e.key === 'Escape') { if (typing) (e.target as HTMLElement).blur(); else onClose(); }
+      if (e.key === 'Escape') { if (typing) (e.target as HTMLElement).blur(); else if (connecting) setConnecting(false); else if (zoom) setZoom(null); else onClose(); }
       if (typing) return;
       if (e.key === 'ArrowLeft' && prev) onGo(prev.id);
       if (e.key === 'ArrowRight' && next) onGo(next.id);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [prev?.id, next?.id]);
+  }, [prev?.id, next?.id, connecting, !!zoom]);
 
   const frames = entry.frames?.length ? entry.frames : null;
   const image = frames ? frames[frame]?.imageFile : entry.imageFile;
   const film = isVideoFile(entry.mediaFile) ? entry.mediaFile : null;
-  const page = entry.kind === 'link' && entry.mediaFile && /\.html?$/i.test(entry.mediaFile) ? entry.mediaFile : null;
+  const live = entry.kind === 'link' && entry.mediaFile && /\.html?$/i.test(entry.mediaFile) ? entry.mediaFile : null;
+  const connect = (groupID: string) => { call('saveThemes', entry.project, moveCard(board, entry.id, groupID)); setConnecting(false); toast('Connected'); };
 
   return (
-    <div className="focus" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="focus-sheet">
+    <div className="focus" ref={page}>
+      <div className="focus-top">
+        <button className="round" onClick={onClose} aria-label="Back"><Icon d={I.back} /></button>
+        <span className="where"><button onClick={() => { onProject(entry.project); }}>{entry.project}</button> / {displayTitle(entry)}</span>
         <div className="focus-nav">
+          {i >= 0 && <span className="pos">{i + 1} of {list.length}</span>}
           <button disabled={!prev} onClick={() => prev && onGo(prev.id)} aria-label="Earlier"><Icon d={I.left} /></button>
           <button disabled={!next} onClick={() => next && onGo(next.id)} aria-label="Later"><Icon d={I.right} /></button>
-          <button onClick={onClose} aria-label="Close"><Icon d={I.close} /></button>
         </div>
+      </div>
+      <div className="focus-sheet">
         <div className="focus-stage">
           {film ? <video key={film} src={media(film)} poster={media(entry.imageFile) || undefined} controls autoPlay muted loop />
-            : page ? <iframe key={page} src={media(page)} sandbox="allow-scripts" title={displayTitle(entry)} />
-            : image ? <img key={image} src={media(image)} alt={displayTitle(entry)} />
+            : live ? <iframe key={live} src={media(live)} sandbox="allow-scripts" title={displayTitle(entry)} />
+            : image ? <img key={image} src={media(image)} alt={displayTitle(entry)} className={zoom ? 'zoomed' : ''} style={zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
+                onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setZoom(zoom ? null : { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 }); }} />
             : <div className="focus-words">
                 {entry.kind === 'iteration' && entry.prompt ? <p className="quote">“{entry.prompt}”</p> : null}
                 {entry.body.trim() ? <p className={entry.kind === 'text' ? 'quote' : ''}>{entry.kind === 'text' ? `“${entry.body.trim()}”` : entry.body.trim()}</p> : null}
@@ -123,8 +166,7 @@ export function Focus({ entry, list, thread, onClose, onGo, onEvolution, toast }
         </div>
         <aside className="focus-side">
           <input className="f-title" value={title} placeholder={displayTitle(entry)} onChange={e => setTitle(e.target.value)} onBlur={() => title !== entry.title && save({ title })} />
-          <label className="f-label">Why</label>
-          <textarea className="f-why" value={why} placeholder="In your words. Only you can write this." rows={3}
+          <textarea className="f-why" value={why} placeholder="Why? In your words. Only you can write this." rows={2}
             onChange={e => setWhy(e.target.value)} onBlur={() => why !== entry.rationale && save({ rationale: why })} />
           {(entry.kind === 'decision' || entry.pivot || alt) && <>
             <label className="f-label">Also considered</label>
@@ -132,20 +174,43 @@ export function Focus({ entry, list, thread, onClose, onGo, onEvolution, toast }
               onChange={e => setAlt(e.target.value)} onBlur={() => alt !== entry.alternatives && save({ alternatives: alt })} />
           </>}
 
-          {src && (
-            <button className="source" onClick={() => src.href ? call('openExternal', src.href) : src.path && call('revealPath', src.path)}>
-              <Icon d={I.out} /><span><b>{src.href ? 'Open the real thing' : 'Show the original'}</b><em>{src.label}</em></span>
-            </button>
-          )}
+          <dl className="meta">
+            <dt>Added</dt><dd title={new Date(entry.createdAt).toLocaleString()}>{fmtDay(entry.createdAt)}, {fmtTime(entry.createdAt)} · {ago(entry.createdAt)}</dd>
+            <dt>Kind</dt><dd>{KIND_LABEL[entry.kind]}{entry.origin && entry.origin !== 'gesture' && entry.origin !== 'manual' ? ` · ${ORIGIN[entry.origin] ?? entry.origin}` : ''}</dd>
+            {entry.sourceApp && <><dt>From</dt><dd>{entry.sourceApp}</dd></>}
+            {entry.windowTitle && <><dt>Window</dt><dd>{entry.windowTitle}</dd></>}
+            {entry.width && entry.height ? <><dt>Dimensions</dt><dd>{entry.width} × {entry.height}</dd></> : null}
+            {entry.diffStat && <><dt>Change</dt><dd>{entry.diffStat}</dd></>}
+            {entry.ai?.seen && <><dt>Ghast saw</dt><dd className="saw">{entry.ai.seen}</dd></>}
+          </dl>
 
-          <div className="f-toggles">
-            <button className={entry.pivot ? 'on mark' : ''} onClick={() => save({ pivot: !entry.pivot })}>◆ Turning point</button>
-            <button className={entry.favorite ? 'on' : ''} onClick={() => save({ favorite: !entry.favorite })}>★ Favourite</button>
+          <div className="f-connect">
+            <button className="btn" onClick={() => setConnecting(!connecting)}>Connect <Icon d={I.arrow} size={13} /></button>
+            {src && <button className="btn" onClick={() => src.href ? call('openExternal', src.href) : src.path && call('revealPath', src.path)} title={src.label}><Icon d={I.out} size={13} />{src.href ? 'Open the real thing' : 'Show the original'}</button>}
+            {connecting && (
+              <div className="pop connect">
+                <label className="f-label">Themes in {entry.project}</label>
+                {board.groups.map(g => <button key={g.id} className={`pop-row ${g.id === group?.id ? 'on' : ''}`} onClick={() => connect(g.id)}><span>{g.title}</span><em>{g.ids.length}</em></button>)}
+                {projects.filter(p => p !== entry.project).length > 0 && <label className="f-label">Move to</label>}
+                {projects.filter(p => p !== entry.project).map(p => <button key={p} className="pop-row" onClick={async () => { await call('move', [entry.id], p); setConnecting(false); toast(`Moved to ${p}`); }}><span>{p}</span></button>)}
+                <div className="pop-toggles">
+                  <button className={entry.pivot ? 'on mark' : ''} onClick={() => save({ pivot: !entry.pivot })}>◆ Turning point</button>
+                  <button className={entry.favorite ? 'on' : ''} onClick={() => save({ favorite: !entry.favorite })}>★ Favourite</button>
+                </div>
+              </div>
+            )}
           </div>
 
+          <div className="f-tabs">
+            <button className={below === 'related' ? 'on' : ''} onClick={() => setBelow('related')}>Connections <em>{1 + (group ? 1 : 0) + (thread ? 1 : 0)}</em></button>
+          </div>
+          <div className="f-conns">
+            <button onClick={() => { onProject(entry.project); }}><span>{entry.project}</span><em>{inProject}</em><i>Project</i></button>
+            {group && <button onClick={onThemes}><span>{group.title}</span><em>{group.ids.length}</em><i>Theme</i></button>}
+            {thread && <button onClick={() => onEvolution(thread.id)}><span>{thread.title}</span><em>{thread.entries.length}</em><i>Evolution</i></button>}
+          </div>
           {thread && (
             <div className="f-thread">
-              <div className="f-label row"><span>How it evolved · {thread.entries.length} versions</span><button className="link" onClick={() => onEvolution(thread.id)}>Compare</button></div>
               <div className="strip">
                 {thread.entries.map(e => <button key={e.id} className={e.id === entry.id ? 'on' : ''} onClick={() => onGo(e.id)} title={`${fmtDay(e.createdAt)} · ${displayTitle(e)}`}>
                   {e.imageFile ? <img src={media(e.imageFile)} loading="lazy" alt="" /> : <span>{fmtDay(e.createdAt)}</span>}
@@ -153,16 +218,6 @@ export function Focus({ entry, list, thread, onClose, onGo, onEvolution, toast }
               </div>
             </div>
           )}
-
-          <dl className="meta">
-            <dt>Captured</dt><dd title={new Date(entry.createdAt).toLocaleString()}>{fmtDay(entry.createdAt)}, {fmtTime(entry.createdAt)} · {ago(entry.createdAt)}</dd>
-            <dt>Kind</dt><dd>{KIND_LABEL[entry.kind]}{entry.origin && entry.origin !== 'gesture' && entry.origin !== 'manual' ? ` · ${ORIGIN[entry.origin] ?? entry.origin}` : ''}</dd>
-            {entry.sourceApp && <><dt>From</dt><dd>{entry.sourceApp}</dd></>}
-            {entry.windowTitle && <><dt>Window</dt><dd>{entry.windowTitle}</dd></>}
-            {entry.diffStat && <><dt>Change</dt><dd>{entry.diffStat}</dd></>}
-            {entry.tab && <><dt>Theme</dt><dd>{entry.tab}</dd></>}
-            {entry.ai?.seen && <><dt>Ghast saw</dt><dd className="saw">{entry.ai.seen}</dd></>}
-          </dl>
 
           <div className="f-actions">
             <button onClick={async () => { await call('copyContext', entry.project, [entry.id]); toast('Copied for your agent'); }}><Icon d={I.agent} />Copy for agent</button>
@@ -172,6 +227,11 @@ export function Focus({ entry, list, thread, onClose, onGo, onEvolution, toast }
           </div>
         </aside>
       </div>
+      <section className="related">
+        <div className="seg"><button className="on">Related</button></div>
+        {near.length ? <div className="blocks">{near.map(e => <Block key={e.id} entry={e} why onClick={() => onGo(e.id)} />)}</div>
+          : <p className="quiet">Nothing sits near this one yet. Related captures share a theme, a name or your own words.</p>}
+      </section>
     </div>
   );
 }
@@ -189,4 +249,26 @@ export function useToast(): [string | null, (t: string) => void] {
 
 export function Empty({ title, children, mood = 'sleepy' }: { title: string; children?: React.ReactNode; mood?: Mood }) {
   return <div className="empty"><Ghost size={52} mood={mood} float /><h2>{title}</h2><div>{children}</div></div>;
+}
+
+export interface MenuItem { label: string; icon?: string; danger?: boolean; on?: boolean; hint?: string; run: () => void }
+/** A small menu at the pointer, for the things you'd do to one capture. */
+export function ContextMenu({ at, items, onClose }: { at: { x: number; y: number }; items: (MenuItem | null)[]; onClose: () => void }) {
+  useEffect(() => {
+    const close = () => onClose();
+    window.addEventListener('blur', close); window.addEventListener('resize', close);
+    return () => { window.removeEventListener('blur', close); window.removeEventListener('resize', close); };
+  }, []);
+  const x = Math.min(at.x, window.innerWidth - 230), y = Math.min(at.y, window.innerHeight - items.length * 32 - 20);
+  return (
+    <div className="pop-scrim" onMouseDown={onClose} onContextMenu={e => { e.preventDefault(); onClose(); }}>
+      <div className="pop menu" style={{ left: x, top: y }} onMouseDown={e => e.stopPropagation()}>
+        {items.map((it, i) => it === null ? <hr key={i} /> : (
+          <button key={i} className={`pop-row ${it.danger ? 'danger' : ''} ${it.on ? 'on' : ''}`} onClick={() => { it.run(); onClose(); }}>
+            {it.icon && <Icon d={it.icon} size={14} />}<span>{it.label}</span>{it.hint && <kbd>{it.hint}</kbd>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }

@@ -31,6 +31,23 @@ owns its category. Three things in proportion:
 - **Captures** keep square corners and are never restyled, so your work and
   Ghast's interface never blur.
 
+## How the interface is arranged
+
+The shape is borrowed from three places, studied on their own sites.
+
+- **Are.na** gives the model. A project is a channel: a breadcrumb for a
+  title, what's known about it in ruled columns, then every capture as a
+  block in an even grid. Opening a block puts the thing on the left and its
+  facts, a Connect button and its connections on the right.
+- **Sublime** gives the chrome. No sidebar. Views are pills top left, search
+  top right, a dock bottom left (library, project, look back, Ghast), and one
+  round button bottom right to add. Under an open block is a soft sheet of
+  what's related. An empty project offers what it could bring in.
+- **Raindrop** gives the menus. One view menu (grid, moodboard or list; sort;
+  what to show) and a right-click menu on every block.
+
+The dark rail is gone; green is still the only colour.
+
 ## The ghost
 
 Drawn in code (`src/renderer/ghost.tsx`): one silhouette, one flat colour,

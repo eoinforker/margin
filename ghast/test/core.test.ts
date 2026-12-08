@@ -6,7 +6,7 @@ import { classify, cleanWindowTitle, detectURL, isWorkApp, parseFigmaLink } from
 import { DoubleTap, KEYS, gestureKeys } from '../src/core/gesture';
 import { difference, fingerprint, nudgeAnswered, nudgeShown, reviewDue, rollDay, shouldAttempt, shouldKeep, shouldNudge, NUDGE_INTERVAL } from '../src/core/quiet';
 import { Archive } from '../src/core/store';
-import { chapters, days, fileStem, moveCard, projectStats, reconcileBoard, rhythm, stem, suggestBoard, threads, throughlines } from '../src/core/sense';
+import { chapters, days, fileStem, moveCard, projectStats, reconcileBoard, related, rhythm, stem, suggestBoard, threads, throughlines } from '../src/core/sense';
 import { answer, questionsFor } from '../src/core/questions';
 import { LENSES, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../src/core/story';
 import { Entry, displayTitle, isAutomatic, newEntry } from '../src/core/types';
@@ -209,6 +209,20 @@ describe('questions', () => {
     expect(Date.parse(r.add!.createdAt)).toBeLessThan(Date.parse(b.createdAt));
     // Once answered, the same gap isn't asked again.
     expect(questionsFor([a, b, r.add!]).some(q => q.kind === 'gap')).toBe(false);
+  });
+});
+
+describe('related', () => {
+  it('finds other versions, the same theme and shared words, across projects', () => {
+    const mk = (project: string, title: string, why: string, tab?: string) => { const e = newEntry('capture', project); e.title = title; e.rationale = why; e.tab = tab; e.imageFile = 'x.png'; return e; };
+    const a = mk('P', 'Filter v1', 'The gradient reads as decoration.', 'Filter overlay');
+    const b = mk('P', 'Filter v2', 'Removed the border.', 'Filter overlay');
+    const c = mk('Q', 'Onboarding', 'A gradient here would be decoration too.');
+    const d = mk('Q', 'Pricing table', 'Three tiers.');
+    const near = related([a, b, c, d], a.id).map(e => e.title);
+    expect(near[0]).toBe('Filter v2');
+    expect(near).toContain('Onboarding');
+    expect(near).not.toContain('Pricing table');
   });
 });
 

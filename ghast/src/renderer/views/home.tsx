@@ -1,15 +1,21 @@
 import { useMemo, useState } from 'react';
 import { projectStats, rhythm, throughlines } from '../../core/sense';
-import { Entry, ProjectMeta, displayTitle } from '../../core/types';
-import { fmtDay, media } from '../api';
-import { Thumb } from '../parts';
+import { Entry, ProjectMeta, byTime, displayTitle, isAutomatic } from '../../core/types';
+import { fmtDay } from '../api';
+import { Block, Empty, Thumb } from '../parts';
+import { BlockList, ViewOptions, applyView } from './blocks';
+
+export type LibView = 'projects' | 'blocks' | 'lines';
 
 /**
- * Every project at once. After a few years the hard question isn't what
- * happened in one project, it's what runs through all of them: the
- * themes you keep returning to and the words you keep reaching for.
+ * The library: every project at once. Projects read as channels, each
+ * with its latest blocks beside it; Everything is one grid across all of
+ * them; Throughlines is what keeps coming back.
  */
-export function Home({ entries, projects, onProject, onOpen }: { entries: Entry[]; projects: ProjectMeta[]; onProject: (name: string) => void; onOpen: (id: string) => void }) {
+export function Home({ view, setView, entries, projects, query, opts, onProject, onOpen, onMenu }: {
+  view: LibView; setView: (v: LibView) => void; entries: Entry[]; projects: ProjectMeta[]; query: string; opts: ViewOptions;
+  onProject: (name: string) => void; onOpen: (id: string, e?: React.MouseEvent) => void; onMenu: (id: string, e: React.MouseEvent) => void;
+}) {
   const names = projects.filter(p => !p.archived).map(p => p.name);
   const { stats, start, weekCount } = useMemo(() => projectStats(entries, names), [entries, names.join('|')]);
   const lines = useMemo(() => throughlines(entries), [entries]);
@@ -27,30 +33,48 @@ export function Home({ entries, projects, onProject, onOpen }: { entries: Entry[
     return out;
   }, [start, weekCount]);
 
+  const recent = useMemo(() => {
+    const m = new Map<string, Entry[]>();
+    for (const e of [...entries].sort(byTime).reverse()) { if (isAutomatic(e) || !e.imageFile) continue; const l = m.get(e.project) ?? []; if (l.length < 6) { l.push(e); m.set(e.project, l); } }
+    return m;
+  }, [entries]);
+  const all = useMemo(() => view === 'blocks' ? applyView(entries, opts, query).slice(0, 400) : [], [entries, opts, query, view]);
+
   return (
     <div className="home">
-      <header className="home-head">
-        <span className="eyebrow">All projects</span>
-        <h1>Everything you’ve made, <em>and what runs through it.</em></h1>
-        <dl className="figures">
-          <div><dt>Moments kept</dt><dd>{entries.length}</dd></div>
-          <div><dt>With your why</dt><dd>{whys}<small>{entries.length ? Math.round((whys / entries.length) * 100) : 0}%</small></dd></div>
-          <div><dt>Project{live.length === 1 ? '' : 's'}</dt><dd>{live.length}</dd></div>
-          <div><dt>Throughlines</dt><dd>{lines.length}</dd></div>
-        </dl>
-      </header>
+      <div className="chan-info">
+        <section>
+          <h4>Info</h4>
+          <dl><dt>Blocks</dt><dd>{entries.length}</dd><dt>With your why</dt><dd>{whys} · {entries.length ? Math.round((whys / entries.length) * 100) : 0}%</dd><dt>Projects</dt><dd>{live.length}</dd></dl>
+        </section>
+        <section>
+          <h4>Keeps coming back</h4>
+          <dl className="links">{lines.slice(0, 4).map(l => <button key={l.kind + l.term} onClick={() => { setTerm(l.term); setView('lines'); }}><dt>{l.term}</dt><dd>{l.projects.length} projects</dd></button>)}</dl>
+          {!lines.length && <p className="about none">Once two projects share a theme or a turn of phrase, it shows up here.</p>}
+        </section>
+      </div>
 
-      <section className="proj-grid">
-        {stats.map(s => (
-          <button className="proj" key={s.name} onClick={() => onProject(s.name)}>
-            <div className="cover">{s.cover?.imageFile ? <img src={media(s.cover.imageFile)} loading="lazy" alt="" /> : <span>No captures yet</span>}</div>
-            <div className="p-name">{s.name}</div>
-            <div className="p-meta">{s.count ? `${fmtDay(s.from!)} – ${fmtDay(s.to!)} · ${s.count} moments · ${s.whys} with a why` : 'Empty'}</div>
-            {!!s.themes.length && <div className="p-themes">{s.themes.slice(0, 4).join(' · ')}</div>}
-          </button>
-        ))}
-      </section>
+      {view === 'projects' && (
+        <section className="chans">
+          {stats.map(s => (
+            <div className="chan" key={s.name}>
+              <button className="chan-card" onClick={() => onProject(s.name)}>
+                <b>{s.name}</b>
+                <span>{s.count ? `${s.count} blocks · ${s.whys} with a why` : 'Empty'}</span>
+                {s.count > 0 && <span>{fmtDay(s.from!)} – {fmtDay(s.to!)}</span>}
+                {!!s.themes.length && <em>{s.themes.slice(0, 3).join(' · ')}</em>}
+              </button>
+              {(recent.get(s.name) ?? []).map(e => <Block key={e.id} entry={e} small onClick={ev => onOpen(e.id, ev)} />)}
+              {!s.count && <span className="chan-none">Nothing kept here yet</span>}
+            </div>
+          ))}
+        </section>
+      )}
 
+      {view === 'blocks' && (all.length ? <BlockList list={all} view={opts} onOpen={onOpen} onMenu={onMenu} />
+        : <Empty title="Nothing matches" mood="curious"><p className="quiet">Try fewer words, or change what the view shows.</p></Empty>)}
+
+      {view === 'lines' && <>
       {live.length > 0 && (
         <section className="lanes">
           <h3>When the work happened</h3>
@@ -76,7 +100,7 @@ export function Home({ entries, projects, onProject, onOpen }: { entries: Entry[
               {active.projects.map(p => (
                 <div className="line-row" key={p}>
                   <span className="l-name">{p}</span>
-                  <div className="table">{active.entries.filter(e => e.project === p).slice(0, 12).map(e => <Thumb key={e.id} entry={e} height={96} caption why onClick={() => onOpen(e.id)} />)}</div>
+                  <div className="table">{active.entries.filter(e => e.project === p).slice(0, 12).map(e => <Thumb key={e.id} entry={e} height={96} caption why onClick={ev => onOpen(e.id, ev)} />)}</div>
                 </div>
               ))}
             </div>
@@ -97,6 +121,7 @@ export function Home({ entries, projects, onProject, onOpen }: { entries: Entry[
           ))}
         </div>
       </section>
+      </>}
     </div>
   );
 }

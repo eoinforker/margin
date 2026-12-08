@@ -19,26 +19,30 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await shot('01-onboarding');
   for (let i = 0; i < 6; i++) { const b = win.locator('.onboarding footer .btn.primary'); if (!(await b.count())) break; await b.click(); await win.waitForTimeout(250); if (i === 1) await shot('02-onboarding-mid'); }
   await shot('03-first');
-  await win.locator('.side-item', { hasText: 'All projects' }).click(); await shot('04-home');
-  await win.locator('.side-list .side-item').first().click(); await shot('05-timeline-key');
-  for (const [i, n] of [[0, 'every'], [2, 'chapters'], [3, 'whole']]) { await win.locator('.zoom-track button').nth(i).click(); await shot('06-timeline-' + n); }
-  await win.locator('.zoom-track button').nth(1).click();
-  await win.locator('.thumb').first().click(); await shot('07-focus'); await win.keyboard.press('Escape');
-  for (const t of ['Evolution', 'Themes', 'Look back', 'Tell']) { await win.locator('.tabs button', { hasText: t }).click(); await shot('08-' + t.toLowerCase().replace(' ', '')); }
-  await win.locator('.tabs button', { hasText: 'Evolution' }).click();
-  const seg = win.locator('.evo-stage .seg button');
-  if (await seg.count()) { await seg.nth(1).click(); await shot('09-evo-side'); await seg.nth(2).click();
-    const box = await win.locator('.marquee').boundingBox();
-    if (box) { await win.mouse.move(box.x + box.width * .2, box.y + box.height * .2); await win.mouse.down(); await win.mouse.move(box.x + box.width * .6, box.y + box.height * .6, { steps: 5 }); await win.mouse.up(); }
-    await shot('10-evo-detail'); }
-  await win.locator('.mode-line .icon').click(); await shot('11-settings'); await win.keyboard.press('Escape');
-  await win.locator('.scrim').click({ position: { x: 5, y: 5 } }).catch(() => {});
-  await win.locator('.proj-title').click(); await shot('12-project'); 
-  await win.keyboard.press('Escape'); await win.locator('.scrim').click({ position: { x: 5, y: 5 } }).catch(() => {});
-  await win.locator('.tabs button', { hasText: 'Look back' }).click();
-  for (let i = 0; i < 60 && await win.locator('.q-ask textarea').count(); i++) { await win.locator('.q-ask textarea').fill('Because the first version buried the point.'); await win.locator('.q-ask .btn.primary').click(); await win.waitForTimeout(300); }
+  const tab = async t => { await win.locator('.tabs button', { hasText: t }).first().click(); };
+  await win.locator('.dock .lib').click(); await shot('04-library');
+  await tab('Everything'); await shot('04-everything');
+  await tab('Throughlines'); await shot('04-throughlines');
+  await win.locator('.dock .proj').click(); await shot('05-switcher');
+  await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click(); await shot('05-channel');
+  await win.locator('.tools .icon[title="View"]').click(); await shot('05-viewmenu');
+  await win.locator('.pop .seg button', { hasText: 'Moodboard' }).click(); await win.keyboard.press('Escape'); await shot('05-moodboard');
+  await win.locator('.tools .icon[title="View"]').click(); await win.locator('.pop .seg button', { hasText: 'List' }).click(); await win.keyboard.press('Escape'); await shot('05-list');
+  await win.locator('.tools .icon[title="View"]').click(); await win.locator('.pop .seg button', { hasText: 'Grid' }).click(); await win.keyboard.press('Escape');
+  await win.locator('.channel .block').nth(1).click({ button: 'right' }); await shot('05-contextmenu'); await win.keyboard.press('Escape'); await win.mouse.click(700, 300);
+  await win.locator('.fab').click(); await shot('05-add'); await win.keyboard.press('Escape');
+  await win.locator('.dock .me').click(); await shot('05-me'); await win.keyboard.press('Escape');
+  await win.locator('.channel .block').nth(2).click(); await shot('07-block');
+  await win.locator('.f-connect .btn').first().click(); await shot('07-connect'); await win.keyboard.press('Escape');
+  await win.locator('.focus').evaluate(el => el.scrollTo(0, 700)); await shot('07-related'); await win.keyboard.press('Escape');
+  await tab('Timeline'); await shot('06-timeline');
+  await win.locator('.zoom-track button').nth(2).click(); await shot('06-chapters');
+  for (const t of ['Evolution', 'Themes', 'Look back', 'Tell']) { await tab(t); await shot('08-' + t.toLowerCase().replace(' ', '')); }
+  for (let i = 0; i < 60 && await win.locator('.q-ask textarea').count(); i++) { await tab('Look back'); await win.locator('.q-ask textarea').fill('Because the first version buried the point.'); await win.locator('.q-ask .btn.primary').click(); await win.waitForTimeout(300); }
   await win.waitForTimeout(250); await win.screenshot({ path: path.join(out, '13-caughtup.png') });
-  await win.locator('.side-item.add').click(); await win.locator('.side-new').fill('Fresh'); await win.keyboard.press('Enter'); await shot('14-empty');
+  await win.locator('.dock .proj').click(); await win.locator('.side-new').fill('Fresh'); await win.keyboard.press('Enter'); await shot('14-start');
+  await win.locator('.dock .proj').click(); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click();
+  await win.emulateMedia({ colorScheme: 'dark' }); await shot('15-dark'); await win.locator('.channel .block').nth(2).click(); await shot('15-dark-block');
   console.log(JSON.stringify({ errors, windows: app.windows().map(w => w.url()) }, null, 1));
   await app.close();
 })().catch(e => { console.error(e); process.exit(1); });

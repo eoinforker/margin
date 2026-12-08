@@ -93,7 +93,10 @@ async function until(what, fn, ms = 8000) {
 
   // The views, with real data in them.
   await win.reload(); await win.waitForSelector('.app');
+  await win.locator('.dock .proj').click();
   await win.locator('.side-list .side-item', { hasText: 'Test' }).click();
+  await until('blocks show captures', async () => (await win.locator('.channel .block').count()) >= 1);
+  await win.locator('.tabs button', { hasText: 'Timeline' }).click();
   await win.locator('.zoom-track button').first().click();
   await until('timeline shows captures', async () => (await win.locator('.timeline .thumb').count()) >= 5);
   await pic(win, 'e2e-timeline');

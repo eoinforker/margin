@@ -5,9 +5,13 @@ is a folder on your computer.
 
 | | |
 |---|---|
-| ![Hello](docs/hello.png) | ![Look back](docs/lookback.png) |
+| ![Hello](docs/hello.png) | ![A project](docs/timeline.png) |
+| ![The library](docs/home.png) | ![A block](docs/block.png) |
+| ![Related](docs/related.png) | ![Start](docs/start.png) |
 | ![Evolution](docs/evolution.png) | ![Tell](docs/tell.png) |
-| ![All projects](docs/home.png) | ![All caught up](docs/caughtup.png) |
+| ![Look back](docs/lookback.png) | ![Dark](docs/dark.png) |
+
+![Menus](docs/menus.png)
 
 The look is described in [docs/BRAND.md](docs/BRAND.md).
 

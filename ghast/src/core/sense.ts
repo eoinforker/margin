@@ -364,3 +364,34 @@ export function rhythm(entries: Entry[], now: number, weeks = 8): { weekStart: n
   }
   return out;
 }
+
+// MARK: Related — what sits near a capture
+
+const said = (e: Entry) => [e.title, e.rationale, e.alternatives, e.body, e.prompt, e.label, e.ai?.seen].filter(Boolean).join(' ');
+
+/**
+ * The captures nearest to one, by what can honestly be compared without
+ * a model: another version of the same thing, the same theme, the same
+ * words in your titles and reasons, the same day. Looks across projects,
+ * because the interesting neighbour is often in an older one.
+ */
+export function related(entries: Entry[], id: string, limit = 8): Entry[] {
+  const me = entries.find(e => e.id === id);
+  if (!me) return [];
+  const mine = new Set(words(said(me)));
+  const myStem = stem(me.title || ''), myTheme = themeOf(me).toLowerCase(), myDay = localDayKey(me.createdAt);
+  const scored: { e: Entry; score: number }[] = [];
+  for (const e of entries) {
+    if (e.id === id) continue;
+    let score = 0;
+    if (myStem && e.project === me.project && stem(e.title || '') === myStem) score += 6;
+    if (myTheme && themeOf(e).toLowerCase() === myTheme) score += e.project === me.project ? 2 : 3;
+    let shared = 0;
+    for (const w of new Set(words(said(e)))) if (mine.has(w)) shared++;
+    score += Math.min(shared, 5) * 1.5;
+    if (score && e.project === me.project && localDayKey(e.createdAt) === myDay) score += 1;
+    if (isAutomatic(e)) score -= 2;
+    if (score >= 2) scored.push({ e, score });
+  }
+  return scored.sort((a, b) => b.score - a.score || (a.e.createdAt < b.e.createdAt ? 1 : -1)).slice(0, limit).map(x => x.e);
+}
