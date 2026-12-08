@@ -71,7 +71,7 @@ export function SettingsSheet({ state, onClose, toast }: { state: AppState; onCl
       <Row label="Theme"><div className="seg">{(['system', 'light', 'dark'] as const).map(a => <button key={a} className={s.appearance === a ? 'on' : ''} onClick={() => save({ appearance: a })}>{a[0].toUpperCase() + a.slice(1)}</button>)}</div></Row>
 
       <h3>Intelligence <span className="opt">optional</span></h3>
-      <p className="set-note">With your own key, Ghast adds a factual line to each capture (“Checkout screen with three plan cards”) so it’s easier to find and group. It describes what it sees. It never writes a reason, and nothing in Ghast needs it.</p>
+      <p className="set-note">With your own key, Ghast adds a factual line to each capture (“Checkout screen with three plan cards”) so it’s easier to find and group. It describes what it sees. It never writes a reason, and nothing in Ghast needs it. Ask also uses the key to plan a search: it sends the question with the titles and whys in reach, never pictures, and says so beside the answer.</p>
       <Row label="Provider"><div className="seg">{(['none', 'anthropic', 'gemini'] as const).map(p => <button key={p} className={s.ai.provider === p ? 'on' : ''} onClick={() => save({ ai: { ...s.ai, provider: p, key: p === s.ai.provider ? s.ai.key : '' } })}>{p === 'none' ? 'Off' : p === 'anthropic' ? 'Claude' : 'Gemini'}</button>)}</div></Row>
       {s.ai.provider !== 'none' && <Row label="API key" hint="Stored on this computer, in Ghast’s settings file."><input className="wide" type="password" value={key} placeholder={s.ai.provider === 'anthropic' ? 'sk-ant-…' : 'AIza…'} onChange={e => setKey(e.target.value)} onBlur={() => save({ ai: { ...s.ai, key: key.trim() } })} /></Row>}
 

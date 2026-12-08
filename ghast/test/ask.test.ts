@@ -97,6 +97,9 @@ describe('ask: answering from the archive', () => {
   it('answers a kind, a mark or a time with no words at all, newest first', () => {
     expect(ids(ask('turning points', shop, 'Shop', { now: NOW }))).toEqual(['pill']);
     expect(ids(ask('favourites', shop, null, { now: NOW }))).toEqual(['fav']);
+    const turns = [...shop, make({ id: 'turn', title: 'Dropped the sidebar', pivot: true }, 6), make({ id: 'call', kind: 'decision', body: 'Ship without it.' }, 7)];
+    expect(ids(ask('turning points and decisions', turns, 'Shop', { now: NOW }))).toEqual(['pill', 'turn', 'call']);
+    expect(summary(ask('turning points', [], null, { now: NOW })).how).toBe('Looked for turning points across 0 blocks.');
     const week = ask('this week', shop, 'Shop', { now: NOW });
     expect(ids(week)).toEqual(['footer', 'note', 'pill']); // the automatic snapshot stays out
     expect(week.hits.every(h => h.because === 'kind')).toBe(true);
@@ -109,7 +112,7 @@ describe('ask: answering from the archive', () => {
     const none = ask('zeppelin', shop, 'Shop', { now: NOW });
     expect(none.hits).toEqual([]);
     expect(summary(none).found).toBe('Nothing in Shop answers that.');
-    expect(summary(none).how).toMatch(/Looked for the words zeppelin across 8 blocks/);
+    expect(summary(none).how).toMatch(/Looked for the word zeppelin across 8 blocks/);
     expect(ask('', shop, 'Shop', { now: NOW }).hits).toEqual([]);
   });
   it('says what it did in counts and the asked words only', () => {

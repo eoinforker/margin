@@ -19,7 +19,9 @@ async function until(what, fn, ms = 8000) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ghast-e2e-'));
   const data = path.join(tmp, 'data'), home = path.join(data, 'Archive'), docs = path.join(tmp, 'docs');
   const app = await electron.launch({ executablePath: require('electron'), args: ['.', '--no-sandbox', '--use-fake-ui-for-media-stream'], cwd: path.join(__dirname, '..'),
-    env: { ...process.env, GHAST_TEST: '1', GHAST_HOME: data, GHAST_DOCS: docs } });
+    env: { ...process.env, GHAST_TEST: '1', GHAST_HOME: data, GHAST_DOCS: docs,
+      // Stands in for a model's reply to Ask, so that path runs without anything leaving the computer. c404 is a capture that does not exist.
+      GHAST_FAKE_AI: 'Here: {"ids": ["c404", "c1"], "words": ["padding"], "label": "Card work"}' } });
   const errors = [];
   const watch = w => { w.on('pageerror', e => errors.push(e.message)); w.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); };
   app.on('window', watch);
@@ -163,6 +165,78 @@ async function until(what, fn, ms = 8000) {
   await win.locator('.q-ask .btn.primary').click();
   await until('question moves on', async () => !(await win.locator('.q-ask h2').count()) || (await win.locator('.q-ask h2').innerText()) !== q || (await win.locator('.q-left').innerText()) !== '');
   step('timeline, evolution, look back');
+
+  // The palette: one field, keyboard only. A project, a view, an action, then what was used comes back as recent.
+  const palette = async text => { await win.keyboard.press('Control+k'); await win.waitForSelector('.palette'); if (text) await win.keyboard.type(text); };
+  const top = () => win.locator('.pal-row.on').innerText();
+  await palette('umb');
+  assert.match(await top(), /Umbrella/);
+  await pic(win, 'e2e-palette');
+  await win.keyboard.press('Enter');
+  await until('palette opens a project', async () => /Umbrella/.test(await win.locator('.crumb h1').innerText()) && !(await win.locator('.palette').count()));
+  await palette('timel'); await win.keyboard.press('Enter');
+  await until('palette opens a view', async () => (await win.locator('.tabs button.on').innerText()).startsWith('Timeline'));
+  await palette('dark theme'); assert.match(await top(), /Dark theme/); await win.keyboard.press('Enter');
+  await until('palette runs an action', async () => (await state()).settings.appearance === 'dark');
+  await call('saveSettings', { appearance: 'system' });
+  await palette('');
+  assert.equal(await win.locator('.pal-list h4').first().innerText(), 'RECENT');
+  assert.match(await top(), /Dark theme/, 'the last thing used is first');
+  await win.keyboard.press('ArrowUp'); await win.keyboard.press('ArrowDown'); // wraps round the end and back
+  assert.match(await top(), /Dark theme/);
+  await win.keyboard.type('zzqx');
+  assert.match(await win.locator('.pal-none').innerText(), /Nothing is called/);
+  await win.keyboard.press('Escape'); assert.equal(await win.locator('.pal-field input').inputValue(), '', 'Escape clears first');
+  await win.keyboard.press('Escape'); await until('then closes', async () => !(await win.locator('.palette').count()));
+  await palette('Keepers'); await win.locator('.pal-row.r-new', { hasText: 'New room' }).click();
+  await until('a room made by name', async () => ((await state()).themes['@rooms']?.groups ?? []).some(r => r.title === 'Keepers'));
+  step('palette');
+
+  // Ask: the answer is the archive. Matched on this computer, stepped through, kept as a room.
+  await palette('test'); assert.match(await top(), /Test/); await win.keyboard.press('Enter');
+  await until('in Test', async () => /Test/.test(await win.locator('.crumb h1').innerText()));
+  const question = 'why the tighter crop?';
+  await palette(question);
+  assert.match(await top(), /Ask Test/, 'a question puts Ask first');
+  await win.keyboard.press('Enter');
+  await win.waitForSelector('.ask .ask-cell');
+  assert.equal(await win.locator('.ask-head h2').innerText(), question);
+  assert.equal(await win.locator('.ask-cell').first().locator('.block').getAttribute('data-id'), shot.id, 'the capture whose why says so comes first');
+  assert.match(await win.locator('.ask-cell').first().locator('.ask-why').innerText(), /Says tighter and crop/);
+  assert.match(await win.locator('.ask-note').innerText(), /Nothing was sent anywhere/);
+  const known = new Set((await state()).entries.map(e => e.id));
+  for (const id of await win.locator('.ask-cell .block').evaluateAll(els => els.map(el => el.dataset.id))) assert.ok(known.has(id), 'every answer is a real capture');
+  await pic(win, 'e2e-ask');
+  const answers = await win.locator('.ask-cell').count();
+  if (answers > 1) { await win.keyboard.press('ArrowRight'); assert.match(await win.locator('.askbar b').innerText(), new RegExp(`^2 of ${answers}$`)); await win.keyboard.press('ArrowLeft'); }
+  await win.keyboard.press('Enter');
+  await win.waitForSelector('.focus');
+  assert.match(await win.locator('.focus-nav .pos').innerText(), new RegExp(`^1 of ${answers}$`), 'opened among the answers');
+  await win.keyboard.press('Escape'); await until('back at the answer', async () => !(await win.locator('.focus').count()) && (await win.locator('.ask').count()) === 1);
+  await win.locator('.askbar button', { hasText: 'Keep as a room' }).click();
+  const kept = await until('kept as a room', async () => ((await state()).themes['@rooms']?.groups ?? []).find(r => r.note === question));
+  assert.ok(kept.ids.includes(shot.id) && kept.ids.length === answers);
+  await until('and the answer is let go', async () => !(await win.locator('.ask').count()));
+  await palette('? zeppelins'); await win.keyboard.press('Enter');
+  await win.waitForSelector('.ask');
+  assert.match(await win.locator('.ask-found').innerText(), /^Nothing in .* answers that\./);
+  assert.equal(await win.locator('.ask-cell').count(), 0, 'nothing is made up');
+  await win.keyboard.press('Escape'); await until('Escape dismisses', async () => !(await win.locator('.ask').count()));
+  // With a key set, a model plans the search from titles and whys. Its reply here is the stand-in above.
+  await call('saveSettings', { ai: { provider: 'anthropic', key: 'test' } });
+  await palette('test'); await win.keyboard.press('Enter');
+  await until('in Test again', async () => /Test/.test(await win.locator('.crumb h1').innerText()));
+  await palette('what happened to the card?');
+  assert.match(await top(), /Claude reads titles and whys/, 'said before it is sent');
+  await win.keyboard.press('Enter');
+  await win.waitForSelector('.ask-cell.picked');
+  assert.equal(await win.locator('.ask-cell.picked').count(), 1, 'a pick that is not in the archive is dropped');
+  assert.match(await win.locator('.ask-note').innerText(), /^Sent to Claude \(claude-opus-5-5\): the question, and the date, kind, title and why of \d+ blocks? in Test\. No pictures/);
+  assert.ok(await win.locator('.ask-cell.words').count() >= 1, 'and its words widen the search here');
+  await pic(win, 'e2e-ask-model');
+  await call('saveSettings', { ai: { provider: 'none' } });
+  await win.keyboard.press('Escape');
+  step('ask');
 
   // Telling: every lens renders, and the handoff folder has what an agent needs.
   for (const lens of ['agent', 'update', 'craft', 'strategy', 'visual', 'range', 'talk', 'film']) {

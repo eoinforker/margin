@@ -59,7 +59,7 @@ export interface AskAnswer {
 // MARK: Reading the question
 
 /** Words that shape a question without being what it is about. */
-const ASKING = new Set(('show find give tell list where when what which who whom whose why how did does do was were is are am been have has had the a an and or of in on at to for with from about into me my mine our we i you your it its this that these those there here any all every everything anything something some thing things stuff please can could would should ever work worked working out up made make making look looked looking decide decided chose choose picked went go got get them they than then also just more most much many very not no').split(' '));
+const ASKING = new Set(('show find give tell list where when what which who whom whose why how did does do was were is are am been have has had the a an and or of in on at to for with from about into me my mine our we i you your it its this that these those there here any all every everything anything something some thing things stuff please can could would should ever work worked working out up made make making look looked looking decide decided chose choose picked went go got get them they than then also just more most much many very not no end ended ending come came become became happen happened').split(' '));
 
 const KINDS: [RegExp, EntryKind[], string][] = [
   [/\bdecisions?\b|\bdecided\b/, ['decision'], 'decisions'],
@@ -182,10 +182,13 @@ export function answer(question: string, entries: Entry[], scope: string | null,
   const limit = opts.limit ?? 36;
   const pool = scope === null ? entries : entries.filter(e => e.project === scope);
   const byID = new Map(pool.map(e => [e.id, e]));
+  // "Turning points and decisions" means either: both are where the work changed course.
+  const either = plan.marks.includes('pivot') && plan.kinds.includes('decision');
   const fits = (e: Entry) => {
-    if (plan.kinds.length && !plan.kinds.includes(e.kind)) return false;
+    const turned = either && (!!e.pivot || e.kind === 'decision');
+    if (plan.kinds.length && !plan.kinds.includes(e.kind) && !turned) return false;
     for (const m of plan.marks) {
-      if (m === 'pivot' && !e.pivot) return false;
+      if (m === 'pivot' && !e.pivot && !turned) return false;
       if (m === 'favorite' && !e.favorite) return false;
       if (m === 'why' && !hasWhy(e)) return false;
       if (m === 'nowhy' && (hasWhy(e) || isAutomatic(e))) return false;
@@ -230,7 +233,9 @@ export function answer(question: string, entries: Entry[], scope: string | null,
     const n = Math.max(pool.length, 1);
     const rare = (w: string) => 1 + Math.log(1 + n / (df.get(w) ?? 1)) / 2;
     const scored: AskHit[] = [];
+    const strong = new Set<string>(); // an asked word in the title or the why: never noise
     for (const f of found) {
+      if (!isAutomatic(f.e) && [...f.words.values()].some(w => w >= 3)) strong.add(f.e.id);
       let score = 0;
       const all = new Set([...f.words.keys(), ...f.themed]);
       for (const w of all) score += Math.max(f.words.get(w) ?? 0, f.themed.has(w) ? 2.5 : 0) * rare(w);
@@ -245,7 +250,7 @@ export function answer(question: string, entries: Entry[], scope: string | null,
     const top = scored[0]?.score ?? 0;
     // With several words, a capture that has only the commonest one is noise beside one that has most.
     const floor = plan.words.length > 1 ? top * 0.34 : 0;
-    for (const h of scored) { if (h.score < floor) break; if (!hits.has(h.id)) hits.set(h.id, h); }
+    for (const h of scored) { if (h.score < floor && !strong.has(h.id)) continue; if (!hits.has(h.id)) hits.set(h.id, h); }
 
     // When little is found, bring what sits near the best answers. Said as such, never passed off as a match.
     const direct = [...hits.values()];
@@ -295,7 +300,8 @@ export function summary(a: AskAnswer): { found: string; how: string } {
   const near = count('near'), picked = count('picked'), matched = a.hits.length - near - picked;
   const understood = a.plan.read.length ? listOf(a.plan.read) : '';
   if (!a.hits.length) {
-    const tried = [a.plan.shown.length ? `the words ${listOf(a.plan.shown.slice(0, 5))}` : '', understood].filter(Boolean).join(', in ');
+    const tried = [a.plan.shown.length ? `the word${a.plan.shown.length === 1 ? '' : 's'} ${listOf(a.plan.shown.slice(0, 5))}` : '', understood].filter(Boolean).join(', in ');
+    if (!a.plan.shown.length && understood) return { found: `Nothing in ${where} answers that.`, how: `Looked for ${understood} across ${n(a.read, 'block')}.` };
     return { found: `Nothing in ${where} answers that.`, how: tried ? `Looked for ${tried} across ${n(a.read, 'block')}. Fewer words, or words from the titles and whys, tend to find more.` : 'There were no words to look for. Try naming the thing, a kind of capture, or a time.' };
   }
   const found = `${n(a.hits.length, 'block')} of ${a.read} in ${where}`;

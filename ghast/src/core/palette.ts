@@ -19,14 +19,14 @@ export interface PaletteItem {
   hint?: string;
 }
 
-export interface Hit {
-  item: PaletteItem;
+export interface Hit<T extends PaletteItem = PaletteItem> {
+  item: T;
   score: number;
   /** Indices into the title that matched, for underlining. */
   at: number[];
 }
 
-export interface Section { label: string; hits: Hit[] }
+export interface Section<T extends PaletteItem = PaletteItem> { label: string; hits: Hit<T>[] }
 
 const lower = (s: string) => s.toLowerCase();
 const isBreak = (c: string | undefined) => c === undefined || /[\s\-_/.:·,()“”"'’]/.test(c);
@@ -82,7 +82,7 @@ export function fuzzy(q: string, text: string): { score: number; at: number[] } 
 const range = (from: number, n: number) => Array.from({ length: n }, (_, i) => from + i);
 
 /** Every word of the query has to be found: in the title as letters in order, or whole in the other words. */
-export function match(item: PaletteItem, query: string): Hit | null {
+export function match<T extends PaletteItem>(item: T, query: string): Hit<T> | null {
   const tokens = lower(query).split(/\s+/).filter(Boolean);
   if (!tokens.length) return { item, score: 0, at: [] };
   // The whole query against the title first, so "look back" beats two loose words.
@@ -111,14 +111,14 @@ const LIMIT: Record<ItemKind, number> = { project: 5, room: 5, view: 6, action: 
  * where one can go and what one can do, blocks left out. With something
  * typed: the best of each kind, the kind holding the best match first.
  */
-export function search(items: PaletteItem[], query: string, recent: string[] = []): Section[] {
+export function search<T extends PaletteItem>(items: T[], query: string, recent: string[] = []): Section<T>[] {
   const q = query.trim();
   if (!q) {
     const by = new Map(items.map(i => [i.id, i]));
     const seen = new Set<string>();
-    const lately = recent.map(id => by.get(id)).filter((i): i is PaletteItem => !!i).slice(0, 5);
+    const lately = recent.map(id => by.get(id)).filter((i): i is T => !!i).slice(0, 5);
     lately.forEach(i => seen.add(i.id));
-    const out: Section[] = lately.length ? [{ label: 'Recent', hits: lately.map(blank) }] : [];
+    const out: Section<T>[] = lately.length ? [{ label: 'Recent', hits: lately.map(blank) }] : [];
     for (const kind of ORDER) {
       if (kind === 'block') continue;
       const list = items.filter(i => i.kind === kind && !seen.has(i.id)).slice(0, kind === 'action' ? 7 : LIMIT[kind]);
@@ -127,7 +127,7 @@ export function search(items: PaletteItem[], query: string, recent: string[] = [
     return out;
   }
   const lately = new Map(recent.map((id, i) => [id, i]));
-  const groups = new Map<ItemKind, Hit[]>();
+  const groups = new Map<ItemKind, Hit<T>[]>();
   for (const item of items) {
     const hit = match(item, q);
     if (!hit) continue;
@@ -135,16 +135,16 @@ export function search(items: PaletteItem[], query: string, recent: string[] = [
     if (!groups.has(item.kind)) groups.set(item.kind, []);
     groups.get(item.kind)!.push(hit);
   }
-  const out: { kind: ItemKind; hits: Hit[] }[] = [];
+  const out: { kind: ItemKind; hits: Hit<T>[] }[] = [];
   for (const [kind, hits] of groups) out.push({ kind, hits: hits.sort((a, b) => b.score - a.score).slice(0, LIMIT[kind]) });
   out.sort((a, b) => b.hits[0].score - a.hits[0].score || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
   return out.map(g => ({ label: LABEL[g.kind], hits: g.hits }));
 }
 
-const blank = (item: PaletteItem): Hit => ({ item, score: 0, at: [] });
+const blank = <T extends PaletteItem>(item: T): Hit<T> => ({ item, score: 0, at: [] });
 
 /** The rows in the order the arrow keys walk them. */
-export const flatten = (sections: Section[]): Hit[] => sections.flatMap(s => s.hits);
+export const flatten = <T extends PaletteItem>(sections: Section<T>[]): Hit<T>[] => sections.flatMap(s => s.hits);
 
 /** Moves the cursor, wrapping at both ends. */
 export function step(index: number, by: number, count: number): number {

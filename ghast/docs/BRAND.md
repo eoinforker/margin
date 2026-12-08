@@ -130,6 +130,59 @@ is only a claim.
 
 Copy is third person and plain. It never says "you'll love" anything.
 
+## The palette and Ask
+
+![The palette](palette.png)
+
+**The palette** (`src/renderer/views/palette.tsx`, matching in
+`src/core/palette.ts`) is one field over everything, on Ctrl/⌘K or the pill
+beside search. It reaches every project, room, block and view, and runs
+every action: capture, record, a note, a new room, the theme, settings,
+signing in. The manner is Raindrop's and Dia's: type a few letters, press
+Enter.
+
+- **Places before things.** Projects, rooms and views outrank blocks. Letters
+  match in order, word starts first; what matched is underlined.
+- **With nothing typed** it shows what was used lately, what was asked
+  before, then where one can go and what one can do.
+- **With nothing found** it says so plainly and offers the three things that
+  can still be done with the words: ask them, or make a project or a room
+  called that.
+- **The keyboard is enough.** Arrows move, Enter chooses, Tab asks, Escape
+  clears and then closes. The mouse works and is never needed.
+- A block's row shows its picture square, its title, and its why in the
+  serif, because the why is the person's.
+
+![Ask](ask.png)
+
+**Ask** (`src/renderer/views/ask.tsx`, rules in `src/core/ask.ts`) is the
+original app's idea brought back: *not a chat, the archive is the answer*.
+A question about a project, or the whole library, is answered with the
+person's own blocks.
+
+- **The page is a channel with a question for a title.** The question stays
+  in the person's words, in the serif. Under it, one line of counts: how
+  many blocks, out of how many, and how they were found.
+- **The blocks light up one after another**, gathered as a temporary group,
+  best first. Under each is the reason it is there: *Says nudge and pill*,
+  *Filed under Research*, *Near "Nudge as a small pill"*. Blocks that only
+  sit near an answer are drawn quieter and are never passed off as matches.
+- **One bar at the bottom**, in the dark of the dock: step through, keep as
+  a room, ask again, dismiss. Arrows step, Enter opens a block among the
+  answers, Escape lets the group go. Going anywhere else lets it go too.
+- **Kept as a room**, the group takes the question as its note.
+- **It works with no key.** A question is read on the computer into words,
+  kinds ("decisions", "notes"), marks ("turning points", "no why yet") and
+  time ("last week", "in March"), and matched on titles, whys, themes and
+  what sits near. The line under the answer says nothing was sent.
+- **With a key**, a model may plan the search. It is sent the question and
+  one line per block: date, kind, title, why. No pictures, no notes. It may
+  only pick blocks from that list and suggest words; anything else it says
+  is dropped. The row says so before asking and the line under the answer
+  says exactly what was sent.
+- Ask never writes a sentence about the work. No summary, no reply in
+  prose, no reasons. Counts and the person's own words only.
+
 ## References
 
 Patterns studied, not copied. No assets from these are used.
@@ -139,6 +192,8 @@ Patterns studied, not copied. No assets from these are used.
   plainly, one bright accent kept for the main action.
 - Duolingo (via Mobbin): a character with moods, one question at a time, a
   small celebration at the end.
+- Raindrop and Dia: a command palette as the fast way to everything. Worked
+  from what is publicly known of them; their sites were not studied for this.
 - Dia, The Browser Company: an onboarding that is unhurried, full-window and
   done by doing. Worked from what is publicly known of it; Mobbin had no
   flows for it when this was built.

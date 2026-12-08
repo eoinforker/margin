@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { answer as answerAsk, planFor, sentNote, withModel } from '../core/ask';
 import { questionsFor } from '../core/questions';
-import { ROOMS_KEY, Room, roomsOf } from '../core/rooms';
+import { ROOMS_KEY, Room, addRoom, roomsOf } from '../core/rooms';
 import { Zoom, reconcileBoard, threadOf, threads as findThreads } from '../core/sense';
 import { LensID } from '../core/story';
-import { DocMode, Entry, byTime, hasWhy, isAutomatic } from '../core/types';
+import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic } from '../core/types';
 import { call, ghast, useAppState } from './api';
 import { ContextMenu, Focus, Ghost, Icon, I, MenuItem, useToast } from './parts';
+import { AskState, AskView } from './views/ask';
 import { Blocks, DEFAULT_VIEW, ViewOptions } from './views/blocks';
 import { Evolution } from './views/evolution';
 import { Home, LibView } from './views/home';
 import { LookBack } from './views/lookback';
 import { Where } from './views/people';
 import { Onboarding } from './views/onboarding';
+import { Cmd, Palette, rememberAsked } from './views/palette';
 import { AccountSheet, ProjectSheet, SettingsSheet } from './views/sheets';
 import { Tell } from './views/tell';
 import { Themes } from './views/themes';
@@ -48,6 +51,11 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const [dropping, setDropping] = useState(false);
   const [toastText, toast] = useToast();
   const search = useRef<HTMLInputElement>(null);
+  // The palette: open or not, and what its field starts with. `n` remounts it so a reopen starts clean.
+  const [palette, setPalette] = useState<{ start: string; n: number } | null>(null);
+  const [asked, setAsked] = useState<AskState | null>(null);
+  const askSeq = useRef(0);
+  const openPalette = (start = '') => { setPop(null); setMenu(null); setPalette(p => ({ start, n: (p?.n ?? 0) + 1 })); };
 
   const current = project ?? state?.settings.currentProject ?? null;
   const entries = useMemo(() => (state?.entries ?? []).filter(e => e.project === current).sort(byTime), [state?.entries, current]);
@@ -67,19 +75,24 @@ export function App({ initialRoute }: { initialRoute: string }) {
     const key = (e: KeyboardEvent) => {
       if (!onboarded) return; // the first run has its own keys
       const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName);
-      if ((e.metaKey || e.ctrlKey) && (e.key === 'f' || e.key === 'k')) { e.preventDefault(); setFocus(null); setTimeout(() => search.current?.focus(), 30); }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); if (palette) setPalette(null); else openPalette(); return; }
+      if (palette) return; // the palette has the keyboard
+      if ((e.metaKey || e.ctrlKey) && e.key === 'f') { e.preventDefault(); setFocus(null); setAsked(null); setTimeout(() => search.current?.focus(), 30); }
       if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); setSheet('settings'); }
       if (e.key === 'Escape' && pop) { setPop(null); return; }
       if (e.key === 'Escape' && !typing && !focus) setSelected(new Set());
-      if (!typing && !focus && !e.metaKey && !e.ctrlKey && e.key >= '1' && e.key <= '6') { setView('project'); setTab(TABS[Number(e.key) - 1].id); }
+      if (!typing && !focus && !e.metaKey && !e.ctrlKey && e.key >= '1' && e.key <= '6') { setAsked(null); setView('project'); setTab(TABS[Number(e.key) - 1].id); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [focus, pop, onboarded]);
+  }, [focus, pop, onboarded, !!palette]);
+  // An answer is a temporary group: going anywhere else lets it go.
+  useEffect(() => { askSeq.current++; setAsked(null); }, [view, tab, lib, room, project]);
+  useEffect(() => { if (focus) setAsked(a => { const i = a ? a.answer.hits.findIndex(h => h.id === focus) : -1; return a && i >= 0 && i !== a.at ? { ...a, at: i } : a; }); }, [focus]);
 
   if (!state) return <div className="boot"><Ghost size={44} mood="sleepy" float /></div>;
 
-  const open = (name: string) => { setProject(name); setView('project'); setTab('blocks'); setFocus(null); setSelected(new Set()); setQuery(''); setPop(null); call('saveSettings', { currentProject: name }); };
+  const open = (name: string) => { setAsked(null); setProject(name); setView('project'); setTab('blocks'); setFocus(null); setSelected(new Set()); setQuery(''); setPop(null); call('saveSettings', { currentProject: name }); };
   const openEntry = (id: string, e?: React.MouseEvent) => {
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey)) {
       const next = new Set(selected); next.has(id) ? next.delete(id) : next.add(id); setSelected(next); return;
@@ -92,7 +105,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const rooms = roomsOf(state.themes);
   const saveRooms = (next: Room[]) => call('saveThemes', ROOMS_KEY, { groups: next, touched: true });
   const names = state.projects.filter(p => !p.archived).map(p => p.name);
-  const focusList = focused ? (focused.project === current && view === 'project' ? entries.filter(e => !isAutomatic(e) || e.id === focused.id) : state.entries.filter(e => e.project === focused.project).sort(byTime)) : [];
+  const askList = asked ? asked.answer.hits.map(h => state.entries.find(e => e.id === h.id)).filter((e): e is Entry => !!e) : null;
+  const focusList = focused && askList?.some(e => e.id === focused.id) ? askList : focused ? (focused.project === current && view === 'project' ? entries.filter(e => !isAutomatic(e) || e.id === focused.id) : state.entries.filter(e => e.project === focused.project).sort(byTime)) : [];
   const focusEntries = focused ? (focused.project === current ? entries : state.entries.filter(e => e.project === focused.project).sort(byTime)) : [];
   const focusThread = focused ? threadOf(focused.project === current ? threads : findThreads(focusEntries), focused.id) : null;
   const whys = entries.filter(hasWhy).length;
@@ -105,7 +119,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
     if (paths.length && current) { const n = await call('importPaths', current, paths); toast(`${n} brought into ${current}`); }
   };
   const onSearch = (v: string) => {
-    setQuery(v);
+    setQuery(v); if (v) setAsked(null);
     if (view === 'home') { if (v && lib !== 'blocks') setLib('blocks'); }
     else if (v && tab !== 'blocks' && tab !== 'timeline') setTab('blocks');
   };
@@ -133,6 +147,64 @@ export function App({ initialRoute }: { initialRoute: string }) {
   ];
   const menuEntry = menu ? state.entries.find(e => e.id === menu.id) : null;
 
+  // Ask. The answer from this computer is on screen at once; if a key is set, a model's plan is folded in when it arrives.
+  const model = state.settings.ai.provider !== 'none' && state.settings.ai.key ? (state.settings.ai.provider === 'anthropic' ? 'Claude' : 'Gemini') : null;
+  const HERE = 'Matched on this computer. Nothing was sent anywhere.';
+  const runAsk = async (question: string, scope: string | null) => {
+    const q = question.trim();
+    if (!q) return;
+    const seq = ++askSeq.current, all = state.entries, boards = state.themes;
+    const plan = planFor(q);
+    rememberAsked({ q, scope });
+    setFocus(null); setSelected(new Set()); setPop(null);
+    setAsked({ answer: answerAsk(q, all, scope, plan, { boards }), at: 0, seq, note: HERE, busy: model ? `${model} is reading titles and whys to plan the search` : null });
+    if (!model) return;
+    const r = await call<{ reply?: string; keys?: [string, string][]; error?: string; sent: { count: number; model: string; provider: string } } | null>('askPlan', q, scope).catch(() => null);
+    if (askSeq.current !== seq) return; // let go, or asked again, while it was away
+    if (!r) setAsked(a => a && { ...a, busy: null, note: HERE });
+    else if (r.error !== undefined || !r.reply) setAsked(a => a && { ...a, busy: null, note: `${r.error ?? `${model} had nothing to add.`} So these are matched on this computer. ${sentNote(r.sent, scope)}` });
+    else setAsked({ answer: answerAsk(q, all, scope, withModel(plan, r.reply, new Map(r.keys)), { boards }), at: 0, seq: seq + 0.5, busy: null, note: sentNote(r.sent, scope) });
+  };
+  const keepAsk = () => {
+    if (!asked) return;
+    const made = addRoom(rooms, asked.answer.plan.label || asked.answer.question, asked.answer.question);
+    saveRooms(made.rooms.map(r => r.id === made.room.id ? { ...r, ids: asked.answer.hits.map(h => h.id) } : r));
+    setRoom(made.room.id); setLib('rooms'); setView('home'); toast(`Kept as a room: ${made.room.title}`);
+  };
+  const commands = (): Cmd[] => {
+    const mac = state.platform === 'darwin', go = (t: Tab) => () => { setAsked(null); setView('project'); setTab(t); setFocus(null); };
+    const lib_ = (v: LibView) => () => { setAsked(null); setLib(v); setRoom(null); setView('home'); setFocus(null); if (v === 'people') setWhere({ at: 'explore' }); };
+    const counts = new Map<string, number>(); for (const e of state.entries) counts.set(e.project, (counts.get(e.project) ?? 0) + 1);
+    const blocks = (n: number) => n ? `${n} block${n === 1 ? '' : 's'}` : 'Empty';
+    const look = state.settings.appearance;
+    return [
+      ...state.projects.filter(p => !p.archived).map((p): Cmd => ({ id: 'project:' + p.name, kind: 'project', title: p.name, sub: blocks(counts.get(p.name) ?? 0) + (p.name === state.settings.currentProject ? ' · captures land here' : ''), words: 'project ' + (p.about ?? ''), run: () => open(p.name) })),
+      ...rooms.map((r): Cmd => ({ id: 'room:' + r.id, kind: 'room', title: r.title, sub: blocks(r.ids.length), words: 'room ' + (r.note ?? ''), run: () => { setAsked(null); setRoom(r.id); setLib('rooms'); setView('home'); setFocus(null); } })),
+      ...(current ? TABS.map((t, i): Cmd => ({ id: 'view:' + t.id, kind: 'view', title: t.name, sub: current, hint: String(i + 1), words: 'view tab', run: go(t.id) })) : []),
+      ...LIB.map((t): Cmd => ({ id: 'lib:' + t.id, kind: 'view', title: t.name, sub: 'Library', words: 'library view all', run: lib_(t.id) })),
+      { id: 'do:capture', kind: 'action', title: 'Capture an area', icon: I.camera, hint: state.gesture, words: 'screenshot shoot grab picture', run: () => call('shoot') },
+      { id: 'do:record', kind: 'action', title: 'Record an area', icon: I.rec, words: 'film video screen recording', run: () => call('record') },
+      { id: 'do:note', kind: 'action', title: 'Write a note', icon: I.note, sub: current ? `Into ${current}` : undefined, words: 'new note text', run: () => { setFocus(null); setDraft(''); setPop('note'); } },
+      { id: 'do:link', kind: 'action', title: 'Paste a link', icon: I.link, sub: current ? `Into ${current}` : undefined, words: 'new website url bookmark', run: () => { setFocus(null); setDraft(''); setPop('link'); } },
+      { id: 'do:ask', kind: 'action', title: 'Ask a question', icon: I.search, sub: model ? `${model} reads titles and whys` : 'On this computer', words: 'find search answer', run: () => openPalette('? ') },
+      { id: 'do:files', kind: 'action', title: 'Add files', icon: I.clip, words: 'import bring in pictures', run: async () => { if (current) { const n = await call('pickFiles', current); if (n) toast(`${n} brought in`); } } },
+      { id: 'do:project', kind: 'action', title: 'New project', icon: I.plus, words: 'create add', run: () => { setFocus(null); setPop('switch'); setTimeout(() => (document.querySelector('.switcher .side-new') as HTMLElement | null)?.focus(), 60); } },
+      { id: 'do:room', kind: 'action', title: 'New room', icon: I.plus, words: 'create add collection', run: () => { const made = addRoom(rooms, 'New room'); saveRooms(made.rooms); setRoom(made.room.id); setLib('rooms'); setView('home'); setFocus(null); } },
+      ...(['light', 'dark', 'system'] as const).map((a): Cmd => ({ id: 'do:theme-' + a, kind: 'action', title: a === 'system' ? 'Match the system theme' : `${a[0].toUpperCase() + a.slice(1)} theme`, sub: look === a ? 'On now' : undefined, words: 'appearance switch theme mode night day colour color', run: () => { call('saveSettings', { appearance: a }); } })),
+      ...MODES.map((m): Cmd => ({ id: 'do:mode-' + m.id, kind: 'action', title: m.id === 'quiet' ? 'Document quietly' : m.id === 'remind' ? 'Document with reminders' : 'Turn automatic capture off', sub: mode === m.id ? 'On now' : undefined, words: `documenting mode ${m.name} automatic capture nudge`, run: () => { call('saveSettings', { mode: m.id }); toast(m.id === 'off' ? 'Automatic capture is off' : `Documenting: ${m.name.toLowerCase()}`); } })),
+      ...(['grid', 'mood', 'list'] as const).map((l): Cmd => ({ id: 'do:layout-' + l, kind: 'action', title: l === 'grid' ? 'Show as a grid' : l === 'mood' ? 'Show as a moodboard' : 'Show as a list', sub: opts.layout === l ? 'On now' : undefined, words: 'view layout', run: () => set({ layout: l }) })),
+      { id: 'do:settings', kind: 'action', title: 'Settings', icon: I.gear, hint: mac ? '⌘,' : 'Ctrl ,', words: 'preferences options shortcut key', run: () => setSheet('settings') },
+      ...(meta ? [{ id: 'do:sources', kind: 'action' as const, title: `Sources for ${current}`, icon: I.git, words: 'git folder figma connect project settings', run: () => setSheet('project') }] : []),
+      ...(state.account
+        ? [{ id: 'do:profile', kind: 'action' as const, title: `Open @${state.account.handle}`, icon: I.out, words: 'profile account me', run: () => { setWhere({ at: 'person', handle: state.account!.handle }); setLib('people'); setView('home'); setFocus(null); } },
+           { id: 'do:signout', kind: 'action' as const, title: 'Sign out', icon: I.close, words: 'account log out', run: async () => { await call('signOut'); toast('Signed out'); } }]
+        : [{ id: 'do:signin', kind: 'action' as const, title: 'Sign in to share rooms', icon: I.out, words: 'account log in sign up publish', run: () => setSheet('account') }]),
+      { id: 'do:handoff', kind: 'action', title: 'Hand off to your agent', icon: I.agent, words: 'tell context claude cursor mcp', run: go('tell') },
+      { id: 'do:random', kind: 'action', title: 'Open something at random', icon: I.shuffle, words: 'shuffle surprise', run: shuffle },
+      ...state.entries.filter(e => !isAutomatic(e)).map((e): Cmd => ({ id: 'block:' + e.id, kind: 'block', title: displayTitle(e), why: e.rationale.trim() || undefined, words: [e.project, e.tab, e.body.slice(0, 200)].filter(Boolean).join(' '), entry: e, run: () => setFocus(e.id) })),
+    ];
+  };
+
   // The first run has the window to itself; it ends by opening the project it made. If all that came in
   // was a history, the view shows it, rather than the usual grid that waits for things to have words.
   if (!state.settings.onboarded) return <div className={`app ${state.platform}`}><Onboarding state={state} onDone={(name, everything) => { if (name) open(name); if (everything) setOpts({ ...opts, show: 'auto' }); }} /></div>;
@@ -142,10 +214,11 @@ export function App({ initialRoute }: { initialRoute: string }) {
       <header className="topbar">
         <nav className="tabs">
           {view === 'home'
-            ? LIB.map(t => <button key={t.id} className={lib === t.id ? 'on' : ''} onClick={() => { setLib(t.id); setRoom(null); if (t.id === 'people') setWhere({ at: 'explore' }); }}>{t.name}</button>)
-            : TABS.map(t => <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.name}{t.id === 'lookback' && asks > 0 && <em>{asks}</em>}</button>)}
+            ? LIB.map(t => <button key={t.id} className={lib === t.id && !asked ? 'on' : ''} onClick={() => { setAsked(null); setLib(t.id); setRoom(null); if (t.id === 'people') setWhere({ at: 'explore' }); }}>{t.name}</button>)
+            : TABS.map(t => <button key={t.id} className={tab === t.id && !asked ? 'on' : ''} onClick={() => { setTab(t.id); setAsked(null); }}>{t.name}{t.id === 'lookback' && asks > 0 && <em>{asks}</em>}</button>)}
         </nav>
         <div className="tools">
+          <button className="jump" onClick={() => openPalette()} title="Go to, do, or ask" aria-label="Go to, do, or ask"><span>Go to or ask</span><kbd>{state.platform === 'darwin' ? '⌘K' : 'Ctrl K'}</kbd></button>
           <label className="search"><Icon d={I.search} size={15} /><input ref={search} value={query} placeholder={view === 'home' ? 'Search everything' : `Search ${current}`} onChange={e => onSearch(e.target.value)} />{query && <button className="icon" onClick={() => setQuery('')}><Icon d={I.close} size={11} /></button>}</label>
           <button className="icon" onClick={shuffle} title="Open something at random" aria-label="Random"><Icon d={I.shuffle} /></button>
           <button className={`icon ${pop === 'view' ? 'on' : ''}`} onClick={() => setPop(pop === 'view' ? null : 'view')} title="View" aria-label="View options"><Icon d="M2 4.500h12M4.500 8h7M6.500 11.500h3" /></button>
@@ -156,14 +229,15 @@ export function App({ initialRoute }: { initialRoute: string }) {
       <main className="main">
         <div className="crumb">
           <h1>
-            <button onClick={() => setView('home')}>Ghast</button><i>/</i>
-            {view === 'home' ? <span>Library</span> : <>
+            <button onClick={() => { setAsked(null); setView('home'); }}>Ghast</button><i>/</i>
+            {asked ? <><button onClick={() => setAsked(null)}>{asked.answer.scope ?? 'Library'}</button><i>/</i><span>Ask</span></> : view === 'home' ? <span>Library</span> : <>
               {tab === 'blocks' ? <span>{current}</span> : <><button onClick={() => setTab('blocks')}>{current}</button><i>/</i><span>{TABS.find(t => t.id === tab)!.name}</span></>}
             </>}
           </h1>
-          {view === 'project' && <span className="sub">{entries.length ? `${entries.length} blocks · ${whys} with a why` : 'Empty'}</span>}
+          {!asked && view === 'project' && <span className="sub">{entries.length ? `${entries.length} blocks · ${whys} with a why` : 'Empty'}</span>}
         </div>
-        {view === 'home' ? <div className="content" key={'lib' + lib}><Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} /></div> : current && meta && (
+        {asked ? <div className="content" key="ask"><AskView ask={asked} entries={state.entries} blocked={!!focus || !!palette || !!sheet || !!pop} onStep={at => setAsked(a => a && { ...a, at })} onOpen={id => setFocus(id)} onKeep={keepAsk} onAgain={() => openPalette('? ' + asked.answer.question)} onDismiss={() => { askSeq.current++; setAsked(null); }} onMenu={openMenu} /></div>
+        : view === 'home' ? <div className="content" key={'lib' + lib}><Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} /></div> : current && meta && (
           <div className="content" key={current + tab}>
             {tab === 'blocks' && <Blocks meta={meta} entries={entries} threads={threads} saved={state.themes[current]} view={opts} query={query} selected={selected} onOpen={openEntry} onMenu={openMenu}
               onThemes={() => setTab('themes')} onSources={() => setSheet('project')} onAdd={w => { setDraft(''); setPop(w); }} gesture={state.gesture} />}
@@ -179,7 +253,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       {pop && <div className="pop-scrim" onMouseDown={() => setPop(null)} />}
 
       <nav className="dock">
-        <button className={`tile lib ${view === 'home' ? 'on' : ''}`} onClick={() => { setView('home'); setPop(null); }}><Ghost size={22} /><span>Library</span></button>
+        <button className={`tile lib ${view === 'home' ? 'on' : ''}`} onClick={() => { setAsked(null); setView('home'); setPop(null); }}><Ghost size={22} /><span>Library</span></button>
         <button className={`tile proj ${view === 'project' ? 'on' : ''}`} onClick={() => setPop(pop === 'switch' ? null : 'switch')} title="Switch project"><Icon d={I.folder} size={20} /><span>{current ?? 'Project'}</span></button>
         <i className="gap" />
         <button className="round" onClick={() => { setView('project'); setTab('lookback'); setPop(null); }} title="Look back" aria-label="Look back"><Icon d={I.inbox} size={18} />{asks > 0 && <em>{asks}</em>}</button>
@@ -267,6 +341,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
         onProject={name => { open(name); }}
         onThemes={() => { if (focused.project !== current) open(focused.project); setTab('themes'); setView('project'); setFocus(null); }}
         onEvolution={id => { if (focused.project !== current) open(focused.project); setThread(id); setTab('evolution'); setView('project'); setFocus(null); }} />}
+      {palette && <Palette key={palette.n} cmds={commands()} scope={view === 'project' ? current : null} names={state.projects.map(p => p.name)} rooms={rooms.map(r => r.title)} model={model} mac={state.platform === 'darwin'} start={palette.start}
+        onAsk={runAsk} onNew={(what, name) => { if (what === 'project') { call('createProject', name); open(name); toast(`Started ${name}`); } else { const made = addRoom(rooms, name); saveRooms(made.rooms); setRoom(made.room.id); setLib('rooms'); setView('home'); setFocus(null); toast(`Made a room: ${made.room.title}`); } }}
+        onClose={() => setPalette(null)} />}
       {menu && menuEntry && <ContextMenu at={menu} items={menuFor(menuEntry)} onClose={() => setMenu(null)} />}
       {sheet === 'settings' && <SettingsSheet state={state} onClose={() => setSheet(null)} toast={toast} />}
       {sheet === 'account' && <AccountSheet state={state} onClose={() => setSheet(null)} toast={toast} />}

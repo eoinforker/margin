@@ -44,6 +44,13 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.locator('.channel .block').nth(1).click({ button: 'right' }); await shot('05-contextmenu'); await win.keyboard.press('Escape'); await win.mouse.click(700, 300);
   await win.locator('.fab').click(); await shot('05-add'); await win.keyboard.press('Escape');
   await win.locator('.dock .me').click(); await shot('05-me'); await win.keyboard.press('Escape');
+  // The palette and Ask, by keyboard alone.
+  await win.keyboard.press('Control+k'); await win.waitForSelector('.palette'); await shot('09-palette');
+  await win.keyboard.type('pop'); await shot('09-palette-typed'); await win.keyboard.press('Escape');
+  await win.keyboard.type('zzqx'); await shot('09-palette-none'); await win.keyboard.press('Escape');
+  await win.keyboard.type('how do the popups get louder?'); await shot('09-palette-ask'); await win.keyboard.press('Enter');
+  await win.waitForSelector('.ask'); await win.waitForTimeout(900); await shot('09-ask');
+  await win.keyboard.press('Control+k'); await win.keyboard.type('? zeppelins'); await win.keyboard.press('Enter'); await shot('09-ask-nothing'); await win.keyboard.press('Escape');
   await win.locator('.channel .block').nth(2).click(); await shot('07-block');
   await win.locator('.f-connect .btn').first().click(); await shot('07-connect'); await win.keyboard.press('Escape');
   await win.locator('.focus').evaluate(el => el.scrollTo(0, 700)); await shot('07-related'); await win.keyboard.press('Escape');
@@ -55,6 +62,8 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.locator('.dock .proj').click(); await win.locator('.side-new').fill('Fresh'); await win.keyboard.press('Enter'); await shot('14-start');
   await win.locator('.dock .proj').click(); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click();
   await win.emulateMedia({ colorScheme: 'dark' }); await shot('15-dark'); await win.locator('.channel .block').nth(2).click(); await shot('15-dark-block');
+  await win.keyboard.press('Escape'); await win.keyboard.press('Control+k'); await win.keyboard.type('type'); await shot('15-dark-palette');
+  await win.keyboard.press('Escape'); await win.keyboard.type('? decisions'); await win.keyboard.press('Enter'); await win.waitForSelector('.ask'); await shot('15-dark-ask');
   console.log(JSON.stringify({ errors, windows: app.windows().map(w => w.url()) }, null, 1));
   await app.close();
 })().catch(e => { console.error(e); process.exit(1); });

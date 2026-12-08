@@ -68,7 +68,47 @@ async function askGemini(ai: Settings['ai'], media: string, data: string, ask: s
   return j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? '').join('') ?? '';
 }
 
+export const modelOf = (ai: Settings['ai']) => ai.model || (ai.provider === 'anthropic' ? 'claude-opus-5-5' : 'gemini-flash-latest');
+
+/**
+ * Ask's one call: words in, words out. The caller decides what the words
+ * are (titles and whys, see core/ask.ts) and checks everything that comes
+ * back; this only carries them. Null when no key is set.
+ */
+export async function planAsk(ai: Settings['ai'], system: string, prompt: string): Promise<string | null> {
+  if (ai.provider === 'none' || !ai.key) return null;
+  if (ai.provider === 'gemini') {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelOf(ai))}:generateContent`, {
+      method: 'POST', signal: AbortSignal.timeout(40_000),
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': ai.key },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }),
+    });
+    if (!res.ok) throw new Error(`Gemini returned an error (${res.status}).`);
+    const j: any = await res.json();
+    return j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? '').join('') ?? '';
+  }
+  // A person is waiting on this: one retry, and give up after forty seconds rather than ten minutes.
+  const client = new Anthropic({ apiKey: ai.key, timeout: 40_000, maxRetries: 1 });
+  const response = await client.beta.messages.create({
+    model: modelOf(ai),
+    max_tokens: 8000,
+    output_config: { effort: 'low' },
+    // If the model declines, the API reruns the request on a fallback model.
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    system,
+    messages: [{ role: 'user', content: prompt }],
+  } as any);
+  if (response.stop_reason === 'refusal') return '';
+  let out = '';
+  for (const block of response.content) if (block.type === 'text') out += block.text;
+  return out;
+}
+
 export function aiErrorMessage(error: unknown): string {
+  if (error instanceof Anthropic.APIConnectionTimeoutError) return 'Claude took too long.';
+  if (error instanceof Anthropic.APIConnectionError) return 'Claude could not be reached.';
+  if (error instanceof Error && error.name === 'TimeoutError') return 'The model took too long.';
   if (error instanceof Anthropic.AuthenticationError) return 'That Claude key was not accepted.';
   if (error instanceof Anthropic.RateLimitError) return 'Claude is rate limiting this key. Try again in a moment.';
   if (error instanceof Anthropic.APIError) return `Claude returned an error (${error.status ?? 'network'}).`;

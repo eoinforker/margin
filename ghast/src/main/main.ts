@@ -9,6 +9,8 @@ import { publishPage } from '../core/rooms';
 import { Online, RemoteBlock } from './online';
 import { LensID, agentPrompt, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../core/story';
 import { Entry, ProjectMeta, Settings, ThemeBoard, newEntry } from '../core/types';
+import { ASK_SYSTEM, askPrompt, linesFor } from '../core/ask';
+import { aiErrorMessage, modelOf, planAsk } from './ai';
 import { Capture } from './capture';
 import { writeImage, writeText } from './clip';
 import { Island } from './island';
@@ -241,6 +243,30 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+// MARK: Ask
+
+/**
+ * With a key set, a model may help plan a search: it is sent the question
+ * and one line per capture (date, kind, title, why), and nothing else.
+ * What it sends back is only ever folded into a plan in the window, which
+ * checks it. The reply carries what was sent, so the window can say so.
+ * Null with no key: Ask then matches on the computer alone.
+ */
+async function askPlan(question: string, scope: string | null) {
+  const ai = archive.settings.ai;
+  if (ai.provider === 'none' || !ai.key || !question.trim()) return null;
+  const { lines, keys, count } = linesFor(archive.entries, scope);
+  if (!count) return null;
+  const sent = { count, model: modelOf(ai), provider: ai.provider };
+  try {
+    // Under test nothing leaves the computer: GHAST_FAKE_AI stands in for the model's reply.
+    const reply = testing && process.env.GHAST_FAKE_AI !== undefined ? process.env.GHAST_FAKE_AI : await planAsk(ai, ASK_SYSTEM, askPrompt(question, lines));
+    return { reply: reply ?? '', keys: [...keys], sent };
+  } catch (e) {
+    return { error: aiErrorMessage(e), sent };
+  }
+}
+
 // MARK: Examples
 
 /** A first launch starts with the two shipped projects to explore. Their pictures stay in the app. */
@@ -345,6 +371,7 @@ function wireIPC() {
     remote: (pathname: string) => Promise.resolve().then(() => online.get(pathname)).catch(fault),
     follow: (handle: string, on: boolean) => online.follow(handle, on).catch(fault),
     keepRemote: (block: RemoteBlock, from: { handle: string; slug: string; title: string }, roomID?: string) => online.keep(block, from, archive.settings.currentProject, roomID).then(e => ({ id: e.id })).catch(fault),
+    askPlan: (question: string, scope: string | null) => askPlan(question, scope),
     copy: (text: string) => writeText(text),
     copyImage: (file: string) => { const p = archive.mediaPath(file); if (p) return writeImage(nativeImage.createFromPath(p)); },
     mcpConfig: () => mcpConfig(),
