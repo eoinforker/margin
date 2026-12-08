@@ -102,6 +102,8 @@ export class Archive extends EventEmitter {
   }
 
   removeProject(name: string) {
+    const cover = this.projects.find(p => p.name === name)?.cover?.file;
+    if (cover) try { fs.unlinkSync(path.join(this.imagesDir, path.basename(cover))); } catch { /* not there */ }
     this.entries = this.entries.filter(e => e.project !== name);
     this.projects = this.projects.filter(p => p.name !== name);
     delete this.themes[name];

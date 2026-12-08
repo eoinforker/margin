@@ -182,6 +182,8 @@ export interface ProjectMeta {
   /** A Figma file whose named versions are pulled in. */
   figmaFile?: string;
   archived?: boolean;
+  /** A framed picture that stands for the project in the library: the file, and the block it was made from. */
+  cover?: { file: string; from: string };
   /** Last commit / file time already pulled, so nothing comes in twice. */
   cursor?: Record<string, string>;
 }
@@ -220,6 +222,8 @@ export interface Settings {
   /** Look for new versions of Ghast. Only an explicit false stops it; builds that can't update never look. */
   updates?: boolean;
   nudge?: { day: string; shown: number; ignored: number; lastAt?: string };
+  /** How the last picture was framed for sharing, so the next one starts the same way. */
+  frame?: import('./frame').FrameStyle;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
