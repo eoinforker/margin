@@ -29,7 +29,7 @@ import { commitTogether, decisionLog, directionOp, keepWhy, logHTML, logMarkdown
 import { toHex } from './hash';
 import { ProjectProcess, blockProcessOf, projectProcessOf } from '../core/process';
 import { teamPathOK } from '../core/teams';
-import { Standards, scopeOfRoom, shareableStandards } from '../core/standards';
+import { Standards, scopeOfRoom, shareableStandards, standardsHTML, standardsMarkdown } from '../core/standards';
 
 declare const __GHAST_VERSION__: string;
 
@@ -482,6 +482,14 @@ const api: Record<string, Handler> = {
     const name = `${project.replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').trim() || 'Project'} decision log.${format === 'html' ? 'html' : 'md'}`;
     download(new Blob([format === 'html' ? logHTML(log) : logMarkdown(log)], { type: format === 'html' ? 'text/html' : 'text/markdown' }), name);
     return { file: name, items: log.items.length };
+  },
+  // The same for a scope's standards: Markdown or one printable page, downloaded. Only what may leave: nothing struck, never share left out.
+  standardsOut: (scope: string | null, format: 'md' | 'html') => {
+    const made = shareableStandards({ entries: archive.entries, projects: archive.projects, rooms: rooms(), edits: archive.settings.memory }, typeof scope === 'string' && scope ? scope : null);
+    if ('error' in made) return made;
+    const name = `${(made.doc.scope ?? 'My').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').trim() || 'My'} standards.${format === 'html' ? 'html' : 'md'}`;
+    download(new Blob([format === 'html' ? standardsHTML(made.doc) : standardsMarkdown(made.doc)], { type: format === 'html' ? 'text/html' : 'text/markdown' }), name);
+    return { file: name, principles: made.doc.principles.length };
   },
   answer: (q: Question, said: string) => {
     const r = answer(q, said);

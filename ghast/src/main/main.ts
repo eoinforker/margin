@@ -28,6 +28,7 @@ import { READ_AGAIN_SYSTEM, cleanEdits, readAgainLines, readAgainPrompt, readSug
 import { AgentRead, READS_FILE, agentConfigs, callMemoryTool, narrow } from '../core/memorytools';
 import { validHex } from '../core/cover';
 import { commitTogether, decisionLog, directionOp, keepWhy, keptLine, logHTML, logMarkdown } from '../core/directions';
+import { shareableStandards, standardsHTML, standardsMarkdown } from '../core/standards';
 
 const isMac = process.platform === 'darwin';
 const PICTURES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -558,6 +559,7 @@ function wireIPC() {
       return { ok: true, id: r.id ?? r.add?.id ?? null };
     },
     logOut: (project: string, format: 'md' | 'html') => logOut(String(project ?? ''), format === 'html' ? 'html' : 'md'),
+    standardsOut: (scope: string | null, format: 'md' | 'html') => standardsOut(typeof scope === 'string' && scope ? scope : null, format === 'html' ? 'html' : 'md'),
     answer: (q: Question, text: string) => {
       const r = answer(q, text);
       if (r.patch) archive.update(r.patch.id, r.patch.patch);
@@ -1004,6 +1006,35 @@ function logOut(project: string, format: 'md' | 'html') {
   fs.writeFileSync(file, format === 'html' ? logHTML(log, { media }) : logMarkdown(log, { media }));
   if (!testing) { if (format === 'html') shell.openPath(file); else shell.showItemInFolder(file); }
   return { file, folder, items: log.items.length };
+}
+
+/**
+ * A project's standards (or the whole library's), written where the person can find it: Markdown, or one printable
+ * page with its pictures and faces beside it. Only what may leave the computer: nothing struck out, never share left out.
+ */
+function standardsOut(scope: string | null, format: 'md' | 'html') {
+  const made = shareableStandards({ entries: archive.entries, projects: archive.projects, rooms: archive.themes[ROOMS_KEY]?.groups ?? [], edits: archive.settings.memory }, scope);
+  if ('error' in made) return made;
+  const folder = path.join(docs(), 'Ghast', safe(scope ?? 'Library'), 'Standards');
+  const captures = path.join(folder, 'captures'), fonts = path.join(folder, 'fonts');
+  fs.mkdirSync(captures, { recursive: true });
+  const by = new Map(made.entries.map(e => [e.id, e]));
+  for (const e of made.entries) {
+    if (!e.imageFile || !isImageFile(e.imageFile)) continue;
+    const from = archive.mediaPath(e.imageFile), to = path.join(captures, path.basename(e.imageFile));
+    if (from && !fs.existsSync(to)) try { fs.copyFileSync(from, to); } catch { /* skip */ }
+  }
+  const media = (id: string) => { const f = by.get(id)?.imageFile; return f && isImageFile(f) ? `captures/${encodeURIComponent(path.basename(f))}` : null; };
+  if (format === 'html') {
+    // The page's own faces travel with it, so it reads as it does in Ghast wherever it is opened or printed.
+    fs.mkdirSync(fonts, { recursive: true });
+    for (const f of ['bricolage-grotesque.woff2', 'instrument-serif.woff2', 'instrument-serif-italic.woff2', 'sans-400.woff2', 'sans-500.woff2', 'mono-400.woff2', 'BricolageGrotesque-OFL.txt', 'InstrumentSerif-OFL.txt', 'Geist-OFL.txt'])
+      try { fs.copyFileSync(path.join(dist, 'fonts', f), path.join(fonts, f)); } catch { /* the page falls back to the system's faces */ }
+  }
+  const file = path.join(folder, format === 'html' ? 'index.html' : `${safe(scope ?? 'My')} standards.md`);
+  fs.writeFileSync(file, format === 'html' ? standardsHTML(made.doc, { pic: id => { const m = media(id); return m ? { src: m } : null; }, fonts: 'fonts/' }) : standardsMarkdown(made.doc, { media }));
+  if (!testing) { if (format === 'html') shell.openPath(file); else shell.showItemInFolder(file); }
+  return { file, folder, principles: made.doc.principles.length };
 }
 
 /** A room or project as a folder with one page in it: something to send, host or zip. Nothing is uploaded. */
