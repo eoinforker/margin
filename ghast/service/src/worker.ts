@@ -11,6 +11,7 @@ import m0004 from '../migrations/0004_sync.sql';
 import m0005 from '../migrations/0005_profiles.sql';
 import m0006 from '../migrations/0006_memory.sql';
 import m0007 from '../migrations/0007_process.sql';
+import m0008 from '../migrations/0008_teams.sql';
 // The website's own fonts, icon and preview card (site/public), bundled as bytes so the public pages can use them
 // from this address: their Content-Security-Policy allows nothing from anywhere else.
 import geist400 from '../../../site/public/fonts/geist-400.woff2';
@@ -21,7 +22,7 @@ import card from '../../../site/public/og.png';
 import icon from '../../../site/public/favicon.svg';
 
 // Every numbered file in ../migrations is listed here, so a deploy brings its own schema changes with it.
-const MIGRATIONS: Migration[] = [{ id: '0001_init', sql: m0001 }, { id: '0002_hardening', sql: m0002 }, { id: '0003_gone', sql: m0003 }, { id: '0004_sync', sql: m0004 }, { id: '0005_profiles', sql: m0005 }, { id: '0006_memory', sql: m0006 }, { id: '0007_process', sql: m0007 }];
+const MIGRATIONS: Migration[] = [{ id: '0001_init', sql: m0001 }, { id: '0002_hardening', sql: m0002 }, { id: '0003_gone', sql: m0003 }, { id: '0004_sync', sql: m0004 }, { id: '0005_profiles', sql: m0005 }, { id: '0006_memory', sql: m0006 }, { id: '0007_process', sql: m0007 }, { id: '0008_teams', sql: m0008 }];
 const font = (body: ArrayBuffer): Asset => ({ body, type: 'font/woff2' });
 const ASSETS: Record<string, Asset> = {
   '/fonts/geist-400.woff2': font(geist400), '/fonts/geist-500.woff2': font(geist500), '/fonts/geist-mono-400.woff2': font(geistMono), '/fonts/newsreader-400-italic.woff2': font(newsreader),

@@ -7,6 +7,8 @@
 //                                     preview what a token would see) and
 //                                     /api/memory/log (what agents read)
 //   an agent, with a memory token:    /api/memory, /principles, /decisions,
+//   (or a team's token, gorg_, which   the same addresses, answered from the
+//   reads the team's memory instead)  team's memory (src/teams.ts)
 //                                     /rejected, /why, /check, /directions,
 //                                     /decision-log, and /mcp (the
 //                                     same as MCP over HTTP)
@@ -25,6 +27,8 @@ import { MEMORY_TOOLS, MEMORY_TOOL_NAMES, MemorySource, callMemoryTool, memoryFo
 import { memoryMarkdown, citedIn } from '../../src/core/memory';
 
 export const TOKEN_PREFIX = 'gmem_';
+/** A team's agent token: the same addresses, the team's memory. Made and checked by src/teams.ts. */
+export const ORG_PREFIX = 'gorg_';
 const TOKEN = /^gmem_[\w-]{43}$/;
 const ID = /^[a-f0-9]{24}$/;
 /** The most live tokens one account may hold, the longest one may last, and how many reads are kept. */
@@ -33,6 +37,13 @@ const PRIVATE = { 'cache-control': 'private, no-store' };
 
 interface Token { id: string; user_id: string; name: string; projects: string; created_at: string; expires_at: string; revoked_at: string | null; last_used_at: string | null; suspended_at: string | null }
 type RateName = 'memoryToken' | 'memoryOwner' | 'memoryIP';
+
+/** Whoever an agent's token reads for: a person, or a team. Where its memory comes from, and where its reads are written down. */
+export interface Reader {
+  kind: 'person' | 'team';
+  source(): Promise<MemorySource>;
+  record(what: string, project: string | null, ids: string[], status?: number): Promise<void>;
+}
 
 export interface MemoryDeps {
   db: DB;
@@ -48,6 +59,8 @@ export interface MemoryDeps {
   id(): string;
   secret(): string;
   sha256(s: string): Promise<string>;
+  /** A team's token (gorg_): the reader it opens, or a refusal. Without it such a token is refused like any other stranger. */
+  team?(req: Request, raw: string): Promise<Reader>;
 }
 
 const bearer = (req: Request) => /^Bearer (.+)$/.exec(req.headers.get('authorization') ?? '')?.[1];
@@ -61,9 +74,14 @@ export function createMemory(d: MemoryDeps) {
   const { db, one, many, run, fail, json } = d;
   const iso = (ms = d.now()) => new Date(ms).toISOString();
 
-  /** The token an agent sent, if it is a live one. Each way it can fail says so, in words an agent can pass on. */
-  async function agent(req: Request): Promise<Token> {
+  /** Whoever the token an agent sent reads for, if it is a live one. Each way it can fail says so, in words an agent can pass on. */
+  async function agent(req: Request): Promise<Reader> {
     const raw = bearer(req);
+    if (raw && raw.startsWith(ORG_PREFIX) && d.team) return d.team(req, raw);
+    const t = await personal(req, raw);
+    return { kind: 'person', source: () => sourceFor(t.user_id, scopeOf(t.projects)), record: (what, project, ids, status) => record(t, what, project, ids, status) };
+  }
+  async function personal(req: Request, raw: string | undefined): Promise<Token> {
     if (!raw || !raw.startsWith(TOKEN_PREFIX)) return fail(401, 'This needs a memory token. The person makes one in Ghast: Settings, Agents.');
     if (!TOKEN.test(raw)) { await d.hit(req, 'memoryIP'); return fail(401, 'That isn’t a memory token.'); }
     const t = await one<Token>('SELECT t.*, u.suspended_at FROM memory_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ?', await d.sha256(raw));
@@ -92,40 +110,42 @@ export function createMemory(d: MemoryDeps) {
   }
 
   /** One read by an agent: answered from the private copy, and written down whatever the outcome. */
-  async function read(t: Token, what: string, rawProject: unknown, answer: (src: MemorySource, project: string | null) => { body: unknown; cited: string[] }): Promise<Response> {
-    const allowed = scopeOf(t.projects), src = await sourceFor(t.user_id, allowed);
+  async function read(t: Reader, what: string, rawProject: unknown, answer: (src: MemorySource, project: string | null) => { body: unknown; cited: string[] }): Promise<Response> {
+    const src = await t.source();
     let project: string | null;
     try { project = projectFor(src, rawProject); }
-    catch (e) { await record(t, what, typeof rawProject === 'string' ? rawProject : null, [], 403); return fail(403, (e as Error).message); }
+    catch (e) { await t.record(what, typeof rawProject === 'string' ? rawProject : null, [], 403); return fail(403, (e as Error).message); }
     let out: { body: unknown; cited: string[] };
     try { out = answer(src, project); }
-    catch (e) { await record(t, what, project, [], 400); return fail(400, (e as Error).message); }
-    await record(t, what, project, out.cited);
+    catch (e) { await t.record(what, project, [], 400); return fail(400, (e as Error).message); }
+    await t.record(what, project, out.cited);
     return json(out.body, 200, PRIVATE);
   }
 
   /** MCP over HTTP: one JSON-RPC message in, one out. Stateless, read-only, the memory tools only. */
-  async function mcp(req: Request, t: Token): Promise<Response> {
+  async function mcp(req: Request, t: Reader): Promise<Response> {
     const msg = await d.body(req).catch(() => null) as any;
     if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Send one JSON-RPC 2.0 message.' } }, 400);
     if (msg.id === undefined || msg.id === null) return new Response(null, { status: 202 });
     const reply = (result: unknown) => json({ jsonrpc: '2.0', id: msg.id, result }, 200, PRIVATE);
     switch (msg.method) {
       case 'initialize':
-        return reply({ protocolVersion: typeof msg.params?.protocolVersion === 'string' ? msg.params.protocolVersion.slice(0, 20) : '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'ghast-memory', version: '1' },
-          instructions: 'Ghast holds a designer’s design memory: principles, decisions, dead ends and their reasons, learned from their own archive. Read get_design_memory before designing, and check_against_memory before building a proposal. Quoted words are the designer’s own. Never invent a reason.' });
+        return reply({ protocolVersion: typeof msg.params?.protocolVersion === 'string' ? msg.params.protocolVersion.slice(0, 20) : '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: t.kind === 'team' ? 'ghast-team-memory' : 'ghast-memory', version: '1' },
+          instructions: t.kind === 'team'
+            ? 'Ghast holds a team’s design memory: principles, decisions, dead ends and their reasons, from the work its members chose to share. Projects are named handle/Project, by whose they are. Read get_design_memory before designing, and check_against_memory before building a proposal. Quoted words are the named member’s own. Never invent a reason.'
+            : 'Ghast holds a designer’s design memory: principles, decisions, dead ends and their reasons, learned from their own archive. Read get_design_memory before designing, and check_against_memory before building a proposal. Quoted words are the designer’s own. Never invent a reason.' });
       case 'ping': return reply({});
       case 'tools/list': return reply({ tools: MEMORY_TOOLS });
       case 'tools/call': {
         const tool = String(msg.params?.name ?? ''), args = msg.params?.arguments ?? {};
         if (!MEMORY_TOOL_NAMES.has(tool)) return reply({ content: [{ type: 'text', text: `Unknown tool: ${tool.slice(0, 60)}` }], isError: true });
-        const allowed = scopeOf(t.projects), src = await sourceFor(t.user_id, allowed);
+        const src = await t.source();
         try {
           const a = callMemoryTool(tool, args, src);
-          await record(t, `mcp:${tool}`, a.project, a.cited);
+          await t.record(`mcp:${tool}`, a.project, a.cited);
           return reply({ content: [{ type: 'text', text: a.text }] });
         } catch (e) {
-          await record(t, `mcp:${tool}`, typeof args?.project === 'string' ? args.project : null, [], 403);
+          await t.record(`mcp:${tool}`, typeof args?.project === 'string' ? args.project : null, [], 403);
           return reply({ content: [{ type: 'text', text: (e as Error).message }], isError: true });
         }
       }
@@ -146,7 +166,7 @@ export function createMemory(d: MemoryDeps) {
       const m = req.method, [a, b, c] = parts;
       // The person: their tokens and the record of reads. A memory token opens none of this.
       if (a === 'tokens' || a === 'log') {
-        if ((bearer(req) ?? '').startsWith(TOKEN_PREFIX)) return fail(401, 'A memory token can only read the memory.');
+        if ((bearer(req) ?? '').startsWith(TOKEN_PREFIX) || (bearer(req) ?? '').startsWith(ORG_PREFIX)) return fail(401, 'A memory token can only read the memory.');
         const user = await d.need(req);
         if (a === 'log' && !b && m === 'GET') {
           const most = Math.min(Math.max(Number(url.searchParams.get('limit')) || 100, 1), 500);

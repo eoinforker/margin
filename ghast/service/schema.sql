@@ -83,5 +83,49 @@ CREATE TABLE IF NOT EXISTS attest_log (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS attest_content ON attest_log (user_id, content);
 CREATE UNIQUE INDEX IF NOT EXISTS attest_hash ON attest_log (hash);
+CREATE TABLE IF NOT EXISTS teams (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, owner_id TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'team', billing TEXT NOT NULL DEFAULT 'preview',
+  retention_days INTEGER NOT NULL DEFAULT 365, sso TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS teams_owner ON teams (owner_id);
+CREATE TABLE IF NOT EXISTS team_members (
+  team_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL, joined_at TEXT NOT NULL, invited_by TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (team_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS team_members_user ON team_members (user_id);
+CREATE TABLE IF NOT EXISTS team_invites (
+  id TEXT PRIMARY KEY, team_id TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, role TEXT NOT NULL, email TEXT NOT NULL DEFAULT '', shares TEXT NOT NULL DEFAULT '[]',
+  created_by TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, uses INTEGER NOT NULL DEFAULT 0, max_uses INTEGER NOT NULL DEFAULT 1, revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS team_invites_team ON team_invites (team_id, created_at);
+CREATE TABLE IF NOT EXISTS team_shares (
+  id TEXT PRIMARY KEY, team_id TEXT NOT NULL, user_id TEXT NOT NULL, what TEXT NOT NULL, ref TEXT NOT NULL, direction TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS team_shares_once ON team_shares (team_id, user_id, what, ref, direction);
+CREATE INDEX IF NOT EXISTS team_shares_user ON team_shares (user_id);
+CREATE TABLE IF NOT EXISTS team_guest_shares (team_id TEXT NOT NULL, user_id TEXT NOT NULL, share_id TEXT NOT NULL, PRIMARY KEY (team_id, user_id, share_id));
+CREATE TABLE IF NOT EXISTS team_tokens (
+  id TEXT PRIMARY KEY, team_id TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, name TEXT NOT NULL, projects TEXT NOT NULL DEFAULT '*',
+  created_by TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, revoked_at TEXT, last_used_at TEXT
+);
+CREATE INDEX IF NOT EXISTS team_tokens_team ON team_tokens (team_id, created_at);
+CREATE TABLE IF NOT EXISTS team_reads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, team_id TEXT NOT NULL, token_id TEXT NOT NULL DEFAULT '', who TEXT NOT NULL, at TEXT NOT NULL,
+  what TEXT NOT NULL, project TEXT NOT NULL DEFAULT '', blocks TEXT NOT NULL DEFAULT '[]', owners TEXT NOT NULL DEFAULT '[]', status INTEGER NOT NULL DEFAULT 200
+);
+CREATE INDEX IF NOT EXISTS team_reads_team ON team_reads (team_id, id);
+CREATE TABLE IF NOT EXISTS team_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, team_id TEXT NOT NULL, at TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS team_events_team ON team_events (team_id, id);
+CREATE TABLE IF NOT EXISTS team_sso_starts (
+  state_hash TEXT PRIMARY KEY, team_id TEXT NOT NULL, user_id TEXT NOT NULL, nonce TEXT NOT NULL, verifier TEXT NOT NULL, redirect TEXT NOT NULL, expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS team_sso_links (
+  team_id TEXT NOT NULL, user_id TEXT NOT NULL, subject TEXT NOT NULL, email TEXT NOT NULL DEFAULT '', at TEXT NOT NULL,
+  PRIMARY KEY (team_id, user_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS team_sso_subject ON team_sso_links (team_id, subject);
 CREATE TABLE IF NOT EXISTS _migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL);
-INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql'), ('0003_gone', 'schema.sql'), ('0004_sync', 'schema.sql'), ('0005_profiles', 'schema.sql'), ('0006_memory', 'schema.sql'), ('0007_process', 'schema.sql');
+INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql'), ('0003_gone', 'schema.sql'), ('0004_sync', 'schema.sql'), ('0005_profiles', 'schema.sql'), ('0006_memory', 'schema.sql'), ('0007_process', 'schema.sql'), ('0008_teams', 'schema.sql');

@@ -10,9 +10,11 @@
 import { Mailer, mailerFrom } from './mail';
 import { Feed, jsonFeed, robots, rssFeed, sitemap } from './feeds';
 import { Site, blockPage, explorePage, gonePage, linkPage, messagePage, notFoundPage, profilePage, reportPage, resetPage, roomPage } from './pages';
-import { BLOB_MAX, CHUNK, createSync } from './sync';
+import { BLOB_MAX, CHUNK, createSync, partKey } from './sync';
 import { csrfOf, withWeb } from './web';
 import { createMemory } from './memory';
+import { createTeams } from './teams';
+import { BILLING, PLANS, teamLimits } from '../../src/core/plans';
 import { createAttest, receiptOf as receiptOfRow } from './attest';
 import { Process, ProcessMarks, VerifyView, WorkItem, badgeSVG, embedPage, processJSON, processPage, verifyPage, workItem } from './process';
 import { VERIFY_SCRIPT } from './verifyscript';
@@ -46,6 +48,8 @@ export interface Env {
   MAX_ARCHIVE_BYTES?: string;
   /** The Ed25519 key the process record is signed with: PKCS#8, base64 (a secret). Without it nothing is attested. */
   ATTEST_KEY?: string;
+  /** Ghast for teams: the most teams one person may own, people in a team, shares in a team, live agent tokens and open invitations. Configuration only, never sold against. */
+  TEAM_MAX_TEAMS?: string; TEAM_MAX_PEOPLE?: string; TEAM_MAX_SHARES?: string; TEAM_MAX_TOKENS?: string; TEAM_MAX_INVITES?: string;
 }
 
 export interface PublicBlock {
@@ -112,6 +116,8 @@ export const RATES = {
   syncUser: [6000, 3600], blobUser: [30000, 3600],
   // The design memory: reads per agent token, tokens made per account, and tokens that weren't, per caller.
   memoryToken: [600, 3600], memoryOwner: [60, 3600], memoryIP: [300, 3600],
+  // Teams: what a person does in their teams, invitations they make, and invitations tried.
+  teamUser: [3000, 3600], teamInvite: [60, 3600], teamJoin: [60, 3600],
 } satisfies Record<string, [number, number]>;
 export type RateName = keyof typeof RATES;
 export const REPORT_REASONS = ['spam', 'harassment', 'copyright', 'sexual', 'violence', 'illegal', 'other'] as const;
@@ -137,7 +143,7 @@ export function pictureType(b: Uint8Array): string | null {
   if (is(0, 0x52, 0x49, 0x46, 0x46) && is(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
   return null;
 }
-const RESERVED = new Set(['api', 'files', 'explore', 'about', 'login', 'signup', 'settings', 'admin', 'ghast', 'help', 'static', 'assets', 'www', 'u', 'room', 'rooms', 'verify', 'reset', 'report', 'privacy', 'terms', 'fonts', 'feed', 'download', 'manifesto', 'changelog', 's', 'sync', 'share', 'app', 'web']);
+const RESERVED = new Set(['api', 'files', 'explore', 'about', 'login', 'signup', 'settings', 'admin', 'ghast', 'help', 'static', 'assets', 'www', 'u', 'room', 'rooms', 'verify', 'reset', 'report', 'privacy', 'terms', 'fonts', 'feed', 'download', 'manifesto', 'changelog', 's', 'sync', 'share', 'app', 'web', 'sso', 'teams', 'team', 'pricing', 'join']);
 const HANDLE = /^[a-z0-9][a-z0-9-]{1,29}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
 const HASH = /^[a-f0-9]{64}$/;
@@ -403,7 +409,7 @@ export function createApp(env: Env, opts: Options = {}) {
     const user = (await redeem(token, 'reset')) ?? fail(400, 'That link has expired or was already used. Ask for a new one.');
     await db.batch([
       db.prepare('UPDATE users SET pass = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?').bind(await hashPassword(pass), iso(), user.id),
-      db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM email_tokens WHERE user_id = ?').bind(user.id), memory.revokeAll(user.id, iso()),
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM email_tokens WHERE user_id = ?').bind(user.id), memory.revokeAll(user.id, iso()), teams.revokeAll(user.id, iso()),
     ]);
   }
 
@@ -422,7 +428,12 @@ export function createApp(env: Env, opts: Options = {}) {
   const sync = createSync({ db, files: env.FILES, maxBytes: max.archiveBytes, one, many, run, need: req => need(req), hit: (req, name, subject) => hit(req, name, subject), fail, json, read, body, iso: () => iso(), id, sha256, size,
     wrote: (user, records) => attest.note(user, records.flatMap(r => { const c = synced(r); return c ? [c] : []; }), 'sync') });
 
-  const memory = createMemory({ db, one, many, run, need: req => need(req), hit: (req, name, subject) => hit(req, name, subject), fail, json, body, now: clock, id, secret, sha256 });
+  const memory = createMemory({ db, one, many, run, need: req => need(req), hit: (req, name, subject) => hit(req, name, subject), fail, json, body, now: clock, id, secret, sha256,
+    team: (req, raw) => teams.reader(req, raw) });
+  const limitsForTeams = teamLimits(env as unknown as Record<string, unknown>);
+  const teams = createTeams({ db, one, many, run, need: req => need(req), hit: (req, name, subject) => hit(req, name, subject), fail, json, body, now: clock, id, secret, sha256, origin, limits: limitsForTeams,
+    mail: (to, subject, text) => post('team-invite', to, subject, text), mailOn: mail.configured, pictureType, fetch: opts.fetch ?? fetch,
+    part: async (user, hash, n) => { const f = await env.FILES.get(partKey(user, hash, n)); return f ? f.arrayBuffer() : null; } });
 
   const cursor = (at: string, rid: string) => url64(btoa(`${at}|${rid}`));
   function uncursor(c: string): [string, string] {
@@ -728,7 +739,7 @@ export function createApp(env: Env, opts: Options = {}) {
     if (a === 'status' && m === 'GET') return json({ ok: true, email: mail.configured, requireVerifiedEmail: mustVerify, reportReasons: REPORT_REASONS,
       limits: { blocksPerRoom: LIMITS.blocks, pictureBytes: LIMITS.file, roomBytes: max.roomBytes, accountBytes: max.accountBytes, rooms: max.rooms, sessionDays: SESSION_DAYS, archiveBytes: max.archiveBytes, fileBytes: BLOB_MAX, chunkBytes: CHUNK },
       // This service keeps a private archive for whoever signs in, and shares rooms by link as well as publicly.
-      sync: true, links: true });
+      sync: true, links: true, teams: true });
     if (a === 'sync') return sync.api(req, parts.slice(1), url);
     // The process record. Your own log, whole, with your session; one line, for anyone, only when it is on a public process page.
     if (a === 'attest' && b === 'log') return attest.api(req, parts.slice(1), url);
@@ -739,6 +750,9 @@ export function createApp(env: Env, opts: Options = {}) {
     }
     if (a === 'process' && b && c && !d && m === 'GET') return json(processJSON((await processOf(b, c)) ?? fail(404, 'That process isn’t public.')), 200, { 'cache-control': CACHE.page });
     if (a === 'memory') return memory.api(req, parts.slice(1), url);
+    // Ghast for teams. What it costs is said here, plainly: individuals free, teams in free preview, no checkout.
+    if (a === 'teams') return teams.api(req, parts.slice(1), url);
+    if (a === 'plans' && !b && m === 'GET') return json({ plans: PLANS, billing: BILLING, limits: limitsForTeams });
     if (a === 'admin') return admin(req, parts.slice(1), url);
 
     if (a === 'signup' && m === 'POST') {
@@ -800,7 +814,7 @@ export function createApp(env: Env, opts: Options = {}) {
       const user = await need(req), p = await body(req);
       await hit(req, 'passwordUser', user.id);
       if (!(await checkPassword(clip(p.current, 200), user.pass))) fail(403, 'That isn’t your current password.');
-      await db.batch([db.prepare('UPDATE users SET pass = ? WHERE id = ?').bind(await hashPassword(password(p.password)), user.id), db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), memory.revokeAll(user.id, iso())]);
+      await db.batch([db.prepare('UPDATE users SET pass = ? WHERE id = ?').bind(await hashPassword(password(p.password)), user.id), db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), memory.revokeAll(user.id, iso()), teams.revokeAll(user.id, iso())]);
       return json(await session(user));
     }
     if (a === 'me' && !b) {
@@ -814,6 +828,8 @@ export function createApp(env: Env, opts: Options = {}) {
           'place' in p ? clip(p.place, 60).replace(/\s+/g, ' ').trim() : user.place ?? '', 'link' in p ? webLink(p.link) : user.link ?? '', facts, keepsakes, user.id);
       }
       if (m === 'DELETE') {
+        // Out of every team first: what they shared goes with them, and a team they ran passes on or closes.
+        await teams.forget(user.id, user.handle);
         const rooms = await many<{ id: string }>('SELECT id FROM rooms WHERE user_id = ?', user.id);
         await db.batch([
           ...rooms.map(r => db.prepare('DELETE FROM blocks WHERE room_id = ?').bind(r.id)),
@@ -1002,6 +1018,8 @@ export function createApp(env: Env, opts: Options = {}) {
       return html(messagePage(s, 'Report sent', 'Thank you. Someone will look at this room. Its owner isn’t told who sent the report.'), 200, true);
     }
     if (m !== 'GET' && m !== 'HEAD') return fail(405, 'Not here.');
+    // Coming back from a team's identity provider. Never cached, never indexed, no referrer: its address carries a one-time code.
+    if (parts[0] === 'sso' && parts[1] === 'callback' && parts.length === 2) { const r = await teams.callback(url); return html(messagePage(s, r.title, r.words), r.ok ? 200 : 400, true); }
     if (parts[0] === 'files' && parts[1] && HASH.test(parts[1])) {
       // Asked every time, so a picture taken down stops being served even if its bytes are still stored.
       // The address is the hash of the bytes, so a browser that has them never needs them again.

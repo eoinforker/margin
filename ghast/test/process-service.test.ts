@@ -292,8 +292,8 @@ describe('service: migration 0007', () => {
     const migrations = readMigrations(path.join(__dirname, '..', 'service', 'migrations'));
     const db = sqliteDB(':memory:', '');
     await migrate(db, migrations.filter(m => m.id < '0007'));
-    expect(await migrate(db, migrations)).toEqual(['0007_process']);
-    expect(await migrate(db, migrations)).toEqual([]);
+    expect(await migrate(db, migrations.filter(m => m.id < '0008'))).toEqual(['0007_process']);
+    expect(await migrate(db, migrations.filter(m => m.id < '0008'))).toEqual([]);
     await db.prepare("INSERT INTO rooms (id, user_id, slug, title, created_at, updated_at) VALUES ('r', 'u', 's', 't', 'x', 'y')").run();
     expect(await db.prepare('SELECT work, process FROM rooms').first<any>()).toEqual({ work: 0, process: '' });
   });
