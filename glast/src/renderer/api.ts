@@ -1,0 +1,42 @@
+import { useEffect, useState } from 'react';
+import type { Entry, ProjectMeta, Settings, ThemeBoard } from '../core/types';
+
+export interface AppState {
+  entries: Entry[]; projects: ProjectMeta[]; themes: Record<string, ThemeBoard>; settings: Settings;
+  platform: string; gesture: string; doubleTap: boolean; shortcut: string; version: string;
+  archivePath: string; screenAccess: boolean;
+}
+
+interface Bridge {
+  call<T = any>(method: string, ...args: unknown[]): Promise<T>;
+  on(channel: string, fn: (...args: any[]) => void): () => void;
+  pathOf(file: File): string;
+}
+
+export const glast: Bridge = (window as any).glast;
+export const call = glast.call;
+
+export const media = (file?: string | null) => file ? `glast-media://m/${encodeURIComponent(file)}` : '';
+
+export function useAppState(): AppState | null {
+  const [state, setState] = useState<AppState | null>(null);
+  useEffect(() => {
+    call<AppState>('state').then(setState);
+    return glast.on('state', (s: AppState) => setState(s));
+  }, []);
+  return state;
+}
+
+export const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+export const fmtLong = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
+export function ago(iso: string): string {
+  const s = (Date.now() - Date.parse(iso)) / 1000;
+  if (s < 90) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  if (s < 86400 * 14) return `${Math.round(s / 86400)} days ago`;
+  if (s < 86400 * 70) return `${Math.round(s / 604800)} weeks ago`;
+  return `${Math.round(s / 2592000)} months ago`;
+}

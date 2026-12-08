@@ -1,0 +1,114 @@
+{
+  "name": "glast",
+  "productName": "Glast",
+  "version": "0.7.0",
+  "description": "Document your design process while you work. For Mac and Windows.",
+  "main": "dist/main.js",
+  "author": "Glast",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dist": "node build.mjs && electron-builder --publish never",
+    "dist:dir": "node build.mjs && electron-builder --dir --publish never",
+    "e2e": "node build.mjs && node test/e2e.cjs",
+    "icons": "node scripts/icons.cjs",
+    "look": "node build.mjs && node scripts/look.cjs shots"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "uiohook-napi": "^1.5.4"
+  },
+  "devDependencies": {
+    "@fontsource-variable/fraunces": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0",
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.65.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0"
+  },
+  "build": {
+    "appId": "app.glast.desktop",
+    "productName": "Glast",
+    "artifactName": "Glast-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "dist/**",
+      "!dist/**/*.map",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "dist/mcp.js",
+      "node_modules/uiohook-napi/**"
+    ],
+    "extraResources": [
+      {
+        "from": "assets",
+        "to": "assets",
+        "filter": [
+          "*.png"
+        ]
+      },
+      {
+        "from": "../Resources/Demo",
+        "to": "Demo"
+      }
+    ],
+    "icon": "assets/icon.png",
+    "mac": {
+      "category": "public.app-category.graphics-design",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSScreenCaptureUsageDescription": "Glast keeps pictures of your design work as it changes.",
+        "NSAppleEventsUsageDescription": "Glast reads the window title and page address of what you capture, so it can link back to it.",
+        "LSUIElement": false
+      }
+    },
+    "dmg": {
+      "title": "Glast"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Glast"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "category": "Graphics"
+    },
+    "npmRebuild": false
+  }
+}

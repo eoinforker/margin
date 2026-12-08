@@ -1,0 +1,424 @@
+import { BrowserWindow, Menu, Tray, app, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, net, protocol, shell } from 'electron';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { gestureLabel } from '../core/gesture';
+import { answer, Question } from '../core/questions';
+import { Archive } from '../core/store';
+import { LensID, agentPrompt, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../core/story';
+import { Entry, ProjectMeta, Settings, ThemeBoard, newEntry } from '../core/types';
+import { Capture } from './capture';
+import { writeImage, writeText } from './clip';
+import { Island } from './island';
+import { FrontTracker, startDoubleTap, stopDoubleTap } from './platform';
+import { Sources } from './sources';
+
+const isMac = process.platform === 'darwin';
+const testing = !!process.env.GLAST_TEST;
+if (process.env.GLAST_HOME) app.setPath('userData', process.env.GLAST_HOME);
+app.setName('Glast');
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'glast-media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } },
+]);
+
+const dist = __dirname;
+const rendererFile = path.join(dist, 'index.html');
+const preload = path.join(dist, 'preload.js');
+const resources = app.isPackaged ? process.resourcesPath : path.join(dist, '..');
+const demoDir = app.isPackaged ? path.join(process.resourcesPath, 'Demo') : path.join(dist, '..', '..', 'Resources', 'Demo');
+const asset = (name: string) => path.join(app.isPackaged ? process.resourcesPath : path.join(dist, '..'), 'assets', name);
+
+let archive: Archive;
+let main: BrowserWindow | undefined;
+let tray: Tray | undefined;
+let capture: Capture;
+let island: Island;
+let sources: Sources;
+let front: FrontTracker;
+let doubleTapOn = false;
+let quitting = false;
+
+if (!testing && !app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => showMain());
+
+app.whenReady().then(() => {
+  archive = new Archive(path.join(app.getPath('userData'), 'Archive'));
+  archive.mediaFallbacks.push(file => {
+    if (!file.startsWith('demo-')) return null;
+    const p = path.join(demoDir, 'images', file.slice(5));
+    return fs.existsSync(p) ? p : null;
+  });
+  seedExamples();
+  archive.watch();
+
+  protocol.handle('glast-media', request => {
+    const url = new URL(request.url);
+    const name = decodeURIComponent(url.pathname.slice(1));
+    if (url.hostname === 'shot') {
+      const shot = capture.shots.get(name);
+      if (!shot) return new Response('', { status: 404 });
+      return new Response(new Uint8Array(shot.image.toJPEG(92)), { headers: { 'content-type': 'image/jpeg' } });
+    }
+    const file = archive.mediaPath(name);
+    if (!file) return new Response('', { status: 404 });
+    // Forwarding the headers keeps range requests working, so recordings can seek.
+    return net.fetch(pathToFileURL(file).toString(), { headers: request.headers });
+  });
+
+  front = new FrontTracker();
+  island = new Island();
+  island.preload = preload;
+  island.target = () => ({ file: rendererFile, hash: 'island' });
+  capture = new Capture(archive, front, island);
+  capture.preload = preload;
+  capture.onRendererURL = hash => ({ file: rendererFile, hash });
+  sources = new Sources(archive, front, capture, island);
+  island.onIgnored = () => {};
+
+  applyAppearance();
+  wireIPC();
+  buildMenu();
+  if (!testing) buildTray();
+  registerShortcuts();
+  if (!testing) { front.start(); sources.start(); island.warm(); }
+
+  archive.on('change', () => { broadcast(); refreshTray(); });
+  archive.on('settings', () => { applyAppearance(); registerShortcuts(); refreshTray(); broadcast(); sources.rewatch(); });
+
+  showMain();
+  app.on('activate', () => showMain());
+});
+
+app.on('window-all-closed', () => { /* Glast keeps running in the tray */ if (testing) app.quit(); });
+app.on('before-quit', () => { quitting = true; archive?.close(); sources?.stop(); front?.stop(); stopDoubleTap(); });
+app.on('will-quit', () => globalShortcut.unregisterAll());
+
+// MARK: Windows
+
+function showMain(route?: string) {
+  if (main && !main.isDestroyed()) {
+    if (main.isMinimized()) main.restore();
+    main.show(); main.focus();
+    if (route) main.webContents.send('route', route);
+    return;
+  }
+  main = new BrowserWindow({
+    width: 1320, height: 860, minWidth: 880, minHeight: 560, show: false,
+    title: 'Glast',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f0f0f' : '#ffffff',
+    titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
+    titleBarOverlay: isMac ? undefined : overlayColors(),
+    trafficLightPosition: { x: 16, y: 18 },
+    icon: isMac ? undefined : asset('icon.png'),
+    webPreferences: { preload, sandbox: false, spellcheck: true },
+  });
+  main.loadFile(rendererFile, { hash: route ?? '' });
+  main.once('ready-to-show', () => main?.show());
+  main.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  main.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
+  main.on('close', e => {
+    // Closing the window leaves Glast capturing from the tray.
+    if (!quitting && !testing && tray) { e.preventDefault(); main?.hide(); }
+  });
+  main.on('closed', () => { main = undefined; });
+}
+
+function overlayColors() {
+  const dark = nativeTheme.shouldUseDarkColors;
+  return { color: dark ? '#0f0f0f' : '#ffffff', symbolColor: dark ? '#ededed' : '#111111', height: 44 };
+}
+
+function applyAppearance() {
+  nativeTheme.themeSource = archive.settings.appearance;
+  if (!isMac && main && !main.isDestroyed()) try { main.setTitleBarOverlay(overlayColors()); } catch { /* not on this platform */ }
+}
+nativeTheme.on('updated', () => { if (!isMac && main && !main.isDestroyed()) try { main.setTitleBarOverlay(overlayColors()); } catch { /* */ } });
+
+function broadcast() {
+  for (const w of BrowserWindow.getAllWindows()) w.webContents.send('state', snapshot());
+}
+
+function snapshot() {
+  return {
+    entries: archive.entries, projects: archive.projects, themes: archive.themes, settings: archive.settings,
+    platform: process.platform, gesture: doubleTapOn ? gestureLabel(process.platform) : shortcutLabel(archive.settings.shortcut),
+    doubleTap: doubleTapOn, shortcut: shortcutLabel(archive.settings.shortcut), version: app.getVersion(),
+    archivePath: archive.root, screenAccess: capture.hasScreenAccess(),
+  };
+}
+
+function shortcutLabel(accel: string) {
+  return accel.replace('CommandOrControl', isMac ? '⌘' : 'Ctrl').replace('Shift', isMac ? '⇧' : 'Shift').replace('Alt', isMac ? '⌥' : 'Alt').replace(/\+/g, isMac ? '' : '+');
+}
+
+// MARK: Shortcuts, tray, menu
+
+function registerShortcuts() {
+  globalShortcut.unregisterAll();
+  const s = archive.settings;
+  try { globalShortcut.register(s.shortcut, () => capture.shoot()); } catch { /* a taken shortcut: the tray still works */ }
+  if (testing) return;
+  if (s.doubleTap && !doubleTapOn) doubleTapOn = startDoubleTap(() => capture.shoot());
+  if (!s.doubleTap && doubleTapOn) { stopDoubleTap(); doubleTapOn = false; }
+}
+
+function buildTray() {
+  try {
+    const img = nativeImage.createFromPath(asset(isMac ? 'trayTemplate.png' : 'tray.png'));
+    if (isMac) img.setTemplateImage(true);
+    tray = new Tray(img);
+    tray.setToolTip('Glast');
+    tray.on('click', () => { if (!isMac) showMain(); });
+    refreshTray();
+  } catch { tray = undefined; }
+}
+
+function refreshTray() {
+  if (!tray) return;
+  const s = archive.settings;
+  const mode = (id: Settings['mode'], label: string): Electron.MenuItemConstructorOptions => ({ label, type: 'radio', checked: s.mode === id, click: () => archive.saveSettings({ mode: id }) });
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: `Capture   ${snapshot().gesture}`, click: () => capture.shoot() },
+    { label: 'Capture an area', click: () => capture.openOverlay('shot') },
+    { label: 'Record an area', click: () => capture.openOverlay('record') },
+    { type: 'separator' },
+    { label: 'Project', submenu: archive.projects.filter(p => !p.archived).map(p => ({ label: p.name, type: 'radio' as const, checked: p.name === s.currentProject, click: () => archive.saveSettings({ currentProject: p.name }) })) },
+    { label: 'Documenting', submenu: [mode('quiet', 'Quiet: capture for me, never ask'), mode('remind', 'Remind: also ask, rarely'), mode('off', 'Off: only my own captures')] },
+    { type: 'separator' },
+    { label: 'Open Glast', click: () => showMain() },
+    { label: 'This week’s look-back', click: () => showMain('review') },
+    { type: 'separator' },
+    { label: 'Quit Glast', role: 'quit' },
+  ]));
+}
+
+function buildMenu() {
+  const template: Electron.MenuItemConstructorOptions[] = [
+    ...(isMac ? [{ role: 'appMenu' as const }] : []),
+    { label: 'File', submenu: [
+      { label: 'Capture', accelerator: archive.settings.shortcut, click: () => capture.shoot() },
+      { label: 'Bring Files In…', accelerator: 'CommandOrControl+O', click: () => pickFiles(archive.settings.currentProject) },
+      { type: 'separator' },
+      isMac ? { role: 'close' } : { role: 'quit' },
+    ] },
+    { role: 'editMenu' },
+    { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
+    { role: 'windowMenu' },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+// MARK: Examples
+
+/** A first launch starts with the two shipped projects to explore. Their pictures stay in the app. */
+function seedExamples() {
+  if (archive.entries.length || !archive.settings.examples || fs.existsSync(path.join(archive.root, '.seeded'))) return;
+  try {
+    const demo: Entry[] = JSON.parse(fs.readFileSync(path.join(demoDir, 'entries.json'), 'utf8'));
+    archive.entries.push(...demo);
+    archive.projects = [{ name: 'Umbrella', about: 'An example project: a browser extension that helps teens use AI safely.' }, { name: 'Margin', about: 'An example project: how Glast’s predecessor, Margin, was designed, captured with itself.' }];
+    archive.settings.currentProject = 'Inbox';
+    archive.projects.push({ name: 'Inbox' });
+    archive.flush(); archive.saveProjects(); archive.saveSettings();
+    fs.writeFileSync(path.join(archive.root, '.seeded'), '');
+  } catch { /* no examples in this build */ }
+}
+
+// MARK: What the windows can ask for
+
+type Handler = (...args: any[]) => unknown;
+
+function wireIPC() {
+  const api: Record<string, Handler> = {
+    state: () => snapshot(),
+
+    // Entries
+    update: (id: string, patch: Partial<Entry>) => archive.update(id, patch),
+    remove: (ids: string[]) => archive.remove(ids),
+    addNote: (project: string, fields: Partial<Entry>) => {
+      const e = newEntry(fields.kind ?? 'note', project);
+      Object.assign(e, fields, { origin: 'manual' });
+      return archive.add(e);
+    },
+    move: (ids: string[], project: string) => { for (const id of ids) archive.update(id, { project }); },
+    answer: (q: Question, text: string) => {
+      const r = answer(q, text);
+      if (r.patch) archive.update(r.patch.id, r.patch.patch);
+      if (r.add) archive.add(r.add);
+    },
+
+    // Projects
+    createProject: (name: string) => { const n = name.trim(); if (!n) return; archive.project(n); archive.saveSettings({ currentProject: n }); archive.emit('change'); },
+    updateProject: (name: string, patch: Partial<ProjectMeta>) => { archive.updateProject(name, patch); sources.rewatch(); },
+    removeProject: (name: string) => archive.removeProject(name),
+    saveThemes: (project: string, board: ThemeBoard) => { archive.themes[project] = board; archive.saveThemes(); },
+    saveSettings: (patch: Partial<Settings>) => archive.saveSettings(patch),
+
+    // Capturing
+    shoot: () => { main?.hide(); setTimeout(() => capture.openOverlay('shot'), 180); },
+    record: () => { main?.hide(); setTimeout(() => capture.openOverlay('record'), 180); },
+    snapshotNow: () => sources.autoCapture(true),
+    pickFiles: (project: string) => pickFiles(project),
+    importPaths: (project: string, paths: string[]) => paths.map(p => capture.importFile(p, project, 'import')).filter(Boolean).length,
+    openScreenSettings: () => capture.openScreenSettings(),
+
+    // Sources
+    pickRepo: async (project: string) => {
+      const dir = await pickFolder('Choose the project’s repository');
+      if (!dir) return null;
+      archive.updateProject(project, { repo: dir });
+      try { return { dir, added: await sources.pullGit(project) }; }
+      catch (e) { archive.updateProject(project, { repo: undefined }); return { error: (e as Error).message }; }
+    },
+    pullGit: (project: string) => sources.pullGit(project).catch(e => ({ error: e.message })),
+    pickWatchFolder: async (project: string) => {
+      const dir = await pickFolder('Choose a folder to follow');
+      if (!dir) return null;
+      const p = archive.project(project);
+      archive.updateProject(project, { folders: [...new Set([...(p.folders ?? []), dir])] });
+      const added = sources.importFolder(project, dir);
+      sources.rewatch();
+      return { dir, added };
+    },
+    pullFigma: (project: string) => sources.pullFigma(project).then(added => ({ added })).catch(e => ({ error: e.message })),
+    importMargin: () => importMargin(),
+
+    // Telling
+    handoff: (project: string, opts: { since?: number; agent?: string }) => handoff(project, opts),
+    tell: (project: string, lens: LensID, format: 'md' | 'html', since?: number) => tell(project, lens, format, since),
+    copyContext: async (project: string, ids: string[]) => {
+      const picked = archive.entries.filter(e => ids.includes(e.id));
+      const text = contextBlock(project, picked, f => archive.mediaPath(f));
+      await writeText(text);
+      return picked.length;
+    },
+    copy: (text: string) => writeText(text),
+    copyImage: (file: string) => { const p = archive.mediaPath(file); if (p) return writeImage(nativeImage.createFromPath(p)); },
+    mcpConfig: () => mcpConfig(),
+
+    // Opening things
+    openExternal: (url: string) => { if (/^(https?|figma|claude|cursor|vscode):/.test(url)) shell.openExternal(url); },
+    openPath: (p: string) => shell.openPath(p),
+    reveal: (file: string) => { const p = archive.mediaPath(file); if (p) shell.showItemInFolder(p); },
+    revealPath: (p: string) => shell.showItemInFolder(p),
+    showMain: (route?: string) => showMain(route),
+
+    // The island
+    'island:why': (id: string, text: string) => { if (text.trim()) archive.update(id, { rationale: text.trim() }); island.hide(); },
+    'island:pivot': (id: string, on: boolean) => archive.update(id, { pivot: on }),
+    'island:hold': () => island.hold(),
+    'island:dismiss': () => island.hide(),
+    'island:action': (name: string) => {
+      island.hide();
+      if (name === 'capture') setTimeout(() => capture.shoot(), 280);
+      if (name === 'review') showMain('review');
+      if (name === 'screen-access') capture.openScreenSettings();
+      if (name === 'open') showMain();
+    },
+    'island:recorded': (data: ArrayBuffer | null, poster: ArrayBuffer | null, ext: string, duration: number, size?: { width: number; height: number }) =>
+      capture.recordingDone(data ? Buffer.from(data) : null, poster ? Buffer.from(poster) : null, ext, duration, size),
+
+    // The overlay
+    'overlay:done': (token: string, rect: any, mode: 'shot' | 'record') => capture.overlayDone(token, rect, mode),
+    'overlay:cancel': () => capture.closeOverlay(),
+  };
+
+  ipcMain.handle('glast', async (_e, method: string, ...args: unknown[]) => {
+    const fn = api[method];
+    if (!fn) throw new Error(`Unknown request: ${method}`);
+    return fn(...args);
+  });
+
+  // For end-to-end tests: drive what a gesture would.
+  if (testing) (globalThis as any).__glast = { archive, capture, island, sources, front, showMain };
+}
+
+async function pickFolder(title: string): Promise<string | null> {
+  const r = await dialog.showOpenDialog({ title, properties: ['openDirectory'] });
+  return r.canceled ? null : r.filePaths[0];
+}
+
+async function pickFiles(project: string) {
+  const r = await dialog.showOpenDialog({ title: `Bring files into ${project}`, properties: ['openFile', 'multiSelections'] });
+  if (r.canceled) return 0;
+  return r.filePaths.map(p => capture.importFile(p, project, 'import')).filter(Boolean).length;
+}
+
+/** An archive made with Margin on this Mac comes over as it is. */
+async function importMargin(): Promise<{ added: number } | { error: string } | null> {
+  const guess = path.join(app.getPath('appData'), 'Margin', 'Archive');
+  const r = await dialog.showOpenDialog({ title: 'Choose a Margin archive (the folder with entries.json)', defaultPath: fs.existsSync(guess) ? guess : undefined, properties: ['openDirectory'] });
+  if (r.canceled) return null;
+  const dir = r.filePaths[0];
+  let theirs: Entry[];
+  try { theirs = JSON.parse(fs.readFileSync(path.join(dir, 'entries.json'), 'utf8')); } catch { return { error: 'There’s no entries.json in that folder.' }; }
+  const have = new Set(archive.entries.map(e => e.id));
+  let added = 0;
+  for (const e of theirs) {
+    if (!e?.id || have.has(e.id)) continue;
+    for (const f of [e.imageFile, e.mediaFile, ...(e.frames ?? []).flatMap(x => [x.imageFile, x.mediaFile])]) {
+      if (!f) continue;
+      const from = path.join(dir, 'images', f), to = path.join(archive.imagesDir, f);
+      try { if (!fs.existsSync(to)) fs.copyFileSync(from, to); } catch { /* a picture still in iCloud is skipped */ }
+    }
+    archive.add({ ...e, origin: e.origin ?? 'import' }); added++;
+  }
+  return { added };
+}
+
+// MARK: Handing off and telling
+
+async function handoff(project: string, opts: { since?: number; agent?: string }) {
+  const plan = handoffPlan(project, archive.entries, { since: opts.since, about: archive.project(project).about });
+  const folder = path.join(docs(), 'Glast Handoff', safe(project));
+  const captures = path.join(folder, 'captures');
+  fs.mkdirSync(captures, { recursive: true });
+  for (const t of plan.texts) fs.writeFileSync(path.join(folder, t.name), t.contents);
+  let copied = 0;
+  for (const f of plan.files) {
+    const from = archive.mediaPath(f);
+    const to = path.join(captures, f);
+    if (from && !fs.existsSync(to)) { try { fs.copyFileSync(from, to); } catch { continue; } }
+    if (from) copied++;
+  }
+  const prompt = agentPrompt(project, opts.since, folder);
+  await writeText(prompt);
+  if (opts.agent === 'claude') {
+    const q = encodeURIComponent(agentPrompt(project, opts.since));
+    shell.openExternal(`claude://code/new?q=${q}&folder=${encodeURIComponent(folder)}`).catch(() => shell.openPath(folder));
+  } else if (opts.agent === 'folder') shell.openPath(folder);
+  return { folder, files: copied, prompt };
+}
+
+async function tell(project: string, lens: LensID, format: 'md' | 'html', since?: number) {
+  const s = skeleton(lens, project, archive.entries, { since });
+  const folder = path.join(docs(), 'Glast', safe(project), lens);
+  const captures = path.join(folder, 'captures');
+  fs.mkdirSync(captures, { recursive: true });
+  for (const f of filesIn(s)) {
+    const from = archive.mediaPath(f);
+    if (from && !fs.existsSync(path.join(captures, f))) try { fs.copyFileSync(from, path.join(captures, f)); } catch { /* skip */ }
+  }
+  const name = format === 'html' ? 'index.html' : `${safe(project)} ${s.lens.name.toLowerCase()}.md`;
+  const file = path.join(folder, name);
+  fs.writeFileSync(file, format === 'html' ? renderHTML(s) : renderMarkdown(s, { bare: lens === 'agent' }));
+  if (!testing) { if (format === 'html') shell.openPath(file); else shell.showItemInFolder(file); }
+  return { file, folder };
+}
+
+/** Where tellings and handoffs are written. */
+const docs = () => process.env.GLAST_DOCS || app.getPath('documents');
+const safe = (name: string) => name.replace(/[/:\\?%*|"<>]/g, '-').trim() || 'Project';
+
+/** How an agent reaches the archive itself: a small MCP server, started by the agent's app. */
+function mcpConfig() {
+  const script = app.isPackaged ? path.join(process.resourcesPath, 'app.asar.unpacked', 'dist', 'mcp.js') : path.join(dist, 'mcp.js');
+  const server = { command: process.execPath, args: [script], env: { ELECTRON_RUN_AS_NODE: '1', GLAST_ARCHIVE: archive.root, GLAST_DEMO: path.join(demoDir, 'images') } };
+  return {
+    json: JSON.stringify({ mcpServers: { glast: server } }, null, 2),
+    claudeCode: `claude mcp add glast -e ELECTRON_RUN_AS_NODE=1 -e GLAST_ARCHIVE=${JSON.stringify(archive.root)} -- ${JSON.stringify(process.execPath)} ${JSON.stringify(script)}`,
+  };
+}
+
+void resources;

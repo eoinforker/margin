@@ -1,0 +1,366 @@
+// Making sense of an archive without doing the designer's thinking for
+// them: how one thing evolved (threads), the shape of the process
+// (days, chapters), suggested themes, and what recurs across projects.
+// Nothing here needs an AI key.
+
+import { ThemeBoard, ThemeGroup, byTime } from './types';
+import { Entry, displayTitle, hasWhy, isAutomatic, isKeyMoment } from './types';
+import { parseFigmaLink } from './detect';
+
+// MARK: Threads — how one thing evolved
+
+export interface Thread {
+  id: string;
+  title: string;
+  project: string;
+  /** Oldest first. */
+  entries: Entry[];
+  /** Why these belong together, in plain words. */
+  basis: 'Same Figma frame' | 'Same page' | 'Same file' | 'Same name' | 'Same window';
+}
+
+const VERSION_TAIL = /[\s\-_]+(v\d+(\.\d+)?|\d{1,3}|[a-e]|final|draft|new|old|alt|copy|option\s+\w+|take\s+\d+|round\s+\d+|rev\s*\d+)$/i;
+const GENERIC = new Set(['capture', 'screenshot', 'snapshot', 'untitled', 'image', 'frame', 'screen shot', 'screen recording']);
+
+/** "Website v3: one-click download" → "website". The thing, without its version or its story. */
+export function stem(title: string): string | null {
+  let s = title.trim();
+  if (!s) return null;
+  const cut = s.search(/\s*[:·—–|]\s+|\s+-\s+|\?\s/);
+  const hadSeparator = cut > 0;
+  if (hadSeparator) s = s.slice(0, cut);
+  s = s.replace(/\.[a-z0-9]{2,5}$/i, '').toLowerCase().trim();
+  let hadVersion = false;
+  for (let i = 0; i < 3 && VERSION_TAIL.test(s); i++) { s = s.replace(VERSION_TAIL, '').trim(); hadVersion = true; }
+  s = s.replace(/[@]\dx$/, '').replace(/\s+/g, ' ').trim();
+  if (s.length < 3 || GENERIC.has(s)) return null;
+  // A plain sentence isn't a name. Only a title that names its thing
+  // ("Nudge · as a pill", "Slider B") joins a thread by name.
+  if (!hadSeparator && !hadVersion) return null;
+  if (s.split(' ').length > 4) return null;
+  return s;
+}
+
+/** "hero-v2@2x.png" → "hero". */
+export function fileStem(name: string): string {
+  let s = name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/@\dx$/, '').toLowerCase().trim();
+  for (let i = 0; i < 3 && VERSION_TAIL.test(s); i++) s = s.replace(VERSION_TAIL, '').trim();
+  return s.replace(/[\s\-_]+$/, '');
+}
+
+function normalURL(link: string): string | null {
+  try {
+    const u = new URL(link);
+    return (u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/$/, '')).toLowerCase();
+  } catch { return null; }
+}
+
+type Basis = Thread['basis'];
+
+function keysOf(e: Entry): { key: string; basis: Basis }[] {
+  const keys: { key: string; basis: Basis }[] = [];
+  const figma = e.link ? parseFigmaLink(e.link) : null;
+  if (figma?.nodeID) keys.push({ key: `figma:${figma.fileKey}:${figma.nodeID}`, basis: 'Same Figma frame' });
+  else if (e.link && !figma && e.kind === 'link') {
+    const u = normalURL(e.link);
+    if (u) keys.push({ key: `url:${u}`, basis: 'Same page' });
+  }
+  if (e.sourcePath) {
+    const base = e.sourcePath.replace(/\\/g, '/').split('/').pop() ?? '';
+    const s = fileStem(base); // a file name always names its thing
+    const dir = e.sourcePath.replace(/\\/g, '/').split('/').slice(0, -1).join('/');
+    if (s) keys.push({ key: `file:${dir}/${s}`, basis: 'Same file' });
+  }
+  const named = e.title.trim() || e.label?.trim() || '';
+  const s = named ? stem(named) : null;
+  if (s) keys.push({ key: `name:${s}`, basis: 'Same name' });
+  if (e.label && e.label.trim() !== named) {
+    const l = stem(e.label);
+    if (l) keys.push({ key: `name:${l}`, basis: 'Same name' });
+  }
+  if (e.kind === 'snapshot' && e.windowTitle) keys.push({ key: `window:${e.sourceApp ?? ''}:${e.windowTitle.toLowerCase()}`, basis: 'Same window' });
+  return keys;
+}
+
+const BASIS_RANK: Basis[] = ['Same Figma frame', 'Same page', 'Same file', 'Same name', 'Same window'];
+
+/** Groups a project's captures into threads: versions of the same thing over time. */
+export function threads(entries: Entry[]): Thread[] {
+  const parent = new Map<string, string>();
+  const find = (x: string): string => {
+    let r = x;
+    while (parent.get(r) !== r) r = parent.get(r)!;
+    parent.set(x, r);
+    return r;
+  };
+  const union = (a: string, b: string) => { parent.set(find(a), find(b)); };
+  const keyOwner = new Map<string, string>();
+  const basisOf = new Map<string, Basis>();
+  const stemOf = new Map<string, string>();
+
+  for (const e of entries) {
+    parent.set(e.id, e.id);
+    for (const { key, basis } of keysOf(e)) {
+      const scoped = `${e.project}|${key}`;
+      const owner = keyOwner.get(scoped);
+      if (owner) {
+        union(e.id, owner);
+        const root = find(e.id);
+        const prev = basisOf.get(root);
+        if (!prev || BASIS_RANK.indexOf(basis) < BASIS_RANK.indexOf(prev)) basisOf.set(root, basis);
+      } else keyOwner.set(scoped, e.id);
+      if (key.startsWith('name:')) stemOf.set(e.id, key.slice(5));
+    }
+  }
+
+  const groups = new Map<string, Entry[]>();
+  for (const e of entries) {
+    const r = find(e.id);
+    if (!groups.has(r)) groups.set(r, []);
+    groups.get(r)!.push(e);
+  }
+
+  const out: Thread[] = [];
+  for (const [root, list] of groups) {
+    if (list.length < 2) continue;
+    list.sort(byTime);
+    // A union can move the root; the basis may sit under an older one.
+    let basis: Basis | undefined;
+    for (const [k, b] of basisOf) if (find(k) === root && (!basis || BASIS_RANK.indexOf(b) < BASIS_RANK.indexOf(basis))) basis = b;
+    const named = list.map(e => stemOf.get(e.id)).find(Boolean);
+    const title = named ? named.replace(/^\w/, c => c.toUpperCase()) : displayTitle(list[list.length - 1]);
+    out.push({ id: list[0].id, title, project: list[0].project, entries: list, basis: basis ?? 'Same name' });
+  }
+  return out.sort((a, b) => b.entries.length - a.entries.length || (a.entries[0].createdAt < b.entries[0].createdAt ? -1 : 1));
+}
+
+export function threadOf(all: Thread[], id: string): Thread | null {
+  return all.find(t => t.entries.some(e => e.id === id)) ?? null;
+}
+
+// MARK: The shape of the process
+
+export interface Day { key: string; date: Date; entries: Entry[] }
+
+export function localDayKey(isoDate: string): string {
+  const d = new Date(isoDate);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function days(entries: Entry[]): Day[] {
+  const map = new Map<string, Entry[]>();
+  for (const e of [...entries].sort(byTime)) {
+    const k = localDayKey(e.createdAt);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k)!.push(e);
+  }
+  return [...map].map(([key, list]) => ({ key, date: new Date(key + 'T00:00:00'), entries: list }));
+}
+
+export interface Chapter {
+  id: string;
+  /** The stretch's dominant theme, or its dates when it has none. */
+  title: string;
+  /** The designer's own words from the moment that leads it; never written by Glast. */
+  lead?: Entry;
+  from: string; to: string;
+  entries: Entry[];
+  keyMoments: Entry[];
+  themes: string[];
+}
+
+const themeOf = (e: Entry) => e.tab?.trim() || e.ai?.topic?.trim() || '';
+
+/**
+ * Sequential chunks of the process. A new chapter starts after a break of
+ * two days, or when the work settles on a different theme for a while.
+ */
+export function chapters(entries: Entry[]): Chapter[] {
+  const sorted = [...entries].sort(byTime);
+  const out: Entry[][] = [];
+  let cur: Entry[] = [];
+  let curTheme = '';
+  let run = 0; let runTheme = '';
+  for (const e of sorted) {
+    const prev = cur[cur.length - 1];
+    const gap = prev ? Date.parse(e.createdAt) - Date.parse(prev.createdAt) : 0;
+    const th = themeOf(e);
+    if (th && th === runTheme) run++; else if (th) { runTheme = th; run = 1; }
+    const themeShift = cur.length >= 6 && run >= 3 && runTheme !== curTheme && curTheme !== '';
+    if (prev && (gap > 2 * 86400_000 || themeShift)) {
+      // The run that announced the shift belongs to the new chapter.
+      let moved: Entry[] = [];
+      if (themeShift && gap <= 2 * 86400_000) {
+        while (cur.length && themeOf(cur[cur.length - 1]) === runTheme && moved.length < run - 1) moved.unshift(cur.pop()!);
+      }
+      if (cur.length) out.push(cur);
+      cur = moved; curTheme = themeShift ? runTheme : '';
+    }
+    cur.push(e);
+    if (!curTheme) curTheme = dominant(cur.map(themeOf));
+  }
+  if (cur.length) out.push(cur);
+
+  return out.map((list, i) => {
+    const themes = ranked(list.map(themeOf));
+    const keyMoments = list.filter(isKeyMoment);
+    const lead = list.find(e => e.pivot) ?? list.find(e => e.kind === 'decision') ?? keyMoments[0];
+    return {
+      id: `ch${i}-${list[0].id}`, title: themes[0] ?? '', lead,
+      from: list[0].createdAt, to: list[list.length - 1].createdAt,
+      entries: list, keyMoments, themes,
+    };
+  });
+}
+
+function ranked(values: string[]): string[] {
+  const n = new Map<string, number>();
+  for (const v of values) if (v) n.set(v, (n.get(v) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+const dominant = (values: string[]) => ranked(values)[0] ?? '';
+
+export type Zoom = 0 | 1 | 2 | 3;
+
+/** What shows at a zoom level: everything, or only what carries the story. */
+export function visibleAt(entries: Entry[], zoom: Zoom, showAutomatic: boolean): Entry[] {
+  if (zoom === 0) return showAutomatic ? entries : entries.filter(e => !isAutomatic(e) || e.favorite);
+  return entries.filter(isKeyMoment);
+}
+
+// MARK: Themes — a first arrangement, then the designer's
+
+/** A starting arrangement by the themes already on the captures. The designer takes it from there. */
+export function suggestBoard(entries: Entry[]): ThemeBoard {
+  const groups = new Map<string, string[]>();
+  for (const e of [...entries].sort(byTime)) {
+    if (isAutomatic(e)) continue;
+    const key = themeOf(e) || 'Unsorted';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(e.id);
+  }
+  const list: ThemeGroup[] = [...groups].map(([title, ids]) => ({ id: slug(title), title, ids }));
+  list.sort((a, b) => (a.title === 'Unsorted' ? 1 : 0) - (b.title === 'Unsorted' ? 1 : 0));
+  return { groups: list };
+}
+
+/** Keeps the designer's arrangement and files anything new where it's suggested to go. */
+export function reconcileBoard(board: ThemeBoard | undefined, entries: Entry[]): ThemeBoard {
+  if (!board || !board.groups.length) return suggestBoard(entries);
+  const live = new Map(entries.map(e => [e.id, e]));
+  const placed = new Set<string>();
+  const groups = board.groups.map(g => {
+    const ids = g.ids.filter(id => live.has(id) && !placed.has(id));
+    ids.forEach(id => placed.add(id));
+    return { ...g, ids };
+  });
+  for (const e of entries) {
+    if (placed.has(e.id) || isAutomatic(e)) continue;
+    const want = themeOf(e) || 'Unsorted';
+    let g = groups.find(g => g.title.toLowerCase() === want.toLowerCase());
+    if (!g) { g = { id: slug(want) + '-' + groups.length, title: want, ids: [] }; groups.push(g); }
+    g.ids.push(e.id);
+  }
+  return { ...board, groups };
+}
+
+export function moveCard(board: ThemeBoard, id: string, toGroup: string, before?: string): ThemeBoard {
+  const groups = board.groups.map(g => ({ ...g, ids: g.ids.filter(x => x !== id) }));
+  const g = groups.find(g => g.id === toGroup);
+  if (!g) return board;
+  const at = before ? g.ids.indexOf(before) : -1;
+  if (at >= 0) g.ids.splice(at, 0, id); else g.ids.push(id);
+  return { groups, touched: true };
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'group';
+
+// MARK: Throughlines — across every project
+
+export interface ProjectStat {
+  name: string; count: number; keyMoments: number; decisions: number; whys: number;
+  from?: string; to?: string; themes: string[]; cover?: Entry;
+  /** Captures per week, oldest first, over the whole archive's span. */
+  weeks: number[];
+}
+
+export interface Throughline {
+  /** A word or theme the designer keeps coming back to. */
+  term: string;
+  kind: 'theme' | 'word';
+  projects: string[];
+  entries: Entry[];
+}
+
+const STOP = new Set(('the a an and or but so if then than that this these those it its is are was were be been being to of in on at by for with from as into not no nor too very can will just do does did done have has had i we you they he she my our your their me us them what which who when where why how all any both each few more most other some such only own same s t don now also still one two three get got make made like feel feels felt thing things way lot bit really kinda sort about over under again there here out up down off because while after before between through during it\'s don\'t can\'t isn\'t that\'s i\'m we\'re need needs want wants use used using new old first last next looks look see saw going go went much many maybe pls yet vs w nobody everything nothing something every time keep keeps stays line still back thing kind').split(' '));
+
+export function words(text: string): string[] {
+  return (text.toLowerCase().match(/[a-z][a-z'’-]{2,}/g) ?? []).map(w => w.replace(/[’']s$/, '')).filter(w => !STOP.has(w) && w.length > 3);
+}
+
+export function projectStats(entries: Entry[], names: string[]): { stats: ProjectStat[]; start: number; weekCount: number } {
+  const times = entries.map(e => Date.parse(e.createdAt)).filter(Number.isFinite);
+  const start = times.length ? Math.min(...times) : Date.now();
+  const end = times.length ? Math.max(...times) : Date.now();
+  const WEEK = 7 * 86400_000;
+  const weekCount = Math.max(1, Math.ceil((end - start + 1) / WEEK));
+  const stats = names.map(name => {
+    const list = entries.filter(e => e.project === name).sort(byTime);
+    const weeks = new Array(weekCount).fill(0);
+    for (const e of list) weeks[Math.min(weekCount - 1, Math.floor((Date.parse(e.createdAt) - start) / WEEK))]++;
+    const cover = [...list].reverse().find(e => e.imageFile && (e.pivot || e.favorite)) ?? [...list].reverse().find(e => e.imageFile && !isAutomatic(e)) ?? list.find(e => e.imageFile);
+    return {
+      name, count: list.length, keyMoments: list.filter(isKeyMoment).length,
+      decisions: list.filter(e => e.kind === 'decision' || e.pivot).length,
+      whys: list.filter(hasWhy).length,
+      from: list[0]?.createdAt, to: list[list.length - 1]?.createdAt,
+      themes: ranked(list.map(themeOf)).slice(0, 6), cover, weeks,
+    };
+  });
+  return { stats, start, weekCount };
+}
+
+/**
+ * What recurs across projects: themes filed under the same name, and
+ * words the designer keeps using in their own reasons. Only the
+ * designer's words are read, never what Glast saw.
+ */
+export function throughlines(entries: Entry[]): Throughline[] {
+  const byTerm = new Map<string, { kind: 'theme' | 'word'; entries: Map<string, Entry> }>();
+  const add = (term: string, kind: 'theme' | 'word', e: Entry) => {
+    const k = `${kind}:${term}`;
+    if (!byTerm.has(k)) byTerm.set(k, { kind, entries: new Map() });
+    byTerm.get(k)!.entries.set(e.id, e);
+  };
+  for (const e of entries) {
+    const th = themeOf(e);
+    if (th) add(th.toLowerCase(), 'theme', e);
+    for (const tag of e.tags ?? []) add(tag.toLowerCase(), 'theme', e);
+    const own = [e.title, e.rationale, e.alternatives, e.kind === 'text' ? '' : e.body].join(' ');
+    for (const w of new Set(words(own))) add(w, 'word', e);
+  }
+  const out: Throughline[] = [];
+  for (const [k, v] of byTerm) {
+    const list = [...v.entries.values()].sort(byTime);
+    const projects = [...new Set(list.map(e => e.project))];
+    if (projects.length < 2) continue;
+    if (v.kind === 'word' && list.length < 3) continue;
+    out.push({ term: k.slice(k.indexOf(':') + 1), kind: v.kind, projects, entries: list });
+  }
+  const score = (t: Throughline) => t.projects.length * 100 + (t.kind === 'theme' ? 40 : 0) + Math.min(t.entries.length, 39);
+  return out.sort((a, b) => score(b) - score(a)).slice(0, 24);
+}
+
+/** Days with at least one capture, per week, for the last `weeks` weeks. Told plainly, no streaks. */
+export function rhythm(entries: Entry[], now: number, weeks = 8): { weekStart: number; days: number; captures: number; byHand: number }[] {
+  const WEEK = 7 * 86400_000;
+  const d = new Date(now); d.setHours(0, 0, 0, 0);
+  const thisWeek = d.getTime() - ((d.getDay() + 6) % 7) * 86400_000;
+  const out = [];
+  for (let i = weeks - 1; i >= 0; i--) {
+    const from = thisWeek - i * WEEK, to = from + WEEK;
+    const list = entries.filter(e => { const t = Date.parse(e.createdAt); return t >= from && t < to; });
+    out.push({ weekStart: from, days: new Set(list.map(e => localDayKey(e.createdAt))).size, captures: list.length, byHand: list.filter(e => !isAutomatic(e)).length });
+  }
+  return out;
+}
