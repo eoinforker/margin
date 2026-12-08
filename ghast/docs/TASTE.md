@@ -19,6 +19,7 @@ If a screen is merely correct, it isn't done.
 - Maturity like Phantom, sophistication like Ramp, a little playfulness like Duolingo now and then.
 
 ## Hates
+- **Keyboard-shortcut badges on show,** like a "⌘K" or "Ctrl K" chip inside the search field: it reads as AI-generated. Shortcuts still work; they are listed in the palette, menus and the keyboard sheet, not stamped on the interface.
 - **Lines everywhere.** Underlined links, rules between every row, hairlines boxing sections, divider after divider. "Arena's lack of corny lines everywhere on details is great; I kinda hate the underlined or obvious line separation look."
 - Anything that looks AI-generated: mesh/aurora gradients, glow, glass as a house style, gradient text, tilt-to-pointer, confetti, eyebrow labels over every section, rows of three icon cards, purple-blue palettes, generic slogans. "Any hint of AI gen makes me feel icky."
 - Childish or cutesy; mascots everywhere; scary or eerie imagery.

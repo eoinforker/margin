@@ -31,6 +31,8 @@ import { routeLink, updateRow } from '../core/update';
 import { statusLine } from '../core/syncstatus';
 import { Onboarding } from './views/onboarding';
 import { OnComputer } from './web';
+import { useVoiceRecorder, Waveform } from './voice';
+import { voiceClock } from '../core/voice';
 import { Cmd, Palette, rememberAsked } from './views/palette';
 import { AccountSheet, ProjectSheet, SettingsPage } from './views/sheets';
 import { Tell } from './views/tell';
@@ -48,7 +50,7 @@ const TABS: { id: Tab; name: string }[] = [
 ];
 const LIB: { id: LibView; name: string }[] = [{ id: 'projects', name: 'Projects' }, { id: 'rooms', name: 'Rooms' }, { id: 'people', name: 'People' }, { id: 'blocks', name: 'Everything' }, { id: 'lines', name: 'Throughlines' }, { id: 'standards', name: 'Standards' }, { id: 'seasons', name: 'Seasons' }];
 const MODES: { id: DocMode; name: string }[] = [{ id: 'quiet', name: 'Quiet' }, { id: 'remind', name: 'Remind' }, { id: 'off', name: 'Off' }];
-type Pop = null | 'switch' | 'me' | 'add' | 'note' | 'link' | 'view' | 'look' | 'teams';
+type Pop = null | 'switch' | 'me' | 'add' | 'note' | 'link' | 'voice' | 'view' | 'look' | 'teams';
 /** Two people: the dock's way to the teams. */
 const TEAM_ICON = 'M6 7.5a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4ZM1.8 13c.4-2.4 2-3.6 4.2-3.6s3.8 1.2 4.2 3.6M10.6 3.3a2.1 2.1 0 0 1 0 4M11.6 9.6c1.4.3 2.4 1.4 2.7 3.4';
 /** How many keepsakes were on the shelf when the person last opened their page. */
@@ -193,6 +195,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
   }, []);
   useEffect(() => { setAway(false); }, [view, tab, lib, room, project, focus]);
 
+  // A phone has its own bar: four places with their names, and the add button floating over the page (MOBILE-REFERENCE.md).
+  const phone = usePhone(onWeb);
+
   if (!state) return <div className="boot"><Ghost size={44} mood="sleepy" /></div>;
 
   const open = (name: string) => { setAsked(null); setProject(name); setView('project'); setTab('blocks'); setFocus(null); selection.clear(); setQuery(''); setPop(null); call('saveSettings', { currentProject: name }); };
@@ -264,6 +269,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
     setDraft(''); setDraftWhy(''); setPop(null); toast(why.rationale ? `Kept in ${current}, with its why` : `Kept in ${current}`);
   };
   const compose = (w: 'note' | 'link') => { setDraft(''); setDraftWhy(''); setPop(w); };
+  const adding = pop === 'add' || pop === 'note' || pop === 'link' || pop === 'voice';
+  const bring = async (from?: 'camera' | 'photos') => { setPop(null); if (current) { const n = await call<number>('pickFiles', current, from); if (n) toast(`${n} brought into ${current}`); } };
   // Deleting, moving and connecting are not asked about: each says what it did and can be taken back.
   // A step that says how to do it again can be redone (Ctrl/⌘ Shift Z) until something new is done.
   type Step = () => Promise<string | void> | string | void;
@@ -448,6 +455,12 @@ export function App({ initialRoute }: { initialRoute: string }) {
   // was a history, the view shows it, rather than the usual grid that waits for things to have words.
   if (!state.settings.onboarded) return <div className={`app ${state.platform} ${state.fullscreen ? 'fs' : ''}`}><Onboarding state={state} onDone={(name, everything) => { if (name) open(name); if (everything) setOpts({ ...opts, show: 'auto' }); }} /></div>;
 
+  // The phone bar's places. Inbox is where things land when nothing else is said: the project called Inbox, or the one captures go to.
+  const inbox = names.includes('Inbox') ? 'Inbox' : state.settings.currentProject;
+  const waiting = own(state.entries.filter(e => e.project === inbox && !isAutomatic(e))).filter(e => !hasWhy(e)).length;
+  const mine = view === 'home' && lib === 'people' && where.at === 'me';
+  const here = palette ? 'search' : pop === 'me' || mine ? 'you' : view === 'project' && current === inbox ? 'inbox' : 'library';
+
   // The cover band heads every page and scrolls away with it, so the work has the whole window once it is being read.
   const band = (
     <Band slim={!asked && view === 'home' && ((lib === 'rooms' && !!room) || lib === 'projects')} compact={!!asked || (view === 'home' ? lib !== 'projects' : tab !== 'blocks')} plain={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
@@ -476,9 +489,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
             : TABS.map(t => <button key={t.id} className={tab === t.id && !asked ? 'on' : ''} aria-current={tab === t.id && !asked ? 'page' : undefined} onClick={() => { setTab(t.id); setAsked(null); }}>{t.name}{t.id === 'lookback' && asks > 0 && <em aria-label={`${asks} question${asks === 1 ? '' : 's'} waiting`}>{asks}</em>}</button>)}
         </nav>
         <div className="tools">
-          <button className="jump" onClick={() => openPalette()} title="Go to, do, or ask" aria-label="Go to, do, or ask"><span>Go to or ask</span><kbd>{state.platform === 'darwin' ? '⌘K' : 'Ctrl K'}</kbd></button>
+          <button className="jump" onClick={() => openPalette()} title="Go to, do, or ask" aria-label="Go to, do, or ask"><span>Go to or ask</span></button>
           <label className="search"><Icon d={I.search} size={15} /><input ref={search} value={query} aria-label={view === 'home' ? 'Search everything' : `Search ${current}`} placeholder={view === 'home' ? 'Search or ask everything' : `Search or ask ${current}`} onChange={e => onSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); if (query) setQuery(''); else e.currentTarget.blur(); } else if (e.key === 'Enter' && query.trim()) { e.preventDefault(); const q = query.trim(); setQuery(''); openPalette(/\?$|^(how|what|why|when|where|who|which|did|does|is|are)\b/i.test(q) ? '? ' + q : q); } }} />{query ? <button className="icon" onClick={() => { setQuery(''); search.current?.focus(); }} aria-label="Clear the search" title="Clear"><Icon d={I.close} size={11} /></button>
-            : <kbd className="ask-k" role="button" tabIndex={-1} title="Go to, do, or ask" onClick={e => { e.preventDefault(); openPalette(); }}>{state.platform === 'darwin' ? '⌘K' : 'Ctrl K'}</kbd>}</label>
+            : null}</label>
           <button className="icon" onClick={shuffle} title="Open something at random" aria-label="Random"><Icon d={I.shuffle} /></button>
           <button className={`icon ${pop === 'view' ? 'on' : ''}`} onClick={() => setPop(pop === 'view' ? null : 'view')} title="View" aria-label="View options" aria-haspopup="dialog" aria-expanded={pop === 'view'}><Icon d="M2 4.500h12M4.500 8h7M6.500 11.500h3" /></button>
           {view === 'project' && <button className="icon" onClick={() => setSheet('project')} title="Project settings and sources" aria-label="Project"><Icon d={I.more} /></button>}
@@ -506,6 +519,14 @@ export function App({ initialRoute }: { initialRoute: string }) {
 
       {pop && <div className="pop-scrim" onMouseDown={() => setPop(null)} />}
 
+      {phone ? (
+      <nav className="dock bar" aria-label="Places">
+        <button className={`tile lib ${here === 'library' ? 'on' : ''}`} aria-current={here === 'library' ? 'page' : undefined} onClick={() => { setAsked(null); setFocus(null); setRoom(null); setPop(null); setLib('projects'); setView('home'); }}><Ghost size={22} /><span>Library</span></button>
+        <button className={`round find ${here === 'search' ? 'on' : ''}`} onClick={() => openPalette()} aria-label="Search" aria-haspopup="dialog"><Icon d={I.search} size={19} /><span className="lab" aria-hidden>Search</span></button>
+        <button className={`round inbox ${here === 'inbox' ? 'on' : ''}`} aria-current={here === 'inbox' ? 'page' : undefined} data-drop={inbox ? `project:${inbox}` : undefined} onClick={() => { if (inbox) open(inbox); }} aria-label={waiting ? `Inbox, ${waiting} without a why` : 'Inbox'}><Icon d={I.inbox} size={19} /><span className="lab" aria-hidden>Inbox</span>{waiting > 0 && <em aria-hidden>{waiting > 99 ? '99+' : waiting}</em>}</button>
+        <button className={`round me ${here === 'you' ? 'on' : ''}`} onClick={() => setPop(pop === 'me' ? null : 'me')} aria-label="You: your page, theme, teams, account and settings" aria-haspopup="dialog" aria-expanded={pop === 'me'}><Avatar handle={state.account?.handle ?? ''} kept={0} size={22} /><span className="lab" aria-hidden>You</span></button>
+      </nav>
+      ) : (
       <nav className={`dock ${away && !pop ? 'away' : ''}`} aria-label="Places">
         <button className={`tile lib ${view === 'home' ? 'on' : ''}`} aria-current={view === 'home' ? 'page' : undefined} onClick={() => { setAsked(null); setView('home'); setPop(null); }}><Ghost size={22} /><span>Library</span></button>
         <button className={`tile proj ${view === 'project' ? 'on' : ''}`} data-drop={current ? `project:${current}` : undefined} onClick={() => setPop(pop === 'switch' ? null : 'switch')} title="Switch project" aria-haspopup="dialog" aria-expanded={pop === 'switch'}><Icon d={I.folder} size={20} /><span>{current ?? 'Project'}</span></button>
@@ -514,6 +535,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
         <button className="round look-back" onClick={() => { setView('project'); setTab('lookback'); setPop(null); }} title="Look back" aria-label={asks > 0 ? `Look back, ${asks} question${asks === 1 ? '' : 's'} waiting` : 'Look back'}><Icon d={I.inbox} size={18} /><span className="lab" aria-hidden>Look back</span>{asks > 0 && <em aria-hidden>{asks}</em>}</button>
         <button className={`round me ${pop === 'me' ? 'on' : ''}`} onClick={() => setPop(pop === 'me' ? null : 'me')} title="Ghast" aria-label="Ghast: documenting, theme, account and settings" aria-haspopup="dialog" aria-expanded={pop === 'me'}><Icon d={I.gear} size={18} /><span className="lab" aria-hidden>Ghast</span>{!web && <i className={`dot ${mode}`} />}</button>
       </nav>
+      )}
       {pop === 'switch' && (
         <Pop className="switcher" label="Projects" onClose={() => setPop(null)}>
           <span className="f-label">Projects</span>
@@ -548,6 +570,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
           {meta && <button className="pop-row" onClick={() => { setSheet('project'); setPop(null); }}><Icon d={I.git} size={14} /><span>{web ? `About ${current}` : `Sources for ${current}`}</span></button>}
           <button className="pop-row" onClick={() => { setView('project'); setTab('tell'); setPop(null); }}><Icon d={I.agent} size={14} /><span>Hand off to your agent</span></button>
           <button className="pop-row" onClick={() => { setMemory({ scope: null }); setPop(null); }}><Icon d={I.note} size={14} /><span>Design memory</span></button>
+          {phone && <button className="pop-row" onClick={() => setPop('teams')}><Icon d={TEAM_ICON} size={14} /><span>Teams</span></button>}
         </Pop>
       )}
       {pop === 'teams' && <TeamsPop state={state} current={teamOpen} onOpen={id => { setPop(null); setTeamOpen(id); }} onClose={() => setPop(null)} onAccount={() => setSheet('account')} toast={toast} />}
@@ -581,9 +604,13 @@ export function App({ initialRoute }: { initialRoute: string }) {
             {!web && <><button className="pop-row" onClick={() => { setPop(null); call('shoot'); }}><Icon d={I.camera} size={15} /><span>Capture an area</span><kbd>{state.gesture}</kbd></button>
             <button className="pop-row" onClick={() => { setPop(null); call('record'); }}><Icon d={I.rec} size={15} /><span>Record an area</span></button>
             <hr /></>}
-            <button className="pop-row" onClick={() => compose('note')}><Icon d={I.note} size={15} /><span>Write a note</span></button>
+            {/* On a phone the camera and the photo library are the main ways in, so they come first. */}
+            {phone && <><button className="pop-row" onClick={() => bring('camera')}><Icon d={I.camera} size={15} /><span>Camera</span></button>
+            <button className="pop-row" onClick={() => bring('photos')}><Icon d={I.photo} size={15} /><span>Photos</span></button></>}
+            <button className="pop-row" onClick={() => bring()}><Icon d={I.clip} size={15} /><span>{phone ? 'Files' : 'Add files'}</span></button>
             <button className="pop-row" onClick={() => compose('link')}><Icon d={I.link} size={15} /><span>Paste a link</span></button>
-            <button className="pop-row" onClick={async () => { setPop(null); if (current) { const n = await call('pickFiles', current); if (n) toast(`${n} brought in`); } }}><Icon d={I.clip} size={15} /><span>Add files</span></button>
+            <button className="pop-row" onClick={() => compose('note')}><Icon d={I.note} size={15} /><span>Write a note</span></button>
+            {web && <button className="pop-row" onClick={() => setPop('voice')}><Icon d={I.mic} size={15} /><span>Say a voice note</span></button>}
             {web && <><hr /><OnComputer>Capturing and recording the screen happen in Ghast on a computer, and what is kept there appears here.</OnComputer></>}
           </Pop>
         )}
@@ -597,7 +624,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
             <div className="row"><span className="quiet small">Into {current}</span><button className="btn primary" disabled={!draft.trim()} onClick={saveDraft}>Keep</button></div>
           </Pop>
         )}
-        <button className={`fab ${pop === 'add' || pop === 'note' || pop === 'link' ? 'on' : ''}`} onClick={() => setPop(pop === 'add' || pop === 'note' || pop === 'link' ? null : 'add')} aria-label="Add" title="Add" aria-haspopup="dialog" aria-expanded={pop === 'add' || pop === 'note' || pop === 'link'}><Icon d={I.plus} size={22} /></button>
+        {pop === 'voice' && current && <VoiceCard into={current} onClose={() => setPop(null)} toast={toast} />}
+        <button className={`fab ${adding ? 'on' : ''}`} onClick={() => setPop(adding ? null : 'add')} aria-label="Add" title="Add" aria-haspopup="dialog" aria-expanded={adding}><Icon d={I.plus} size={22} /></button>
       </div>
 
       {!focused && <SelBar current={current} projects={names} rooms={rooms} room={openRoom} toast={toast} onMove={moveIDs} onConnect={connectIDs} onTakeOut={disconnectIDs} onDelete={removeIDs} />}
@@ -673,4 +701,40 @@ function Band({ seed, theme, files, look, slim, compact, plain, children }: { se
 function Swatch({ seed, theme, files }: { seed: string; theme?: string; files: string[] }) {
   const c = useCover(seed, files, theme);
   return <span style={coverStyle(c)} />;
+}
+
+/** Whether the page is as narrow as a phone. Only a browser is ever that narrow; the desktop window stops wider. */
+function usePhone(on: boolean) {
+  const q = '(max-width: 640px)';
+  const [is, setIs] = useState(() => on && matchMedia(q).matches);
+  useEffect(() => {
+    if (!on) return;
+    const m = matchMedia(q), f = () => setIs(m.matches);
+    f(); m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, [on]);
+  return is;
+}
+
+/** A voice note, said into the add sheet: hold, speak, let go. What is kept is the voice, on a note of its own. */
+function VoiceCard({ into, onClose, toast }: { into: string; onClose: () => void; toast: (t: string) => void }) {
+  const voice = useVoiceRecorder(async said => {
+    const made = await call<Entry>('addNote', into, { kind: 'note', body: `A voice note, ${voiceClock(said.seconds)}` });
+    const r = made && await call<{ seconds: number } | null>('keepVoice', made.id, said.wav, said.peaks);
+    onClose();
+    toast(r ? `Voice note kept in ${into}` : 'That voice note couldn’t be kept');
+  });
+  const on = voice.state === 'listening' || voice.state === 'opening';
+  const hold = (e: React.PointerEvent) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); voice.start(); };
+  return (
+    <Pop className="add compose voice-card" label="Say a voice note" onClose={onClose}>
+      <div className={`vc-stage ${on ? 'on' : ''}`} role="status">
+        {on ? <><Waveform peaks={voice.levels} live /><span className="mono">{voiceClock(voice.seconds)}</span></>
+          : <span className="quiet">{voice.state === 'denied' ? 'The microphone wasn’t allowed. Your browser’s settings for this page can allow it.' : 'Hold the button and say it. Let go to keep it.'}</span>}
+      </div>
+      <div className="row"><span className="quiet small">Into {into}</span>
+        <button className={`btn primary vc-hold ${on ? 'on' : ''}`} onPointerDown={hold} onPointerUp={() => voice.end()} onPointerCancel={() => voice.end()} onContextMenu={e => e.preventDefault()}
+          onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); voice.start(); } }} onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') voice.end(); }}><Icon d={I.mic} size={15} />{on ? 'Let go to keep' : 'Hold to speak'}</button></div>
+    </Pop>
+  );
 }
