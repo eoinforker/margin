@@ -476,52 +476,123 @@ void ROOM_KINDS;
 
 // MARK: Asking it
 
-/** The topic's roots, for finding what speaks to it. */
-const topicRoots = (topic: string) => rootsOf(topic);
-const speaks = (roots: string[], text: string) => { if (!roots.length) return true; const have = rootsOf(text); return roots.some(r => holds(have, r)); };
-
-export const decisionsAbout = (m: Memory, topic = '') => { const r = topicRoots(topic); return m.decisions.filter(d => speaks(r, `${d.title} ${d.why} ${d.alternatives} ${d.cite.words}`)); };
-export const rejectedAbout = (m: Memory, topic = '') => { const r = topicRoots(topic); return m.rejected.filter(x => speaks(r, `${x.what} ${x.why}`)); };
-export const principlesAbout = (m: Memory, topic = '') => { const r = topicRoots(topic); return m.principles.filter(p => speaks(r, `${p.text} ${p.cites.map(c => `${c.title} ${c.words}`).join(' ')}`)); };
-
-export interface Verdict {
-  /** A principle or a dead end the description meets, the words it met on, and the blocks that say so. */
-  kind: 'principle' | 'rejected';
-  key: string; text: string; on: string[]; cites: Cite[];
+/** What speaks to a topic: its words, or the ideas it names ("ratings" finds a principle about stars). */
+function about(topic: string): (text: string, ideas?: string[]) => boolean {
+  const roots = rootsOf(topic), ideas = conceptsIn(topic);
+  return (text, have = []) => {
+    if (!roots.length && !ideas.length) return true;
+    if (ideas.some(c => have.includes(c) || have.includes(`!${c}`))) return true;
+    const words = rootsOf(text);
+    return roots.some(r => holds(words, r));
+  };
 }
-export interface Check { keeps: Verdict[]; breaks: Verdict[]; /** Words of the description nothing in memory speaks to. */ silent: string[] }
+
+export const decisionsAbout = (m: Memory, topic = '') => { const s = about(topic); return m.decisions.filter(d => s(`${d.title} ${d.why} ${d.alternatives} ${d.cite.words}`, conceptsIn(`${d.title} ${d.why} ${d.alternatives}`))); };
+export const rejectedAbout = (m: Memory, topic = '') => { const s = about(topic); return m.rejected.filter(x => s(`${x.what} ${x.why}`, [...x.neg, ...conceptsIn(x.why)])); };
+export const principlesAbout = (m: Memory, topic = '') => { const s = about(topic); return m.principles.filter(p => s(`${p.text} ${p.about ?? ''} ${p.cites.map(c => `${c.title} ${c.words}`).join(' ')}`, [...p.pos, ...p.neg])); };
+
+/** How sure a reading is, in a word. */
+export type Confidence = 'high' | 'medium' | 'low';
+export interface Verdict {
+  /** A principle, something turned down, or what the whys said of an idea where there is no principle. */
+  kind: 'principle' | 'rejected' | 'said';
+  key: string;
+  /** The principle, or what was turned down, or the idea. */
+  text: string;
+  /** The proposal's own words that touched it. */
+  on: string[];
+  cites: Cite[];
+  /** Why, in a plain sentence. */
+  reason: string;
+  confidence: Confidence;
+}
+export interface Check {
+  keeps: Verdict[]; breaks: Verdict[];
+  /** Words of the description nothing in memory speaks to. */
+  silent: string[];
+  /** The ideas the proposal was read as touching, and which way. */
+  ideas: { concept: string; name: string; stance: 1 | -1; said: string[] }[];
+}
+
+/** Words too common to say two things are the same thing. */
+const GENERIC = new Set(['add', 'adds', 'added', 'make', 'makes', 'use', 'uses', 'show', 'shows', 'new', 'more', 'less', 'block', 'blocks', 'capture', 'captures', 'page', 'pages', 'view', 'views', 'button', 'buttons', 'design', 'designs', 'designer', 'user', 'users', 'thing', 'things', 'way', 'project', 'projects', 'app', 'apps', 'screen', 'screens', 'feature', 'features', 'option', 'options', 'card', 'cards', 'list', 'lists', 'one', 'two', 'each', 'every', 'only', 'also', 'like', 'want', 'need', 'let', 'lets', 'get', 'gets', 'keep', 'work'].map(root));
+const distinct = (text: string) => rootsOf(text).filter(r => r.length > 3 && !GENERIC.has(r));
+const levels: Confidence[] = ['low', 'medium', 'high'];
+const level = (n: number): Confidence => levels[Math.max(0, Math.min(2, n))];
+/** The proposal says it with the very word the designer used, not a word for the same idea. */
+const literal = (on: string[], theirs: string[]) => on.some(o => theirs.some(t => { const a = rootsOf(o), b = rootsOf(t); return a.some(x => b.some(y => x === y || (x.length >= 4 && y.length >= 4 && (x.startsWith(y) || y.startsWith(x))))); }));
+const q = (s: string) => `“${s}”`;
+const HOW = { considered: 'considered and not chosen', dropped: 'tried and dropped', abandoned: 'taken as a direction and abandoned' } as const;
 
 /**
- * Which principles a proposed design keeps or breaks, by the words they share. It is word matching and says so:
- * a principle is kept when the description shares its subject, broken when the description names what the person
- * turned down (the Y of "X over Y", the X of "too X" or "never X", an alternative they did not choose, a dead end).
+ * Which principles a proposed design keeps or goes against, and which dead ends it walks back into, by the ideas it
+ * names rather than the words it shares: "add star ratings to blocks" meets a decision against stars, because
+ * stars and ratings are the same idea; "add a dark mode toggle" meets nothing for sharing the word "add". Every
+ * verdict says why, how sure, and which blocks say so.
  */
 export function checkAgainst(m: Memory, description: string): Check {
-  // What the description itself turns down ("no spinners", "groups instead of folders") is not what it proposes.
-  const refused = rootsOf([...description.matchAll(/\b(?:no|not|never|without|avoid(?:ing)?|instead of|rather than|nothing)\s+((?:[\w'-]+\s*){1,3})/gi)].map(m => m[1]).join(' '));
-  const have = rootsOf(description).filter(r => !refused.includes(r)), used = new Set<string>(refused);
-  const met = (roots: string[]) => roots.filter(r => holds(have, r));
-  const declined = (roots: string[]) => roots.filter(r => holds(refused, r));
+  const lean = leaning(description, 'proposal');
+  const ideas = [...lean].map(([concept, v]) => ({ concept, name: conceptName(concept), stance: v.stance, said: v.said }));
   const keeps: Verdict[] = [], breaks: Verdict[] = [];
+  const said = (c: string, s: 1 | -1) => m.evidence?.find(v => v.concept === c && v.stance === s);
+  const asks = (c: string, s: 1 | -1, on: string[]) => `The proposal ${s > 0 ? 'brings in' : 'does without'} ${conceptName(c)} (${on.map(q).join(', ')})`;
+  const covered = new Set<string>();
+
   for (const p of m.principles) {
-    if (p.struck) continue;
-    const bad = met(p.neg), good = met(p.pos);
-    bad.forEach(w => used.add(w)); good.forEach(w => used.add(w));
-    // A rule's alternatives are sentences: one shared word is not enough to say it is broken. A pattern names the very thing.
-    if (bad.length && bad.length >= (p.from === 'pattern' ? 1 : Math.min(2, p.neg.length))) breaks.push({ kind: 'principle', key: p.key, text: p.text, on: bad, cites: p.cites });
-    else if ((good.length || declined(p.neg).length) && !bad.length) keeps.push({ kind: 'principle', key: p.key, text: p.text, on: [...good, ...declined(p.neg).map(w => `no ${w}`)], cites: p.cites });
+    if (p.struck || p.suggested) continue;
+    const meet: { c: string; agree: boolean; on: string[] }[] = [];
+    for (const [c, v] of lean) {
+      const t = p.pos.includes(c) ? 1 : p.neg.includes(c) ? -1 : 0;
+      if (t) meet.push({ c, agree: v.stance === t, on: v.said });
+    }
+    if (!meet.length) continue;
+    const against = meet.filter(x => !x.agree), with_ = meet.filter(x => x.agree), use = against.length ? against : with_;
+    const theirs = use.flatMap(x => said(x.c, ((p.pos.includes(x.c) ? 1 : -1) as 1 | -1))?.said ?? []);
+    const strong = p.pinned || p.from === 'yours' || p.from === 'rule' || p.edited || p.from === 'suggested' || p.cites.length >= 3;
+    const confidence = level((strong ? 1 : 0) + (literal(use.flatMap(x => x.on), theirs) ? 1 : 0) + (p.cites.length >= 2 || !p.cites.length ? 0 : -1) + 0);
+    const reason = use.map(x => `${asks(x.c, lean.get(x.c)!.stance, x.on)}; the designer is ${(p.pos.includes(x.c) ? 1 : -1) > 0 ? 'for' : 'against'} it.`).join(' ');
+    (against.length ? breaks : keeps).push({ kind: 'principle', key: p.key, text: p.text, on: use.flatMap(x => x.on), cites: p.cites, reason, confidence });
+    for (const x of use) covered.add(`${x.c}:${p.cites.map(c => c.id).join(',')}`);
   }
+
   for (const r of m.rejected) {
-    const bad = met(r.neg.filter(w => w.length > 3));
-    if (bad.length < Math.min(2, r.neg.filter(w => w.length > 3).length)) continue;
-    bad.forEach(w => used.add(w));
-    breaks.push({ kind: 'rejected', key: `x:${r.cite.id}:${r.how}`, text: r.how === 'considered' ? `Considered and not chosen: ${r.what}` : r.how === 'abandoned' ? `A direction abandoned: ${r.what}` : `Tried and dropped: ${r.what}`, on: bad, cites: [r.cite] });
+    const hits = r.neg.map(n => ({ c: n.replace(/^!/, ''), s: (n.startsWith('!') ? -1 : 1) as 1 | -1 })).filter(x => lean.has(x.c));
+    const back = hits.filter(x => lean.get(x.c)!.stance === x.s), clear = hits.filter(x => lean.get(x.c)!.stance !== x.s);
+    const key = `x:${r.cite.id}:${r.how}`, line = r.text ?? r.what;
+    if (back.length) {
+      const on = back.flatMap(x => lean.get(x.c)!.said), theirs = back.flatMap(x => said(x.c, -x.s as 1 | -1)?.said ?? []).concat(r.what);
+      const confidence = level((r.how === 'dropped' ? 0 : 1) + (literal(on, theirs) ? 1 : 0));
+      breaks.push({ kind: 'rejected', key, text: line, on, cites: [r.cite], reason: `${back.map(x => asks(x.c, x.s, lean.get(x.c)!.said)).join('; ')}, which was ${HOW[r.how]}.`, confidence });
+      for (const x of back) covered.add(`${x.c}:${r.cite.id}`);
+      continue;
+    }
+    if (clear.length) { keeps.push({ kind: 'rejected', key, text: line, on: clear.flatMap(x => lean.get(x.c)!.said), cites: [r.cite], reason: `${clear.map(x => asks(x.c, lean.get(x.c)!.stance, lean.get(x.c)!.said)).join('; ')}, and stays clear of what was ${HOW[r.how]}.`, confidence: 'medium' }); continue; }
+    // No idea in common: only the same distinctive words, two or more and most of what was turned down, say it may be the same thing.
+    const theirs = distinct(r.how === 'considered' ? r.what : r.what.replace(/^The “|” direction$/g, '')), mine = distinct(description);
+    const shared = theirs.filter(w => holds(mine, w));
+    if (shared.length >= 2 && shared.length * 2 >= theirs.length) {
+      breaks.push({ kind: 'rejected', key, text: line, on: shared, cites: [r.cite], reason: `The proposal shares the words ${shared.map(q).join(', ')} with what was ${HOW[r.how]}; it may be the same thing.`, confidence: 'low' });
+    }
   }
-  const said = new Map<string, string>();
-  for (const w of tokens(description)) if (!said.has(root(w))) said.set(root(w), w);
-  const silent = have.filter(w => ![...used].some(u => u === w || (u.length >= 5 && w.length >= 5 && (u.startsWith(w) || w.startsWith(u))))).map(r => said.get(r) ?? r);
-  keeps.sort((a, b) => b.on.length - a.on.length);
-  return { keeps: keeps.slice(0, 12), breaks: breaks.slice(0, 12), silent: silent.slice(0, 20) };
+
+  // What the whys said of an idea, where no principle or dead end above already says it with the same blocks.
+  for (const [c, v] of lean) for (const s of [-v.stance, v.stance] as (1 | -1)[]) {
+    const ev = said(c, s);
+    if (!ev || ev.cites.every(x => [...covered].some(k => k.startsWith(`${c}:`) && k.includes(x.id)))) continue;
+    if ([...covered].some(k => k.startsWith(`${c}:`)) && s === v.stance) continue;
+    const confidence = level((ev.cites.length >= 2 ? 1 : 0) + (literal(v.said, ev.said) ? 1 : 0) - (ev.cites.length >= 2 ? 0 : 0));
+    const text = `What the designer said ${s > 0 ? 'for' : 'against'} ${conceptName(c)}`;
+    const reason = `${asks(c, v.stance, v.said)}; in ${ev.cites.length === 1 ? 'one block' : `${ev.cites.length} blocks`} the designer said ${s > 0 ? 'they want it' : 'no to it'}${ev.cites.length === 1 ? ', once' : ''}.`;
+    (s === v.stance ? keeps : breaks).push({ kind: 'said', key: `s:${c}:${s > 0 ? 'yes' : 'no'}`, text, on: v.said, cites: ev.cites, reason, confidence });
+  }
+
+  const touched = rootsOf([...lean.values()].flatMap(v => v.said).join(' '));
+  const spoken = new Map<string, string>();
+  for (const w of tokens(description)) if (!spoken.has(root(w))) spoken.set(root(w), w);
+  const silent = rootsOf(description).filter(r => !GENERIC.has(r) && !touched.some(t => t === r || (t.length >= 5 && r.length >= 5 && (t.startsWith(r) || r.startsWith(t))))
+    && ![...keeps, ...breaks].some(v => v.on.some(o => rootsOf(o).includes(r)))).map(r => spoken.get(r) ?? r);
+  const order = (a: Verdict, b: Verdict) => levels.indexOf(b.confidence) - levels.indexOf(a.confidence) || b.cites.length - a.cites.length;
+  return { keeps: keeps.sort(order).slice(0, 12), breaks: breaks.sort(order).slice(0, 12), silent: silent.slice(0, 20), ideas };
 }
 
 /** Every block a memory cites, once: what an agent read when it was handed this memory. */
