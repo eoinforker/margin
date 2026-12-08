@@ -130,7 +130,9 @@ export class GhastMCP {
         const kind = ['note', 'decision', 'iteration'].includes(args.kind) ? args.kind : 'note';
         const e = newEntry(kind, String(args.project));
         e.title = String(args.title ?? '').trim(); e.body = String(args.body ?? ''); e.rationale = String(args.why ?? '').trim();
-        e.link = String(args.link ?? ''); e.origin = 'agent'; e.agent = 'MCP';
+        // An agent's link is shown in the app as something to click: only a web address is kept as one.
+        const link = String(args.link ?? '').trim();
+        e.link = /^https?:\/\//i.test(link) ? link.slice(0, 2000) : ''; e.origin = 'agent'; e.agent = 'MCP';
         this.archive.add(e); this.archive.flush();
         return text(`Filed in ${e.project} as ${e.id}.`);
       }

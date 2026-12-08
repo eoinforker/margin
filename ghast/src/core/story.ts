@@ -263,7 +263,7 @@ export function renderHTML(s: Skeleton, o: RenderOpts = {}): string {
       ? `<video src="${esc(media(e.mediaFile))}" ${e.imageFile ? `poster="${esc(media(e.imageFile))}"` : ''} controls muted playsinline></video>`
       : e.imageFile ? `<img src="${esc(media(e.imageFile))}" alt="${esc(displayTitle(e))}" loading="lazy">` : '';
     const src = sourceOf(e);
-    return `<figure>${pic}<figcaption><b>${esc(displayTitle(e))}</b><span class="meta">${esc(KIND_LABEL[e.kind])} · ${day(e.createdAt)}${src?.href ? ` · <a href="${esc(src.href)}">${esc(src.label)}</a>` : ''}</span>`
+    return `<figure>${pic}<figcaption><b>${esc(displayTitle(e))}</b><span class="meta">${esc(KIND_LABEL[e.kind])} · ${day(e.createdAt)}${src?.href && /^https?:\/\//i.test(src.href) ? ` · <a href="${esc(src.href)}" rel="noopener noreferrer">${esc(src.label)}</a>` : ''}</span>`
       + (e.kind === 'text' && e.body.trim() ? `<blockquote>${esc(e.body.trim())}</blockquote>` : '')
       + (e.rationale.trim() ? `<p class="why">${esc(e.rationale.trim())}</p>` : (isAutomatic(e) || e.kind === 'text' ? '' : `<p class="todo">Why: yours to write</p>`))
       + (e.alternatives.trim() ? `<p class="alt">Also considered: ${esc(e.alternatives.trim())}</p>` : '')

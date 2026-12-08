@@ -42,7 +42,8 @@ export function publishPage(title: string, note: string, entries: Entry[], src: 
     const t = esc(displayTitle(e));
     const pic = e.imageFile ? `<img src="${esc(src(e.imageFile))}" alt="${t}" loading="lazy">`
       : `<div class="w"><span>${esc(KIND_LABEL[e.kind])}</span><p>${esc((e.body || e.prompt || e.label || e.link || e.title || '').slice(0, 400))}</p></div>`;
-    const link = e.link ? `<a href="${esc(e.link)}">${esc(e.link.replace(/^https?:\/\//, '').slice(0, 40))}</a>` : '';
+    // Only web links become links: this page is opened in a browser, and a block's link can come from someone else's room or an agent.
+    const link = /^https?:\/\//i.test(e.link ?? '') ? `<a href="${esc(e.link)}" rel="noopener noreferrer">${esc(e.link.replace(/^https?:\/\//, '').slice(0, 40))}</a>` : '';
     return `<figure><div class="p">${pic}</div><figcaption><b>${t}</b>${e.rationale.trim() ? `<i>${esc(e.rationale.trim())}</i>` : ''}<small>${esc(e.project)} · ${new Date(e.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} ${link}</small></figcaption></figure>`;
   }).join('\n');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
