@@ -187,7 +187,10 @@ async function until(what, fn, ms = 8000) {
   await palette('umb');
   assert.match(await top(), /Umbrella/);
   await pic(win, 'e2e-palette');
+  console.log('PRE', await win.evaluate(() => document.querySelector('.tabs button.on')?.innerText + ' | ' + document.activeElement?.className + ' | ' + document.querySelectorAll('.pal-row.on').length));
   await win.keyboard.press('Enter');
+  for (const t of [0, 30, 100, 300]) { await new Promise(r => setTimeout(r, t)); console.log('T' + t, await win.evaluate(() => document.querySelectorAll('.palette').length + ' ' + document.querySelector('.tabs button.on')?.innerText + ' ' + document.activeElement?.tagName + '.' + document.activeElement?.className)); }
+  await new Promise(r => setTimeout(r, 1500)); console.log('DBG', JSON.stringify(await win.evaluate(() => ({ crumb: document.querySelector('.crumb h1')?.innerText, pal: document.querySelectorAll('.palette').length, tabs: document.querySelector('.tabs button.on')?.innerText, vis: document.visibilityState, content: document.querySelector('.content')?.className, html: document.documentElement.className }))), JSON.stringify(errors)); await win.screenshot({ path: '/tmp/claude-0/s/394582116669/scratchpad/motion-fix/dbg-palette.png' });
   await until('palette opens a project', async () => /Umbrella/.test(await win.locator('.crumb h1').innerText()) && !(await win.locator('.palette').count()));
   await palette('timel'); await win.keyboard.press('Enter');
   await until('palette opens a view', async () => (await win.locator('.tabs button.on').innerText()).startsWith('Timeline'));

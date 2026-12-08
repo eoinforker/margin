@@ -39,7 +39,7 @@
 /* The dock steps aside while the page is read downwards, and is back the moment it is wanted. */
 .dock { transition: transform var(--t-gentle) var(--ease), opacity var(--t-gentle) var(--ease); }
 /* Never while something is being carried: the dock is where it is carried to. */
-body:not(.carrying) .dock.away:not(:focus-within):not(:hover) { transform: translateY(calc(100% + 30px)); opacity: 0; pointer-events: none; }
+body:not(.carrying) .dock.away:not(:focus-within):not(:hover) { transform: translateY(calc(100% + 30px)); opacity: 0; pointer-events: none; transition-timing-function: var(--ease-exit); }
 
 /* The keyboard on the map: the green ring on the picture it is on, as in the grids. */
 .pin:focus-visible { outline: none; z-index: 3; }

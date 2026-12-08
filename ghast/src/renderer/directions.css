@@ -29,7 +29,7 @@
 
 /* Keep with one why, from the selection's bar. */
 .commit-wrap { position: relative; display: inline-flex; }
-.pop.commit-pop { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); width: 340px; max-width: calc(100vw - 32px); padding: 12px; display: grid; gap: 8px; z-index: 40; color: var(--ink); }
+.pop.commit-pop { position: absolute; bottom: calc(100% + 12px); left: 50%; translate: -50% 0; width: 340px; max-width: calc(100vw - 32px); padding: 12px; display: grid; gap: 8px; z-index: 40; color: var(--ink); }
 .pop.commit-pop { box-sizing: border-box; } .commit-pop > * { min-width: 0; }
 .commit-pop .row > span { flex: 1 1 0; min-width: 0; }
 .commit-pop .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
