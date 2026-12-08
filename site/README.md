@@ -84,7 +84,9 @@ better.
   argues: statements, upright; its italic is only ever a person's own words
   (a why), never a headline. Geist stays for the interface, Geist Mono only
   for machine data (a file name, an address, a tool's name). All are SIL
-  Open Font License, with the licences beside the files in `public/fonts`.
+  Open Font License, with the licences beside the files in `public/fonts`
+  (Newsreader is there too only because the service's public pages bundle
+  it from there).
 - **Surfaces** are flat, with hairlines. Two radii: `--r` (10px) for
   anything with a corner, fully round for a pill. One shadow, `--float`,
   only for the island, which floats.
