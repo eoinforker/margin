@@ -168,7 +168,7 @@ Around entries:
   These three stay on the computer they were made on; they are not among
   the settings that travel. The design memory's edits (`memory`: pinned,
   struck out, reworded and written principles) do travel. Whether agents on
-  this computer may read the memory (`agents.local`) does not.
+  this computer may use the agent server (`agents.local`) does not.
 
 Derived things are never stored: threads (versions of one thing), chapters,
 throughlines, related blocks and tellings are worked out from entries each
@@ -261,10 +261,13 @@ the agent to record a why only if the person said it.
 Eight more read the design memory (below): `get_design_memory`,
 `get_principles`, `get_decisions`, `get_rejected`, `why_was`,
 `check_against_memory`, and for design version control `list_directions`
-and `get_decision_log`. They answer only while the person has switched
-*Agents on this computer* on (`settings.agents.local`), and every call,
-refused or not, is written to `agent-reads.json`. No tool, old or new,
-gives a block marked never share.
+and `get_decision_log`.
+
+Every tool, the nine and the eight, answers only while the person has
+switched *Agents on this computer* on (`settings.agents.local`); until
+then each call is refused, nothing is read and nothing is filed. Every
+call, refused or not, is written to `agent-reads.json`. No tool, old or
+new, gives a block marked never share.
 
 It never talks to the network. What the agent then does with what it read
 is between the person and their agent.

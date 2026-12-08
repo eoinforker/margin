@@ -220,7 +220,9 @@ card is asked for: there is no checkout anywhere.
 - Agents read it only when you let them. On this computer, Ghast's agent
   server answers six new tools (`get_design_memory`, `get_principles`,
   `get_decisions`, `get_rejected`, `why_was`, `check_against_memory`) once
-  *Agents on this computer* is switched on. From anywhere, a cloud agent
+  *Agents on this computer* is switched on. The same switch governs every
+  other tool of the agent server too: until it is on, an agent reads
+  nothing and files nothing, and turning it off stops it at once. From anywhere, a cloud agent
   reads the copy in your account with a memory token: the projects you
   choose, read-only, until it expires or you revoke it. *Connect an agent*
   gives the config for Claude Code, Cursor or any MCP client, and shows

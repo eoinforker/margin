@@ -226,6 +226,13 @@ and `test/e2e-memory.cjs`).
   abandoned direction whose reason is held back is listed with no reason
   (*No reason the agent may read*), and its block is never cited. On the
   computer the two tools answer only while *Agents on this computer* is on.
+- **On the computer, one switch for the whole agent server.** Every tool of
+  `dist/mcp.js`, not only the memory's, answers only while *Agents on this
+  computer* is on (`settings.agents.local`), and `add_note` files nothing
+  until then. Every call, refused or not, is written to `agent-reads.json`
+  (tested in `test/memory.test.ts`, the agent server, and `test/e2e.cjs`).
+  The switch is the person's word, not a lock: any program running as them
+  can read the archive's files directly.
 - **Directions arrive as data.** From another computer or the service, a
   project's directions are kept only as ids, names (60 characters), dates,
   one of three states and a branch name of safe characters; a current

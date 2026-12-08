@@ -180,9 +180,10 @@ The server is `dist/mcp.js`, run with Electron's own Node. Tools:
 `get_capture`, `how_it_evolved`, `list_rooms`, `get_room` and `add_note`;
 and the design memory, `get_design_memory`, `get_principles`,
 `get_decisions`, `get_rejected`, `why_was` and `check_against_memory`,
-and for version control `list_directions` and `get_decision_log`,
-which answer only once *Agents on this computer* is switched on (the
-Memory page, or Settings, Agents). No tool gives a block marked never
+and for version control `list_directions` and `get_decision_log`.
+Every one of them, old and new, answers only while *Agents on this
+computer* is switched on (the Memory page, or Settings, Agents), and every
+call, refused or not, is written down. No tool gives a block marked never
 share.
 
 **Design version control** (`src/core/directions.ts`): a capture kept with
