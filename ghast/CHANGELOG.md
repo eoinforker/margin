@@ -41,6 +41,18 @@ in it. An archive made with Margin opens as it is.
 - A first run you do rather than read: name a project, capture something,
   write one why, choose how quiet Ghast should be.
 - Settings is a page of ruled rows, kept as they are changed.
+- A block's menu can move it to another project or connect it to a room.
+- The search field finds what the palette finds: letters in order, best
+  match first.
+- The two example projects are marked as examples, are never counted as
+  your work, and go with one button in the library (Undo brings them back).
+- On Linux, quiet mode and reminders work on X11 when `xprop` or `xdotool`
+  is installed. On Wayland they can't, and Ghast says so instead of
+  offering them.
+- On Windows, an area captured in a browser keeps the page's address, read
+  from the browser's address bar. This is new and has not yet been tried
+  on a Windows machine.
+- Your AI key and Figma token are kept sealed by the system's keychain.
 
 ### The house
 

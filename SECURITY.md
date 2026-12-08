@@ -191,10 +191,14 @@ These are decisions or unfinished work, not surprises.
 - `openExternal` also allows `figma:`, `claude:`, `cursor:` and `vscode:`
   addresses, for links back to the real thing. A block kept from someone
   else's room keeps only `http(s)` links.
-- The AI key and the Figma token are stored in `settings.json` as plain
-  text (the service token is encrypted with the system keychain where there
-  is one). Neither is sent to the windows: they are told only that one is
-  held.
+- The AI key, the Figma token and the service token are stored in
+  `settings.json` sealed by the system keychain (Electron's `safeStorage`),
+  and values an older version left as plain text are sealed the first time
+  they are read. Where there is no keychain (a Linux desktop with no
+  keyring) they stay as typed: anyone who can read the file can read them.
+  Ghast does not ask `safeStorage` for its fixed-key fallback there, which
+  would only look like protection. Settings says which of the two is true.
+  None is sent to the windows: they are told only that one is held.
 - An imported HTML file can load anything from the network when shown,
   because the `ghast-media:` scheme is exempt from the window's policy.
 - Deleting an account from the app asks for the handle to be typed, not

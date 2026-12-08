@@ -44,6 +44,9 @@ ghast/
                     when to stay quiet, the look-back questions
     select.ts, undo.ts, zoom.ts, map.ts, palette.ts, firstrun.ts
                     the rules behind the interface
+    front.ts        whether the app in front can be known here, and reading
+                    what X11's tools print
+    secret.ts       how a key is sealed in settings.json
     gitlog.ts       parsing `git log`
     update.ts       update rules and ghast:// links
   src/main/       Electron's main process: the only code with the computer's powers.
@@ -56,6 +59,7 @@ ghast/
     update.ts       electron-updater, behind the rules in core/update.ts
     platform.ts, clip.ts
                     what differs between macOS, Windows and Linux
+    vault.ts        the system keychain, for the keys Ghast holds
   src/preload/    The one door between a window and the main process.
   src/renderer/   The windows (React 19): app.tsx is the shell, views/*.tsx.
   src/mcp/        The agent server.
@@ -92,11 +96,15 @@ Everything a person makes is an **entry**: one moment in a project.
 | `ai` | What a model saw in the picture, if a key is set: facts, never a reason. Kept apart from the person's words. |
 | `via` | Kept from someone else's public room: `{ handle, slug, id }`. |
 | `pivot`, `favorite`, `tags` | Marks the person made. |
+| `example` | True on the blocks shipped with Ghast to look around in. They are shown, marked, and never counted as the person's own work: totals, throughlines and look-backs are built from `own(entries)`. |
 
 Around entries:
 
 - A **project** (`ProjectMeta`) has a name, an "about", and optional
-  sources: a git repository, folders to follow, a Figma file.
+  sources: a git repository, folders to follow, a Figma file. The two
+  shipped with Ghast carry `example: true`. One request (`removeExamples`)
+  takes out every shipped block and each example project left empty; an
+  example project the person put work of their own in stays, as theirs.
 - A **theme board** per project (`ThemeBoard`) is how its map is arranged:
   groups of entry ids with a title, a note and a position.
 - A **room** is a group that cuts across projects (brand guidelines,
@@ -126,8 +134,8 @@ The archive is one folder, `Archive`, inside the app's data folder:
 | `images/` | Pictures, recordings and captured pages, named by time: `20261208-091500-ab3de.png`. |
 | `projects.json` | The projects, in order, with their sources. |
 | `themes.json` | Theme boards by project name, and the rooms under `@rooms`. |
-| `settings.json` | Settings. Contains the AI key and Figma token as typed, and the service session token (encrypted with the system keychain where there is one). |
-| `.seeded` | An empty marker: the two example projects were added once. |
+| `settings.json` | Settings. The AI key, the Figma token and the service session token are sealed with the system keychain (`enc:` and base64, through Electron's `safeStorage`). Values an older version left as typed are sealed the first time they are read. Where there is no keychain (a Linux desktop with no keyring) they stay as typed, and Settings says so. |
+| `.seeded` | An empty marker: the two example projects were added once. Removing them does not bring them back. |
 
 Writes replace a file in one move. The app watches `entries.json`, so a
 note the agent server files appears without a restart.

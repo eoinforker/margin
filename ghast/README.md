@@ -43,9 +43,11 @@ one: `node build.mjs && xvfb-run -a node test/e2e.cjs`. `look` and `audit`
 resize the real window, so give xvfb a screen larger than the window:
 `xvfb-run -a -s "-screen 0 2000x1400x24" node scripts/look.cjs shots 1920x1200 dark`.
 `e2e:service` also covers the account's upkeep (password, deleting, a report) and
-what a window may not ask main for. There are two more runs with no npm script: `test/e2e-grid.cjs` (selection,
-carrying, undo, a 5,000-entry archive) and `test/e2e-studio.cjs` (the
-export studio).
+what a window may not ask main for. There are three more runs with no npm script: `test/e2e-grid.cjs` (selection,
+carrying, undo, a 5,000-entry archive), `test/e2e-studio.cjs` (the
+export studio) and `test/e2e-gaps.cjs` (examples, the app's own menus, the
+dock, sealed keys, and what Linux can and can't do; with `xprop`,
+`xdotool` and `xterm` installed it also runs the X11 tracker for real).
 
 `node build.mjs` bundles everything into `dist/` with esbuild; there is no
 watch mode. Change, `npm start`, look.
@@ -59,7 +61,7 @@ watch mode. Change, `npm start`, look.
 | `GHAST_TEST=1` | No tray, no global key listener, no updates and no default service. The end-to-end tests run this way. |
 | `GHAST_SERVICE` | The service to talk to, e.g. `http://localhost:8787`. |
 | `GHAST_ARCHIVE` | For the agent server: which archive to read. |
-| `GHAST_AS`, `GHAST_FAKE_AI`, `GHAST_SAVE_TO`, `GHAST_BACKDROP` | Test seams, honoured only with `GHAST_TEST`: pretend to be another system with no permissions, stand in for a model's reply, and where Save and the backdrop chooser go instead of a dialog. |
+| `GHAST_AS`, `GHAST_FRONT`, `GHAST_VAULT`, `GHAST_FAKE_AI`, `GHAST_SAVE_TO`, `GHAST_BACKDROP` | Test seams, honoured only with `GHAST_TEST`: pretend to be another system with no permissions, pretend the app in front can't be known (`wayland`, `tools` or `desktop`), stand in for a keychain on a machine that has none (`test`), stand in for a model's reply, and where Save and the backdrop chooser go instead of a dialog. |
 
 ## Layout
 
@@ -118,11 +120,12 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 | `test/interaction.test.ts`, `test/ask.test.ts` | The rules behind the interface (selection, undo, zoom) and Ask. |
 | `test/service.test.ts` | The whole service, on SQLite in memory, including a section that attacks it. |
 | `test/release.test.ts` | Packaging and signing decisions, changelog notes, update rules. |
+| `test/gaps.test.ts` | Examples never counted as the person's work, throughlines without filler, the app in front on Linux, sealed keys, one matcher for the palette and search, a flat icon. |
 | `test/security.test.ts` | What pages written to disk do with text from elsewhere, `ghast://` links, the agent server's limits, and the workflows' handling of secrets. |
-| `test/e2e.cjs`, `test/e2e-service.cjs` | The built app, driven like a person would. |
+| `test/e2e.cjs`, `test/e2e-service.cjs`, `test/e2e-grid.cjs`, `test/e2e-studio.cjs`, `test/e2e-gaps.cjs` | The built app, driven like a person would. |
 
 CI (`.github/workflows/ghast.yml`) runs the type check, the unit tests and
-both end-to-end runs on every push, then builds unsigned installers for the
+three of the end-to-end runs (`e2e`, `e2e-service`, `e2e-gaps`) on every push, then builds unsigned installers for the
 three systems as artifacts.
 
 ## For agents
@@ -145,14 +148,28 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | GHAST_ARCHIVE=/path/to/A
 Everything works with no key. With your own Anthropic or Gemini key
 (Settings), Ghast adds a one-line description of what it sees in a capture,
 to make search better, and can help plan an Ask. It never writes a reason.
+The key is kept sealed by the system's keychain, like the Figma token and
+the sign-in, and a window is only ever told that one is held.
 
-## Permissions
+## Permissions, and what each system can do
 
 - **Mac:** Screen Recording (to capture), Accessibility (to notice the
   double tap and press copy), Automation (to read a browser's address).
 - **Windows:** none asked. Apps running as administrator can't be read by
   the double tap unless Ghast is too.
 - **Linux:** none asked.
+
+Three things differ by system, all in `src/main/platform.ts` with their
+rules in `src/core/front.ts`:
+
+| | Mac | Windows | Linux |
+|---|---|---|---|
+| Which app is in front (quiet mode and reminders stand on it) | `lsappinfo` | one long-lived PowerShell | X11 only: `xprop`, or `xdotool` if that is all there is. Nothing is installed or bundled. On Wayland, or with neither tool, `FrontTracker.support` says why, and the first run and Settings say it instead of offering Quiet and Remind |
+| A browser's address at capture time | AppleScript, per browser | UI Automation: the address bar of the browser in front, read by the same PowerShell. Not yet tried on a Windows machine | Not read. Nothing there gives it without an accessibility bridge Ghast doesn't ship |
+| Keys in `settings.json` | Keychain | DPAPI | the desktop's keyring through Electron's `safeStorage`; with none, kept as typed, and Settings says so |
+
+On X11 under a window manager that keeps no `_NET_ACTIVE_WINDOW` (rare),
+Ghast notices after a few tries and says the same as on Wayland.
 
 ## Releasing
 

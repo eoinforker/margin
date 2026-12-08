@@ -21,11 +21,15 @@ Windows and Linux.
   Ghast works out what you were looking at and keeps it as what it is: a
   Figma frame with its link, a page, some text, a picture, a file, or an
   area of the screen you drag over. A small card at the top of the screen,
-  the island, asks for one line of why. Esc skips it.
+  the island, asks for one line of why. Esc skips it. (An area dragged over
+  a browser keeps the page's address on a Mac and on Windows; on Linux
+  select the address first. See *What works where*, below.)
 - **Capture without you.** In quiet mode, the default, Ghast keeps a picture
   when a design has visibly moved on, picks up the screenshots you already
   take, follows folders you name, and reads git history and Figma's named
-  versions. It never interrupts unless you ask it to.
+  versions. It never interrupts unless you ask it to. Quiet mode has to
+  know which app is in front; where a system won't say (Linux on Wayland),
+  Ghast says so and leaves it off.
 - **Blocks, in projects.** A project is every capture as a block in an even
   grid, a timeline that zooms from each step to the whole project, and a
   map where related blocks gather. Versions of the same thing line up by
@@ -43,6 +47,20 @@ Windows and Linux.
 - **People.** Sign in and a room can be made public at its own address.
   Follow people, and keep one of their blocks in a room of yours, marked
   with where it came from.
+
+## What works where
+
+Most of Ghast is the same on every system. These three things are not.
+
+| | macOS | Windows | Linux |
+|---|---|---|---|
+| Quiet mode and reminders (they need to know which app is in front) | Yes | Yes | On X11, with `xprop` (package `x11-utils`) or `xdotool` installed. Not on Wayland: Ghast says so in the first run and in Settings, and offers only Off |
+| The page's address, when an area of a browser is captured | Safari, Chrome, Arc, Edge, Brave | Chrome, Edge, Firefox, Brave, Vivaldi, Opera: read from the address bar. Written against Windows' UI Automation and not yet tried on a Windows machine | No. Select the address or a link first, and the capture is the link |
+| Keys kept sealed (AI key, Figma token, sign-in) | Keychain | Windows' own protection (DPAPI) | The desktop's keyring (GNOME Keyring, KWallet). With none, they are kept as typed, and Settings says so |
+
+Picking up the system's screenshots, followed folders, git and Figma
+histories, the weekly look-back and everything inside the window are the
+same everywhere.
 
 ## What it will not do
 
@@ -145,8 +163,10 @@ swift test                         # tests
 scripts/package-release.sh         # dist/Margin.dmg, as released
 ```
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`) on a
-Mac runner and attached to the [releases page](https://github.com/luis-soma/margin/releases).
+Margin is no longer released as a matter of course. Its workflow
+(`.github/workflows/release.yml`) runs only when started by hand, and what
+it builds on a Mac runner is attached, never as the latest release, to the
+[releases page](https://github.com/luis-soma/margin/releases).
 
 ## Credits
 

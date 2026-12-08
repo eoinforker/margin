@@ -36,15 +36,28 @@ owns its category. Three things in proportion:
 The shape is borrowed from three places, studied on their own sites.
 
 - **Are.na** gives the model. A project is a channel: a breadcrumb for a
-  title, what's known about it in ruled columns, then every capture as a
-  block in an even grid. Opening a block puts the thing on the left and its
-  facts, a Connect button and its connections on the right.
+  title, what's known about it in three ruled columns, then every capture
+  as a block in an even grid. Opening a block puts the thing on the left
+  and its facts, a Connect button and its connections on the right.
+  A column only rules off what it has: with nothing connected, or no
+  themes yet, it holds one plain sentence, never a list of dashes.
 - **Sublime** gives the chrome. No sidebar. Views are pills top left, search
   top right, a dock bottom left (library, project, look back, Ghast), and one
   round button bottom right to add. Under an open block is a soft sheet of
   what's related. An empty project offers what it could bring in.
 - **Raindrop** gives the menus. One view menu (grid, moodboard or list; sort;
-  what to show) and a right-click menu on every block.
+  what to show) and a right-click menu on every block. Every menu is the
+  app's own popover, in Settings and in the selection's bar too: nothing
+  is a system menu.
+- **A picture stands on the foot of its square.** In every grid a block's
+  picture sits at the bottom left of its space and its caption starts
+  right under it, at the left: title, then the why in the serif. Rows read
+  along one line and nothing floats between a picture and its words. The
+  timeline, Tell, Ask and the map set captions the same way.
+- **The dock steps aside.** It floats over the page; while the page is
+  read downwards it slides away, and it is back on the way up, at either
+  end, when the pointer comes for it or the keyboard is in it. Every page
+  ends with room for it.
 
 The dark rail is gone; green is still the only colour.
 
@@ -61,6 +74,15 @@ ghost has a house, and the house has three kinds of place.
   room by name, and a room can be published as one page.
 - **The library** is the whole house: every project, every room, everything
   in one grid, and the throughlines that keep coming back.
+
+**What came with Ghast is not the person's.** The two example projects are
+marked *Example* wherever they are met (their card, their page, the
+switcher), sit under their own rule in the library with one button that
+removes them (Undo brings them back), and are never counted: the library's
+figures, *Keeps coming back*, throughlines and the look-back are built from
+the person's own blocks only. A throughline is never a word that names
+nothing (*should*, *said*, *asked*, *name*). And the library keeps no
+score: no percentages, no weeks of dots.
 
 The themes map is the original app's idea brought back: one surface you pan
 and zoom, groups as framed piles, faint threads between groups that share
@@ -79,6 +101,8 @@ their own proportions, and one floating bar for zoom.
 
 Drawn in code (`src/renderer/ghost.tsx`): one silhouette, one flat colour,
 two eyes. No arms, no props, no mouth. The eyes are the whole vocabulary.
+The app's icon is the same mark, white on the rail's near-black, one flat
+fill with no glow (`scripts/icons.cjs` draws every size).
 
 | Eyes | When |
 |---|---|
@@ -213,6 +237,11 @@ original app's and the pinboards': Are.na, Raindrop, a file browser.
   Delete deletes.
 - **One menu for a block**, wherever it is met: a grid, the timeline, the
   map, what's related. With several selected it speaks for all of them.
+  *Move to…* and *Connect to room…* open a second list in the menu's
+  place, with a way back; Right and Left do the same from the keyboard.
+- **Search is the palette's matcher.** The field beside the palette finds
+  what the palette would: letters in order, word starts first, the best
+  match first. It has the whole page, so nothing is cut off.
 - **On a block's page** the picture zooms about the pointer to eight
   times (pinch, or scroll with Ctrl/⌘), pans by dragging or scrolling,
   and comes back with Escape or 0. Ctrl/⌘S saves a copy, Ctrl/⌘C copies
@@ -355,7 +384,16 @@ Settings is a page, not a dialog (`src/renderer/views/sheets.tsx`,
 - **It says where things stand.** Not signed in: *nothing has left this
   computer*. Where the archive is, and how much is in it. Which version.
 - Signing in, and a project's sources, are still sheets: short, with an
-  end. Signing in can open over Settings and close back onto it.
+  end. Signing in can open over Settings and close back onto it. A sheet
+  leaves the way it came: it fades and settles for a moment, however it
+  was closed.
+- **Signing in asks for what a newcomer has**: a name, a handle, an email,
+  a password. Which service it is sits under a quiet *Advanced*, and opens
+  by itself only when there is no service, or the address is what failed.
+- **What can't work here is said, not offered.** Where the app in front
+  can't be known (Linux on Wayland, or with no `xprop` or `xdotool`), the
+  first run and Settings say why in a sentence, show Quiet and Remind as
+  unavailable, and say what still works. A key's row says how it is kept.
 
 ## The window's edge
 
@@ -387,7 +425,10 @@ it (`src/renderer/chrome.css`, `src/main/main.ts`).
   inside, closes alone on Escape (the one on top, not everything), and
   hands focus back to what opened it (`src/renderer/dialog.ts`). In a
   menu or popover the arrows walk the rows.
-- **Everything that can be clicked can be reached and has a name.**
+- **Everything that can be clicked can be reached and has a name.** On the
+  map that includes every capture: after the groups' names Tab walks them
+  group by group, the map moves to the one it is on, Enter opens it,
+  Space selects it.
 - **Text meets WCAG AA** in both themes: 4.5:1, or 3:1 at display sizes.
   Quiet text is the lightest that still does. Red for deleting is a deeper
   red than the recording dot for the same reason.
