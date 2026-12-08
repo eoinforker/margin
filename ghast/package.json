@@ -20,9 +20,11 @@
     "e2e:service": "node build.mjs && node test/e2e-service.cjs",
     "e2e:sync": "node build.mjs && node test/e2e-sync.cjs",
     "e2e:rewards": "node build.mjs && node test/e2e-rewards.cjs",
+    "e2e:web": "node build.mjs && node test/e2e-web.cjs",
     "service": "node build.mjs && node --no-warnings dist/service-dev.js",
     "icons": "node scripts/icons.cjs",
     "look": "node build.mjs && node scripts/look.cjs shots",
+    "look:web": "node build.mjs && node scripts/look-web.cjs shots-web",
     "release:plan": "node scripts/release.cjs plan",
     "release:notes": "node scripts/release.cjs notes"
   },

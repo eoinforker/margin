@@ -25,6 +25,7 @@ local development and tests.
 | People | follow and unfollow; `/api/following` is only who you chose. `GET /api/followers` (signed in) is who follows you: `{ people: [{ handle, name, since, followed }] }`, told to you alone; a profile only ever gives the number, and no page shows it. `PATCH /api/me { name?, bio?, place?, link?, facts?, keepsakes? }` changes your own page; see "The profile". `GET /api/kept/:handle` is what someone kept from other people, as far as their public rooms show it. |
 | Connections | a block kept from someone else's room carries where it came from, and the original counts it. `GET /api/u/:handle/:slug/:block` is one block as its page shows it: `{ room, block, index, total, prev?, next?, rooms }`, where `rooms` are the public rooms it was connected to. The block's first owner is told once: `GET /api/connections` (signed in) is `{ connections: [{ handle, name, slug, room, block, title, words, at }], until }`, the ones not yet shown, oldest first, twelve at a time; `POST /api/connections/seen { until }` says they were shown, and they are never given again. See "The profile". |
 | Reports | anyone can report a public room; an admin with the secret can take a room down, block its pictures, or suspend an account. |
+| Ghast in a browser | `/app`: the built web app (`dist/web/app`, uploaded with the Worker as static assets), served by `src/web.ts` with its own strict policy. `/api/web/…` signs in and out with a cookie instead of a token. See "Ghast in a browser". |
 | Pages | `/`, `/:handle`, `/:handle/:slug` and `/:handle/:slug/:block` are plain HTML with no scripts, in the website's design. So are the two with a form: `/reset` and `/report/:handle/:slug`. See "The public pages". |
 
 ## Run it here
@@ -192,6 +193,31 @@ never hold them. Deleting an account deletes its records at once, marks its
 files dead (unreachable at once), and removes their bytes forty at a time on
 that request and on each `POST /api/admin/sweep`.
 
+## Ghast in a browser
+
+`src/web.ts` wraps the handler. Nothing it does touches a request that
+carries `Authorization`, so the desktop app is unchanged.
+
+| | |
+|---|---|
+| `GET /app/…` | The app's files. The page, the manifest and the worker: `no-cache`. The script and stylesheet are named for their contents and the fonts never change: a year, `immutable`. Icons: a day. Every file has an `ETag`. The page is sent with `default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin` and no camera, microphone or location. Every other file is sent with `default-src 'none'`. |
+| `GET /api/web/session` | `{ signedIn, handle?, name?, csrf?, site, app }`. `csrf` is the second value a changing request carries in `x-ghast-csrf`: the first 40 hex of SHA-256 of `ghast-csrf\n<session>`, so it is stored nowhere and ends with the session. |
+| `POST /api/web/signup`, `/api/web/login` | As `/api/signup` and `/api/login`, but the session goes into `Set-Cookie: __Host-ghast=…; Path=/; Max-Age=7776000; HttpOnly; Secure; SameSite=Strict` and the answer carries only `csrf`. |
+| `POST /api/web/logout` | Ends the session, drops the cookie, and sends `Clear-Site-Data: "cache", "storage"`. |
+| `POST /web/follow`, `/web/keep` | The two plain forms on a public page for someone signed in (`csrf` as a hidden field). Not signed in: a 303 to `/app/?then=<the page>`, which comes back after signing in. Keep copies the block, and its picture, into the reader's private archive as one new block in Inbox. |
+
+With the cookie, every other `/api/…` request is the same request with the
+session as its token. One that changes something (anything but GET and HEAD)
+is refused with 403 unless it carries `x-ghast-csrf` for that session and
+the browser says it came from this site (`Sec-Fetch-Site: same-origin`, or,
+from a browser that sends no such header, an `Origin` naming this host). A
+401, signing out everywhere and deleting the account also drop the cookie.
+
+To run it here: `node build.mjs`, then `npm run service` and open
+http://localhost:8787/app/. `dev.ts` finds `dist/web` beside itself
+(`GHAST_WEB` says where else). On Workers, `[assets]` in `wrangler.toml`
+uploads `dist/web` with the Worker; build before deploying.
+
 ## The public pages
 
 `src/pages.ts` draws them and `src/feeds.ts` writes what machines read. They
@@ -201,6 +227,7 @@ navigation and footer, with every style inline.
 | | |
 |---|---|
 | `/`, `/explore` | Public rooms, newest change first. |
+| Signed in on the web | Every page links to the app (*Open in Ghast*, opening that person or room there). A person's page has a Follow form and a block's page a Keep form for whoever is signed in; those copies are never cached (`no-store`), send no referrer and may post only back here. Nobody signed in sees the same page as before. |
 | `/:handle` | A person: their ghost, name, a line in their own words, where from, the plain facts, keepsakes if shown, and their rooms. `?show=kept` lists what they kept from other people instead. |
 | `/:handle/:slug` | A room: every block in an even grid, each linking to its own page. |
 | `/s/:link` | A room or project shared by link: the same blocks on one read-only page. In no list or feed, `noindex`, never cached, sends no referrer. 404 for anything but the exact link. `/report/s/:link` reports it. |

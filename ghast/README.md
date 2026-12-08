@@ -36,7 +36,9 @@ npm run e2e            # the real app, end to end
 npm run e2e:service    # the app against a local copy of the service
 npm run e2e:sync       # two copies of the app as two computers, syncing through it
 npm run e2e:rewards    # the profile, keepsakes, seasons and a connection said once
+npm run e2e:web        # Ghast in a browser, a phone, a public page, and the desktop on one account
 npm run look           # screenshots of every view into shots/
+npm run look:web       # the same for the browser (node scripts/look-web.cjs <dir> 390x844 dark)
 node scripts/audit.cjs # names, reach and contrast, on every surface (add: dark, 1024x700)
 npm run service        # the service on http://localhost:8787
 npm run dist           # installers for the system you are on, unsigned
@@ -83,9 +85,11 @@ src/renderer    The windows. app.tsx is the shell, views/*.tsx the views,
                 layout; ghast.css is the skin; chrome.css is the window's
                 edge and what the keyboard is owed.
 src/mcp         The server agents use to read the archive (MCP over stdio).
+src/web         Ghast in a browser: the same windows with backend.ts behind them in
+                place of Electron, the sign-in page, the manifest and the worker.
 service         The hosted service. See service/README.md.
 test            *.test.ts are vitest; e2e*.cjs drive the real app with Playwright.
-scripts         look.cjs, audit.cjs, big.cjs, release.cjs, icons.cjs.
+scripts         look.cjs, look-web.cjs, audit.cjs, big.cjs, release.cjs, icons.cjs.
 docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 ```
 
@@ -138,6 +142,8 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 | `test/rewards.test.ts` | The gentle rewards as rules: a handle's ghost, keepsakes that exist only once they happen, weeks tended that never go down, a year ago today, the seasons' letters. |
 | `test/profile.test.ts` | The profile on the service: what is shown only when chosen, the page for `/:handle`, what was kept, and a connection said once. |
 | `test/e2e-rewards.cjs` | The same in the built app against a local service: a page with no account, the shelf, a letter exported through the studio, the profile on the web, two people. |
+| `test/web.test.ts` | The service's side of Ghast in a browser: the cookie session and its second value, the app at `/app` and its policy, Follow and Keep from a public page, a private file as a browser asks for it. |
+| `test/e2e-web.cjs` | Ghast in Chromium against a local service: sign up, add by note, link, upload, drop and paste, a why, a room made public, the connection lost and found, sign out and in, the desktop app on the same account, Follow and Keep from a public page, and the same archive on a phone. |
 | `test/e2e-sync.cjs` | Two copies of the built app as two computers on one account, then the service's database and files searched for anything that should not be there. |
 
 CI (`.github/workflows/ghast.yml`) runs the type check, the unit tests and
