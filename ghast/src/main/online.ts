@@ -85,6 +85,11 @@ export class Online {
     if (!/^\/api\/sync(\/|\?|$)/.test(pathname)) throw new Error('Ghast doesn’t send that.');
     return this.req<T>(this.base(), method, pathname, body, raw);
   }
+  /** The design memory's tokens and the record of what agents read with them: the person's own, with their session. */
+  memory<T = any>(method: string, pathname: string, body?: unknown): Promise<T> {
+    if (!/^\/api\/memory\/(tokens(\/[a-f0-9]{24}(\/preview(\?project=[^/]*)?)?)?|log)$/.test(pathname)) throw new Error('Ghast doesn’t send that.');
+    return this.req<T>(this.base(), method, pathname, body);
+  }
   /** One part of a file from the private archive, as bytes, and no more of them than a part may be. */
   async ownBytes(pathname: string, most: number): Promise<Buffer> {
     if (!/^\/api\/sync\/blobs\/[a-f0-9]{64}\/\d{1,3}$/.test(pathname)) throw new Error('Ghast doesn’t read that.');
@@ -206,8 +211,10 @@ export class Online {
     if (p) { this.archive.updateProject(name, { pub: undefined }); this.changed(); }
   }
 
-  private async send(title: string, note: string, entries: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project') {
+  private async send(title: string, note: string, all: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project') {
     const base = this.base();
+    // A block marked never share is never on a shared page.
+    const entries = all.filter(e => !e.neverShare);
     const files = new Map<string, { hash: string; bytes: Buffer; type: string }>();
     let skipped = 0;
     for (const e of entries.slice(0, 500)) {

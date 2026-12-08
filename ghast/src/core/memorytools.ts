@@ -15,6 +15,11 @@ import {
   Memory, buildMemory, checkAgainst, checkMarkdown, citeOf, citeText, citedIn, decisionsAbout, memoryMarkdown, principlesAbout, rejectedAbout, wordsOf,
 } from './memory';
 
+/** Where the agent server on a computer writes down what agents read, beside the archive's own files. The app shows it on the Memory page. */
+export const READS_FILE = 'agent-reads.json';
+/** One read by an agent on this computer: when, which tool, which project, the ids of the blocks cited. Never the words. */
+export interface AgentRead { at: string; tool: string; project: string | null; ids: string[]; via: 'local'; client?: string; refused?: string }
+
 /** What an agent may be shown: already narrowed to what the grant allows. */
 export interface MemorySource {
   entries: Entry[]; projects: ProjectMeta[]; rooms: Room[]; edits: unknown; now?: number;
@@ -114,4 +119,33 @@ export function narrow(all: { entries: Entry[]; projects: ProjectMeta[]; rooms: 
   const entries = all.entries.filter(e => !e.neverShare && ok(e.project));
   const ids = new Set(entries.map(e => e.id));
   return { entries, projects: all.projects.filter(p => ok(p.name)), rooms: all.rooms.map(r => ({ ...r, ids: r.ids.filter(id => ids.has(id)) })) };
+}
+
+// MARK: Connecting an agent
+
+export interface LocalServer { command: string; args: string[]; env: Record<string, string> }
+export interface AgentConfigs { claudeCode: string; cursor: string; generic: string }
+const sh = (s: string) => /^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`;
+
+/**
+ * What to paste into an agent to connect it: on this computer, the agent server started by the agent itself (stdio);
+ * from anywhere, the hosted memory over HTTP with a token. Claude Code takes a command, Cursor and other MCP clients a
+ * JSON file. The token is put in only where it is needed, as a header.
+ */
+export function agentConfigs(how: { local: LocalServer } | { remote: { url: string; token: string } }): AgentConfigs {
+  if ('local' in how) {
+    const { command, args, env } = how.local;
+    const server = { command, args, env };
+    return {
+      claudeCode: `claude mcp add ghast ${Object.entries(env).map(([k, v]) => `-e ${k}=${sh(v)}`).join(' ')} -- ${[command, ...args].map(sh).join(' ')}`,
+      cursor: JSON.stringify({ mcpServers: { ghast: server } }, null, 2),
+      generic: JSON.stringify({ mcpServers: { ghast: { type: 'stdio', ...server } } }, null, 2),
+    };
+  }
+  const url = `${how.remote.url.replace(/\/+$/, '')}/api/memory/mcp`, auth = `Bearer ${how.remote.token}`;
+  return {
+    claudeCode: `claude mcp add --transport http ghast-memory ${sh(url)} --header ${sh(`Authorization: ${auth}`)}`,
+    cursor: JSON.stringify({ mcpServers: { 'ghast-memory': { url, headers: { Authorization: auth } } } }, null, 2),
+    generic: JSON.stringify({ mcpServers: { 'ghast-memory': { type: 'http', url, headers: { Authorization: auth } } } }, null, 2),
+  };
 }

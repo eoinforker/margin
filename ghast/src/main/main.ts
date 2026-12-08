@@ -24,6 +24,9 @@ import { Sync } from './sync';
 import { Updates } from './update';
 import { aiOf, keeping, sealStored, sealed } from './vault';
 import { linkInArgs, linkRoute, parseLink, updateRow } from '../core/update';
+import { cleanEdits } from '../core/memory';
+import { AgentRead, READS_FILE, agentConfigs, callMemoryTool, narrow } from '../core/memorytools';
+import { validHex } from '../core/cover';
 
 const isMac = process.platform === 'darwin';
 const PICTURES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -233,6 +236,9 @@ function settingsFromWindow(patch: Partial<Settings>): Partial<Settings> {
   if (!patch || typeof patch !== 'object') return {};
   const next: Partial<Settings> = { ...patch };
   delete next.service;
+  // The design memory's edits are kept only as edits may be; letting agents here read it is a yes or a no, and when.
+  if ('memory' in next) next.memory = cleanEdits(next.memory);
+  if ('agents' in next) next.agents = { local: next.agents?.local === true, at: iso(new Date()) };
   // A key goes to disk sealed by the system's keychain, as the session token does.
   if (next.ai) next.ai = { ...next.ai, key: next.ai.key === HELD ? archive.settings.ai.key : sealed(next.ai.key) };
   if (next.figmaToken === HELD) delete next.figmaToken; else if (next.figmaToken) next.figmaToken = sealed(next.figmaToken);
@@ -554,7 +560,7 @@ function wireIPC() {
     handoff: (project: string, opts: { since?: number; agent?: string }) => handoff(project, opts).then(r => { keepKeepsakes({ project }); return r; }),
     tell: (project: string, lens: LensID, format: 'md' | 'html', since?: number) => tell(project, lens, format, since).then(r => { keepKeepsakes({ project }); return r; }),
     copyContext: async (project: string, ids: string[]) => {
-      const picked = archive.entries.filter(e => ids.includes(e.id));
+      const picked = shareable().filter(e => ids.includes(e.id));
       const text = contextBlock(project, picked, f => archive.mediaPath(f));
       await writeText(text);
       return picked.length;
@@ -563,7 +569,7 @@ function wireIPC() {
     roomContext: async (roomID: string, copy = false) => {
       const room = (archive.themes[ROOMS_KEY]?.groups ?? []).find(r => r.id === roomID);
       if (!room) return null;
-      const text = roomContext(room, archive.entries, f => archive.mediaPath(f));
+      const text = roomContext(room, shareable(), f => archive.mediaPath(f));
       if (copy) await writeText(text);
       return text;
     },
@@ -631,6 +637,21 @@ function wireIPC() {
     importBackdrop: (from: string) => keepBackdrop(from),
     clearCover: (project: string) => setCover(project, undefined),
     mcpConfig: () => mcpConfig(),
+
+    // Design memory. Building it is the window's (core/memory.ts, from the state it already has); here is what needs the computer or the account.
+    setColours: (list: unknown) => {
+      // The colours a window read from pictures: facts about them, kept on the block. Only hex colours, only for blocks that exist.
+      if (!Array.isArray(list)) return 0;
+      const patches = list.slice(0, 200).flatMap((x: any) => typeof x?.id === 'string' && archive.get(x.id) && Array.isArray(x.colours) ? [{ id: x.id, patch: { colours: x.colours.filter(validHex).slice(0, 6) } as Partial<Entry> }] : []);
+      if (patches.length) archive.updateMany(patches);
+      return patches.length;
+    },
+    memoryPreview: (project?: string | null) => Promise.resolve().then(() => localPreview(project ?? null)).catch(fault),
+    memoryReads: () => memoryReads(),
+    memoryTokens: () => Promise.resolve().then(() => online.memory('GET', '/api/memory/tokens')).catch(fault),
+    memoryTokenCreate: (name: string, projects: string[] | '*', days: number) => Promise.resolve().then(() => online.memory('POST', '/api/memory/tokens', { name: String(name ?? ''), projects: projects === '*' ? '*' : Array.isArray(projects) ? projects.map(String) : [], days: Number(days) })).catch(fault),
+    memoryTokenRevoke: (id: string) => Promise.resolve().then(() => online.memory('DELETE', `/api/memory/tokens/${String(id)}`)).catch(fault),
+    memoryTokenPreview: (id: string, project?: string) => Promise.resolve().then(() => online.memory('GET', `/api/memory/tokens/${String(id)}/preview${project ? `?project=${encodeURIComponent(project)}` : ''}`)).catch(fault),
 
     // Updates. Restarting only ever happens from here: a button the person pressed.
     updateRestart: () => updates?.restart(),
@@ -864,7 +885,7 @@ async function importMargin(): Promise<{ added: number } | { error: string } | n
 // MARK: Handing off and telling
 
 async function handoff(project: string, opts: { since?: number; agent?: string }) {
-  const plan = handoffPlan(project, archive.entries, { since: opts.since, about: archive.project(project).about });
+  const plan = handoffPlan(project, shareable(), { since: opts.since, about: archive.project(project).about });
   const folder = path.join(docs(), 'Ghast Handoff', safe(project));
   const captures = path.join(folder, 'captures');
   fs.mkdirSync(captures, { recursive: true });
@@ -886,7 +907,7 @@ async function handoff(project: string, opts: { since?: number; agent?: string }
 }
 
 async function tell(project: string, lens: LensID, format: 'md' | 'html', since?: number) {
-  const s = skeleton(lens, project, archive.entries, { since });
+  const s = skeleton(lens, project, shareable(), { since });
   const folder = path.join(docs(), 'Ghast', safe(project), lens);
   const captures = path.join(folder, 'captures');
   fs.mkdirSync(captures, { recursive: true });
@@ -904,7 +925,7 @@ async function tell(project: string, lens: LensID, format: 'md' | 'html', since?
 
 /** A room or project as a folder with one page in it: something to send, host or zip. Nothing is uploaded. */
 function publish(title: string, note: string, ids: string[]) {
-  const picked = archive.entries.filter(e => ids.includes(e.id));
+  const picked = shareable().filter(e => ids.includes(e.id));
   const folder = path.join(docs(), 'Ghast Shared', safe(title));
   const files = path.join(folder, 'files');
   fs.mkdirSync(files, { recursive: true });
@@ -927,10 +948,27 @@ const safe = (name: string) => String(name ?? '').replace(/[/:\\?%*|"<>\x00-\x1f
 function mcpConfig() {
   const script = app.isPackaged ? path.join(process.resourcesPath, 'app.asar.unpacked', 'dist', 'mcp.js') : path.join(dist, 'mcp.js');
   const server = { command: process.execPath, args: [script], env: { ELECTRON_RUN_AS_NODE: '1', GHAST_ARCHIVE: archive.root, GHAST_DEMO: path.join(demoDir, 'images') } };
-  return {
-    json: JSON.stringify({ mcpServers: { ghast: server } }, null, 2),
-    claudeCode: `claude mcp add ghast -e ELECTRON_RUN_AS_NODE=1 -e GHAST_ARCHIVE=${JSON.stringify(archive.root)} -- ${JSON.stringify(process.execPath)} ${JSON.stringify(script)}`,
-  };
+  const c = agentConfigs({ local: server });
+  return { json: JSON.stringify({ mcpServers: { ghast: server } }, null, 2), claudeCode: c.claudeCode, cursor: c.cursor, generic: c.generic };
+}
+
+/** Every block that may be handed on: to an agent, a handoff, a telling or a shared page. Never one the person marked never share. */
+const shareable = () => archive.entries.filter(e => !e.neverShare);
+
+/** Exactly what the agent server on this computer answers get_design_memory with: the same code, the same narrowing. */
+function localPreview(project: string | null) {
+  const rooms = archive.themes[ROOMS_KEY]?.groups ?? [];
+  const a = callMemoryTool('get_design_memory', { project: project ?? '' }, { ...narrow({ entries: archive.entries, projects: archive.projects, rooms }, null), edits: archive.settings.memory, allowed: null });
+  return { project: a.project, text: a.text, allowed: archive.settings.agents?.local === true };
+}
+
+/** What agents read: on this computer (the agent server writes it down beside the archive), and through the account's tokens. */
+async function memoryReads() {
+  let local: AgentRead[] = [];
+  try { const v = JSON.parse(fs.readFileSync(path.join(archive.root, READS_FILE), 'utf8')); if (Array.isArray(v)) local = v.slice(-200).reverse(); } catch { /* none yet */ }
+  let remote: unknown = null, error = '';
+  if (online.account) { try { remote = (await online.memory<{ reads: unknown[] }>('GET', '/api/memory/log')).reads; } catch (e) { error = (e as Error).message; } }
+  return { local, remote, error };
 }
 
 void resources;

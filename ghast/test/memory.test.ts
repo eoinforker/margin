@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   NO_EDITS, addOwn, buildMemory, checkAgainst, citedIn, cleanEdits, fromRecords, memoryMarkdown, pin, removeOwn, reword, strike,
 } from '../src/core/memory';
-import { MEMORY_TOOLS, callMemoryTool, narrow } from '../src/core/memorytools';
+import { MEMORY_TOOLS, agentConfigs, callMemoryTool, narrow } from '../src/core/memorytools';
 import { Entry, newEntry } from '../src/core/types';
 import { GhastMCP, READS_FILE } from '../src/mcp/server';
 
@@ -265,5 +265,20 @@ describe('design memory: the agent server on this computer', () => {
     expect(first.ids.length).toBeGreaterThan(5);
     expect(JSON.stringify(reads)).not.toContain('SECRET-1');
     fs.rmSync(root, { recursive: true, force: true });
+  });
+});
+
+describe('design memory: connecting an agent', () => {
+  it('writes the stdio server for this computer, quoting paths with spaces', () => {
+    const c = agentConfigs({ local: { command: '/Applications/Ghast.app/Contents/MacOS/Ghast', args: ['/Applications/Ghast.app/Contents/Resources/app.asar.unpacked/dist/mcp.js'], env: { ELECTRON_RUN_AS_NODE: '1', GHAST_ARCHIVE: '/Users/x/Library/Application Support/Ghast/Archive' } } });
+    expect(c.claudeCode).toBe("claude mcp add ghast -e ELECTRON_RUN_AS_NODE=1 -e GHAST_ARCHIVE='/Users/x/Library/Application Support/Ghast/Archive' -- /Applications/Ghast.app/Contents/MacOS/Ghast /Applications/Ghast.app/Contents/Resources/app.asar.unpacked/dist/mcp.js");
+    expect(JSON.parse(c.cursor).mcpServers.ghast.env.GHAST_ARCHIVE).toMatch(/Application Support/);
+    expect(JSON.parse(c.generic).mcpServers.ghast.type).toBe('stdio');
+  });
+  it('writes the hosted memory with its token as a header, and nowhere else', () => {
+    const c = agentConfigs({ remote: { url: 'https://ghast.example/', token: 'gmem_abc' } });
+    expect(c.claudeCode).toBe("claude mcp add --transport http ghast-memory https://ghast.example/api/memory/mcp --header 'Authorization: Bearer gmem_abc'");
+    expect(JSON.parse(c.cursor)).toEqual({ mcpServers: { 'ghast-memory': { url: 'https://ghast.example/api/memory/mcp', headers: { Authorization: 'Bearer gmem_abc' } } } });
+    expect(c.cursor).not.toMatch(/\?token=/);
   });
 });

@@ -22,6 +22,9 @@ import { statusLine } from '../core/syncstatus';
 import { frameName } from '../core/frame';
 import { DEFAULT_SETTINGS, Entry, KIND_LABEL, ProjectMeta, Settings, Shared, ThemeBoard, byName, byTime, displayTitle, filesOf, isImageFile, isVideoFile, iso, newEntry, validProjectName } from '../core/types';
 import * as store from './store';
+import { cleanEdits } from '../core/memory';
+import { callMemoryTool, narrow } from '../core/memorytools';
+import { validHex } from '../core/cover';
 import { toHex } from './hash';
 
 declare const __GHAST_VERSION__: string;
@@ -370,7 +373,9 @@ function saveRoom(id: string, patch: Partial<Room>) {
   changed();
 }
 /** Puts a room or project on its page: the pictures the service lacks first, then the blocks as one document. */
-async function share(title: string, note: string, entries: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project') {
+async function share(title: string, note: string, all: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project') {
+  // A block marked never share is never on a shared page.
+  const entries = all.filter(e => !e.neverShare);
   await hashFiles(st!);
   const files = new Map<string, { hash: string; name: string; type: string }>();
   let skipped = 0;
@@ -482,7 +487,9 @@ const api: Record<string, Handler> = {
   saveSettings: (patch: Partial<Settings>) => {
     if (!patch || typeof patch !== 'object') return;
     // The session is the cookie's, a browser holds no keys, and here the private copy is the archive: none of those is a setting.
-    const { service: _s, ai: _a, figmaToken: _f, sync: _y, onboarded: _o, ...rest } = patch;
+    const { service: _s, ai: _a, figmaToken: _f, sync: _y, onboarded: _o, agents: _g, ...rest } = patch;
+    // A browser has no agent server: only the memory's edits come here, kept as edits may be.
+    if ('memory' in rest) rest.memory = cleanEdits(rest.memory);
     Object.assign(archive.settings, rest); changed();
   },
 
@@ -491,11 +498,11 @@ const api: Record<string, Handler> = {
   importPaths: (project: string, tokens: string[]) => { const files = tokens.map(t => dropped.get(t)).filter((f): f is File => !!f); for (const t of tokens) dropped.delete(t); return importAll(files, project); },
 
   // Telling
-  copyContext: async (project: string, ids: string[]) => { const picked = archive.entries.filter(e => ids.includes(e.id)); await copyText(contextBlock(project, picked, () => null)); return picked.length; },
+  copyContext: async (project: string, ids: string[]) => { const picked = archive.entries.filter(e => ids.includes(e.id) && !e.neverShare); await copyText(contextBlock(project, picked, () => null)); return picked.length; },
   roomContext: async (roomID: string, copy = false) => {
     const room = rooms().find(r => r.id === roomID);
     if (!room) return null;
-    const said = roomContext(room, archive.entries, () => null);
+    const said = roomContext(room, archive.entries.filter(e => !e.neverShare), () => null);
     if (copy) await copyText(said);
     return said;
   },
@@ -631,6 +638,24 @@ const api: Record<string, Handler> = {
   // Opening things: a link opens in a new tab, and nothing in it can reach back to this page.
   openExternal: (url: string) => { if (/^https?:/.test(url)) window.open(url, '_blank', 'noopener,noreferrer'); },
   askPlan: () => null, mcpConfig: () => null,
+
+  // Design memory: the colours read from pictures, what an agent reading the whole account would be given, and the account's tokens and reads.
+  setColours: (list: unknown) => {
+    if (!Array.isArray(list)) return 0;
+    let n = 0;
+    for (const x of list.slice(0, 200) as any[]) { const e = typeof x?.id === 'string' ? archive.entries.find(y => y.id === x.id) : null; if (e && Array.isArray(x.colours)) { e.colours = x.colours.filter(validHex).slice(0, 6); n++; } }
+    if (n) changed();
+    return n;
+  },
+  memoryPreview: (project?: string | null) => guarded(() => {
+    const a = callMemoryTool('get_design_memory', { project: project ?? '' }, { ...narrow({ entries: archive.entries.filter(e => !e.example), projects: archive.projects, rooms: rooms() }, null), edits: archive.settings.memory, allowed: null });
+    return { project: a.project, text: a.text, allowed: false };
+  }),
+  memoryReads: () => guarded(async () => ({ local: [], remote: (await req<{ reads: unknown[] }>('GET', '/api/memory/log')).reads, error: '' })),
+  memoryTokens: () => guarded(() => req('GET', '/api/memory/tokens')),
+  memoryTokenCreate: (name: string, projects: string[] | '*', days: number) => guarded(() => req('POST', '/api/memory/tokens', { name: String(name ?? ''), projects: projects === '*' ? '*' : Array.isArray(projects) ? projects.map(String) : [], days: Number(days) })),
+  memoryTokenRevoke: (id: string) => guarded(() => /^[a-f0-9]{24}$/.test(String(id)) ? req('DELETE', `/api/memory/tokens/${id}`) : { error: 'No such token.' }),
+  memoryTokenPreview: (id: string, project?: string) => guarded(() => /^[a-f0-9]{24}$/.test(String(id)) ? req('GET', `/api/memory/tokens/${id}/preview${project ? `?project=${encodeURIComponent(project)}` : ''}`) : { error: 'No such token.' }),
 };
 
 async function backdrop(file?: File): Promise<string | null> {

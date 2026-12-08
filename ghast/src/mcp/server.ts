@@ -14,11 +14,8 @@ import { ROOMS_KEY, ROOM_KINDS, kindOf, roomContext } from '../core/rooms';
 import { threads } from '../core/sense';
 import { contextBlock, entryMarkdown, renderMarkdown, skeleton } from '../core/story';
 import { Entry, KIND_LABEL, byTime, displayTitle, hasWhy, isAutomatic, isKeyMoment, newEntry, searchText } from '../core/types';
-import { MEMORY_TOOLS, MEMORY_TOOL_NAMES, callMemoryTool, narrow } from '../core/memorytools';
-
-/** Where the agent server writes down what agents read, beside the archive's own files. The app shows it on the Memory page. */
-export const READS_FILE = 'agent-reads.json';
-export interface AgentRead { at: string; tool: string; project: string | null; ids: string[]; via: 'local'; client?: string; refused?: string }
+import { AgentRead, MEMORY_TOOLS, MEMORY_TOOL_NAMES, READS_FILE, callMemoryTool, narrow } from '../core/memorytools';
+export { READS_FILE } from '../core/memorytools';
 
 export function defaultArchive(): string {
   if (process.env.GHAST_ARCHIVE) return process.env.GHAST_ARCHIVE;
