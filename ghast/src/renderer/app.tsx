@@ -213,6 +213,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
         { label: 'Save picture…', icon: I.out, run: async () => { if (await call('saveImage', e.imageFile, displayTitle(e))) toast('Picture saved'); } }] : []),
       ...(e.imageFile || e.mediaFile ? [{ label: 'Show file', icon: I.folder, run: () => call('reveal', e.mediaFile ?? e.imageFile) }] : []),
       null,
+      ...(openRoom?.ids.includes(e.id) && e.imageFile ? [{ label: openRoom.cover === e.id ? 'The room’s cover' : 'Use as the room’s cover', on: openRoom.cover === e.id, run: () => { saveRooms(roomsNow.current.map(r => r.id === openRoom.id ? { ...r, cover: r.cover === e.id ? undefined : e.id } : r)); toast(openRoom.cover === e.id ? 'Back to the first picture as the cover' : `Cover of ${openRoom.title}`); } }] : []),
       ...(openRoom?.ids.includes(e.id) ? [{ label: 'Take out of this room', icon: I.close, run: () => disconnectIDs([e.id], openRoom.id) }] : []),
       { label: 'Delete', icon: I.trash, danger: true, hint: '⌫', run: () => { if (focus === e.id) setFocus(null); removeIDs([e.id]); } },
     ];

@@ -1,0 +1,48 @@
+/* The themes map, rooms and people: what was added on top of the skin. */
+
+/* A group's note, written where it sits. The layout keeps room for four lines of it above the pictures. */
+.c-note { position: absolute; left: -6px; top: 54px; width: calc(100% + 12px); margin: 0; padding: 2px 6px; border-radius: 6px; pointer-events: auto; cursor: text; font: italic 15px/20px var(--serif); color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; transition: background .15s; }
+.c-note:hover { background: var(--fill); color: var(--ink); }
+textarea.c-note.editing { display: block; z-index: 6; min-height: 46px; field-sizing: content; resize: none; border: 0; outline: none; background: var(--paper); box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); overflow: auto; }
+.cluster header .c-add { font: calc(11.5px * var(--t, 1)) var(--sans); color: var(--ink3); opacity: 0; transition: opacity .15s; margin-left: 4px; } .cluster header:hover .c-add, .cluster header .c-add:focus-visible { opacity: 1; } .cluster header .c-add:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* An offer under a group: how many might fit, Add, Dismiss. The same size on screen at any zoom. */
+.c-offer { position: absolute; left: -24px; top: calc(100% + 30px); z-index: 4; pointer-events: auto; cursor: default; transform: scale(var(--u, 1)); transform-origin: 0 0; }
+.c-offer-line { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 4px 0 11px; border-radius: 14px; background: var(--paper); box-shadow: 0 0 0 1px var(--line); white-space: nowrap; transition: box-shadow .15s; }
+.cluster.offering .c-offer-line { box-shadow: 0 0 0 1px var(--edge); }
+.c-offer-line span { font: 11px var(--mono); color: var(--ink2); margin-right: 6px; } .cluster.offering .c-offer-line span { color: var(--ink); }
+.c-offer-line button { height: 22px; padding: 0 9px; border-radius: 11px; font: 500 12px var(--sans); color: var(--ink); } .c-offer-line button:hover { background: var(--fill2); } .c-offer-line button.no { font-weight: 400; color: var(--ink3); } .c-offer-line button.no:hover { color: var(--ink); }
+.c-offer-look { position: absolute; left: 0; top: 34px; display: flex; flex-wrap: wrap; gap: 12px 10px; width: max-content; max-width: 326px; padding: 10px; border-radius: 12px; background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0,0,0,.14); animation: fade .16s; }
+.c-offer-look button { width: 94px; display: grid; gap: 5px; text-align: left; }
+.c-offer-look img, .c-offer-look i { display: block; width: 94px; height: 64px; object-fit: cover; object-position: top; background: var(--raised); box-shadow: 0 0 0 1px var(--line); transition: box-shadow .15s; }
+.c-offer-look i { font: 9px/1.35 var(--sans); font-style: normal; color: var(--ink2); padding: 6px 7px; overflow: hidden; }
+.c-offer-look button:hover img, .c-offer-look button:hover i { box-shadow: 0 0 0 1.5px var(--ink); }
+.c-offer-look span { font-size: 11px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-offer-look p { flex-basis: 100%; margin: 0; font-size: 11px; color: var(--ink3); }
+
+/* Selected on the map: ink, as everywhere. */
+.pin.sel img, .pin.sel .pin-words { outline: calc(2px * var(--u, 1)) solid var(--ink); outline-offset: calc(3px * var(--u, 1)); }
+.map.selecting { cursor: crosshair; }
+.map-count { position: fixed; z-index: 36; pointer-events: none; height: 22px; padding: 0 9px; border-radius: 11px; background: var(--ink); color: var(--paper); font: 500 11.5px/22px var(--sans); white-space: nowrap; }
+
+/* The floating bar: two tools, zoom, and the list of groups. */
+.map-tools .tool.on, .map-tools .fit.on { background: var(--fill2); color: var(--ink); font-weight: 500; }
+.map-tools em { font: 10.5px var(--mono); font-style: normal; color: var(--ink3); }
+.map-tools { transition: bottom .2s var(--ease); } .map.has-sel .map-tools { bottom: 78px; }
+.map-over { position: absolute; right: 20px; top: 16px; width: 252px; padding: 8px; border-radius: 16px; background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 16px 44px rgba(0,0,0,.16); cursor: default; display: grid; gap: 6px; animation: fade .16s; }
+.map-mini { display: block; border-radius: 9px; background: var(--canvas); cursor: crosshair; touch-action: none; }
+.map-mini .g { fill: var(--paper); stroke: var(--edge); stroke-width: .75; } .map-mini .v { fill: color-mix(in srgb, var(--ink) 7%, transparent); stroke: var(--ink); stroke-width: 1.25; }
+.map-groups { max-height: min(38vh, 290px); overflow-y: auto; display: grid; gap: 1px; }
+.map-groups button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 1px 10px; padding: 7px 9px; border-radius: 8px; text-align: left; } .map-groups button:hover { background: var(--fill2); }
+.map-groups b { font: 500 13px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .map-groups span { font: 10.5px var(--mono); color: var(--ink3); }
+.map-groups em { grid-column: 1 / -1; font: italic 13.5px/1.3 var(--serif); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Rooms: what a room is for, and what an agent is handed. */
+.room-kind { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; } .room-kind .f-label { margin: 0; } .room-kind p { flex: 1; min-width: 260px; margin: 0; }
+.sheet.ctx-sheet { width: 780px; } .ctx-kind { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 2px 20px 14px; } .ctx-kind p { flex: 1; min-width: 240px; margin: 0; }
+.ctx { margin: 0 20px; padding: 16px 18px 20px; overflow-y: auto; min-height: 140px; border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); user-select: text; font: 12.5px/1.55 var(--sans); outline: none; }
+.ctx .say { color: var(--ink2); max-width: 78ch; } .ctx .sp { height: 10px; } .ctx .n { margin-top: 12px; font-weight: 500; color: var(--ink); }
+.ctx .k, .ctx .why { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding-left: 18px; align-items: baseline; }
+.ctx .k span, .ctx .why span { font: 10.5px var(--mono); color: var(--ink3); } .ctx .k i { font: 11px/1.6 var(--mono); font-style: normal; color: var(--ink2); overflow-wrap: anywhere; }
+.ctx .why em { font: italic 15px/1.35 var(--serif); color: var(--ink); }
+.ctx-sheet footer { display: flex; gap: 18px; align-items: center; padding: 14px 20px 18px; } .ctx-sheet footer span { flex: 1; }

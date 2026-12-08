@@ -2,13 +2,24 @@
 // and zoom, with faint threads between groups that share meaning. Ghast
 // lays it out once; anything you drag stays where you put it.
 
+import { root } from './ask';
+import { Rect, hits } from './select';
 import { words } from './sense';
 import { Entry, ThemeBoard } from './types';
 
 export const CELL = { w: 208, gap: 16, caption: 34, words: 150, head: 64, between: 170 };
 
 export interface Placed { id: string; x: number; y: number; w: number; h: number }
-export interface Cluster { id: string; title: string; note?: string; x: number; y: number; w: number; h: number; pinned: boolean; items: Placed[] }
+export interface Cluster { id: string; title: string; note?: string; x: number; y: number; w: number; h: number; pinned: boolean; items: Placed[]; /** From the top of the group down to its first picture. */ head: number }
+
+/** The room a group's note takes above its pictures: up to four lines of the serif, none when there is no note. */
+export function noteRoom(note: string | undefined, width: number): number {
+  const t = (note ?? '').trim();
+  if (!t) return 0;
+  const perLine = Math.max(24, Math.floor(width / 7.2));
+  const lines = t.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perLine)), 0);
+  return Math.min(4, lines) * 20 + 16;
+}
 export interface MapLayout { clusters: Cluster[]; x: number; y: number; width: number; height: number }
 
 /**
@@ -29,19 +40,20 @@ export function layoutMap(board: ThemeBoard, ratioOf: (id: string) => number | u
       tops[c] += h + CELL.gap;
       return at;
     });
-    return { g, items, w: cols * CELL.w + (cols - 1) * CELL.gap, h: CELL.head + Math.max(120, ...tops) };
+    const w = cols * CELL.w + (cols - 1) * CELL.gap, head = CELL.head + noteRoom(g.note, w);
+    return { g, items, w, head, h: head + Math.max(120, ...tops) };
   });
   const area = piles.reduce((a, s) => a + (s.w + CELL.between) * (s.h + CELL.between), 0);
   const wrap = Math.max(1400, Math.sqrt(area * 2.7));
   let x = 0, y = 0, rowH = 0;
-  const clusters: Cluster[] = piles.map(({ g, items, w, h }) => {
+  const clusters: Cluster[] = piles.map(({ g, items, w, h, head }) => {
     let cx: number, cy: number;
     if (g.x !== undefined && g.y !== undefined) { cx = g.x; cy = g.y; }
     else {
       if (x > 0 && x + w > wrap) { x = 0; y += rowH + CELL.between; rowH = 0; }
       cx = x; cy = y; x += w + CELL.between; rowH = Math.max(rowH, h);
     }
-    return { id: g.id, title: g.title, note: g.note, x: cx, y: cy, w, h, pinned: g.x !== undefined, items: items.map(it => ({ ...it, x: cx + it.x, y: cy + CELL.head + it.y })) };
+    return { id: g.id, title: g.title, note: g.note, x: cx, y: cy, w, h, pinned: g.x !== undefined, head, items: items.map(it => ({ ...it, x: cx + it.x, y: cy + head + it.y })) };
   });
   const x0 = Math.min(0, ...clusters.map(c => c.x)), y0 = Math.min(0, ...clusters.map(c => c.y));
   const x1 = Math.max(1, ...clusters.map(c => c.x + c.w)), y1 = Math.max(1, ...clusters.map(c => c.y + c.h));
@@ -85,4 +97,81 @@ export function themeLinks(board: ThemeBoard, entries: Entry[]): ThemeLink[] {
     used.set(l.a, (used.get(l.a) ?? 0) + 1); used.set(l.b, (used.get(l.b) ?? 0) + 1); out.push(l);
   }
   return out;
+}
+
+/** Moves several captures into one group, in the order given. Each leaves the group it was in. */
+export function moveCards(board: ThemeBoard, ids: string[], toGroup: string): ThemeBoard {
+  if (!board.groups.some(g => g.id === toGroup)) return board;
+  const moving = new Set(ids);
+  // A capture taken out of a group by hand is not offered back to it.
+  const groups = board.groups.map(g => {
+    if (g.id === toGroup) return { ...g, ids: [...g.ids.filter(x => !moving.has(x)), ...ids.filter((x, i) => ids.indexOf(x) === i)], skipped: g.skipped?.filter(x => !moving.has(x)) };
+    const left = g.ids.filter(x => moving.has(x));
+    return left.length ? { ...g, ids: g.ids.filter(x => !moving.has(x)), skipped: [...new Set([...(g.skipped ?? []), ...left])] } : g;
+  });
+  return { ...board, groups, touched: true };
+}
+
+/** Turns an offer down: those captures are not offered to that group again. */
+export function skipOffer(board: ThemeBoard, groupID: string, ids: string[]): ThemeBoard {
+  return { ...board, touched: true, groups: board.groups.map(g => g.id === groupID ? { ...g, skipped: [...new Set([...(g.skipped ?? []), ...ids])] } : g) };
+}
+
+const UNNAMED = /^(unsorted|new group)$/i;
+const saidBy = (e: Entry) => `${e.title} ${e.rationale} ${e.alternatives} ${e.label ?? ''} ${e.kind === 'text' || e.kind === 'note' || e.kind === 'decision' ? e.body : ''}`;
+
+/**
+ * Captures that might fit a group better than the one they are in: they
+ * use the words of its name or its note, the more so if several of its
+ * captures use them too. Read from titles and the designer's own words only. An offer is
+ * only ever an offer: nothing moves until it is taken, and one turned
+ * down is not made again. A capture is offered to one group at most.
+ */
+export function offers(board: ThemeBoard, entries: Entry[], limit = 6): Map<string, string[]> {
+  const byID = new Map(entries.map(e => [e.id, e]));
+  const rootsOf = (t: string) => new Set(words(t).map(root));
+  const mine = new Map<string, Set<string>>();
+  const home = new Map<string, string>();
+  for (const g of board.groups) for (const id of g.ids) { const e = byID.get(id); if (e) { mine.set(id, rootsOf(saidBy(e))); home.set(id, g.id); } }
+  const groups = board.groups.map(g => {
+    const named = !UNNAMED.test(g.title.trim());
+    const title = named ? rootsOf(g.title) : new Set<string>(), note = rootsOf(g.note ?? '');
+    const held = new Map<string, number>();
+    for (const id of g.ids) for (const r of mine.get(id) ?? []) held.set(r, (held.get(r) ?? 0) + 1);
+    return { g, named, title, note, held, skipped: new Set(g.skipped ?? []) };
+  });
+  // How well one capture's words sit in a group. Its own words are left out of the count when it is already there.
+  const fit = (id: string, at: typeof groups[number]): number => {
+    const inside = home.get(id) === at.g.id, others = at.g.ids.length - (inside ? 1 : 0);
+    let score = 0, shared = 0;
+    for (const r of mine.get(id) ?? []) {
+      if (at.title.has(r)) score += 3; else if (at.note.has(r)) score += 2;
+      const n = (at.held.get(r) ?? 0) - (inside ? 1 : 0);
+      if (n >= 2) shared += n / others;
+    }
+    // Words shared with the pile only back up a name or a note that already fits: on their own they offer nothing.
+    return score ? score + Math.min(3, shared * 2) : 0;
+  };
+  const best = new Map<string, { group: string; score: number }>();
+  for (const [id, from] of home) {
+    const here = groups.find(x => x.g.id === from)!, base = here.named ? fit(id, here) : 0;
+    for (const at of groups) {
+      if (at.g.id === from || !at.named || at.skipped.has(id)) continue;
+      const score = fit(id, at);
+      if (score >= 3 && score >= base + 2 && score > (best.get(id)?.score ?? 0)) best.set(id, { group: at.g.id, score });
+    }
+  }
+  const out = new Map<string, string[]>();
+  for (const [id, b] of [...best].sort((p, q) => q[1].score - p[1].score)) { const l = out.get(b.group) ?? []; if (l.length < limit) { l.push(id); out.set(b.group, l); } }
+  return out;
+}
+
+/** The captures a box drawn on the map takes in. */
+export const boxed = (layout: MapLayout, box: { x: number; y: number; w: number; h: number }): string[] =>
+  hits(layout.clusters.flatMap(c => c.items.map((it): Rect => ({ id: it.id, x: it.x, y: it.y, w: it.w, h: it.h - CELL.caption }))), box);
+
+/** The whole map drawn small, to fit a panel: the scale, and where the map's corner goes so it sits in the middle. */
+export function overview(layout: MapLayout, width: number, height: number, pad = 8): { k: number; x: number; y: number } {
+  const k = Math.min((width - pad * 2) / Math.max(1, layout.width), (height - pad * 2) / Math.max(1, layout.height));
+  return { k, x: (width - layout.width * k) / 2 - layout.x * k, y: (height - layout.height * k) / 2 - layout.y * k };
 }

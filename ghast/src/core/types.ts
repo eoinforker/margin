@@ -145,8 +145,17 @@ export function isImageFile(f?: string): boolean {
   return !!f && /\.(png|jpe?g|gif|webp|heic|avif|bmp)$/i.test(f);
 }
 
-/** A named group of captures. On the map it can be pinned where you dragged it (x, y). A room that has been made public remembers where (pub). */
-export interface ThemeGroup { id: string; title: string; ids: string[]; note?: string; x?: number; y?: number; pub?: { slug: string; url: string; at: string } }
+/** What a room is for. It decides how the room is worded when it is handed to an agent. */
+export type RoomKind = 'guidelines' | 'context' | 'references' | 'collection';
+/**
+ * A named group of captures. On the map it can be pinned where you dragged it (x, y), and remembers the captures it
+ * offered that were turned down (skipped). A room that has been made public remembers where (pub); a room can also
+ * say what it is for (kind) and which of its blocks stands for it (cover).
+ */
+export interface ThemeGroup {
+  id: string; title: string; ids: string[]; note?: string; x?: number; y?: number; pub?: { slug: string; url: string; at: string };
+  skipped?: string[]; kind?: RoomKind; cover?: string;
+}
 export interface ThemeBoard { groups: ThemeGroup[]; touched?: boolean }
 
 export function filesOf(e: Entry): string[] {

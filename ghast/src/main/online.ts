@@ -119,12 +119,19 @@ export class Online {
 
   /** Reads from the service: explore, a profile, a room, who you follow. */
   get(pathname: string) {
-    if (!/^\/api\/(explore|following|me|u\/[\w-]+(\/[\w-]+)?)$/.test(pathname)) throw new Error('Ghast doesn’t read that.');
+    if (!/^\/api\/(explore|following|followers|me|u\/[\w-]+(\/[\w-]+(\/[\w.:%-]+)?)?)$/.test(pathname)) throw new Error('Ghast doesn’t read that.');
     const base = this.account?.url || this.defaultURL;
     if (!base) throw new Error('No service address yet.');
     return this.req(base, 'GET', pathname);
   }
   follow(handle: string, on: boolean) { return this.req(this.base(), on ? 'PUT' : 'DELETE', `/api/follow/${encodeURIComponent(handle)}`, on ? {} : undefined); }
+  /** Changes the name and the few words shown on your own page. The name is kept here too, so the window shows it at once. */
+  async saveProfile(name: string, bio: string): Promise<{ name: string; bio: string }> {
+    const r = await this.req<{ name: string; bio: string }>(this.base(), 'PATCH', '/api/me', { name, bio });
+    const s = this.archive.settings.service;
+    if (s && r.name && r.name !== s.name) { this.archive.saveSettings({ service: { ...s, name: r.name } }); this.changed(); }
+    return { name: r.name, bio: r.bio };
+  }
   fileURL(hash: string): string | null { const base = this.account?.url || this.defaultURL; return base && /^[a-f0-9]{64}$/.test(hash) ? `${base}/files/${hash}` : null; }
 
   /** Keeps someone else's block: a copy in your archive, marked with where it came from, and put in a room if you name one. */

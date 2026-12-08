@@ -10,7 +10,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as readline from 'node:readline';
 import { Archive } from '../core/store';
-import { ROOMS_KEY, roomEntries } from '../core/rooms';
+import { ROOMS_KEY, ROOM_KINDS, kindOf, roomContext } from '../core/rooms';
 import { threads } from '../core/sense';
 import { contextBlock, entryMarkdown, renderMarkdown, skeleton } from '../core/story';
 import { Entry, KIND_LABEL, byTime, displayTitle, hasWhy, isAutomatic, isKeyMoment, newEntry, searchText } from '../core/types';
@@ -31,8 +31,8 @@ const TOOLS = [
   { name: 'search_captures', description: 'Search captures by words in their titles, the designer\'s notes, captured text and where they came from. Optionally limit to one project.', inputSchema: { type: 'object', properties: { query: { type: 'string' }, project: { type: 'string' }, limit: { type: 'number' } }, required: ['query'], additionalProperties: false } },
   { name: 'get_capture', description: 'One capture in full, including its picture so you can look at it, its source link, the designer\'s why, and the other versions of the same thing.', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false } },
   { name: 'how_it_evolved', description: 'How one thing changed over time: every captured version of the same frame, page or file, oldest first, with what the designer said at each step.', inputSchema: { type: 'object', properties: { project: { type: 'string' }, name: { type: 'string', description: 'Part of the thing\'s name, e.g. "checkout" or "logo". Omit to list everything that has several versions.' } }, required: ['project'], additionalProperties: false } },
-  { name: 'list_rooms', description: 'List the designer\'s rooms: collections that cut across projects, such as brand guidelines, standing context for agents, or references. Read the relevant room before you build.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'get_room', description: 'Everything in one room, with the designer\'s own reasons and the file paths of the pictures. Use for brand guidelines and standing context that apply whatever the project.', inputSchema: { type: 'object', properties: { room: { type: 'string', description: 'The room\'s name, or part of it' } }, required: ['room'] } },
+  { name: 'list_rooms', description: 'List the designer\'s rooms: collections that cut across projects. Each says what it is: guidelines (rules to follow), standing context (read before building), references (ideas to borrow, never copy) or a plain collection. Read the relevant room before you build.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'get_room', description: 'Everything in one room, in the designer\'s order, with their own reasons and the file paths of the pictures. It opens by saying what kind of room it is and what that asks of you. Use for brand guidelines and standing context that apply whatever the project.', inputSchema: { type: 'object', properties: { room: { type: 'string', description: 'The room\'s name, or part of it' } }, required: ['room'] } },
   { name: 'add_note', description: 'File a note or decision into the project, for example what you built and what the designer asked for. Only record a "why" the designer actually stated; never write one yourself.', inputSchema: { type: 'object', properties: { project: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' }, why: { type: 'string', description: 'The designer\'s stated reason, quoted. Leave out if they gave none.' }, kind: { type: 'string', enum: ['note', 'decision', 'iteration'] }, link: { type: 'string' } }, required: ['project', 'title'], additionalProperties: false } },
 ];
 
@@ -114,7 +114,8 @@ export class GhastMCP {
       case 'list_rooms': {
         this.archive.load();
         const rooms = this.archive.themes[ROOMS_KEY]?.groups ?? [];
-        return text(rooms.map(r => `- ${r.title}: ${r.ids.length} block${r.ids.length === 1 ? '' : 's'}${r.note ? `. ${r.note}` : ''}`).join('\n') || 'No rooms yet.');
+        const kind = (r: typeof rooms[number]) => ROOM_KINDS.find(k => k.id === kindOf(r))!.name.toLowerCase();
+        return text(rooms.map(r => `- ${r.title} (${kind(r)}): ${r.ids.length} block${r.ids.length === 1 ? '' : 's'}${r.note ? `. ${r.note}` : ''}`).join('\n') || 'No rooms yet.');
       }
       case 'get_room': {
         this.archive.load();
@@ -122,8 +123,7 @@ export class GhastMCP {
         const wanted = String(args.room ?? '').trim().toLowerCase();
         const room = rooms.find(r => r.title.toLowerCase() === wanted) ?? rooms.find(r => r.title.toLowerCase().includes(wanted));
         if (!room) throw new Error(`No room called "${args.room}". Rooms: ${rooms.map(r => r.title).join(', ') || 'none yet'}.`);
-        const list = roomEntries(room, this.archive.entries);
-        return text(`${room.note ? room.note + '\n\n' : ''}${contextBlock(room.title, list, f => this.pathOf(f))}`);
+        return text(roomContext(room, this.archive.entries, f => this.pathOf(f)));
       }
       case 'add_note': {
         this.archive.load();

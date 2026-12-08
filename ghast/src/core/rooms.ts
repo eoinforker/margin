@@ -3,23 +3,42 @@
 // return to, the context you hand an agent every time. A capture can sit
 // in as many rooms as you like. Stored beside the theme boards.
 
-import { Entry, KIND_LABEL, ThemeBoard, ThemeGroup, byTime, displayTitle } from './types';
+import { sourceOf } from './story';
+import { Entry, KIND_LABEL, RoomKind, ThemeBoard, ThemeGroup, byTime, displayTitle, isVideoFile } from './types';
 
 export const ROOMS_KEY = '@rooms';
 export type Room = ThemeGroup;
 
-export const STARTER_ROOMS: { title: string; note: string }[] = [
-  { title: 'Brand guidelines', note: 'The rules as they stand: type, colour, voice, and the decisions behind them.' },
-  { title: 'Agent context', note: 'What an agent should always know before it builds for me.' },
-  { title: 'References', note: 'Things that aren’t mine that I keep coming back to.' },
-  { title: 'Things I’d do again', note: 'Moves that worked, from any project.' },
+/** What a room can be for. The words under each are what the person is told; `roomContext` is what an agent is told. */
+export const ROOM_KINDS: { id: RoomKind; name: string; says: string }[] = [
+  { id: 'guidelines', name: 'Guidelines', says: 'Rules, in this order. An agent is told to follow them, and to say so before breaking one.' },
+  { id: 'context', name: 'Standing context', says: 'What an agent should know every time. It is told to read this before building anything.' },
+  { id: 'references', name: 'References', says: 'Things kept for the idea, mostly other people’s. An agent is told to borrow the idea and never copy.' },
+  { id: 'collection', name: 'Collection', says: 'Just a set of blocks. An agent gets them plainly, with nothing asked of it.' },
+];
+
+export const STARTER_ROOMS: { title: string; note: string; kind: RoomKind }[] = [
+  { title: 'Brand guidelines', note: 'The rules as they stand: type, colour, voice, and the decisions behind them.', kind: 'guidelines' },
+  { title: 'Agent context', note: 'What an agent should always know before it builds for me.', kind: 'context' },
+  { title: 'References', note: 'Things that aren’t mine that I keep coming back to.', kind: 'references' },
+  { title: 'Things I’d do again', note: 'Moves that worked, from any project.', kind: 'collection' },
 ];
 
 export const roomsOf = (themes: Record<string, ThemeBoard>): Room[] => themes[ROOMS_KEY]?.groups ?? [];
 export const roomsWith = (rooms: Room[], id: string): Room[] => rooms.filter(r => r.ids.includes(id));
 
-export function addRoom(rooms: Room[], title: string, note = ''): { rooms: Room[]; room: Room } {
-  const room: Room = { id: `r${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`, title: title.trim() || 'New room', note, ids: [] };
+/** What a room is for: what was chosen, else what its name says (rooms made before kinds existed have only a name). */
+export function kindOf(room: Pick<Room, 'title' | 'kind'>): RoomKind {
+  if (room.kind && ROOM_KINDS.some(k => k.id === room.kind)) return room.kind;
+  const t = room.title.toLowerCase();
+  if (/guideline|brand|style ?guide|rules?\b/.test(t)) return 'guidelines';
+  if (/context|agent|brief/.test(t)) return 'context';
+  if (/reference|inspiration|moodboard|swipe/.test(t)) return 'references';
+  return 'collection';
+}
+
+export function addRoom(rooms: Room[], title: string, note = '', kind?: RoomKind): { rooms: Room[]; room: Room } {
+  const room: Room = { id: `r${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`, title: title.trim() || 'New room', note, ids: [], ...(kind ? { kind } : {}) };
   return { rooms: [...rooms, room], room };
 }
 /** Puts a capture in a room, or takes it out. It stays wherever else it was. */
@@ -27,6 +46,57 @@ export function toggleInRoom(rooms: Room[], roomID: string, entryID: string): Ro
   return rooms.map(r => r.id !== roomID ? r : { ...r, ids: r.ids.includes(entryID) ? r.ids.filter(x => x !== entryID) : [...r.ids, entryID] });
 }
 export const roomEntries = (room: Room, entries: Entry[]): Entry[] => { const by = new Map(entries.map(e => [e.id, e])); return room.ids.map(id => by.get(id)).filter((e): e is Entry => !!e); };
+
+/** The block that stands for a room: the one chosen, while it is still in the room and has a picture; else the first picture. */
+export function coverOf(room: Room, entries: Entry[]): Entry | null {
+  const list = roomEntries(room, entries);
+  return list.find(e => e.id === room.cover && e.imageFile) ?? list.find(e => e.imageFile) ?? null;
+}
+/** The pictures shown beside a room's card: the cover first, then the rest in the room's own order. */
+export function roomFace(room: Room, entries: Entry[], most = 6): Entry[] {
+  const cover = coverOf(room, entries), pics = roomEntries(room, entries).filter(e => e.imageFile && e.id !== cover?.id);
+  return (cover ? [cover, ...pics] : pics).slice(0, most);
+}
+
+const oneLine = (s: string) => s.replace(/\s*\n+\s*/g, ' ').trim();
+const OPENING: Record<RoomKind, (title: string, n: string) => string> = {
+  guidelines: (t, n) => `Guidelines: "${t}" (from Ghast, ${n}).\nThese are standing rules, in the order I keep them. Follow them in anything you build for me, whatever the project. If something I ask for would break one, say so before you build it.`,
+  context: (t, n) => `Standing context: "${t}" (from Ghast, ${n}).\nRead this before you build anything for me. It applies whatever the project, and it does not need repeating in each request.`,
+  references: (t, n) => `References: "${t}" (from Ghast, ${n}).\nThings I keep coming back to. Most are not my work. Take the idea, not the thing: do not copy them, their text or their assets.`,
+  collection: (t, n) => `A room from Ghast: "${t}" (${n}).\nBlocks I keep together, in my order.`,
+};
+
+/**
+ * A room as an agent receives it. The opening says what kind of room it
+ * is and what is asked of the agent; then the room's note, then every
+ * block in the room's own order (the order is the designer's, and in a
+ * set of guidelines it is the order of the rules). Reasons are only ever
+ * the designer's; someone else's words are marked as theirs.
+ */
+export function roomContext(room: Room, entries: Entry[], pathOf: (file: string) => string | null): string {
+  const list = roomEntries(room, entries), kind = kindOf(room);
+  let out = OPENING[kind](room.title, `${list.length} block${list.length === 1 ? '' : 's'}`);
+  out += ' Lines marked "Why" are my own reasons; "Ghast saw" lines are machine observations. Do not invent a reason that is not written here.\n';
+  if (room.note?.trim()) out += `\nWhat this room is for: ${oneLine(room.note)}\n`;
+  out += '\n';
+  list.forEach((e, i) => {
+    out += `${i + 1}. ${displayTitle(e)} (${KIND_LABEL[e.kind].toLowerCase()}, ${e.via ? `kept from @${e.via.handle}` : e.project})\n`;
+    const file = e.imageFile ? pathOf(e.imageFile) : null;
+    if (file) out += `   File: ${file}\n`;
+    const film = e.mediaFile && isVideoFile(e.mediaFile) ? pathOf(e.mediaFile) : null;
+    if (film) out += `   Recording: ${film}\n`;
+    const src = sourceOf(e);
+    if (src?.href) out += `   Source: ${src.href}\n`; else if (src?.path) out += `   Source: ${src.path}\n`;
+    const body = oneLine(e.body).slice(0, 900);
+    if (body && e.via) out += `   Their words: ${body}\n`;
+    else if (body && e.kind === 'text') out += `   Text: "${body}"\n`;
+    else if (body && (e.kind === 'note' || e.kind === 'decision')) out += `   ${e.kind === 'decision' ? 'Decided' : 'Note'}: ${body}\n`;
+    if (e.rationale.trim()) out += `   Why: ${oneLine(e.rationale)}\n`;
+    if (e.alternatives.trim()) out += `   Also considered: ${oneLine(e.alternatives)}\n`;
+    if (e.ai?.seen) out += `   Ghast saw: ${oneLine(e.ai.seen)}\n`;
+  });
+  return out;
+}
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 

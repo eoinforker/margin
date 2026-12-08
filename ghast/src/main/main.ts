@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { gestureLabel } from '../core/gesture';
 import { answer, Question } from '../core/questions';
 import { Archive } from '../core/store';
-import { publishPage } from '../core/rooms';
+import { ROOMS_KEY, publishPage, roomContext } from '../core/rooms';
 import { Online, RemoteBlock } from './online';
 import { LensID, agentPrompt, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../core/story';
 import { Entry, ProjectMeta, Settings, ThemeBoard, newEntry } from '../core/types';
@@ -395,6 +395,14 @@ function wireIPC() {
       await writeText(text);
       return picked.length;
     },
+    // A room as an agent would receive it: read to show it, or copied. The words are the same either way.
+    roomContext: async (roomID: string, copy = false) => {
+      const room = (archive.themes[ROOMS_KEY]?.groups ?? []).find(r => r.id === roomID);
+      if (!room) return null;
+      const text = roomContext(room, archive.entries, f => archive.mediaPath(f));
+      if (copy) await writeText(text);
+      return text;
+    },
     publish: (title: string, note: string, ids: string[]) => publish(title, note, ids),
 
     // The service: accounts and public rooms. Errors come back as { error } so the window can say what happened.
@@ -405,6 +413,7 @@ function wireIPC() {
     unpublish: (roomID: string) => online.unpublish(roomID).catch(fault),
     remote: (pathname: string) => Promise.resolve().then(() => online.get(pathname)).catch(fault),
     follow: (handle: string, on: boolean) => online.follow(handle, on).catch(fault),
+    saveProfile: (name: string, bio: string) => online.saveProfile(name, bio).catch(fault),
     keepRemote: (block: RemoteBlock, from: { handle: string; slug: string; title: string }, roomID?: string) => online.keep(block, from, archive.settings.currentProject, roomID).then(e => ({ id: e.id })).catch(fault),
     askPlan: (question: string, scope: string | null) => askPlan(question, scope),
     copy: (text: string) => writeText(text),

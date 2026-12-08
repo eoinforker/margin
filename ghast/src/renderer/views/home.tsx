@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { projectStats, rhythm, throughlines } from '../../core/sense';
-import { Entry, ProjectMeta, byTime, displayTitle, isAutomatic } from '../../core/types';
-import { Room, STARTER_ROOMS, addRoom, roomEntries } from '../../core/rooms';
+import { Entry, ProjectMeta, RoomKind, byTime, displayTitle, isAutomatic } from '../../core/types';
+import { ROOM_KINDS, Room, STARTER_ROOMS, addRoom, kindOf, roomEntries, roomFace } from '../../core/rooms';
 import { AppState, call, fmtDay } from '../api';
 import { Block, Empty, Icon, I, Thumb } from '../parts';
 import { BlockList, ViewOptions, applyView } from './blocks';
@@ -142,7 +142,8 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
   onOpen: (id: string, e?: React.MouseEvent) => void; onMenu: (id: string, e: React.MouseEvent) => void; toast: (t: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const make = (title: string, note = '') => { const made = addRoom(rooms, title, note); save(made.rooms); setOpen(made.room.id); };
+  const [showing, setShowing] = useState(false);
+  const make = (title: string, note = '', kind?: RoomKind) => { const made = addRoom(rooms, title, note, kind); save(made.rooms); setOpen(made.room.id); };
   const room = rooms.find(r => r.id === open);
   if (room) {
     const list = roomEntries(room, entries);
@@ -153,14 +154,21 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
       setBusy(true); const r = await call('publishOnline', room.id); setBusy(false);
       toast(r?.error ?? (r.skipped ? `Public. ${r.skipped} picture${r.skipped === 1 ? '' : 's'} couldn’t be sent.` : room.pub ? 'Public room updated' : 'This room is public'));
     };
+    const kind = kindOf(room);
     return (
       <section className="room" key={room.id}>
         <header>
           <button className="link" onClick={() => setOpen(null)}>All rooms</button>
           <input className="p-title" defaultValue={room.title} aria-label="Room name" onBlur={e => e.target.value.trim() && e.target.value !== room.title && patch({ title: e.target.value.trim() })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
           <textarea className="g-note" rows={1} placeholder="What is this room for?" defaultValue={room.note ?? ''} onBlur={e => e.target.value !== (room.note ?? '') && patch({ note: e.target.value })} />
+          <div className="room-kind">
+            <label className="f-label">Handed to agents as</label>
+            <div className="seg" role="radiogroup" aria-label="What this room is for">{ROOM_KINDS.map(k => <button key={k.id} role="radio" aria-checked={kind === k.id} className={kind === k.id ? 'on' : ''} onClick={() => kind !== k.id && patch({ kind: k.id })}>{k.name}</button>)}</div>
+            <p className="quiet small">{ROOM_KINDS.find(k => k.id === kind)!.says}</p>
+          </div>
           <div className="row">
-            <button className="btn primary" disabled={!list.length} onClick={async () => { await call('copyContext', room.title, room.ids); toast(`${list.length} copied as context`); }}><Icon d={I.agent} size={14} />Copy as context</button>
+            <button className="btn primary" disabled={!list.length} onClick={async () => { await call('roomContext', room.id, true); toast(`${list.length} copied as ${kindWord(kind)}`); }}><Icon d={I.agent} size={14} />Copy as context</button>
+            <button className="btn" disabled={!list.length} onClick={() => setShowing(true)}>See what’s sent</button>
             <button className="btn" disabled={!list.length || busy} onClick={publish}>{busy ? 'Sending…' : room.pub ? 'Update public room' : 'Make public'}</button>
             <button className="btn quiet" disabled={!list.length} onClick={async () => { const r = await call('publish', room.title, room.note ?? '', room.ids); if (r) toast('Saved as a page in your documents'); }}>Save as a page</button>
             <span className="quiet small">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</span>
@@ -173,6 +181,7 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
         </header>
         {list.length ? <BlockList list={list} view={opts} onOpen={onOpen} onMenu={onMenu} />
           : <Empty title="An empty room" mood="curious"><p className="quiet">Drag blocks onto the project button in the dock and let go on this room, or open a block, choose Connect, and tick it. A block can sit in as many rooms as you like.</p></Empty>}
+        {showing && <RoomContext room={room} kind={kind} count={list.length} setKind={k => patch({ kind: k })} onClose={() => setShowing(false)} toast={toast} />}
       </section>
     );
   }
@@ -180,7 +189,7 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
     <div className="start">
       <h2>Open a room.</h2>
       <p>Projects are where the work happened. Rooms are what you keep for good, whatever project it came from.</p>
-      <div className="tiles">{STARTER_ROOMS.map(r => <button key={r.title} onClick={() => make(r.title, r.note)}><Icon d={I.plus} size={18} /><span>{r.title}</span></button>)}</div>
+      <div className="tiles">{STARTER_ROOMS.map(r => <button key={r.title} onClick={() => make(r.title, r.note, r.kind)}><Icon d={I.plus} size={18} /><span>{r.title}</span></button>)}</div>
     </div>
   );
   return (
@@ -189,14 +198,51 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
         const list = roomEntries(r, entries);
         return (
           <div className="chan" key={r.id}>
-            <button className="chan-card room-card" data-drop={`room:${r.id}`} onClick={() => setOpen(r.id)}><b>{r.title}</b>{r.pub && <span className="pub">Public</span>}<span>{list.length} block{list.length === 1 ? '' : 's'}</span></button>
-            {list.filter(e => e.imageFile).slice(-6).reverse().map(e => <Block key={e.id} entry={e} small onClick={ev => onOpen(e.id, ev)} />)}
+            <button className="chan-card room-card" data-drop={`room:${r.id}`} onClick={() => setOpen(r.id)}><b>{r.title}</b>{r.pub && <span className="pub">Public</span>}<span>{ROOM_KINDS.find(k => k.id === kindOf(r))!.name}</span><span>{list.length} block{list.length === 1 ? '' : 's'}</span></button>
+            {roomFace(r, entries).map(e => <Block key={e.id} entry={e} small onClick={ev => onOpen(e.id, ev)} />)}
             {!list.length && <span className="chan-none">{r.note || 'Nothing here yet'}</span>}
           </div>
         );
       })}
       <div className="chan"><button className="chan-card new" onClick={() => make('New room')}><Icon d={I.plus} size={18} /><span>New room</span></button></div>
     </section>
+  );
+}
+
+const kindWord = (k: RoomKind) => k === 'guidelines' ? 'guidelines' : k === 'references' ? 'references' : 'context';
+
+/**
+ * What an agent receives when this room is handed over, word for word.
+ * The lines are the text that is copied and that the agent server gives;
+ * they are only dressed here: the person's own reasons in the serif.
+ */
+function RoomContext({ room, kind, count, setKind, onClose, toast }: { room: Room; kind: RoomKind; count: number; setKind: (k: RoomKind) => void; onClose: () => void; toast: (t: string) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  useEffect(() => { let live = true; call<string | null>('roomContext', room.id).then(t => { if (live) setText(t ?? ''); }); return () => { live = false; }; }, [room.id, kind, room.note, room.title, room.ids.join()]);
+  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, []);
+  const lines = (text ?? '').split('\n'), gap = lines.indexOf('');
+  const cls = (l: string, i: number) => i < gap || gap < 0 ? 'say' : /^\d+\. /.test(l) ? 'n' : /^ {3}(Why|Note|Decided|Also considered): /.test(l) ? 'why' : /^ {3}/.test(l) ? 'k' : l ? 'say' : 'sp';
+  const words = (text ?? '').split(/\s+/).filter(Boolean).length;
+  return (
+    <div className="scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sheet wide ctx-sheet" role="dialog" aria-label="What an agent receives">
+        <header><h2>What an agent receives</h2><button className="icon" onClick={onClose} aria-label="Close"><Icon d={I.close} /></button></header>
+        <div className="ctx-kind">
+          <div className="seg">{ROOM_KINDS.map(k => <button key={k.id} className={kind === k.id ? 'on' : ''} onClick={() => kind !== k.id && setKind(k.id)}>{k.name}</button>)}</div>
+          <p className="quiet small">{ROOM_KINDS.find(k => k.id === kind)!.says}</p>
+        </div>
+        <div className="ctx" tabIndex={0}>
+          {text === null ? <p className="quiet">Reading the room…</p> : lines.map((l, i) => {
+            const c = cls(l, i), why = c === 'why';
+            return <div key={i} className={c}>{why ? <><span>{l.trim().split(': ')[0]}</span><em>{l.trim().split(': ').slice(1).join(': ')}</em></> : c === 'k' ? <><span>{l.trim().split(': ')[0]}</span><i>{l.trim().split(': ').slice(1).join(': ')}</i></> : l}</div>;
+          })}
+        </div>
+        <footer>
+          <span className="quiet small">{count} block{count === 1 ? '' : 's'} · {words} words · pictures go as file paths on this computer, in the room’s order. The same words are given when an agent reads this room by name.</span>
+          <button className="btn primary" onClick={async () => { await call('roomContext', room.id, true); toast(`${count} copied as ${kindWord(kind)}`); onClose(); }}><Icon d={I.copy} size={14} />Copy</button>
+        </footer>
+      </div>
+    </div>
   );
 }
 
