@@ -143,7 +143,8 @@ export function isImageFile(f?: string): boolean {
   return !!f && /\.(png|jpe?g|gif|webp|heic|avif|bmp)$/i.test(f);
 }
 
-export interface ThemeGroup { id: string; title: string; ids: string[]; note?: string }
+/** A named group of captures. On the map it can be pinned where you dragged it (x, y). */
+export interface ThemeGroup { id: string; title: string; ids: string[]; note?: string; x?: number; y?: number }
 export interface ThemeBoard { groups: ThemeGroup[]; touched?: boolean }
 
 export function filesOf(e: Entry): string[] {

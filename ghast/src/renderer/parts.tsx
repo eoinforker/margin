@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sourceOf } from '../core/story';
+import { Room, addRoom, roomsWith, toggleInRoom } from '../core/rooms';
 import { Thread, moveCard, related } from '../core/sense';
 import { Entry, KIND_LABEL, ThemeBoard, displayTitle, isAutomatic, isVideoFile } from '../core/types';
 import { ago, call, fmtDay, fmtTime, media } from './api';
@@ -100,8 +101,9 @@ export function Block({ entry, onClick, selected, why, count, small }: {
 }
 
 /** One capture, big, with its why and the way back to the real thing. */
-export function Focus({ entry, list, thread, all, board, projects, onClose, onGo, onEvolution, onProject, onThemes, toast }: {
+export function Focus({ entry, list, thread, all, board, projects, rooms, saveRooms, onRoom, onClose, onGo, onEvolution, onProject, onThemes, toast }: {
   entry: Entry; list: Entry[]; thread: Thread | null; all: Entry[]; board: ThemeBoard; projects: string[];
+  rooms: Room[]; saveRooms: (r: Room[]) => void; onRoom: (id: string) => void;
   onClose: () => void; onGo: (id: string) => void; onEvolution: (threadID: string) => void;
   onProject: (name: string) => void; onThemes: () => void; toast: (t: string) => void;
 }) {
@@ -120,6 +122,7 @@ export function Focus({ entry, list, thread, all, board, projects, onClose, onGo
   const src = sourceOf(entry);
   const near = useMemo(() => related(all, entry.id, 12), [all, entry.id]);
   const group = board.groups.find(g => g.ids.includes(entry.id));
+  const mine = roomsWith(rooms, entry.id);
   const inProject = useMemo(() => all.reduce((n, e) => n + (e.project === entry.project ? 1 : 0), 0), [all, entry.project]);
 
   useEffect(() => {
@@ -189,6 +192,9 @@ export function Focus({ entry, list, thread, all, board, projects, onClose, onGo
             {src && <button className="btn" onClick={() => src.href ? call('openExternal', src.href) : src.path && call('revealPath', src.path)} title={src.label}><Icon d={I.out} size={13} />{src.href ? 'Open the real thing' : 'Show the original'}</button>}
             {connecting && (
               <div className="pop connect">
+                <label className="f-label">Rooms</label>
+                {rooms.map(r => <button key={r.id} className={`pop-row check ${r.ids.includes(entry.id) ? 'on' : ''}`} onClick={() => saveRooms(toggleInRoom(rooms, r.id, entry.id))}><span>{r.title}</span><em>{r.ids.length}</em></button>)}
+                <input className="side-new" placeholder="New room…" onKeyDown={e => { if (e.key === 'Enter') { const v = (e.target as HTMLInputElement).value.trim(); if (v) { const made = addRoom(rooms, v); saveRooms(toggleInRoom(made.rooms, made.room.id, entry.id)); (e.target as HTMLInputElement).value = ''; } } }} />
                 <label className="f-label">Themes in {entry.project}</label>
                 {board.groups.map(g => <button key={g.id} className={`pop-row ${g.id === group?.id ? 'on' : ''}`} onClick={() => connect(g.id)}><span>{g.title}</span><em>{g.ids.length}</em></button>)}
                 {projects.filter(p => p !== entry.project).length > 0 && <label className="f-label">Move to</label>}
@@ -202,10 +208,11 @@ export function Focus({ entry, list, thread, all, board, projects, onClose, onGo
           </div>
 
           <div className="f-tabs">
-            <button className={below === 'related' ? 'on' : ''} onClick={() => setBelow('related')}>Connections <em>{1 + (group ? 1 : 0) + (thread ? 1 : 0)}</em></button>
+            <button className={below === 'related' ? 'on' : ''} onClick={() => setBelow('related')}>Connections <em>{1 + mine.length + (group ? 1 : 0) + (thread ? 1 : 0)}</em></button>
           </div>
           <div className="f-conns">
             <button onClick={() => { onProject(entry.project); }}><span>{entry.project}</span><em>{inProject}</em><i>Project</i></button>
+            {mine.map(r => <button key={r.id} onClick={() => onRoom(r.id)}><span>{r.title}</span><em>{r.ids.length}</em><i>Room</i></button>)}
             {group && <button onClick={onThemes}><span>{group.title}</span><em>{group.ids.length}</em><i>Theme</i></button>}
             {thread && <button onClick={() => onEvolution(thread.id)}><span>{thread.title}</span><em>{thread.entries.length}</em><i>Evolution</i></button>}
           </div>

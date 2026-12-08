@@ -48,6 +48,28 @@ The shape is borrowed from three places, studied on their own sites.
 
 The dark rail is gone; green is still the only colour.
 
+## The house
+
+Ghast is meant to hold a designer's working life, not one project. The
+ghost has a house, and the house has three kinds of place.
+
+- **Projects** are where work happened: a channel of blocks in the order
+  they were made, with a timeline, evolution, a themes map and the telling.
+- **Rooms** are what you keep for good, whatever project it came from: brand
+  guidelines, the context every agent should have, references, moves worth
+  repeating. A block can sit in as many rooms as you like. Agents can read a
+  room by name, and a room can be published as one page.
+- **The library** is the whole house: every project, every room, everything
+  in one grid, and the throughlines that keep coming back.
+
+The themes map is the original app's idea brought back: one surface you pan
+and zoom, groups as clusters, faint threads between groups that share
+meaning, and lines to the three nearest captures when you rest on one.
+
+Sharing is deliberately local for now: a published room is a folder with a
+page in it. Following people, public profiles and connecting someone else's
+block into your own room need a hosted service and accounts.
+
 ## The ghost
 
 Drawn in code (`src/renderer/ghost.tsx`): one silhouette, one flat colour,

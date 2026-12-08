@@ -11,6 +11,9 @@ is a folder on your computer.
 | ![Evolution](docs/evolution.png) | ![Tell](docs/tell.png) |
 | ![Look back](docs/lookback.png) | ![Dark](docs/dark.png) |
 
+| ![The themes map](docs/map.png) | ![Nearest captures](docs/map-hover.png) |
+| ![A room](docs/room.png) | ![A room, published](docs/published.png) |
+
 ![Menus](docs/menus.png)
 
 The look is described in [docs/BRAND.md](docs/BRAND.md).

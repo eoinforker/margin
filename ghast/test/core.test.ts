@@ -6,6 +6,8 @@ import { classify, cleanWindowTitle, detectURL, isWorkApp, parseFigmaLink } from
 import { DoubleTap, KEYS, gestureKeys } from '../src/core/gesture';
 import { difference, fingerprint, nudgeAnswered, nudgeShown, reviewDue, rollDay, shouldAttempt, shouldKeep, shouldNudge, NUDGE_INTERVAL } from '../src/core/quiet';
 import { Archive } from '../src/core/store';
+import { layoutMap, nearestCluster, themeLinks } from '../src/core/map';
+import { addRoom, publishPage, roomEntries, roomsWith, toggleInRoom } from '../src/core/rooms';
 import { chapters, days, fileStem, moveCard, projectStats, reconcileBoard, related, rhythm, stem, suggestBoard, threads, throughlines } from '../src/core/sense';
 import { answer, questionsFor } from '../src/core/questions';
 import { LENSES, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../src/core/story';
@@ -223,6 +225,34 @@ describe('related', () => {
     expect(near[0]).toBe('Filter v2');
     expect(near).toContain('Onboarding');
     expect(near).not.toContain('Pricing table');
+  });
+});
+
+describe('map and rooms', () => {
+  const mk = (project: string, title: string, why: string) => { const e = newEntry('capture', project); e.title = title; e.rationale = why; e.imageFile = `${title}.png`; return e; };
+  it('lays groups out without overlap, keeps pinned ones, and threads groups that share words', () => {
+    const a = mk('P', 'Filter', 'The gradient border reads as decoration.'), b = mk('P', 'Popup', 'Gradient border again, decoration again.'), c = mk('P', 'Pricing', 'Three tiers.');
+    const board = { groups: [{ id: 'g1', title: 'Overlay', ids: [a.id] }, { id: 'g2', title: 'Popups', ids: [b.id] }, { id: 'g3', title: 'Money', ids: [c.id], x: 4000, y: 50 }] };
+    const m = layoutMap(board);
+    expect(m.clusters[2]).toMatchObject({ x: 4000, y: 50, pinned: true });
+    const [p, q] = m.clusters;
+    expect(p.x + p.w <= q.x || q.x + q.w <= p.x || p.y + p.h <= q.y || q.y + q.h <= p.y).toBe(true);
+    expect(nearestCluster(m.clusters, q.x + 10, q.y + 10)!.id).toBe('g2');
+    const links = themeLinks(board, [a, b, c]);
+    expect(links).toHaveLength(1);
+    expect(links[0]).toMatchObject({ a: 'g1', b: 'g2' });
+  });
+  it('a capture can sit in several rooms, and a room publishes as one page', () => {
+    const a = mk('P', 'Wordmark', 'Lowercase, always.'), b = mk('Q', 'Type scale', 'Four sizes are enough.');
+    let { rooms, room } = addRoom([], 'Brand guidelines', 'The rules as they stand.');
+    const second = addRoom(rooms, 'References'); rooms = second.rooms;
+    rooms = toggleInRoom(toggleInRoom(toggleInRoom(rooms, room.id, a.id), room.id, b.id), second.room.id, a.id);
+    expect(roomsWith(rooms, a.id).map(r => r.title)).toEqual(['Brand guidelines', 'References']);
+    expect(toggleInRoom(rooms, second.room.id, a.id)[1].ids).toEqual([]);
+    const html = publishPage('Brand guidelines', 'The rules <as they stand>.', roomEntries(rooms[0], [a, b]), f => `files/${f}`);
+    expect(html).toContain('files/Wordmark.png');
+    expect(html).toContain('<i>Four sizes are enough.</i>');
+    expect(html).toContain('&lt;as they stand&gt;');
   });
 });
 

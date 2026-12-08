@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { gestureLabel } from '../core/gesture';
 import { answer, Question } from '../core/questions';
 import { Archive } from '../core/store';
+import { publishPage } from '../core/rooms';
 import { LensID, agentPrompt, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../core/story';
 import { Entry, ProjectMeta, Settings, ThemeBoard, newEntry } from '../core/types';
 import { Capture } from './capture';
@@ -252,7 +253,7 @@ function wireIPC() {
     createProject: (name: string) => { const n = name.trim(); if (!n) return; archive.project(n); archive.saveSettings({ currentProject: n }); archive.emit('change'); },
     updateProject: (name: string, patch: Partial<ProjectMeta>) => { archive.updateProject(name, patch); sources.rewatch(); },
     removeProject: (name: string) => archive.removeProject(name),
-    saveThemes: (project: string, board: ThemeBoard) => { archive.themes[project] = board; archive.saveThemes(); },
+    saveThemes: (project: string, board: ThemeBoard) => { archive.themes[project] = board; archive.saveThemes(); archive.emit('change'); },
     saveSettings: (patch: Partial<Settings>) => archive.saveSettings(patch),
 
     // Capturing
@@ -293,6 +294,7 @@ function wireIPC() {
       await writeText(text);
       return picked.length;
     },
+    publish: (title: string, note: string, ids: string[]) => publish(title, note, ids),
     copy: (text: string) => writeText(text),
     copyImage: (file: string) => { const p = archive.mediaPath(file); if (p) return writeImage(nativeImage.createFromPath(p)); },
     mcpConfig: () => mcpConfig(),
@@ -405,6 +407,22 @@ async function tell(project: string, lens: LensID, format: 'md' | 'html', since?
   fs.writeFileSync(file, format === 'html' ? renderHTML(s) : renderMarkdown(s, { bare: lens === 'agent' }));
   if (!testing) { if (format === 'html') shell.openPath(file); else shell.showItemInFolder(file); }
   return { file, folder };
+}
+
+/** A room or project as a folder with one page in it: something to send, host or zip. Nothing is uploaded. */
+function publish(title: string, note: string, ids: string[]) {
+  const picked = archive.entries.filter(e => ids.includes(e.id));
+  const folder = path.join(docs(), 'Ghast Shared', safe(title));
+  const files = path.join(folder, 'files');
+  fs.mkdirSync(files, { recursive: true });
+  for (const e of picked) {
+    const from = e.imageFile ? archive.mediaPath(e.imageFile) : null;
+    if (from && e.imageFile) { try { fs.copyFileSync(from, path.join(files, path.basename(e.imageFile))); } catch { /* skip one that can't be read */ } }
+  }
+  const file = path.join(folder, 'index.html');
+  fs.writeFileSync(file, publishPage(title, note, picked, f => `files/${encodeURIComponent(path.basename(f))}`));
+  if (!testing) shell.showItemInFolder(file);
+  return { file, folder, count: picked.length };
 }
 
 /** Where tellings and handoffs are written. */

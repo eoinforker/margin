@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { questionsFor } from '../core/questions';
+import { ROOMS_KEY, Room, roomsOf } from '../core/rooms';
 import { Zoom, reconcileBoard, threadOf, threads as findThreads } from '../core/sense';
 import { LensID } from '../core/story';
 import { DocMode, Entry, byTime, hasWhy, isAutomatic } from '../core/types';
@@ -19,7 +20,7 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'blocks', name: 'Blocks' }, { id: 'timeline', name: 'Timeline' }, { id: 'evolution', name: 'Evolution' },
   { id: 'themes', name: 'Themes' }, { id: 'lookback', name: 'Look back' }, { id: 'tell', name: 'Tell' },
 ];
-const LIB: { id: LibView; name: string }[] = [{ id: 'projects', name: 'Projects' }, { id: 'blocks', name: 'Everything' }, { id: 'lines', name: 'Throughlines' }];
+const LIB: { id: LibView; name: string }[] = [{ id: 'projects', name: 'Projects' }, { id: 'rooms', name: 'Rooms' }, { id: 'blocks', name: 'Everything' }, { id: 'lines', name: 'Throughlines' }];
 const MODES: { id: DocMode; name: string }[] = [{ id: 'quiet', name: 'Quiet' }, { id: 'remind', name: 'Remind' }, { id: 'off', name: 'Off' }];
 type Pop = null | 'switch' | 'me' | 'add' | 'note' | 'link' | 'view';
 
@@ -27,6 +28,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const state = useAppState();
   const [view, setView] = useState<'home' | 'project'>('project');
   const [lib, setLib] = useState<LibView>('projects');
+  const [room, setRoom] = useState<string | null>(null);
   const [project, setProject] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(initialRoute === 'review' ? 'lookback' : 'blocks');
   const [zoom, setZoom] = useState<Zoom>(1);
@@ -82,6 +84,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
   };
   const openMenu = (id: string, e: React.MouseEvent) => setMenu({ id, x: e.clientX, y: e.clientY });
   const meta = state.projects.find(p => p.name === current);
+  const rooms = roomsOf(state.themes);
+  const saveRooms = (next: Room[]) => call('saveThemes', ROOMS_KEY, { groups: next, touched: true });
   const names = state.projects.filter(p => !p.archived).map(p => p.name);
   const focusList = focused ? (focused.project === current && view === 'project' ? entries.filter(e => !isAutomatic(e) || e.id === focused.id) : state.entries.filter(e => e.project === focused.project).sort(byTime)) : [];
   const focusEntries = focused ? (focused.project === current ? entries : state.entries.filter(e => e.project === focused.project).sort(byTime)) : [];
@@ -129,7 +133,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       <header className="topbar">
         <nav className="tabs">
           {view === 'home'
-            ? LIB.map(t => <button key={t.id} className={lib === t.id ? 'on' : ''} onClick={() => setLib(t.id)}>{t.name}</button>)
+            ? LIB.map(t => <button key={t.id} className={lib === t.id ? 'on' : ''} onClick={() => { setLib(t.id); setRoom(null); }}>{t.name}</button>)
             : TABS.map(t => <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.name}{t.id === 'lookback' && asks > 0 && <em>{asks}</em>}</button>)}
         </nav>
         <div className="tools">
@@ -150,7 +154,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
           </h1>
           {view === 'project' && <span className="sub">{entries.length ? `${entries.length} blocks · ${whys} with a why` : 'Empty'}</span>}
         </div>
-        {view === 'home' ? <div className="content" key={'lib' + lib}><Home view={lib} setView={setLib} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} /></div> : current && meta && (
+        {view === 'home' ? <div className="content" key={'lib' + lib}><Home view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} /></div> : current && meta && (
           <div className="content" key={current + tab}>
             {tab === 'blocks' && <Blocks meta={meta} entries={entries} threads={threads} saved={state.themes[current]} view={opts} query={query} selected={selected} onOpen={openEntry} onMenu={openMenu}
               onThemes={() => setTab('themes')} onSources={() => setSheet('project')} onAdd={w => { setDraft(''); setPop(w); }} gesture={state.gesture} />}
@@ -243,7 +247,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
         </div>
       )}
 
-      {focused && <Focus entry={focused} list={focusList} thread={focusThread} all={state.entries} board={reconcileBoard(state.themes[focused.project], focusEntries)} projects={names}
+      {focused && <Focus entry={focused} list={focusList} thread={focusThread} all={state.entries} board={reconcileBoard(state.themes[focused.project], focusEntries)} projects={names} rooms={rooms} saveRooms={saveRooms}
+        onRoom={id => { setRoom(id); setLib('rooms'); setView('home'); setFocus(null); }}
         onClose={() => setFocus(null)} onGo={setFocus} toast={toast}
         onProject={name => { open(name); }}
         onThemes={() => { if (focused.project !== current) open(focused.project); setTab('themes'); setView('project'); setFocus(null); }}

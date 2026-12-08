@@ -1,19 +1,20 @@
 import { useMemo, useState } from 'react';
 import { projectStats, rhythm, throughlines } from '../../core/sense';
 import { Entry, ProjectMeta, byTime, displayTitle, isAutomatic } from '../../core/types';
-import { fmtDay } from '../api';
-import { Block, Empty, Thumb } from '../parts';
+import { Room, STARTER_ROOMS, addRoom, roomEntries } from '../../core/rooms';
+import { call, fmtDay } from '../api';
+import { Block, Empty, Icon, I, Thumb } from '../parts';
 import { BlockList, ViewOptions, applyView } from './blocks';
 
-export type LibView = 'projects' | 'blocks' | 'lines';
+export type LibView = 'projects' | 'rooms' | 'blocks' | 'lines';
 
 /**
  * The library: every project at once. Projects read as channels, each
  * with its latest blocks beside it; Everything is one grid across all of
  * them; Throughlines is what keeps coming back.
  */
-export function Home({ view, setView, entries, projects, query, opts, onProject, onOpen, onMenu }: {
-  view: LibView; setView: (v: LibView) => void; entries: Entry[]; projects: ProjectMeta[]; query: string; opts: ViewOptions;
+export function Home({ view, setView, rooms, saveRooms, room, setRoom, toast, entries, projects, query, opts, onProject, onOpen, onMenu }: {
+  view: LibView; setView: (v: LibView) => void; rooms: Room[]; saveRooms: (r: Room[]) => void; room: string | null; setRoom: (id: string | null) => void; toast: (t: string) => void; entries: Entry[]; projects: ProjectMeta[]; query: string; opts: ViewOptions;
   onProject: (name: string) => void; onOpen: (id: string, e?: React.MouseEvent) => void; onMenu: (id: string, e: React.MouseEvent) => void;
 }) {
   const names = projects.filter(p => !p.archived).map(p => p.name);
@@ -42,7 +43,7 @@ export function Home({ view, setView, entries, projects, query, opts, onProject,
 
   return (
     <div className="home">
-      <div className="chan-info">
+      {view === 'projects' && <div className="chan-info">
         <section>
           <h4>Info</h4>
           <dl><dt>Blocks</dt><dd>{entries.length}</dd><dt>With your why</dt><dd>{whys} · {entries.length ? Math.round((whys / entries.length) * 100) : 0}%</dd><dt>Projects</dt><dd>{live.length}</dd></dl>
@@ -52,7 +53,7 @@ export function Home({ view, setView, entries, projects, query, opts, onProject,
           <dl className="links">{lines.slice(0, 4).map(l => <button key={l.kind + l.term} onClick={() => { setTerm(l.term); setView('lines'); }}><dt>{l.term}</dt><dd>{l.projects.length} projects</dd></button>)}</dl>
           {!lines.length && <p className="about none">Once two projects share a theme or a turn of phrase, it shows up here.</p>}
         </section>
-      </div>
+      </div>}
 
       {view === 'projects' && (
         <section className="chans">
@@ -70,6 +71,8 @@ export function Home({ view, setView, entries, projects, query, opts, onProject,
           ))}
         </section>
       )}
+
+      {view === 'rooms' && <Rooms rooms={rooms} save={saveRooms} open={room} setOpen={setRoom} entries={entries} opts={opts} onOpen={onOpen} onMenu={onMenu} toast={toast} />}
 
       {view === 'blocks' && (all.length ? <BlockList list={all} view={opts} onOpen={onOpen} onMenu={onMenu} />
         : <Empty title="Nothing matches" mood="curious"><p className="quiet">Try fewer words, or change what the view shows.</p></Empty>)}
@@ -123,6 +126,62 @@ export function Home({ view, setView, entries, projects, query, opts, onProject,
       </section>
       </>}
     </div>
+  );
+}
+
+/**
+ * Rooms: what you keep for good, whatever project it came from. Brand
+ * guidelines, the context every agent should have, references. A room
+ * can be copied as context or published as a page.
+ */
+function Rooms({ rooms, save, open, setOpen, entries, opts, onOpen, onMenu, toast }: {
+  rooms: Room[]; save: (r: Room[]) => void; open: string | null; setOpen: (id: string | null) => void; entries: Entry[]; opts: ViewOptions;
+  onOpen: (id: string, e?: React.MouseEvent) => void; onMenu: (id: string, e: React.MouseEvent) => void; toast: (t: string) => void;
+}) {
+  const make = (title: string, note = '') => { const made = addRoom(rooms, title, note); save(made.rooms); setOpen(made.room.id); };
+  const room = rooms.find(r => r.id === open);
+  if (room) {
+    const list = roomEntries(room, entries);
+    const patch = (p: Partial<Room>) => save(rooms.map(r => r.id === room.id ? { ...r, ...p } : r));
+    return (
+      <section className="room" key={room.id}>
+        <header>
+          <button className="link" onClick={() => setOpen(null)}>All rooms</button>
+          <input className="p-title" defaultValue={room.title} aria-label="Room name" onBlur={e => e.target.value.trim() && e.target.value !== room.title && patch({ title: e.target.value.trim() })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+          <textarea className="g-note" rows={1} placeholder="What is this room for?" defaultValue={room.note ?? ''} onBlur={e => e.target.value !== (room.note ?? '') && patch({ note: e.target.value })} />
+          <div className="row">
+            <button className="btn primary" disabled={!list.length} onClick={async () => { await call('copyContext', room.title, room.ids); toast(`${list.length} copied as context`); }}><Icon d={I.agent} size={14} />Copy as context</button>
+            <button className="btn" disabled={!list.length} onClick={async () => { const r = await call('publish', room.title, room.note ?? '', room.ids); if (r) toast('Published as a page'); }}><Icon d={I.out} size={14} />Publish as a page</button>
+            <span className="quiet small">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</span>
+            <button className="btn quiet danger" onClick={() => { if (confirm(`Close the room “${room.title}”? Its blocks stay where they are.`)) { save(rooms.filter(r => r.id !== room.id)); setOpen(null); } }}>Close room</button>
+          </div>
+        </header>
+        {list.length ? <BlockList list={list} view={opts} onOpen={onOpen} onMenu={onMenu} />
+          : <Empty title="An empty room" mood="curious"><p className="quiet">Open any block, choose Connect, and tick this room. A block can sit in as many rooms as you like.</p></Empty>}
+      </section>
+    );
+  }
+  if (!rooms.length) return (
+    <div className="start">
+      <h2>Open a room.</h2>
+      <p>Projects are where the work happened. Rooms are what you keep for good, whatever project it came from.</p>
+      <div className="tiles">{STARTER_ROOMS.map(r => <button key={r.title} onClick={() => make(r.title, r.note)}><Icon d={I.plus} size={18} /><span>{r.title}</span></button>)}</div>
+    </div>
+  );
+  return (
+    <section className="chans">
+      {rooms.map(r => {
+        const list = roomEntries(r, entries);
+        return (
+          <div className="chan" key={r.id}>
+            <button className="chan-card room-card" onClick={() => setOpen(r.id)}><b>{r.title}</b><span>{list.length} block{list.length === 1 ? '' : 's'}</span></button>
+            {list.filter(e => e.imageFile).slice(-6).reverse().map(e => <Block key={e.id} entry={e} small onClick={ev => onOpen(e.id, ev)} />)}
+            {!list.length && <span className="chan-none">{r.note || 'Nothing here yet'}</span>}
+          </div>
+        );
+      })}
+      <div className="chan"><button className="chan-card new" onClick={() => make('New room')}><Icon d={I.plus} size={18} /><span>New room</span></button></div>
+    </section>
   );
 }
 

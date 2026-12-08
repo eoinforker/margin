@@ -3,6 +3,7 @@ import { moveCard, reconcileBoard, suggestBoard } from '../../core/sense';
 import { Entry, ThemeBoard } from '../../core/types';
 import { call } from '../api';
 import { Empty, Icon, I, Thumb } from '../parts';
+import { ThemeMap } from './map';
 
 /**
  * The table you rearrange. Ghast lays the captures out in a first guess;
@@ -14,6 +15,7 @@ export function Themes({ project, entries, saved, onOpen }: { project: string; e
   const byID = useMemo(() => new Map(entries.map(e => [e.id, e])), [entries]);
   const [over, setOver] = useState<string | null>(null);
   const dragging = useRef<string | null>(null);
+  const [mode, setMode] = useState<'map' | 'board'>('map');
 
   useEffect(() => { setBoard(reconcileBoard(saved, entries)); }, [project, entries.length]);
   const commit = (b: ThemeBoard) => { setBoard(b); call('saveThemes', project, { ...b, touched: true }); };
@@ -30,14 +32,16 @@ export function Themes({ project, entries, saved, onOpen }: { project: string; e
   };
 
   return (
-    <div className="themes">
+    <div className={`themes as-${mode}`}>
       <div className="th-bar">
-        <p>{board.touched ? 'Your arrangement.' : 'A first guess, from where each capture was filed.'} <span className="quiet">Drag captures between groups, rename them, make your own. The sense-making is yours.</span></p>
+        <div className="seg"><button className={mode === 'map' ? 'on' : ''} onClick={() => setMode('map')}>Map</button><button className={mode === 'board' ? 'on' : ''} onClick={() => setMode('board')}>Board</button></div>
+        <p>{board.touched ? 'Your arrangement.' : 'A first guess, from where each capture was filed.'} <span className="quiet">Rename, drag, add a group. It’s yours.</span></p>
         <div className="row">
           <button className="btn" onClick={() => commit({ ...board, groups: [...board.groups, { id: `g${Date.now().toString(36)}`, title: 'New group', ids: [] }] })}><Icon d={I.plus} />Group</button>
           {board.touched && <button className="btn quiet" onClick={() => { if (confirm('Go back to Ghast’s first guess? Your arrangement is replaced.')) { const b = suggestBoard(entries); setBoard(b); call('saveThemes', project, b); } }}>Start over</button>}
         </div>
       </div>
+      {mode === 'map' ? <ThemeMap board={board} entries={entries} commit={commit} onOpen={onOpen} /> :
       <div className="th-canvas">
         {board.groups.map(g => (
           <section key={g.id} className={`group ${over === g.id ? 'over' : ''}`}
@@ -65,7 +69,7 @@ export function Themes({ project, entries, saved, onOpen }: { project: string; e
         <section className={`group new ${over === '+new' ? 'over' : ''}`} onDragOver={e => { e.preventDefault(); setOver('+new'); }} onDragLeave={() => setOver(null)} onDrop={e => { e.preventDefault(); drop('+new'); }}>
           <span>Drop here to start a new group</span>
         </section>
-      </div>
+      </div>}
     </div>
   );
 }
