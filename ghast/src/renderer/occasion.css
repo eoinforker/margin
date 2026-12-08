@@ -74,6 +74,8 @@
 .thumb .pic { outline: 0; background: none; box-shadow: none; }
 /* A capture arriving quietly fades in (pick 4): opacity only, new ones only. The grid makes room for it at once. */
 .block.arrived, .thumb.arrived { animation: fade-in var(--t-gentle) var(--ease); }
+/* A why, the first time it lands under its capture, settles from the quiet grey into ink, as if just written. */
+.block.arrived figcaption .why, .block figcaption .why.settling { animation: ink-settle var(--t-settle) var(--ease-swap) var(--hold-settle) backwards; }
 .block.card:not(.small) .b-pic > .b-words { border-radius: var(--r); }
 .block:not(.small) .b-words { padding: 16px 18px; }
 .block:not(.small) figcaption { padding-top: 10px; }

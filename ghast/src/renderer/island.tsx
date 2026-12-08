@@ -94,7 +94,7 @@ function Card({ entry, ask, text, mac }: { entry: Entry; ask: boolean; text?: st
       {ask && (listening
         ? <div className="say" role="status" aria-label="Listening. Let go to keep it."><i className="dot" /><Waveform peaks={voice.levels} live /><span className="time">{voiceClock(voice.seconds)}</span><span className="hint">let go to keep</span></div>
         : <form onSubmit={e => { e.preventDefault(); done.current = true; call('island:why', entry.id, why); }}>
-            <input ref={input} value={why} placeholder="Why? One line, or esc to skip" onChange={e => { setWhy(e.target.value); call('island:hold'); }} />
+            <input ref={input} value={why} placeholder={lateWhy()} onChange={e => { setWhy(e.target.value); call('island:hold'); }} />
             <kbd>↵</kbd>
             <button type="button" className="mic" aria-label={`Hold to say it (or hold ${mac ? '⌥' : 'Alt'})`} title={`Hold to say it, or hold ${mac ? '⌥' : 'Alt'}`}
               onPointerDown={e => { e.preventDefault(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); call('island:hold'); voice.start(); }} onPointerUp={() => voice.end()} onPointerCancel={() => voice.end()}>
@@ -107,6 +107,9 @@ function Card({ entry, ask, text, mac }: { entry: Entry; ask: boolean; text?: st
     </div>
   );
 }
+
+/** The right word at the right time (MOTION.md 5.4): after eleven at night the island asks it the way a friend would. */
+const lateWhy = (at = new Date()) => at.getHours() >= 23 || at.getHours() < 4 ? 'Late one. Why this? (esc to skip)' : 'Why? One line, or esc to skip';
 
 /** A why kept with a capture: a commit. The picture, the line that says so, and the person's own words, for a moment. */
 function Kept({ entry, line }: { entry: Entry; line: string }) {

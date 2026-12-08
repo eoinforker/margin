@@ -75,6 +75,12 @@ const known = new Set<string>(); let primed = false;
 export function knowCaptures(ids: string[]) { if (primed) return; primed = true; for (const id of ids) known.add(id); }
 function arriving(id: string) { if (!primed || known.has(id)) { known.add(id); return false; } known.add(id); return true; }
 const useArrived = (id: string) => useState(() => arriving(id))[0];
+/** A why that lands while its block is on screen settles from the quiet grey into ink, once (MOTION.md 5.5). */
+function useSettling(why: string) {
+  const had = useRef(why.trim()), [on, setOn] = useState(false);
+  useEffect(() => { const now = why.trim(); if (now && !had.current) setOn(true); had.current = now; }, [why]);
+  return on;
+}
 
 export function Thumb({ entry, height, onClick, selected, caption, why, draggable, onDragStart }: {
   entry: Entry; height: number; onClick?: (e: React.MouseEvent) => void; selected?: boolean;
@@ -121,7 +127,7 @@ export function Thumb({ entry, height, onClick, selected, caption, why, draggabl
 export function Block({ entry, onClick, selected, why, count, small }: {
   entry: Entry; onClick?: (e: React.MouseEvent) => void; selected?: boolean; why?: boolean; count?: number; small?: boolean;
 }) {
-  const title = displayTitle(entry), mark = useMarks(entry.id), arrived = useArrived(entry.id);
+  const title = displayTitle(entry), mark = useMarks(entry.id), arrived = useArrived(entry.id), settling = useSettling(entry.rationale);
   const video = !entry.imageFile && isVideoFile(entry.mediaFile);
   const text = entry.kind === 'iteration' ? (entry.prompt || entry.title) : entry.kind === 'link' ? (entry.label || entry.link) : (entry.body || entry.title);
   return (
@@ -138,7 +144,7 @@ export function Block({ entry, onClick, selected, why, count, small }: {
           {(entry.kind === 'recording' || isVideoFile(entry.mediaFile)) && <span className="b-tag"><Icon d={I.play} size={9} />{entry.duration ? `${Math.round(entry.duration)}s` : 'Film'}</span>}
         </span>}
       </div>
-      {!small && <figcaption><span className="t">{entry.favorite ? '★ ' : ''}{title}</span>{why && entry.rationale.trim() && <span className="why">{entry.rationale.trim()}</span>}</figcaption>}
+      {!small && <figcaption><span className="t">{entry.favorite ? '★ ' : ''}{title}</span>{why && entry.rationale.trim() && <span className={`why ${settling ? 'settling' : ''}`}>{entry.rationale.trim()}</span>}</figcaption>}
     </figure>
   );
 }
