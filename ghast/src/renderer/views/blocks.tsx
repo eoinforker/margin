@@ -122,8 +122,7 @@ export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onM
   useEffect(() => { if (!had.current && entries.length) document.querySelector('.content')?.scrollTo(0, 0); had.current = entries.length; }, [entries.length]);
   if (!entries.length) return <Start project={meta.name} onSources={onSources} onAdd={onAdd} gesture={gesture} />;
   const first = entries[0], last = entries[entries.length - 1];
-  const whys = entries.filter(hasWhy).length;
-  const groups = board.groups.filter(g => g.ids.length).slice(0, 5);
+  const groups = board.groups.filter(g => g.ids.length).slice(0, 3);
   // One group that Ghast named for everything is not yet a theme worth listing.
   const sorted = groups.length > 1 || groups.some(g => g.title !== 'Unsorted');
   const leaf = (f: string) => f.split(/[\\/]/).filter(Boolean).pop() ?? f;
@@ -134,7 +133,7 @@ export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onM
           facts, then what can be reached from here as chips. Never a database's columns. */}
       <section className="deck" aria-label="About this project">
         <p className={meta.about ? 'deck-about' : 'deck-about none'} {...press(onSources, meta.about ? `About this project: ${meta.about}. Change it` : 'Say what this project is, in your words')}>{meta.about || 'What is this project, in your words?'}</p>
-        <p className="deck-facts">Started {fmtDay(first.createdAt)} · Modified {ago(last.createdAt)} · {entries.length} block{entries.length === 1 ? '' : 's'} · {whys} with a why</p>
+        <p className="deck-facts">Started {fmtDay(first.createdAt)} · Modified {ago(last.createdAt)}</p>
         <div className="deck-chips">
           {sorted
             ? <>{groups.map(g => <button key={g.id} className="chip theme-chip" onClick={onThemes}><i style={{ background: coverOf({ seed: g.title }).css }} aria-hidden />{g.title}<em>{g.ids.length}</em></button>)}

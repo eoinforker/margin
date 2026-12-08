@@ -43,7 +43,9 @@
 .mem-cite .mem-ct { font-size: 12.5px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mem-cite .said { grid-column: 2; font-size: 14.5px; }
 .mem-cites li.never .mem-cite { opacity: .6; }
-.mem-never { flex: none; font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); padding: 5px 7px; border-radius: 999px; }
+.mem-never { flex: none; font: 500 12px/1 var(--sans); color: var(--ink3); padding: 6px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); opacity: 0; transition: opacity .15s var(--ease), background .15s var(--ease); }
+.mem-cites li:hover .mem-never, .mem-never:focus-visible, .mem-never.on { opacity: 1; }
+@media (hover: none) { .mem-never { opacity: 1; } }
 .mem-never:hover { background: var(--fill); color: var(--ink); }
 .mem-never.on { color: var(--danger); box-shadow: inset 0 0 0 1px currentColor; }
 

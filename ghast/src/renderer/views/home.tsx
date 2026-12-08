@@ -114,8 +114,7 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
           {onTeam && <TeamSpaces state={state} onOpen={onTeam} />}
           {shipped.length > 0 && <div className="ex-band" role="group" aria-label="Example projects">
             <span className="f-label">Examples</span>
-            <p>{shipped.length === 1 ? 'A project that comes' : `${shipped.length === 2 ? 'Two' : shipped.length} projects that come`} with Ghast, to look around in. {shipped.length === 1 ? 'It is' : 'They are'} not your work, and nothing above counts {shipped.length === 1 ? 'it' : 'them'}.</p>
-            <button className="btn" onClick={onRemoveExamples}>Remove the examples</button>
+            <p>To look around in. Not your work, and never counted.</p>            <button className="btn" onClick={onRemoveExamples}>Remove the examples</button>
           </div>}
           {shipped.map(s => chan(s))}
         </section>

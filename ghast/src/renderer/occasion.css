@@ -60,6 +60,7 @@
 .deck-about:hover { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 25%, transparent); text-underline-offset: 6px; text-decoration-thickness: 1px; }
 .deck-facts { font: 400 11.5px/1.4 var(--mono); color: var(--ink3); letter-spacing: .01em; }
 .deck-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+@media (min-width: 900px) { .deck-chips { flex-wrap: nowrap; width: max-content; max-width: calc(100vw - 190px); overflow-x: auto; scrollbar-width: none; padding: 4px 4px 10px; margin: 2px -4px -10px; } }
 .deck-chips .chip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 8px; border-radius: 17px; background: var(--card); color: var(--ink); font: 500 13px var(--sans); box-shadow: var(--sh-1), var(--rim); transition: transform .4s var(--spring-soft), box-shadow .25s var(--ease); white-space: nowrap; max-width: 100%; }
 .deck-chips .chip:hover { transform: translateY(-2px); box-shadow: var(--sh-2), var(--rim); }
 .deck-chips .chip i { width: 20px; height: 20px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 2px 6px -2px rgba(0, 0, 0, .3); }
@@ -286,9 +287,9 @@
 .start .tiles.doors .door { position: relative; isolation: isolate; overflow: hidden; height: 196px; padding: 18px; border-radius: 20px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; text-align: left; color: #fff; box-shadow: var(--sh-2), inset 0 1px 0 rgba(255, 255, 255, .3); }
 .start .tiles.doors .door::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grain); opacity: .2; mix-blend-mode: overlay; }
 .start .tiles.doors .door::after { content: ""; position: absolute; inset: 40% 0 0; z-index: -1; background: linear-gradient(transparent, rgba(0, 0, 0, .32)); }
-.door.d-garden { background: radial-gradient(ellipse 70% 80% at 85% 10%, #c8f169, transparent), radial-gradient(ellipse 80% 70% at 10% 100%, #0b3d2e, transparent), linear-gradient(#3ddba4, #0c7a57); }
-.door.d-clay { background: radial-gradient(ellipse 70% 80% at 85% 10%, #f5d0b5, transparent), radial-gradient(ellipse 80% 70% at 10% 100%, #3a1d12, transparent), linear-gradient(#e07a4f, #9a4a2a); }
-.door.d-sky { background: radial-gradient(ellipse 70% 80% at 85% 10%, #e0e7ff, transparent), radial-gradient(ellipse 80% 70% at 10% 100%, #0c1e4a, transparent), linear-gradient(#60a5fa, #4f46e5); }
+.start .tiles.doors .door.d-garden, .door.d-garden { background: radial-gradient(ellipse 70% 80% at 85% 10%, #c8f169, transparent), radial-gradient(ellipse 80% 70% at 10% 100%, #0b3d2e, transparent), linear-gradient(#3ddba4, #0c7a57); }
+.start .tiles.doors .door.d-clay, .door.d-clay { background: radial-gradient(ellipse 70% 80% at 85% 10%, #f5d0b5, transparent), radial-gradient(ellipse 80% 70% at 10% 100%, #3a1d12, transparent), linear-gradient(#e07a4f, #9a4a2a); }
+.start .tiles.doors .door.d-sky, .door.d-sky { background: radial-gradient(ellipse 70% 80% at 85% 10%, #e0e7ff, transparent), radial-gradient(ellipse 80% 70% at 10% 100%, #0c1e4a, transparent), linear-gradient(#60a5fa, #4f46e5); }
 .start .tiles.doors .door .door-ic { margin-bottom: auto; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #fff; color: #16171b; box-shadow: 0 10px 20px -10px rgba(0, 0, 0, .5); }
 .start .tiles.doors .door .door-ic svg { width: 20px; height: 20px; padding: 0; background: none; box-shadow: none; color: inherit; }
 .start .tiles.doors .door b { font: 500 24px/1.08 var(--display); letter-spacing: -.02em; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .3); }

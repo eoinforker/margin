@@ -63,7 +63,7 @@ async function launch(data, env = {}) {
     assert.doesNotMatch(info, /%|17\d|research|story|nudge|blocks|with your why/i, 'no score, and nothing drawn from the examples');
     assert.match(info, /“contrast” in 2 of your projects/); assert.doesNotMatch(info, /“(should|said|asked|name)”/, 'filler is never a throughline');
     assert.equal(await win.locator('.chan-card.ex .ex-tag').count(), 2, 'both example projects are marked');
-    assert.match(await win.locator('.ex-band').innerText(), /not your work/);
+    assert.match(await win.locator('.ex-band').innerText(), /Not your work/);
     // Own projects come first; the examples sit under their own rule.
     assert.ok(await win.evaluate(() => { const band = document.querySelector('.ex-band').getBoundingClientRect().top; return [...document.querySelectorAll('.chan-card')].every(c => c.classList.contains('ex') === (c.getBoundingClientRect().top > band)); }), 'examples are set apart from the person’s projects');
     await pic('gaps-library');
