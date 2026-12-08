@@ -1,5 +1,5 @@
 title: Ghast. Keep why you designed it that way.
-description: Ghast records your design work as it happens: a capture, and one line about why. Later, you, your team and your AI tools can see what you chose, what you dropped, and the reasons. Free and open source.
+description: Keep why you designed it that way, one line per capture as you work, and your reasons add up to your own standards: the principles, colours, decisions and dead ends you keep, for you, your team and your agents. Free and open source.
 path: /
 class: home
 ---
@@ -9,6 +9,7 @@ class: home
     <div class="object">
       {{photo:malachite|A malachite scholar’s rock on a black wooden stand: a green stone someone chose to keep on a desk.}}
     </div>
+    <p class="two">Your reasons add up to your own standards.</p>
     <p class="lede">Capture your work as it happens, with one line about why. Later, you, your team and your AI tools can see what you chose, what you dropped, and the reasons.</p>
     <p class="fine">Mac, Windows, Linux &middot; v{{version}}[[released:  || <span data-unreleased> &middot; not released yet, runs from source</span>]]</p>
   </div>
@@ -30,7 +31,7 @@ class: home
   <p data-fade>Now we hand our work to AI tools that can see what we made and cannot know why we made it.</p>
   <p class="say big" data-fade data-words>Keep the why.</p>
   <p class="say" data-fade data-words>Ghast is a place for the reasons behind your work.</p>
-  <p data-fade>Each capture carries one line about why, in your words. The directions you dropped stay, with what they taught you. Your tools can read it, and you can take all of it with you.</p>
+  <p data-fade>Each capture carries one line about why, in your words. The directions you dropped stay, with what they taught you. Kept for a while, those lines become your standards: what you hold to, what you keep choosing, what you will not try again. Your tools can read them, and you can take all of it with you.</p>
   <p class="say" data-fade data-words>Think of the wall in a studio, covered in prints, with a note on every pin.</p>
   <p data-fade>If you read this far, you probably keep a why or two already. <a href="/manifesto/">The whole manifesto</a>.</p>
 </section>
@@ -41,13 +42,25 @@ class: home
 </section>
 
 <section class="turn">
-  <p data-fade>Not a mood board, and not a file server. A memory of how you design.</p>
+  <p data-fade>Not a company’s brand portal. A designer’s own standards.</p>
+</section>
+
+<section class="feat f-standards" id="standards" aria-labelledby="standards-h">
+  <div class="feat-say">
+    <h2 id="standards-h">Stay consistent, on your own and with your team.</h2>
+    <p>Ghast reads your captures and their reasons and keeps your standards from them: the principles you come back to, the colours in your work, the calls you made and what you dropped. Every line points to the capture it came from.</p>
+  </div>
+  {{standards}}
+  <div class="feat-end">
+    <p>Today this is a project’s Memory page in the app, and a team’s shared design memory. A standards page of its own, for one project or all your work, that you can publish as a room, is the next thing being built.</p>
+    <a class="pill" href="/download/">Get Ghast</a>
+  </div>
 </section>
 
 <section class="feat f-capture" id="capture" aria-labelledby="capture-h">
   <div class="feat-say">
-    <h2 id="capture-h">Keep anything on your screen, with one line about why.</h2>
-    <p>Double-tap <span data-key-name>Command</span>, draw round it and type a sentence. It works over whatever you are in: Figma, a browser, a deck, a chat.</p>
+    <h2 id="capture-h">Write down how you work, while you work.</h2>
+    <p>Double-tap <span data-key-name>Command</span>, draw round anything on your screen and type a sentence about why. It works over whatever you are in: Figma, a browser, a deck, a chat. There is nothing to write up afterwards.</p>
   </div>
   {{island:problem-slide}}
   <div class="row" role="list" aria-label="Blocks from Umbrella, an example project">
@@ -61,13 +74,12 @@ class: home
   </div>
   <div class="feat-end">
     <p>Already working in Figma or a repository? Connect it as a source, and its versions and commits come in as blocks too.</p>
-    <a class="pill" href="/download/">Get Ghast</a>
   </div>
 </section>
 
 <section class="feat f-decide" id="decisions" aria-labelledby="decide-h">
   <div class="feat-say">
-    <h2 id="decide-h">Every decision, with what led to it.</h2>
+    <h2 id="decide-h">Every direction, with what led to it.</h2>
     <p>Mark a call as a decision and it stays beside the captures it came from, the dropped ones too, each with the reason it was dropped.</p>
   </div>
   <div class="acc" data-swap>
@@ -96,26 +108,13 @@ class: home
   <div class="whys" role="group" aria-label="Reasons from Umbrella, the example project"><p data-roll>{{whys}}</p></div>
   <div class="feat-end">
     <p>Search reads your reasons as well as the titles, so the line you half remember is enough.</p>
-    <a class="pill" href="/download/">Get Ghast</a>
-  </div>
-</section>
-
-<section class="f-agents" id="agents" aria-labelledby="agents-h">
-  <div class="band">
-    <div class="feat-say">
-      <h2 id="agents-h">Give your agents your taste.</h2>
-      <p>Claude Code, Cursor or any MCP client can read a project’s decisions and reasons before it builds, and check a plan against them. It answers only while you switch it on.</p>
-      <p class="tools" aria-label="Some of the tools an agent can call"><code>get_design_memory</code> <code>check_against_memory</code> <code>get_context</code> <code>how_it_evolved</code> <code>search_captures</code></p>
-      <a class="pill" href="/download/">Get Ghast</a>
-    </div>
-    <div class="agent">{{still:agent|What Ghast hands an agent for Umbrella, in the app’s night theme: Agent context. Where the design stands, what was decided and why, and what not to try again. 22 of 22 moments here have a reason in your words.}}</div>
   </div>
 </section>
 
 <section class="feat f-share" id="share" aria-labelledby="share-h">
   <div class="feat-say">
-    <h2 id="share-h">Share a room, or keep it to yourself.</h2>
-    <p>Everything is private until you choose. A room goes to one web address, and comes back when you say. No likes and no follower counts.</p>
+    <h2 id="share-h">Publish what you make.</h2>
+    <p>A room is a page that looks like the work: designs, a case study, a film of it moving, with the process and its reasons behind it if you choose. Everything is private until you publish it, and comes back when you say.</p>
     <a class="pill" href="/download/">Get Ghast</a>
   </div>
   <div class="colls">
@@ -125,27 +124,52 @@ class: home
   </div>
 </section>
 
+<section class="f-agents" id="agents" aria-labelledby="agents-h">
+  <div class="band">
+    <div class="feat-say">
+      <h2 id="agents-h">Give your agents your standards.</h2>
+      <p>Claude Code, Cursor or any MCP client can read a project’s principles, decisions and reasons before it builds, and check a plan against them. It answers only while you switch it on, with a token you can revoke and a record of every read.</p>
+      <p class="tools" aria-label="Some of the tools an agent can call"><code>get_design_memory</code> <code>check_against_memory</code> <code>get_context</code> <code>how_it_evolved</code> <code>search_captures</code></p>
+      <a class="pill" href="/download/">Get Ghast</a>
+    </div>
+    <div class="agent">{{still:agent|What Ghast hands an agent for Umbrella, in the app’s night theme: Agent context. Where the design stands, what was decided and why, and what not to try again. 22 of 22 moments here have a reason in your words.}}</div>
+  </div>
+</section>
+
+<section class="feat f-together" id="together" aria-labelledby="together-h">
+  <div class="feat-say">
+    <h2 id="together-h">Learn from how other people work, not from their numbers.</h2>
+    <p>Ghast is social the way a studio is: work on the wall, reasons beside it, people who learn from each other. Nothing on anyone’s page is counted. There is no feed, no likes, no follower count and no score.</p>
+  </div>
+  <div class="together">
+    <div class="tg-col">
+      <h3 id="tg-now">Now</h3>
+      <dl>
+        <div><dt>Teams</dt><dd>A few people share the projects they choose, keep one design memory between them, and see each other’s reasons. In free preview.</dd></div>
+        <div><dt>Rooms</dt><dd>A piece of work, with its reasons, at one web address for anyone to see. Take it back whenever you like.</dd></div>
+      </dl>
+    </div>
+    <div class="tg-col later">
+      <h3 id="tg-later">Coming, not built yet</h3>
+      <dl>
+        <div><dt>Following someone’s standards</dt><dd>Follow a designer’s published standards and process, to learn how they work.</dd></div>
+        <div><dt>Building on work, with credit</dt><dd>Start from someone’s room or standards; where it came from stays on it.</dd></div>
+        <div><dt>Conversation beside the work</dt><dd>Critique attached to the piece it is about, not in a thread somewhere else.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
 <div class="quiet">
   <section class="q-row define" aria-labelledby="define-h">
     <h2 id="define-h">Ghast is</h2>
     <ol>
       <li><span>a.</span>Where your design work keeps its reasons</li>
-      <li><span>b.</span>A memory your tools can read</li>
-      <li class="blank" hidden data-blank><span>c.</span><button type="button" aria-label="Add your own: Ghast is…">+</button></li>
+      <li><span>b.</span>Your own standards, written by that work</li>
+      <li><span>c.</span>A memory your tools can read</li>
+      <li class="blank" hidden data-blank><span>d.</span><button type="button" aria-label="Add your own: Ghast is…">+</button></li>
     </ol>
     <p>Free and open source. Yours: private until you choose, and yours to take with you.</p>
-  </section>
-  <section class="q-row how" aria-labelledby="how-h">
-    <h2 id="how-h">How it works</h2>
-    <div class="steps" data-swap>
-      <ol class="step-list">
-        <li><button type="button" aria-current="step" data-shot="select" data-alt="Capture mode in Ghast: the screen dims and a box is drawn round a slide."><b>Capture</b><span>Double-tap, draw round anything on your screen.</span></button></li>
-        <li><button type="button" data-still="island" data-alt="The island: Kept in Umbrella, and one line typed in italic: This is the number that picked our audience."><b>Say why</b><span>One line, in your words, while you still remember.</span></button></li>
-        <li><button type="button" data-shot="blocks" data-alt="Umbrella in Ghast: the project, its decision card and its blocks, each with its why."><b>Choose</b><span>Mark the calls you made, and keep the ones you dropped.</span></button></li>
-        <li><button type="button" data-shot="web-room" data-alt="A public room on the web: Brand guidelines, by Mira Okafor, six blocks."><b>Share</b><span>A room at one address, when you choose. Nobody counts it.</span></button></li>
-      </ol>
-      <figure class="step-shot" data-swap-pic>{{shot:select|Capture mode in Ghast: the screen dims and a box is drawn round a slide.}}</figure>
-    </div>
   </section>
   <section class="q-row" aria-labelledby="believe-h">
     <h2 id="believe-h">Four things we believe</h2>
@@ -181,6 +205,7 @@ class: home
   <p data-fade>Everyone has the same tools now. What you learned doing the work is the part nobody else has.</p>
   <p data-fade>The colour you chose and why. The layout you dropped and why.</p>
   <p data-fade>Ghast is where those live, so the next project starts from what you already know.</p>
+  <p data-fade>It is made for design work, and it works the same for anyone who makes things: illustration, video, writing, study.</p>
   <p class="close-last" data-fade>Start from a reason.</p>
 </section>
 
