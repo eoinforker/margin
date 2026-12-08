@@ -14,18 +14,24 @@ const version = JSON.parse(readFileSync(join(here, '..', 'ghast', 'package.json'
 // The ghost, as in ghast/src/renderer/ghost.tsx: one silhouette, two eyes.
 const BODY = 'M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z';
 const mark = (size = 22) => `<svg class="mark" width="${size}" height="${size}" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${BODY}M46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg>`;
+// Every eye is drawn in all three states; the mood class picks one, so the
+// site's script can change a ghost's mood by changing its class.
 const ghost = (mood = 'happy', size = 96) => {
-  const dx = mood === 'curious' ? 4 : 0, dy = mood === 'curious' ? -3 : 0;
   const line = 'fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"';
-  const eye = (x, kind) => kind === 'open' ? `<ellipse cx="${x + dx}" cy="${54 + dy}" rx="8" ry="10" fill="var(--eye)"/>`
-    : `<path d="${kind === 'arc' ? `M${x - 8} 58q8-11 16 0` : `M${x - 8} 55h16`}" ${line}/>`;
-  const left = mood === 'proud' ? 'arc' : mood === 'sleepy' ? 'shut' : 'open';
-  const right = mood === 'proud' || mood === 'wink' ? 'arc' : mood === 'sleepy' ? 'shut' : 'open';
-  const zzz = mood === 'sleepy' ? '<g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g>' : '';
-  return `<svg class="ghost ${mood}" width="${size}" height="${size}" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="${BODY}" fill="currentColor"/><g class="${left === 'open' && right === 'open' ? 'g-eyes' : ''}">${eye(46, left)}${eye(74, right)}</g></g>${zzz}</svg>`;
+  const eye = (x, side) => `<g class="eye ${side}"><ellipse class="e-open" cx="${x}" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M${x - 8} 58q8-11 16 0" ${line}/><path class="e-shut" d="M${x - 8} 55h16" ${line}/></g>`;
+  const zzz = '<g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g>';
+  return `<svg class="ghost ${mood}" width="${size}" height="${size}" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="${BODY}" fill="currentColor"/><g class="g-look"><g class="g-eyes">${eye(46, 'l')}${eye(74, 'r')}</g></g></g>${zzz}</svg>`;
 };
+// A capture's picture, from the drawings in src/sprite.svg, and a block: the
+// picture with square corners, its name, and the designer's line in italic.
+const art = (name) => `<svg class="art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><use href="#a-${name}"/></svg>`;
+const blk = (name, title, why) => `<figure class="blk">${art(name)}<figcaption><b>${title}</b>${why ? `<i>${why}</i>` : ''}</figcaption></figure>`;
 
+const sprite = readFileSync(join(src, 'sprite.svg'), 'utf8').trim();
 const fill = (text, vars) => text
+  .replace(/\{\{sprite\}\}/g, sprite)
+  .replace(/\{\{blk:([\w-]+)\|([^|}]*)\|([^}]*)\}\}/g, (_, n, t, w) => blk(n, t, w))
+  .replace(/\{\{art:([\w-]+)\}\}/g, (_, n) => art(n))
   .replace(/\{\{ghost:(\w+):(\d+)\}\}/g, (_, m, s) => ghost(m, +s))
   .replace(/\{\{mark:(\d+)\}\}/g, (_, s) => mark(+s))
   .replace(/\{\{(\w+)\}\}/g, (all, k) => k in vars ? vars[k] : all);

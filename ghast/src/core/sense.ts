@@ -169,7 +169,7 @@ export interface Chapter {
   themes: string[];
 }
 
-const themeOf = (e: Entry) => e.tab?.trim() || e.ai?.topic?.trim() || '';
+export const themeOf = (e: Entry) => e.tab?.trim() || e.ai?.topic?.trim() || '';
 
 /**
  * Sequential chunks of the process. A new chapter starts after a break of
@@ -292,7 +292,7 @@ export interface Throughline {
   entries: Entry[];
 }
 
-const STOP = new Set(('the a an and or but so if then than that this these those it its is are was were be been being to of in on at by for with from as into not no nor too very can will just do does did done have has had i we you they he she my our your their me us them what which who when where why how all any both each few more most other some such only own same s t don now also still one two three get got make made like feel feels felt thing things way lot bit really kinda sort about over under again there here out up down off because while after before between through during it\'s don\'t can\'t isn\'t that\'s i\'m we\'re need needs want wants use used using new old first last next looks look see saw going go went much many maybe pls yet vs w nobody everything nothing something every time keep keeps stays line still back thing kind').split(' '));
+export const STOP = new Set(('the a an and or but so if then than that this these those it its is are was were be been being to of in on at by for with from as into not no nor too very can will just do does did done have has had i we you they he she my our your their me us them what which who when where why how all any both each few more most other some such only own same s t don now also still one two three get got make made like feel feels felt thing things way lot bit really kinda sort about over under again there here out up down off because while after before between through during it\'s don\'t can\'t isn\'t that\'s i\'m we\'re need needs want wants use used using new old first last next looks look see saw going go went much many maybe pls yet vs w nobody everything nothing something every time keep keeps stays line still back thing kind').split(' '));
 
 export function words(text: string): string[] {
   return (text.toLowerCase().match(/[a-z][a-z'’-]{2,}/g) ?? []).map(w => w.replace(/[’']s$/, '')).filter(w => !STOP.has(w) && w.length > 3);

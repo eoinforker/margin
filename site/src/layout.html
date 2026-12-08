@@ -30,11 +30,14 @@
 <a class="skip" href="#main">Skip to the page</a>
 <header class="nav">
   <a class="brand" href="/" aria-label="Ghast, home">{{mark:22}}<span>Ghast</span></a>
-  <nav aria-label="Site">
-    <a class="pill more" href="/manifesto/">Manifesto</a>
-    <a class="pill more" href="/changelog/">Changelog</a>
-    <a class="pill ink" href="/download/">Download</a>
+  <nav class="links" aria-label="Site">
+    <a href="/#capture">How it works</a>
+    <a href="/#house">Rooms</a>
+    <a href="/#agents">For agents</a>
+    <a href="/manifesto/">Manifesto</a>
+    <a href="/changelog/">Changelog</a>
   </nav>
+  <a class="pill ink" href="/download/">Download</a>
 </header>
 
 <main id="main">
@@ -42,12 +45,12 @@
 </main>
 
 <footer class="foot">
-  <p class="foot-line">A designer&rsquo;s process, kept. <span>On your computer, in your words.</span></p>
+  <p class="foot-line">A designer&rsquo;s process, kept. <span>In your words, shared when you choose.</span></p>
   <div class="foot-panel">
     <div class="foot-top">
       <a class="foot-mark" href="/" aria-label="Ghast, home">{{mark:30}}</a>
       <span class="foot-word">Ghast</span>
-      <a class="pill ink" href="/download/">Download</a>
+      <span class="foot-btns"><a class="pill" href="https://github.com/{{repo}}">Source</a><a class="pill ink" href="/download/">Download</a></span>
     </div>
     <div class="foot-cols">
       <ul>
@@ -57,6 +60,7 @@
       </ul>
       <ul>
         <li><a href="/#capture">Capturing</a></li>
+        <li><a href="/#themes">Themes</a></li>
         <li><a href="/#house">Rooms</a></li>
         <li><a href="/#agents">For agents</a></li>
         <li><a href="/#people">Public rooms</a></li>
@@ -64,14 +68,15 @@
       <ul>
         <li><a href="/manifesto/">Manifesto</a></li>
         <li><a href="/changelog/">Changelog</a></li>
-        <li><a href="https://github.com/{{repo}}">Source</a></li>
+        <li><a href="https://github.com/{{repo}}/releases">Releases</a></li>
       </ul>
       <ul>
         <li><a href="/privacy/">Privacy</a></li>
         <li><a href="/terms/">Terms</a></li>
       </ul>
     </div>
-    <p class="foot-legal">&copy; Ghast {{year}} <span>v{{version}}</span></p>
+    <p class="foot-legal"><span>&copy; Ghast {{year}}</span><span>v{{version}}</span><span class="foot-boo">Type &ldquo;boo&rdquo;.</span></p>
+    <div class="foot-giant" aria-hidden="true">Ghast</div>
   </div>
 </footer>
 <script src="/assets/site.js" defer></script>
