@@ -27,7 +27,7 @@ defaults:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -45,6 +45,17 @@ jobs:
         run: xvfb-run -a node test/e2e-gaps.cjs
       - name: End to end, two computers and private sync
         run: xvfb-run -a node test/e2e-sync.cjs
+      - name: End to end, selection, carrying and a 5,000-entry archive
+        run: xvfb-run -a node test/e2e-grid.cjs
+      - name: End to end, the export studio
+        run: xvfb-run -a node test/e2e-studio.cjs
+      - name: End to end, films, crops, a spoken why and the map's history
+        run: xvfb-run -a node test/e2e-media.cjs
+      - name: End to end, the profile and the gentle rewards
+        run: xvfb-run -a node test/e2e-rewards.cjs
+      # The browser run uses the runner's own Chrome when Playwright has none of its own.
+      - name: End to end, Ghast in a browser
+        run: xvfb-run -a node test/e2e-web.cjs
 
   build:
     needs: test
