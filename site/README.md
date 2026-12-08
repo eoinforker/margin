@@ -35,30 +35,49 @@ pictures, type and colour:
    the full stop with a small `entries.json` chip in Geist Mono (the archive's
    real file name). While the hero is held on screen the stone rises into the
    line with the scroll; the ghost draws itself, opens its eyes once and lifts
-   when pointed at; the chip follows the pointer. Then the decided lede.
+   when pointed at; the chip follows the pointer. Under the stone, the
+   second line, which carries the outcome: "Your reasons add up to your own
+   standards." (see "The hero's second line" below). Then the decided lede.
 3. **The dream**: "Every design starts as a reason." in Instrument Serif,
    over a second stone, then **the manifesto** in one narrow column, all in
    the serif: the reasons at about 26px, and each statement alone on a
    screen of its own, its words filling in as it passes the middle.
 4. **The big soft button**: a photograph of Garnier's drafting room (The Met,
    public domain) opens inside it from where it is pointed at. Then **the
-   turn**: one large grey line.
-5. **Five features**, one per screen, each a heading in the middle with real
-   blocks and a Get Ghast pill: capture (the island types a real why from the
-   example project, then the block lands in the row of blocks running off
-   both edges), decisions (four parts, one open at a time, each swapping a
-   real picture of the app with a view transition, the example's decision
-   card over it), search (a field that types a real reason and finds the
-   capture; under it the example's short reasons roll slowly past), agents
-   (the one flat green band: the tools' names and what Ghast hands an agent),
-   sharing (three collections on their flat covers, with counts from the
-   archive).
+   turn**: one large grey line, "Not a company's brand portal. A designer's
+   own standards."
+5. **The four jobs** (`ghast/docs/POSITIONING.md`), in order, each a heading
+   in the middle with real content from the example project:
+   1. *Stay consistent, on your own and with your team*: **your standards**,
+      an interface fragment built in HTML/CSS from `src/standards.json`
+      (principles with the reasons they were said in, decisions, the colours
+      in the pictures, type, and what was dropped, each with its date and the
+      captures it came from). Under it, the honest line: today this is a
+      project's Memory page and a team's design memory; a standards page of
+      its own is the next thing being built.
+   2. *Write down how you work, while you work*: capture (the island types a
+      real why, then the block lands in the row running off both edges),
+      directions (four parts, one open at a time, each swapping a real
+      picture with a view transition, the example's decision card over it),
+      and find by why (a field types a real reason and finds the capture;
+      the example's short reasons roll slowly past).
+   3. *Publish what you make*: three collections on their flat covers, with
+      counts from the archive.
+   4. *Give your agents your standards*: the one flat green band, the tools'
+      names and what Ghast hands an agent.
+   Then **together**: how Ghast is social, the communal way. "Now" lists
+   only what is built (teams, rooms); "Coming, not built yet" lists following
+   someone's standards, building on work with credit, and conversation beside
+   the work, set in grey. No feed, likes, follower counts or scores, and no
+   counts of people anywhere.
 6. **The quiet column**, a sixth of the way in, hairlines between: the
-   definition "Ghast is a., b., c. +" (the + opens a field that keeps
-   nothing), how it works (four steps, each swapping a real picture), four
-   things we believe, and pricing as a list.
+   definition "Ghast is a., b., c., d. +" (the + opens a field that keeps
+   nothing), four things we believe, and pricing as a list. (The "How it
+   works" stepper was cut in December 2026: the four jobs say the same, and
+   the page needed the room.)
 7. **The film**: one capture recorded from the app, start to finish.
-8. **The closing note**, **the last call**, and **the footer**: one line,
+8. **The closing note** (with the one line that says Ghast works for anyone
+   who makes things), **the last call**, and **the footer**: one line,
    then a grey panel with the name, two pills, four short columns, the line
    that says which faces the site is set in and why, and the theme picker
    (System, Light, Dark; remembered).
@@ -133,9 +152,11 @@ The built pages are committed, so `public/` can be deployed as it is.
 and fails if the page scrolls sideways or anything crosses the edge without
 something clipping it. The site's test (`ghast/test/site.test.ts`) runs it
 too wherever a Chromium is installed, and holds the home page under
-16,000px at 1440 (about 14,400 now: each manifesto statement has a screen of
-its own and the hero is held while the stone rises; past 16,000, cut, not
-pad).
+17,000px at 1440 (about 16,650 now: each manifesto statement has a screen of
+its own, the hero is held while the stone rises, and the four jobs, your
+standards and the communal section follow). The ceiling was 16,000 until
+December 2026; it was raised by 1,000 for the standards and communal
+sections, after the stepper was cut. Past 17,000, cut, not pad.
 In a page: `{{blk:name|options}}` is a block from the example project
 (`kind=…` adds a label, `verdict` the call that was made, `nowhy` leaves the
 why off), `{{decision:Title start}}` a decision card, `{{collection:umbrella|room|decisions}}`
@@ -145,7 +166,8 @@ both, `{{photo:name|alt}}` a photograph from `public/photos/`,
 `{{asset:Label|pattern}}` a file a release carries, `{{mark:size}}` the logo,
 `{{ghost:mood:size}}` the drawn ghost (only on the 404 page), `{{sketch}}` the
 ghost as a line (once, in the home hero), `{{island:name}}` the island with a
-block's real why, `{{whys}}` the example's short reasons, and
+block's real why, `{{whys}}` the example's short reasons, `{{standards}}` the
+example project's standards from `src/standards.json`, and
 `[[released: this || that]]` chooses words by whether there is a release.
 `{{version}}` is read from `ghast/package.json`.
 
@@ -174,6 +196,7 @@ Pillow. From `site/`, after `node build.mjs` in `ghast/`:
     python3 scripts/film.py /tmp/film-light light
     python3 scripts/film.py /tmp/film-dark dark
     node scripts/covers.cjs
+    node scripts/standards.cjs
     node build.mjs
 
 `shots.cjs` drives the app at twice its size through the example project, a
@@ -184,6 +207,12 @@ the project; Playwright records each Ghast window. `film.py` cuts those
 recordings together over the still of the slide and moves in on what
 matters; it draws nothing. `public/og.png` is a 1200 x 630 screenshot of
 `src/og.html` served from `public/`.
+
+`standards.cjs` runs the app's own `ghast/src/core/memory.ts` on the example
+project, with the colours `covers.cjs` read from its pictures kept on each
+block (as the app keeps them), and writes `src/standards.json`. The site's
+test works the memory out again and fails if the file or the page differs.
+Rerun it after `covers.cjs`, or when memory.ts or the example changes.
 
 ## Deploy to Cloudflare
 
@@ -222,6 +251,9 @@ change the patterns in `src/pages/download.html`.
 Read `reports/Arena Sublime and Figma teardown.md` before changing the site. These are settled:
 
 - **The hero line is "Keep why you designed it that way."** in upright sans, no italic, no highlighter. The lede: "Capture your work as it happens, with one line about why. Later, you, your team and your AI tools can see what you chose, what you dropped, and the reasons." Keep them unless the owner changes them.
+- **Both halves, in that order** (`ghast/docs/POSITIONING.md`): you keep why you designed it that way (the habit), and that builds your own standards (the outcome). Standards for one person or a small group, never a company's brand portal. The home page's features are the four jobs, in order: consistent, documented as you work, published, read by your agents.
+- **Designers first.** The whole site speaks to designers, with design work in every example. No list of professions and no for-whom element; one quiet line near the end (the closing note) says it also works for anyone who makes things: illustration, video, writing, study.
+- **Social the communal way.** Teams, rooms, following someone's standards, building on work with credit, conversation beside the work. Only what is built is shown as built; the rest is marked "Coming, not built yet". Never a feed, likes, follower counts, scores or counts of people.
 - **The colophon** (`/colophon/`) names the type and why, how the pictures are made, the tools, how AI was and was not used, and the money. Link it from the footer. Keep every claim on it true and checkable.
 - **The system is the lab's** (`lab/home.html`, December 2026): Bricolage Grotesque headlines, Instrument Serif statements (italic only for a person's own words), Geist for the interface and Geist Mono only for machine data; one flat malachite accent and greys; hairlines; two radii; one shadow for what floats; short springy motion tied to the reader, off under reduced motion; light and dark.
 - **No AI tells.** No mesh or aurora gradients, glow, glass, gradient text, floating tilted objects, confetti, highlighter swipes, eyebrow labels over every section, or rows of three icon cards. Newer tells too: cream "paper" backgrounds, italic serif display headlines, and mono used for a technical feel rather than for machine data.
@@ -231,6 +263,16 @@ Read `reports/Arena Sublime and Figma teardown.md` before changing the site. The
 ### The structure to follow
 
 **Read `site/REFERENCE.md`.** It is the section-by-section spec of the reference site from the owner's recording: layout, type sizes, rhythm, behaviour, and Ghast's own draft copy for every section. `site/reference-wireframe.png` is our wireframe of it. `site/scripts/reference-frames.sh <recording>` cuts the recording into key frames outside the repo; in this cloud session they are already at /tmp/claude-0/s/394582116669/scratchpad/ref-video/key/ (k00-k49).
+
+### The hero's second line
+
+Under "Keep why you designed it that way." a second line carries the outcome. Three options were written (December 2026):
+
+1. "Your own standards, written by your work."
+2. "One reason at a time, it becomes your standards."
+3. **"Your reasons add up to your own standards."** (chosen)
+
+The third is on the page: the reasons (the habit) are its subject and the standards (the outcome) its object, so it joins the two halves in one plain sentence; "add up" says they build without a write-up; and a company's brand portal could not say it. The first is a fragment with no habit in it; the second leans on an "it" with nothing clear to point at.
 
 ## What Ghast is
 Read `ghast/docs/POSITIONING.md` first: the owner's framing (standards for one person: consistency, documented workflow, publishing, context for agents). The home page's features follow its four jobs, in order.
