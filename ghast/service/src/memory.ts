@@ -7,7 +7,8 @@
 //                                     preview what a token would see) and
 //                                     /api/memory/log (what agents read)
 //   an agent, with a memory token:    /api/memory, /principles, /decisions,
-//                                     /rejected, /why, /check, and /mcp (the
+//                                     /rejected, /why, /check, /directions,
+//                                     /decision-log, and /mcp (the
 //                                     same as MCP over HTTP)
 //
 // A memory token is not a session: it opens nothing but these addresses, only
@@ -198,6 +199,8 @@ export function createMemory(d: MemoryDeps) {
       if (a === 'decisions' && !b) return read(t, 'decisions', q('project'), tool('get_decisions', { project: q('project'), topic: q('topic') }));
       if (a === 'rejected' && !b) return read(t, 'rejected', q('project'), tool('get_rejected', { project: q('project'), topic: q('topic') }));
       if (a === 'why' && !b) return read(t, 'why', q('project'), tool('why_was', { project: q('project'), what: q('what') || q('q') }));
+      if (a === 'directions' && !b) return read(t, 'directions', q('project'), tool('list_directions', { project: q('project') }));
+      if (a === 'decision-log' && !b) return read(t, 'decision-log', q('project'), tool('get_decision_log', { project: q('project') }));
       if (a === 'check' && !b) { const p = await d.body(req); return read(t, 'check', p.project, tool('check_against_memory', { project: p.project, description: p.description })); }
       return fail(404, 'There is nothing at that address.');
     },

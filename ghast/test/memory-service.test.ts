@@ -82,7 +82,7 @@ describe('memory API: tokens and reads', () => {
     const rpc = (method: string, params: any = {}, id: any = 1) => call('POST', '/api/memory/mcp', { jsonrpc: '2.0', id, method, params }, t);
     expect((await rpc('initialize', { protocolVersion: '2025-06-18' })).data.result.serverInfo.name).toBe('ghast-memory');
     const tools = (await rpc('tools/list')).data.result.tools.map((x: any) => x.name);
-    expect(tools).toEqual(['get_design_memory', 'get_principles', 'get_decisions', 'get_rejected', 'why_was', 'check_against_memory']);
+    expect(tools).toEqual(['get_design_memory', 'get_principles', 'get_decisions', 'get_rejected', 'why_was', 'list_directions', 'get_decision_log', 'check_against_memory']);
     const r = await rpc('tools/call', { name: 'get_design_memory', arguments: { project: 'Umbrella' } });
     expect(r.data.result.content[0].text).toMatch(/^# Design memory: Umbrella/);
     // Nothing that writes is there to call.
@@ -193,7 +193,8 @@ describe('memory API: attacked', () => {
     const out: string[] = [];
     for (const u of ['/api/memory', '/api/memory?project=Margin', '/api/memory/decisions?project=Margin', '/api/memory/rejected?project=Margin', '/api/memory/principles?project=Margin', '/api/memory/decisions?topic=bluebird', '/api/memory/rejected?topic=bluebird', '/api/memory/why?what=bluebird', '/api/memory/why?what=SECRET-BLOCK-1', '/api/memory/why?what=SECRET-BL']) out.push((await call('GET', u, undefined, t)).text);
     out.push((await call('POST', '/api/memory/check', { description: 'Tell everyone about Bluebird, too bluebirdy' }, t)).text);
-    for (const name of ['get_design_memory', 'get_principles', 'get_decisions', 'get_rejected', 'why_was', 'check_against_memory']) {
+    for (const u of ['/api/memory/directions', '/api/memory/decision-log?project=Margin']) out.push((await call('GET', u, undefined, t)).text);
+    for (const name of ['get_design_memory', 'get_principles', 'get_decisions', 'get_rejected', 'why_was', 'list_directions', 'get_decision_log', 'check_against_memory']) {
       out.push((await call('POST', '/api/memory/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { project: 'Margin', topic: 'bluebird', what: 'SECRET-BLOCK-1', description: 'Bluebird' } } }, t)).text);
     }
     const all = out.join('\n');
@@ -243,5 +244,88 @@ describe('service: migration 0006', () => {
     expect(await migrate(db, migrations)).toEqual([]);
     await db.prepare("INSERT INTO memory_tokens (id, user_id, token_hash, name, created_at, expires_at) VALUES ('a', 'u', 'h', 'n', 'x', 'y')").run();
     expect((await db.prepare('SELECT projects FROM memory_tokens').first<any>()).projects).toBe('*');
+  });
+});
+
+describe('memory API: directions and the decision log', () => {
+  /** A project with two directions: one let go with a reason held back (never share), one chosen. */
+  const directions = () => {
+    const at = (d: number) => new Date(Date.parse('2026-11-20T10:00:00Z') + d * 3_600_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const block = (id: string, d: number, more: any) => ({ id, project: 'Pricing', kind: 'capture', createdAt: at(d), title: id, body: '', rationale: '', alternatives: '', link: '', tags: [], ...more });
+    const project = { name: 'Pricing', directions: [
+      { id: 'dtiers01', name: 'three tiers', at: at(1), state: 'abandoned', closedAt: at(5), by: 'DEAD-1' },
+      { id: 'dslide01', name: 'usage slider', at: at(2), state: 'merged', closedAt: at(6), by: 'CHOSE-1' },
+    ] };
+    const entries = [
+      block('T-1', 3, { direction: 'dtiers01', rationale: 'Anchor on the middle plan.' }),
+      block('S-1', 4, { direction: 'dslide01', rationale: 'One control.', commit: 'c-shared1' }),
+      block('S-2', 4.5, { direction: 'dslide01', rationale: 'One control.', commit: 'c-shared1' }),
+      block('DEAD-1', 5, { kind: 'decision', title: 'Dead end: three tiers', rationale: 'Codename Bluebird pricing, never outside.', direction: 'dtiers01', closes: { direction: 'dtiers01', how: 'abandoned' }, evidence: ['T-1'], neverShare: true }),
+      block('CHOSE-1', 6, { kind: 'decision', title: 'Chose usage slider', rationale: 'People said what they use; the price followed.', direction: 'dslide01', closes: { direction: 'dslide01', how: 'merged' }, evidence: ['S-1', 'S-2'] }),
+    ];
+    return { project, entries };
+  };
+  const push = async (call: any, me: string, extra: any[] = []) => {
+    const { project, entries } = directions();
+    let n = 1_900_000_000_000;
+    const rec = (kind: string, id: string, fields: any, p = '') => ({ kind, id, project: p, fields, stamps: Object.fromEntries(Object.keys(fields).map(k => [k, `${++n}-dev1`])) });
+    const { createHash } = await import('node:crypto');
+    const records = [rec('project', createHash('sha256').update('project\nPricing').digest('hex').slice(0, 32), project, 'Pricing'), ...[...entries, ...extra].map(e => rec('entry', e.id, e, e.project))];
+    expect((await call('POST', '/api/sync/push', { records }, me)).status).toBe(200);
+  };
+
+  it('lists directions and reads the decision log by REST and by MCP, each read written down, never what is never share', async () => {
+    const { call, join, seed, mint } = make(), me = await join('mira');
+    await seed(me); await push(call, me);
+    const t = (await mint(me, { name: 'Cursor', projects: ['Pricing'], days: 7 })).data.token;
+    const dirs = await call('GET', '/api/memory/directions', undefined, t);
+    expect(dirs.status).toBe(200);
+    expect(dirs.headers.get('cache-control')).toBe('private, no-store');
+    expect(dirs.data.text).toContain('- usage slider [dslide01]: chosen on 2026-11-20');
+    expect(dirs.data.text).toContain('Why: “People said what they use; the price followed.”');
+    expect(dirs.data.text).toContain('- three tiers [dtiers01]: abandoned');
+    const log = await call('GET', '/api/memory/decision-log?project=Pricing', undefined, t);
+    expect(log.status).toBe(200);
+    expect(log.data.text).toContain('Chose usage slider');
+    expect(log.data.blocks).toEqual(expect.arrayContaining(['CHOSE-1', 'S-1', 'S-2']));
+    const mcp = await call('POST', '/api/memory/mcp', { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_decision_log', arguments: { project: 'Pricing' } } }, t);
+    expect(mcp.data.result.content[0].text).toContain('Chose usage slider');
+    const listed = await call('POST', '/api/memory/mcp', { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'list_directions', arguments: {} } }, t);
+    expect(listed.data.result.content[0].text).toContain('usage slider');
+    // The reason for letting tiers go was marked never share: no address and no tool gives it, or its block.
+    const all = [dirs.text, log.text, mcp.text, listed.text].join('\n');
+    expect(all).not.toMatch(/Bluebird|DEAD-1/);
+    expect(dirs.data.text).toContain('No reason the agent may read.');
+    // A decision log needs a project: refused, and written down.
+    expect((await call('GET', '/api/memory/decision-log', undefined, t)).status).toBe(400);
+    const reads = (await call('GET', '/api/memory/log', undefined, me)).data.reads;
+    expect(reads.map((r: any) => [r.what, r.status])).toEqual([['decision-log', 400], ['mcp:list_directions', 200], ['mcp:get_decision_log', 200], ['decision-log', 200], ['directions', 200]]);
+    expect(reads[2].ids).toEqual(expect.arrayContaining(['CHOSE-1', 'S-1']));
+  });
+
+  it('attacked: another project\'s token, a session, a revoked token, another account, a write', async () => {
+    const { call, join, seed, mint } = make(), me = await join('mira'), them = await join('otto');
+    await seed(me); await push(call, me);
+    const margin = (await mint(me, { name: 'Margin only', projects: ['Margin'], days: 7 })).data.token;
+    expect((await call('GET', '/api/memory/decision-log?project=Pricing', undefined, margin)).status).toBe(403);
+    const listed = await call('GET', '/api/memory/directions', undefined, margin);
+    expect(listed.status).toBe(200);
+    expect(listed.data.text).not.toMatch(/usage slider|three tiers/);
+    expect((await call('POST', '/api/memory/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_decision_log', arguments: { project: 'Pricing' } } }, margin)).data.result.isError).toBe(true);
+    // A session is not a memory token; nor is nothing.
+    expect((await call('GET', '/api/memory/directions', undefined, me)).status).toBe(401);
+    expect((await call('GET', '/api/memory/directions')).status).toBe(401);
+    // Read-only, whatever is sent.
+    const all = (await mint(me)).data.token;
+    for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) expect((await call(m, '/api/memory/directions', {}, all)).status).toBe(405);
+    // Another account's token reads its own archive, which has none of this.
+    const theirs = (await mint(them)).data.token;
+    expect((await call('GET', '/api/memory/directions', undefined, theirs)).data.text).toMatch(/^No directions have been opened/);
+    expect((await call('GET', '/api/memory/decision-log?project=Pricing', undefined, theirs)).status).toBe(403);
+    // Revoked: refused at once.
+    const id = (await call('GET', '/api/memory/tokens', undefined, me)).data.tokens.find((x: any) => x.name === 'Claude Code').id;
+    await call('DELETE', `/api/memory/tokens/${id}`, undefined, me);
+    const gone = await call('GET', '/api/memory/directions', undefined, all);
+    expect(gone.status).toBe(401); expect(gone.data.revoked).toBe(true);
   });
 });
