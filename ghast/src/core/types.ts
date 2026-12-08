@@ -78,6 +78,16 @@ export interface Entry {
   neverShare?: boolean;
   /** The colours the picture is made of, as #rrggbb, read by the window (core/cover.ts). Facts about the picture, like `ai`. */
   colours?: string[];
+  /** The direction it was kept on (core/directions.ts): a named branch of its project. None is the project's own line. */
+  direction?: string;
+  /** Kept together with other blocks under one why: the commit they share. */
+  commit?: string;
+  /** When the why was first kept with it. The why itself is still only ever the person's. */
+  keptAt?: string;
+  /** This decision chose (merged) or let go (abandoned) a direction. */
+  closes?: import('./directions').Close;
+  /** The blocks a decision stands on. */
+  evidence?: string[];
 }
 
 /** The person's own work: everything but the shipped examples. Totals, throughlines and look-backs are built from this. */
@@ -235,6 +245,10 @@ export interface ProjectMeta {
   pub?: Shared;
   /** The curated theme its cover is drawn in (core/cover.ts). With none, the cover takes its colours from its pictures. */
   look?: string;
+  /** Its directions: named branches, open, chosen or let go (core/directions.ts). */
+  directions?: import('./directions').Direction[];
+  /** The direction work goes on now. None is the project's own line. */
+  direction?: string;
 }
 
 export type DocMode = 'quiet' | 'remind' | 'off';

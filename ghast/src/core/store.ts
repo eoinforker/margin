@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { DEFAULT_SETTINGS, Entry, KIND_LABEL, ProjectMeta, Settings, ThemeBoard, byName, byTime, filesOf, iso, validProjectName } from './types';
+import { placeOnDirection } from './directions';
 export { byTime, filesOf } from './types';
 export type { ThemeBoard, ThemeGroup } from './types';
 
@@ -119,6 +120,8 @@ export class Archive extends EventEmitter {
   // MARK: Entries
 
   add(entry: Entry): Entry {
+    // What is kept goes on the project's current direction, if one is open.
+    placeOnDirection(entry, this.projects);
     this.entries.push(entry);
     this.project(entry.project);
     this.saveEntries();

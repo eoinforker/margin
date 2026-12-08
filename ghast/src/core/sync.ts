@@ -16,6 +16,7 @@ import { cropOf } from './crop';
 import { voiceOf } from './voice';
 import { themeOf } from './cover';
 import { cleanEdits } from './memory';
+import { cleanDirections, cleanVersioning } from './directions';
 
 export type Kind = 'entry' | 'project' | 'board' | 'room' | 'settings';
 export const GONE = '_gone';
@@ -65,7 +66,7 @@ export interface SyncState {
 /** The settings that travel. Keys, the session, the shortcut, what this computer was last doing: those stay. */
 export const TRAVELLING: (keyof Settings)[] = ['mode', 'autoMinutes', 'workApps', 'askWhy', 'weeklyReview', 'reviewDay', 'reviewHour', 'nudgeDailyLimit', 'appearance', 'frame', 'memory'];
 /** What of a project travels. Its repository and folders are places on one computer, and stay there with what was already pulled. */
-const PROJECT_FIELDS = ['name', 'about', 'archived', 'figmaFile', 'cover', 'pub', 'look'] as const;
+const PROJECT_FIELDS = ['name', 'about', 'archived', 'figmaFile', 'cover', 'pub', 'look', 'directions', 'direction'] as const;
 const NEVER = new Set(['__proto__', 'constructor', 'prototype', 'id']);
 
 export const keyOf = (kind: Kind, id: string) => `${kind}\n${id}`;
@@ -277,6 +278,8 @@ export function apply(state: SyncState, local: Local, incoming: Wire[], fileOf: 
         if (e.crop !== undefined) { const c = cropOf(e.crop); if (c) e.crop = c; else delete e.crop; }
         if (e.voice !== undefined) { const v = voiceOf(e.voice); if (v) e.voice = v; else delete e.voice; }
         if (e.trim !== undefined && !(e.trim && typeof e.trim === 'object' && Number.isFinite(e.trim.from) && Number.isFinite(e.trim.to) && e.trim.from >= 0 && e.trim.to > e.trim.from)) delete e.trim;
+        // Its direction, the commit it was kept in, and what it closed: ids and dates only.
+        cleanVersioning(e);
         delete e.example;
         if (!have) { local.entries.push(e); entries.set(inc.id, e); }
         if (!local.projects.some(p => p.name === e.project)) local.projects.push({ name: e.project });
@@ -294,6 +297,9 @@ export function apply(state: SyncState, local: Local, incoming: Wire[], fileOf: 
           for (const k of PROJECT_FIELDS) if (k !== 'name') { if (k in f) q[k] = f[k]; else delete q[k]; }
           if (p.cover && !(typeof p.cover === 'object' && fileName(p.cover.file))) delete p.cover;
           if (p.look !== undefined && !themeOf(p.look)) delete p.look;
+          // Directions arrive as data: names, dates and ids, nothing else. The current one must be one of them.
+          if (p.directions !== undefined) { const d = cleanDirections(p.directions); if (d.length) p.directions = d; else delete p.directions; }
+          if (p.direction !== undefined && !(typeof p.direction === 'string' && p.directions?.some(d => d.id === p.direction && d.state === 'open'))) delete p.direction;
           out.changed = true;
         }
       } else if (gone) { if (name && validProjectName(name) && !here.has(name) && local.themes[name]) { delete local.themes[name]; out.changed = true; } }

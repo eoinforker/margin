@@ -19,6 +19,7 @@
 // An agent never sees a struck principle or a block marked never share.
 
 import { root } from './ask';
+import { cleanDirections, cleanVersioning, directionByID } from './directions';
 import { mergePalettes, parseHex, validHex } from './cover';
 import { ROOM_KINDS, Room, kindOf } from './rooms';
 import { FILLER, STOP, themeOf, words as contentWords } from './sense';
@@ -51,7 +52,7 @@ export interface Rejected {
   what: string;
   /** Their reason, if they wrote one. */
   why: string;
-  how: 'considered' | 'dropped';
+  how: 'considered' | 'dropped' | 'abandoned';
   cite: Cite;
   neg: string[];
 }
@@ -297,11 +298,15 @@ export function buildMemory(input: MemoryInput): Memory {
     .sort((a, b) => Number(!!a.struck) - Number(!!b.struck) || Number(!!b.pinned) - Number(!!a.pinned) || rank[a.from] - rank[b.from] || b.cites.length - a.cites.length || byKey(a, b));
 
   // Decisions and turning points, with what else was on the table.
-  const decisions: Decision[] = list.filter(e => e.kind === 'decision' || e.pivot).map(e => ({ cite: citeOf(e), title: displayTitle(e), why: quoteOf(e), alternatives: clip(e.alternatives ?? '', 300), pivot: !!e.pivot }));
+  // A direction let go is not a decision taken for the work: it is a dead end, below.
+  const decisions: Decision[] = list.filter(e => (e.kind === 'decision' || e.pivot) && e.closes?.how !== 'abandoned').map(e => ({ cite: citeOf(e), title: displayTitle(e), why: quoteOf(e), alternatives: clip(e.alternatives ?? '', 300), pivot: !!e.pivot }));
 
   // Dead ends: what was considered and not chosen, and what was tried and dropped.
   const rejected: Rejected[] = [];
+  const dirName = (e: Entry) => directionByID(input.projects?.find(p => p.name === e.project), e.closes?.direction)?.name ?? displayTitle(e).replace(/^Dead end:\s*/, '');
   for (const e of list) {
+    // A direction abandoned, with the person's reason: the clearest dead end there is.
+    if (e.closes?.how === 'abandoned') { const n = dirName(e); rejected.push({ what: `The “${n}” direction`, why: quoteOf(e), how: 'abandoned', cite: citeOf(e), neg: rootsOf(n) }); continue; }
     if (e.alternatives?.trim()) rejected.push({ what: clip(e.alternatives, 300), why: quoteOf(e), how: 'considered', cite: citeOf(e), neg: rootsOf(e.alternatives) });
     const w = wordsOf(e);
     // A decision is what was chosen: what it let go is in its alternatives, not in the words that killed them.
@@ -390,7 +395,7 @@ export function checkAgainst(m: Memory, description: string): Check {
     const bad = met(r.neg.filter(w => w.length > 3));
     if (bad.length < Math.min(2, r.neg.filter(w => w.length > 3).length)) continue;
     bad.forEach(w => used.add(w));
-    breaks.push({ kind: 'rejected', key: `x:${r.cite.id}:${r.how}`, text: r.how === 'considered' ? `Considered and not chosen: ${r.what}` : `Tried and dropped: ${r.what}`, on: bad, cites: [r.cite] });
+    breaks.push({ kind: 'rejected', key: `x:${r.cite.id}:${r.how}`, text: r.how === 'considered' ? `Considered and not chosen: ${r.what}` : r.how === 'abandoned' ? `A direction abandoned: ${r.what}` : `Tried and dropped: ${r.what}`, on: bad, cites: [r.cite] });
   }
   const said = new Map<string, string>();
   for (const w of tokens(description)) if (!said.has(root(w))) said.set(root(w), w);
@@ -433,7 +438,7 @@ export function memoryMarkdown(m: Memory, parts: ('principles' | 'decisions' | '
   }
   if (parts.includes('rejected')) {
     out.push('## Tried, considered and dropped');
-    out.push(m.rejected.length ? m.rejected.slice(-30).map(r => `- ${r.how === 'considered' ? 'Considered, not chosen' : 'Dropped'}: ${r.what}${r.why && r.why !== r.what ? `. Why: “${r.why}”` : ''} ${citeText(r.cite)}`).join('\n') : 'Nothing recorded as dropped.');
+    out.push(m.rejected.length ? m.rejected.slice(-30).map(r => `- ${r.how === 'considered' ? 'Considered, not chosen' : r.how === 'abandoned' ? 'Direction abandoned' : 'Dropped'}: ${r.what}${r.why && r.why !== r.what ? `. Why: “${r.why}”` : ''} ${citeText(r.cite)}`).join('\n') : 'Nothing recorded as dropped.');
   }
   if (parts.includes('themes') && m.themes.length) out.push('## Recurring themes\n' + m.themes.map(t => `- ${t.term} (${t.count} blocks)${t.cites.length ? ' ' + cites(t.cites, 2) : ''}`).join('\n'));
   if (parts.includes('palette') && m.palette.length) out.push('## Colour, from kept pictures\n' + m.palette.map(s => `- ${s.hex} ${cites(s.cites, 2)}`).join('\n'));
@@ -453,6 +458,14 @@ export function checkMarkdown(c: Check, description: string): string {
 }
 
 // MARK: From the private copy
+
+/** A block's direction, commit and what it closed, as they may be read. */
+function versioning(f: Record<string, unknown>): Partial<Entry> {
+  const v: Record<string, unknown> = { direction: f.direction, commit: f.commit, keptAt: f.keptAt, closes: f.closes, evidence: f.evidence };
+  for (const k of Object.keys(v)) if (v[k] === undefined) delete v[k];
+  cleanVersioning(v);
+  return v as Partial<Entry>;
+}
 
 /**
  * Entries, projects, rooms and edits from records as the service holds them. Read as data: only what an entry must
@@ -477,8 +490,12 @@ export function fromRecords(records: { kind: string; id: string; project?: strin
         ...(typeof f.origin === 'string' ? { origin: f.origin as Entry['origin'] } : {}), ...(typeof f.label === 'string' ? { label: f.label } : {}), ...(typeof f.windowTitle === 'string' ? { windowTitle: f.windowTitle } : {}),
         ...(Array.isArray(f.colours) ? { colours: f.colours.filter(validHex).slice(0, 8) } : {}),
         ...(f.ai && typeof f.ai === 'object' && typeof (f.ai as any).topic === 'string' ? { ai: { seen: '', topic: (f.ai as any).topic } } : {}),
+        ...versioning(f),
       });
-    } else if (r.kind === 'project' && typeof f.name === 'string') projects.push({ name: f.name, ...(typeof f.about === 'string' ? { about: f.about } : {}) });
+    } else if (r.kind === 'project' && typeof f.name === 'string') {
+      const directions = cleanDirections(f.directions);
+      projects.push({ name: f.name, ...(typeof f.about === 'string' ? { about: f.about } : {}), ...(directions.length ? { directions } : {}), ...(typeof f.direction === 'string' && directions.some(d => d.id === f.direction) ? { direction: f.direction } : {}) });
+    }
     else if (r.kind === 'room' && typeof f.title === 'string' && Array.isArray(f.ids)) {
       rooms.push({ id: String(r.id), title: f.title, ids: f.ids.filter((x): x is string => typeof x === 'string'), ...(typeof f.note === 'string' ? { note: f.note } : {}),
         ...(typeof f.kind === 'string' && ROOM_KINDS.some(k => k.id === f.kind) ? { kind: f.kind as Room['kind'] } : {}), pos: Number.isInteger(f.pos) ? f.pos as number : 0 });

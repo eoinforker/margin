@@ -182,7 +182,8 @@ describe('design memory: the agent tools', () => {
       const a = callMemoryTool(t.name, args, src);
       expect(a.project).toBe('Margin');
       expect(a.text.length).toBeGreaterThan(20);
-      expect(a.cited.length).toBeGreaterThan(0);
+      // The example has no directions, so listing them cites nothing; every other tool stands on blocks.
+      if (t.name !== 'list_directions') expect(a.cited.length).toBeGreaterThan(0);
     }
   });
   it('explains a block by its short id, and never makes up a reason', () => {

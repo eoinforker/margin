@@ -10,11 +10,12 @@ import { byTime } from './types';
 import { Thread, chapters, threads } from './sense';
 import { Entry, KIND_LABEL, displayTitle, hasWhy, isAutomatic, isKeyMoment, isVideoFile } from './types';
 
-export type LensID = 'agent' | 'update' | 'craft' | 'strategy' | 'visual' | 'range' | 'talk' | 'film';
+export type LensID = 'decisions' | 'agent' | 'update' | 'craft' | 'strategy' | 'visual' | 'range' | 'talk' | 'film';
 
 export interface Lens { id: LensID; name: string; for: string; blurb: string }
 
 export const LENSES: Lens[] = [
+  { id: 'decisions', name: 'Decision log', for: 'Anyone who asks why', blurb: 'Every decision, direction chosen and dead end, in order, with its reason and the work it stands on. What a case study tries to be.' },
   { id: 'agent', name: 'Agent context', for: 'Your coding agent', blurb: 'Where the design stands, what was decided and why, and what not to try again.' },
   { id: 'update', name: 'Stakeholder update', for: 'Your team, this week', blurb: 'The decisions since last time, what changed, and what needs an answer.' },
   { id: 'craft', name: 'Speed and craft', for: 'A startup', blurb: 'How fast it moved, what was built, and the details that were sweated.' },
@@ -63,6 +64,21 @@ export function skeleton(lensID: LensID, project: string, all: Entry[], opts: { 
   let summary = '';
 
   switch (lensID) {
+    case 'decisions': {
+      // The log, as a telling: what was chosen and let go, in order, then the work each stands on.
+      const closing = entries.filter(e => e.closes);
+      const byId = new Map(entries.map(e => [e.id, e]));
+      const evidence = [...new Set(closing.flatMap(e => e.evidence ?? []))].map(id => byId.get(id)).filter((e): e is Entry => !!e).sort(byTime);
+      sections = [
+        { heading: 'Directions chosen', entries: closing.filter(e => e.closes!.how === 'merged') },
+        { heading: 'Decisions', entries: decisions.filter(e => !e.closes), ask: 'For each: the call, then the reason. What was given up, if anything.' },
+        { heading: 'Turning points, in pictures', entries: entries.filter(e => e.pivot && e.imageFile && e.kind !== 'decision') },
+        { heading: 'Dead ends', entries: [...closing.filter(e => e.closes!.how === 'abandoned'), ...dead.filter(e => !e.closes)], ask: 'What each one ruled out.' },
+        { heading: 'The work it stands on', entries: evidence },
+      ];
+      summary = 'Every decision, direction chosen and dead end, with the reason in the designer’s words and the work behind it.';
+      break;
+    }
     case 'agent': {
       const state = th.map(latest).filter(e => e.imageFile).sort(byTime).slice(-12);
       const stateIDs = new Set(state.map(e => e.id));

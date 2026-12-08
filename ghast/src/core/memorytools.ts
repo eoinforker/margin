@@ -10,6 +10,7 @@
 
 import { ask, reason } from './ask';
 import { Room } from './rooms';
+import { decisionLog, directionsText, logMarkdown } from './directions';
 import { Entry, ProjectMeta, displayTitle } from './types';
 import {
   Memory, buildMemory, checkAgainst, checkMarkdown, citeOf, citeText, citedIn, decisionsAbout, memoryMarkdown, principlesAbout, rejectedAbout, wordsOf,
@@ -35,6 +36,8 @@ export const MEMORY_TOOLS = [
   { name: 'get_decisions', description: 'Decisions and turning points about a topic, with the designer’s reasons and what else was considered.', inputSchema: { type: 'object', properties: { topic: { type: 'string', description: 'e.g. "navigation", "onboarding". Leave out for all of them.' }, project: PROJECT }, additionalProperties: false } },
   { name: 'get_rejected', description: 'What was tried, considered and dropped about a topic, and why. Use it to avoid proposing what the designer already turned down.', inputSchema: { type: 'object', properties: { topic: { type: 'string' }, project: PROJECT }, additionalProperties: false } },
   { name: 'why_was', description: 'Why something is the way it is: give a block’s id (or the first 8 characters of it, as cited) or a topic, and get the designer’s own reasons, with the blocks they are in.', inputSchema: { type: 'object', properties: { what: { type: 'string', description: 'A block id, or words like "the dark rail" or "why no stars".' }, project: PROJECT }, required: ['what'], additionalProperties: false } },
+  { name: 'list_directions', description: 'The directions (named branches) the designer took in a project: which are open, which was chosen and which were abandoned as dead ends, each with the designer’s reason in quotes. Do not bring back an abandoned direction without asking.', inputSchema: { type: 'object', properties: { project: PROJECT }, additionalProperties: false } },
+  { name: 'get_decision_log', description: 'A project’s decision log: every decision, direction chosen and dead end, in order, each with the designer’s own reason in quotes and the blocks that are its evidence. Read it to know why the design is the way it is before changing it.', inputSchema: { type: 'object', properties: { project: { type: 'string', description: 'A project’s name.' } }, required: ['project'], additionalProperties: false } },
   { name: 'check_against_memory', description: 'Check a proposed design against the designer’s memory before building it: which principles it keeps, which it breaks, and which dead ends it walks back into, each with the blocks that say so. It matches words, so read the cited blocks before deciding.', inputSchema: { type: 'object', properties: { description: { type: 'string', description: 'The proposed design in a few sentences.' }, project: PROJECT }, required: ['description'], additionalProperties: false } },
 ];
 export const MEMORY_TOOL_NAMES = new Set(MEMORY_TOOLS.map(t => t.name));
@@ -102,6 +105,17 @@ export function callMemoryTool(name: string, args: any, src: MemorySource): Tool
         return `- ${displayTitle(e)} ${citeText(citeOf(e))}${e.alternatives?.trim() ? ` Considered instead: ${e.alternatives.trim()}` : ''} (${reason(h, by)})`;
       }).join('\n') + '\n';
       return { text, cited: found.map(h => h.id), project };
+    }
+    case 'list_directions': {
+      const projects = project ? src.projects.filter(p => p.name === project) : src.projects;
+      const cited = projects.flatMap(p => decisionLog(p, src.entries).items.filter(i => i.kind === 'merged' || i.kind === 'abandoned').map(i => i.id!).filter(Boolean));
+      return { text: directionsText(projects, src.entries), cited, project };
+    }
+    case 'get_decision_log': {
+      if (!project) throw new Error('Say which project’s decision log to read.');
+      const p = src.projects.find(x => x.name === project) ?? { name: project };
+      const log = decisionLog(p, src.entries);
+      return { text: logMarkdown(log) + (log.items.length ? '' : '\nNothing has been decided in this project yet.\n'), cited: [...new Set(log.items.flatMap(i => [...(i.id ? [i.id] : []), ...i.evidence.map(e => e.id)]))], project };
     }
     case 'check_against_memory': {
       const description = String(a.description ?? '').trim().slice(0, 4000);
