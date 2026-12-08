@@ -472,6 +472,21 @@ agent, by Copy as context or over MCP.
   the serif italic. A mark never says more than it proves, and the page says
   so once, plainly. Under Work on a person's page, the same cover cards as
   rooms, with the seal and a count.
+- **Memory, decisions and teams** are pages like Settings: a back button,
+  a short list of sections on the left (a row of pills on a phone), and a
+  cover card at the head in the garden (Memory) or the team's own colours,
+  with the ghost white on it. What Ghast worked out is upright; every
+  citation under it shows the date in mono and the person's words in the
+  serif italic, so it is always plain which words are theirs. A principle
+  struck out stays visible, struck through, with *Put back*.
+- **The Decisions tab** puts directions as cards with a state chip
+  (*Chosen* in the garden's green, *Let go* struck through) and the
+  person's reason under a rule, then the log as one line of steps. Ghast's
+  titles (*Chose X*, *Dead end: X*) are upright; nothing is italic that the
+  person did not write, not even the word between two names.
+- **A share with a team** is always asked first, in a sheet that says
+  exactly what the team will see; nothing on a team's page counts people's
+  activity against each other.
 - **Reporting a room** is one quiet underlined word at the end of the
   room's line. The sheet is ruled rows of reasons with a dot for the one
   chosen, says who reads it and that the owner isn't told who sent it, and
