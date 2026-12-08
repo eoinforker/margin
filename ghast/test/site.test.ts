@@ -82,7 +82,8 @@ describe('website', () => {
     // Green and the highlighter are never the colour of a whole surface.
     for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const fills = /background(-color)?:\s*(var\(--g\)|var\(--mark\)|#3ddba4|#ffe270)/.test(rule[2]);
-      if (fills) expect(rule[1].trim(), 'filled with an accent').toMatch(/^(\.dot|mark|::selection|\.hl::before|\.slip|\.draft \.label)$/);
+      // The dot, the highlighter, a turning point's hairline on the timeline, and the caret in the island.
+      if (fills) expect(rule[1].trim(), 'filled with an accent').toMatch(/^(\.dot|mark|::selection|\.hl::before|\.draft \.label|\.tl-turn::before|\.motion \.isle-type i)$/);
     }
     for (const f of pages) {
       const html = read(f), name = path.relative(pub, f);
@@ -135,7 +136,40 @@ describe('website', () => {
     const css = read(path.join(pub, 'assets', 'site.css'));
     for (const rule of css.matchAll(/([^{}]+)\{([^{}]*var\(--serif\)[^{}]*)\}/g)) {
       if (/^\s*:root/.test(rule[1])) continue;
-      expect(rule[1].trim()).toMatch(/^(h1 em, h2 em, \.blk i, blockquote|\.blk i|\.slip|\.toy input|\.prose blockquote)$/);
+      expect(rule[1].trim()).toMatch(/^(h1 em, h2 em, \.blk i, blockquote|\.blk i|\.toy input|\.tl-read i|\.prose blockquote)$/);
     }
   });
+
+  it('draws the example project from the archive Ghast ships with, in the designer’s own words', () => {
+    const home = read(path.join(pub, 'index.html'));
+    const entries = JSON.parse(fs.readFileSync(path.join(site, '..', 'Resources', 'Demo', 'entries.json'), 'utf8')).filter((e: { project: string }) => e.project === 'Umbrella');
+    const items = [...home.matchAll(/<li class="tl-it[^"]*"[^>]*>/g)].map(m => m[0]);
+    expect(items).toHaveLength(entries.length);
+    const unesc = (t: string) => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+    const whys = new Set(items.map(li => unesc((li.match(/data-why="([^"]*)"/) || [])[1] || '')).filter(Boolean));
+    // Every line on it is one a person wrote: a reason, or a decision's own words. Nothing is made up.
+    const written = new Set(entries.flatMap((e: { kind: string; rationale: string; body: string }) => [e.rationale, e.kind === 'decision' ? e.body : '']).filter(Boolean));
+    for (const w of whys) expect(written.has(w), w).toBe(true);
+    // Each picture on it is the example's own, exported, and there.
+    for (const m of home.matchAll(/data-pic="([\w-]+)"/g)) expect(fs.existsSync(path.join(pub, 'shots', `ex-${m[1]}.webp`)), m[1]).toBe(true);
+  });
+
+  it('keeps every scene still for people who ask for less, and the page reads without the script', () => {
+    const css = read(path.join(pub, 'assets', 'site.css')), js = read(path.join(pub, 'assets', 'site.js'));
+    // Scroll-driven movement is only switched on under html.motion, which the script sets only when motion is not reduced.
+    expect(js).toMatch(/classList\.toggle\('motion', !still\)/);
+    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*var\(--(p|in|e|a|b|c|t|d|o)\b[^{}]*)\}/g)) {
+      if (/^\s*(\.lens|\.lens-in|\.js \.deck|\.art-|\.js \.tl-head)/.test(rule[1].trim())) continue;
+      expect(rule[1].trim(), 'moves with the scroll without .motion').toMatch(/\.motion\b/);
+    }
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none !important/);
+  });
+
+  // The same check as site/scripts/overflow.cjs, where a Chromium is to hand (it is skipped where none is).
+  const { browser, check } = require(path.join(site, 'scripts', 'overflow.cjs'));
+  it.skipIf(!browser())('never scrolls sideways, at any width from 320 to 1440, and the home page stays under 10,000px at 1440', async () => {
+    const { problems, heights } = await check({ schemes: ['light'] });
+    expect(problems).toEqual([]);
+    expect(heights[1440]).toBeLessThan(10000);
+  }, 300_000);
 });
