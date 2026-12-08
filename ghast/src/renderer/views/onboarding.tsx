@@ -212,6 +212,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
         ? <p>It sits under the block from now on, and it goes along whenever the work is handed to an agent or told as a story.</p>
         : <textarea className="ob-line" data-first autoFocus rows={2} value={why} placeholder="Because…" aria-label="Why this one" onChange={e => setWhy(e.target.value.replace(/\n/g, ' '))} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); next(); } }} />}
       <p className={landed ? 'fine' : ''}>Ghast never writes a reason. It asks, about once a week, when the work is not in the way.</p>
+      {!landed && <button className="ob-skip" onClick={() => go('rhythm')}>Not now</button>}
     </>,
     rhythm: <>
       <span className="ob-eyebrow">The rest of the time</span>
@@ -241,7 +242,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
     </>,
   };
 
-  const label = step === 'hello' ? 'Begin' : step === 'ready' ? `Open ${project}` : step === 'why' && !landed ? 'Keep the why' : 'Continue';
+  const label = step === 'hello' ? 'Begin' : step === 'ready' ? `Open ${(project ?? '').length > 24 ? (project ?? '').slice(0, 23).trim() + '…' : project}` : step === 'why' && !landed ? 'Keep the why' : 'Continue';
   const ready = step === 'why' && !landed ? !!why.trim() : can;
 
   return (
@@ -254,7 +255,6 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
           <button className="ob-skip" onClick={() => leave(project)}>Skip setup</button>
           <i className="gap" />
           {step !== 'hello' && <button className="btn quiet" onClick={back}>Back</button>}
-          {step === 'why' && !landed && <button className="btn quiet" onClick={() => go('rhythm')}>Not now</button>}
           <button ref={main} className="btn primary" disabled={!ready} onClick={next}>{label}<kbd>↵</kbd></button>
         </footer>
       </section>

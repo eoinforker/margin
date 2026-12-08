@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { classify, cleanWindowTitle, detectURL, isWorkApp, parseFigmaLink } from '../src/core/detect';
+import { STEPS, after, before, blocksIn, canContinue, cleanName, counter, firstBlock, resume, standing, tally } from '../src/core/firstrun';
 import { DoubleTap, KEYS, gestureKeys } from '../src/core/gesture';
 import { difference, fingerprint, nudgeAnswered, nudgeShown, reviewDue, rollDay, shouldAttempt, shouldKeep, shouldNudge, NUDGE_INTERVAL } from '../src/core/quiet';
 import { Archive } from '../src/core/store';
@@ -297,5 +298,64 @@ describe('story', () => {
   it('titles and automatic captures', () => {
     expect(displayTitle(demo[0])).toBe('HMW');
     expect(demo.filter(isAutomatic).length).toBeGreaterThan(5);
+  });
+});
+
+describe('first run', () => {
+  const mk = (kind: Entry['kind'], patch: Partial<Entry> = {}, at = '2026-01-01T10:00:00Z') => ({ ...newEntry(kind, 'New', new Date(at)), ...patch });
+  it('cleans a typed name', () => {
+    expect(cleanName('  Checkout \n  redesign ')).toBe('Checkout redesign');
+    expect(cleanName('   ')).toBe('');
+    expect(cleanName('x'.repeat(90)).length).toBe(60);
+  });
+  it('only goes on when the step has been done', () => {
+    expect(canContinue('hello', { name: '', blocks: 0 })).toBe(true);
+    expect(canContinue('name', { name: '  ', blocks: 0 })).toBe(false);
+    expect(canContinue('name', { name: 'Card', blocks: 0 })).toBe(true);
+    expect(canContinue('first', { name: 'Card', blocks: 0 })).toBe(false);
+    expect(canContinue('first', { name: 'Card', blocks: 1 })).toBe(true);
+  });
+  it('asks for a why only when a block is waiting for one', () => {
+    expect(after('first', true)).toBe('why');
+    expect(after('first', false)).toBe('rhythm');
+    expect(before('rhythm', false)).toBe('first');
+    expect(before('rhythm', true)).toBe('why');
+    expect(after('ready', true)).toBe('ready');
+    expect(before('hello', true)).toBe('hello');
+    expect(STEPS.map(counter)).toEqual(['', '1 / 4', '2 / 4', '3 / 4', '4 / 4', '']);
+  });
+  it('picks the block to ask about', () => {
+    const commit = mk('iteration', { origin: 'git', prompt: 'Tighten padding' }, '2026-01-03T10:00:00Z');
+    const file = mk('capture', { origin: 'import', imageFile: 'a.png' }, '2026-01-02T10:00:00Z');
+    const shot = mk('capture', { origin: 'gesture', imageFile: 'b.png' }, '2026-01-01T10:00:00Z');
+    const note = mk('note', { origin: 'manual', body: 'Where it stands.' }, '2026-01-04T10:00:00Z');
+    const auto = mk('snapshot', { origin: 'auto', imageFile: 'c.png' }, '2026-01-05T10:00:00Z');
+    const other = { ...mk('capture', { origin: 'gesture' }), project: 'Elsewhere' };
+    expect(blocksIn([commit, file, shot, note, auto, other], 'New').map(e => e.id)).toEqual([note.id, commit.id, file.id, shot.id]);
+    expect(firstBlock([commit, file, shot, note, auto, other], 'New')!.id).toBe(shot.id);
+    expect(firstBlock([commit, file, note], 'New')!.id).toBe(file.id);
+    expect(firstBlock([commit], 'New')!.id).toBe(commit.id);
+    expect(firstBlock([note], 'New')).toBeNull(); // a note is already the person's words
+    expect(firstBlock([{ ...shot, rationale: 'Because.' }], 'New')).toBeNull();
+    expect(firstBlock([shot], undefined)).toBeNull();
+  });
+  it('says what came in', () => {
+    const commits = [1, 2, 3].map(() => mk('iteration', { origin: 'git', prompt: 'x' }));
+    expect(tally([])).toBe('Nothing yet');
+    expect(tally([mk('capture', { origin: 'gesture' })])).toBe('1 capture');
+    expect(tally([...commits, mk('capture', { origin: 'import' }), mk('note')])).toBe('3 commits, 1 file and 1 note');
+    expect(standing([])).toBe('Empty');
+    expect(standing([mk('capture', { rationale: 'Because.' }), mk('capture')])).toBe('2 blocks · 1 with a why');
+    expect(standing([mk('capture')])).toBe('1 block · 0 with a why');
+  });
+  it('picks up where it was left, distrusting what was saved', () => {
+    const projects = [{ name: 'New' }];
+    const shot = mk('capture', { origin: 'gesture' });
+    expect(resume(undefined, projects, [])).toEqual({ step: 'hello' });
+    expect(resume({ step: 'nonsense' as any }, projects, [])).toEqual({ step: 'hello' });
+    expect(resume({ step: 'rhythm', project: 'Gone' }, projects, [])).toEqual({ step: 'name' });
+    expect(resume({ step: 'first', project: 'New' }, projects, [])).toEqual({ step: 'first', project: 'New' });
+    expect(resume({ step: 'why', project: 'New' }, projects, [])).toEqual({ step: 'first', project: 'New' });
+    expect(resume({ step: 'why', project: 'New' }, projects, [shot])).toEqual({ step: 'why', project: 'New' });
   });
 });

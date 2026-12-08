@@ -2,14 +2,14 @@
    and on the right the project taking shape as the person makes it. The
    ghost comes up over the bottom edge of that panel and stays to watch. */
 
-.onboarding { position: fixed; inset: 0; z-index: 90; background: var(--paper); display: grid; grid-template-columns: minmax(400px, 5fr) 6fr; grid-template-rows: 52px minmax(0, 1fr); transition: opacity .48s var(--ease), transform .48s var(--ease); }
+.onboarding { position: fixed; inset: 0; z-index: 90; background: var(--paper); display: grid; grid-template-columns: minmax(430px, 5fr) 6fr; grid-template-rows: 52px minmax(0, 1fr); transition: opacity .48s var(--ease), transform .48s var(--ease); }
 .onboarding.leaving { opacity: 0; transform: scale(1.012); pointer-events: none; }
 .ob-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; padding: 0 24px; font: 600 14px var(--sans); letter-spacing: -.02em; -webkit-app-region: drag; }
 .app.darwin .ob-top { padding-left: 92px; }
 
 /* The words */
 .ob-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding-left: 64px; }
-.ob-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding-right: 48px; }
+.ob-body { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; padding-right: 48px; }
 .ob-step { margin: auto 0; padding: 20px 0 28px; width: 100%; max-width: 468px; display: grid; gap: 18px; align-content: start; }
 .ob-step > * { animation: ob-in .7s var(--ease) backwards; }
 .ob-step > :nth-child(2) { animation-delay: .07s; } .ob-step > :nth-child(3) { animation-delay: .15s; } .ob-step > :nth-child(4) { animation-delay: .23s; }
@@ -26,8 +26,8 @@
 .ob-line { width: 100%; padding: 4px 0 10px; border: 0; border-bottom: 1px solid var(--edge); background: none; outline: none; font: italic 30px/1.25 var(--serif); letter-spacing: -.015em; color: var(--ink); transition: border-color .2s; }
 textarea.ob-line { font-size: 24px; resize: none; display: block; } .ob-line:focus { border-bottom-color: var(--ink); } .ob-line::placeholder, .ob-note textarea::placeholder { color: var(--ink3); }
 
-.ob-capture { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 13px 14px 13px 16px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--edge); }
-.ob-capture p { font-size: 13px; line-height: 1.4; color: var(--ink); } .ob-capture .btn svg { color: var(--g-deep); }
+.ob-capture { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 13px 14px 13px 16px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--edge); }
+.ob-capture p { flex: 1 1 170px; font-size: 13px; line-height: 1.4; color: var(--ink); } .ob-capture .btn { flex: none; } .ob-capture .btn svg { color: var(--g-deep); }
 .ob-keys { display: flex; gap: 5px; } .ob-keys kbd { font-size: 13px; min-width: 34px; text-align: center; padding: 5px 8px; border-radius: 7px; transition: background .12s, color .12s, transform .12s var(--ease); }
 .ob-keys kbd.on { background: var(--ink); color: var(--paper); border-color: var(--ink); transform: translateY(1px); }
 .ob-kept { display: flex; align-items: baseline; gap: 10px; color: var(--ink) !important; }
@@ -55,7 +55,8 @@ textarea.ob-line { font-size: 24px; resize: none; display: block; } .ob-line:foc
 
 .onboarding footer { flex: none; display: flex; align-items: center; gap: 8px; padding: 14px 48px 26px 0; }
 .onboarding footer .gap { flex: 1; } .ob-count { font: 11px var(--mono); color: var(--ink3); font-feature-settings: "tnum"; } .ob-count:not(:empty) { margin-right: 10px; }
-.ob-skip { font-size: 12.5px; color: var(--ink3); padding: 6px 2px; white-space: nowrap; } .ob-skip:hover { color: var(--ink); }
+.ob-skip { font-size: 12.5px; color: var(--ink3); padding: 6px 2px; white-space: nowrap; } .ob-skip:hover { color: var(--ink); } .ob-step .ob-skip { justify-self: start; margin-top: -8px; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
+.ob-count { white-space: nowrap; } .onboarding footer .btn { flex: none; }
 .onboarding footer .btn { padding: 8px 14px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
 .onboarding footer .btn.primary { max-width: 240px; padding-right: 9px; gap: 10px; }
 .btn.primary kbd { background: color-mix(in srgb, var(--paper) 14%, transparent); border-color: transparent; color: inherit; }
@@ -99,5 +100,5 @@ textarea.ob-line { font-size: 24px; resize: none; display: block; } .ob-line:foc
   .ob-stage { padding: 30px 34px; } .ob-grid { margin-top: 26px; } .ob-grid > :nth-child(n+4) { display: none; } .ob-solo { width: min(250px, 62%); } .ob-day-row { padding: 12px 0; } .ob-day { padding-bottom: 50px; }
   .onboarding footer { padding-bottom: 18px; } .ob-ghost { --s: .38; }
 }
-@media (max-width: 1000px) { .ob-left { padding-left: 40px; } .ob-body, .onboarding footer { padding-right: 32px; } .ob-stage { padding: 30px 32px; } .ob-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ob-grid > :nth-child(n+5) { display: none; } }
+@media (max-width: 1000px) { .onboarding footer .btn.primary kbd { display: none; } .onboarding footer .btn.primary { padding-right: 14px; } .ob-left { padding-left: 40px; } .ob-body, .onboarding footer { padding-right: 32px; } .ob-stage { padding: 30px 32px; } .ob-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ob-grid > :nth-child(n+5) { display: none; } }
 @media (max-width: 760px) { .onboarding { grid-template-columns: minmax(0, 1fr); } .ob-stage { display: none; } .ob-left { padding-left: 28px; } .ob-body, .onboarding footer { padding-right: 28px; } }

@@ -1,12 +1,18 @@
--- Ghast service. Applies to Cloudflare D1 (production) and SQLite (local dev, tests).
+-- Ghast service: the whole current schema, for reading and for making a new
+-- database in one go. Applies to Cloudflare D1 and to SQLite (local, tests).
+-- A database that already exists is changed by the numbered files in
+-- migrations/ instead; the last lines here mark those as already applied.
+-- Keep the two in step: a test compares them.
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY, handle TEXT NOT NULL UNIQUE COLLATE NOCASE, email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  name TEXT NOT NULL DEFAULT '', bio TEXT NOT NULL DEFAULT '', pass TEXT NOT NULL, created_at TEXT NOT NULL
+  name TEXT NOT NULL DEFAULT '', bio TEXT NOT NULL DEFAULT '', pass TEXT NOT NULL, created_at TEXT NOT NULL,
+  email_verified_at TEXT, suspended_at TEXT, suspended_reason TEXT NOT NULL DEFAULT ''
 );
-CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
 CREATE TABLE IF NOT EXISTS rooms (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, slug TEXT NOT NULL, title TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE (user_id, slug)
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, taken_down_at TEXT, taken_down_reason TEXT NOT NULL DEFAULT '', UNIQUE (user_id, slug)
 );
 CREATE INDEX IF NOT EXISTS rooms_recent ON rooms (updated_at DESC);
 CREATE TABLE IF NOT EXISTS blocks (
@@ -17,5 +23,17 @@ CREATE TABLE IF NOT EXISTS blocks (
   PRIMARY KEY (room_id, id)
 );
 CREATE INDEX IF NOT EXISTS blocks_via ON blocks (via_handle, via_id);
+CREATE INDEX IF NOT EXISTS blocks_file ON blocks (file);
 CREATE TABLE IF NOT EXISTS follows (follower TEXT NOT NULL, followee TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (follower, followee));
-CREATE TABLE IF NOT EXISTS files (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, type TEXT NOT NULL, size INTEGER NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS files (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, type TEXT NOT NULL, size INTEGER NOT NULL, created_at TEXT NOT NULL, blocked_at TEXT);
+CREATE INDEX IF NOT EXISTS files_user ON files (user_id);
+CREATE TABLE IF NOT EXISTS email_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, expires_at TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS email_tokens_user ON email_tokens (user_id);
+CREATE TABLE IF NOT EXISTS reports (
+  id TEXT PRIMARY KEY, room_id TEXT NOT NULL, handle TEXT NOT NULL, slug TEXT NOT NULL, block TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL, details TEXT NOT NULL DEFAULT '', reporter TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS reports_open ON reports (status, created_at DESC);
+CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, until INTEGER NOT NULL, n INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS _migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL);
+INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql');
