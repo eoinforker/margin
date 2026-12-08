@@ -471,6 +471,11 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const mine = view === 'home' && lib === 'people' && where.at === 'me';
   const here = palette ? 'search' : pop === 'me' || mine ? 'you' : view === 'project' && current === inbox ? 'inbox' : 'library';
 
+  const everything = lib !== 'blocks' ? '' : (() => {
+    const mine = state.entries.filter(e => !e.example), all = mine.length ? mine : state.entries;
+    const n = all.length, w = all.filter(hasWhy).length, p = new Set(all.map(e => e.project)).size;
+    return n ? `${n.toLocaleString()} block${n === 1 ? '' : 's'} in ${p} project${p === 1 ? '' : 's'} · ${w.toLocaleString()} with a why` : 'Nothing kept yet';
+  })();
   // The cover band heads every page and scrolls away with it, so the work has the whole window once it is being read.
   const band = (
     <Band slim={!asked && view === 'home' && ((lib === 'rooms' && !!room) || lib === 'projects')} compact={!!asked || (view === 'home' ? lib !== 'projects' : tab !== 'blocks')} plain={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
@@ -486,6 +491,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
           {!asked && view === 'project' && meta?.example && <em className="ex-tag" title="This project came with Ghast, to look around in. It is not counted as your work.">Example</em>}
         </span>
       </h1>
+      {/* Everything says what it holds, as the project's head does. */}
+      {!asked && view === 'home' && lib === 'blocks' && <span className="sub">{everything}</span>}
       {!asked && view === 'project' && <span className="sub">{entries.length ? `${entries.length} block${entries.length === 1 ? '' : 's'} · ${whys} with a why` : 'Empty'}</span>}
     </Band>
   );

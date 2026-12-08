@@ -65,7 +65,7 @@ export function Standards({ state, scope, onOpen, onMemory, onAccount, toast }: 
           <h1>{titleOf(s)}</h1>
           {s.about ? <p className="std-lede said">{s.about}</p> : <p className="std-lede">How {scope ? 'this project is' : 'your work is'} designed, from your own captures and reasons.</p>}
           <Strip s={s} />
-          <p className="std-made">{howMade(s)}{s.example ? ' An example that came with Ghast.' : ''} Correct it here or on the <button className="std-inline" onClick={onMemory}>Memory page</button>.</p>
+          <p className="std-made">{howMade(s)}{s.example ? ' An example that came with Ghast.' : ''}</p>
           <nav className="std-toc" aria-label="Sections">{SECTIONS.map((x, i) => <a key={x.id} href={`#std-${x.id}`} onClick={e => { e.preventDefault(); go(x.id); }}><span>{String(i + 1).padStart(2, '0')}</span>{x.name}</a>)}</nav>
           {next && <p className="std-next" role="status">{next}</p>}
         </header>

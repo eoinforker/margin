@@ -258,6 +258,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     assert.equal((await fetch(link.url)).status, 404, 'the old link stops working');
     await a.win.locator('.sh-reach .sh-opt').nth(0).click();
     await until('private', async () => (await fetch(`${base}/mira/${link.slug}`)).status === 410);
+    assert.match(await a.win.locator('.sh-who').innerText(), /^Only you can see this room\.$/); await a.win.keyboard.press('Escape');
     step('a room is private, shared by an unguessable link, or public; the link opens a read-only page');
 
     // A project, shared by link from its sheet.
@@ -272,7 +273,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       await a.pic('sync-share-project');
       assert.deepEqual(await a.call('unshareProject', 'Brand'), undefined);
       assert.equal((await fetch(pub.url)).status, 404);
-      await a.win.keyboard.press('Escape'); }
+      await a.win.keyboard.press('Escape'); await a.win.waitForSelector('.sheet .btn:has-text("Share…")'); await a.win.keyboard.press('Escape'); }
     step('a project is shared the same way, as one read-only page');
 
     // Settings says where things stand, and the private copy can be turned off.

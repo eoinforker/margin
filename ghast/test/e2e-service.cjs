@@ -61,7 +61,7 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     await signUp('Mira Okafor', 'mira'); step('create an account');
     if (!(await win.locator('.sh-reach').count())) await win.locator('.room .share-btn').click();
     await win.locator('.sh-reach .sh-opt').nth(2).click();
-    await win.waitForSelector('.sh-link'); assert.match(await win.locator('.sh-who').innerText(), /^Anyone can find this room\.$/); await win.waitForSelector('.room .pub-pill'); await pic('svc-public');
+    await win.waitForSelector('.sh-link'); assert.match(await win.locator('.sh-who').innerText(), /^Anyone can find this room\.$/); await win.waitForSelector('.room .pub-pill'); await pic('svc-public'); await win.keyboard.press('Escape');
     const room = await (await fetch(base + '/api/u/mira/brand-guidelines')).json();
     assert.equal(room.count, 3); assert.equal(room.title, 'Brand guidelines');
     const withPic = room.blocks.filter(b => b.file); assert.ok(withPic.length >= 1);
@@ -115,7 +115,7 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     await tab('Rooms'); await win.locator('.chan-card.room-card').click();
     // (On this one computer it is the room Mira published, so the button offers to update it; it goes up under his name.)
     await win.locator('.room .share-btn').click(); await win.locator('.sh-link .sh-update').click();
-    await until('jon’s room is public', async () => (await fetch(base + '/api/u/jon/brand-guidelines')).ok);
+    await until('jon’s room is public', async () => (await fetch(base + '/api/u/jon/brand-guidelines')).ok); await win.keyboard.press('Escape');
     const view = await (await fetch(`${base}/api/u/mira/brand-guidelines/${encodeURIComponent(room.blocks[0].id)}`)).json();
     assert.equal(view.rooms.length, 1); assert.equal(view.rooms[0].handle, 'jon');
 

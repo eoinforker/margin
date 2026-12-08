@@ -93,7 +93,8 @@ const step = s => console.log('ok  ' + s);
     await until('shown', async () => (await state()).projects.find(p => p.name === 'Pricing').pub?.work === true);
     await win.locator('.sheet .toggle[aria-label="Show the process"][aria-checked="true"]').waitFor();
     await pic('process-sheet');
-    await win.keyboard.press('Escape');
+    await win.keyboard.press('Escape'); await win.waitForSelector('.sheet .btn:has-text("Share…")'); await win.keyboard.press('Escape');
+    await until('sheet closed', async () => !(await win.locator('.sheet').count()));
     step('a public project’s process is off until the person turns it on, asked first, from its sheet');
 
     // 3. Under Work on the person's page, opened in People with its marks.

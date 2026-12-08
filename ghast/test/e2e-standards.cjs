@@ -131,7 +131,7 @@ function stdio(root, archive, messages) {
     assert.equal(await win.locator('.std-head h1').count(), 1, 'the name once'); assert.equal(await win.locator('.content .cover-band').count(), 0, 'no band over the document to say it again');
     assert.deepEqual(await win.locator('.std-out-acts .std-act').allInnerTexts(), ['Copy', 'Markdown', 'Page'], 'the ways out are quiet words');
     assert.equal(await win.locator('.std-out-acts .btn').count(), 1, 'Publish is the one button');
-    await win.locator('.std-made .std-inline', { hasText: 'Memory page' }).click();
+    await win.locator('.std-foot .std-inline', { hasText: 'Memory page' }).click();
     await win.waitForSelector('.memory .mem-head');
     assert.ok(await win.locator('.mem-p .said.big', { hasText: 'A capture costs less than the thought it keeps.' }).count(), 'the Memory page shows the same words');
     await win.locator('.memory .focus-top .round').click();
@@ -183,6 +183,7 @@ function stdio(root, archive, messages) {
     await win.locator('.sh-reach .sh-opt').nth(2).click();
     const url = await until('published', async () => { const a = win.locator('.std-out-note a'); return (await a.count()) ? a.getAttribute('href') : null; }, 30000);
     assert.equal(url, `${base}/mira/margin-standards`);
+    assert.match(await win.locator('.sh-who').innerText(), /^Anyone can find these standards\.$/); await win.keyboard.press('Escape');
     const state = await win.evaluate(() => window.ghast.call('state'));
     const room = state.themes['@rooms'].groups.find(r => r.standards === 'Margin');
     assert.ok(room && room.kind === 'guidelines' && room.pub && room.ids.length > 20 && !room.ids.includes(secret.id), 'through a room of its own, holding what it cites, never the block held back');
@@ -243,7 +244,7 @@ function stdio(root, archive, messages) {
 
     // 10. Made private again: the page is down.
     await win.locator('.std-publish').click(); await win.locator('.sh-reach .sh-opt').nth(0).click();
-    await until('private', async () => (await win.locator('.std-out-note a').count()) === 0);
+    await until('private', async () => (await win.locator('.std-out-note a').count()) === 0); await win.keyboard.press('Escape');
     assert.equal((await fetch(url)).status, 410);
     step('made private, and the page is gone');
 
