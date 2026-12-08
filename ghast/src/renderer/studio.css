@@ -65,7 +65,7 @@
 .st-size .seg button { padding: 3px 11px; font: 11.5px var(--mono); }
 .st-go { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
 .st-go .btn { justify-content: center; padding: 8px 12px; font-size: 13px; gap: 8px; }
-.st-go .btn kbd { border: 0; background: none; padding: 0; font: 10.5px var(--mono); opacity: .5; color: inherit; }
+.st-go .btn kbd { border: 0; background: none; padding: 0; font: 10.5px var(--mono); opacity: .72; color: inherit; }
 .st-more { display: grid; gap: 1px; margin: 0 -9px -6px; }
 .st-more .pop-row { font-size: 12.5px; } .st-more .pop-row.is svg { color: var(--g-deep); }
 .st-cover { display: flex; align-items: center; gap: 4px; } .st-cover .pop-row { flex: 1; min-width: 0; } .st-cover .st-link { flex: none; padding: 4px 9px; }

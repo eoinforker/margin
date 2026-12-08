@@ -98,11 +98,11 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
         <span className="where"><button onClick={onClose}>Ghast</button> / Settings</span>
         <span className="set-kept">Kept as you change them</span>
       </div>
-      <div className="set-page">
+      <div className="set-page" ref={main} onScroll={onScroll}>
         <nav className="set-nav" aria-label="Settings sections">
           {SECTIONS.map(([id, name]) => <button key={id} className={at === id ? 'on' : ''} aria-current={at === id ? 'true' : undefined} onClick={() => go(id)}>{name}</button>)}
         </nav>
-        <div className="set-main" ref={main} onScroll={onScroll}>
+        <div className="set-main">
           <h1>Settings</h1>
 
           {Section({ id: 'documenting', note: 'How much Ghast does on its own while work is going on.', children: <>

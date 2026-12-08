@@ -52,10 +52,11 @@ button:disabled { opacity: .45; } .btn.primary:disabled { opacity: .38; }
 /* The bars at the foot of the window. In a narrow window the dock and the add button leave no room between them,
    so a bar goes above the dock instead of across it. */
 @media (max-width: 1180px) {
-  .selbar { bottom: 92px; } .app:has(.selbar) .toast { bottom: 150px; }
-  .map-tools { translate: none; left: auto; right: 96px; }
+  /* Centred in what is left between the dock and the add button, with the words folded into their pictures. */
+  .selbar { left: calc(50% + 110px); padding-left: 12px; } .selbar button:not(.icon) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .selbar button:not(.icon) { padding: 6px 8px; } .selbar select { max-width: 124px; }
+  .content .map-tools { left: calc(50% + 110px); }
 }
-@media (max-width: 1000px) { .map-tools { bottom: 92px; right: 20px; } }
 
 /* Still: with reduced motion nothing moves, slides or eases, and nothing waits on an animation to be seen. */
 @media (prefers-reduced-motion: reduce) {
@@ -68,3 +69,14 @@ button:disabled { opacity: .45; } .btn.primary:disabled { opacity: .38; }
 }
 /* An answer that only sits near the question is drawn quieter, but its words stay readable. */
 .ask-cell.near .b-pic:has(.b-words) { opacity: .86; } .ask-cell.near .b-words .k { color: var(--ink2); }
+
+/* The bar in a small window. The pills and the search share what the caption buttons leave: the search gives way
+   first, then the pill that opens the palette (its key still does), then the pills tighten. Nothing is ever pushed
+   under the caption buttons or off the edge. */
+.topbar .tabs { flex: none; } .topbar .tools { min-width: 0; flex: 0 1 auto; } .topbar .search { flex: 0 1 280px; min-width: 96px; width: auto; }
+.topbar .tools .icon, .topbar .jump { flex: none; }
+@media (max-width: 1000px) {
+  .topbar { gap: 10px; } .topbar .jump { display: none; } .tabs { gap: 4px; } .tabs button { padding: 0 11px; }
+  .tools { gap: 0; } .topbar .search { margin-right: 2px; padding: 0 11px; }
+  .crumb, .channel, .home, .timeline, .themes, .lookback, .content > .ask { padding-left: 40px; padding-right: 40px; } .themes.as-map .th-bar { padding-left: 40px; padding-right: 40px; }
+}

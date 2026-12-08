@@ -459,18 +459,18 @@ function SelBar({ current, projects, rooms, room, toast, onMove, onConnect, onTa
   const ids = [...sel.ids];
   return (
     <div className="selbar" role="toolbar" aria-label="Selection">
-      <b>{ids.length} selected</b>
-      <button onClick={async () => { await call('copyContext', current, ids); toast(`${ids.length} copied for your agent`); }}><Icon d={I.agent} />Copy for agent</button>
-      <button onClick={() => { call('updateMany', ids, { favorite: true }); selection.clear(); }}><Icon d={I.star} />Favourite</button>
+      <b aria-live="polite">{ids.length} selected</b>
+      <button title="Copy for agent" onClick={async () => { await call('copyContext', current, ids); toast(`${ids.length} copied for your agent`); }}><Icon d={I.agent} /><span>Copy for agent</span></button>
+      <button title="Favourite" onClick={() => { call('updateMany', ids, { favorite: true }); selection.clear(); }}><Icon d={I.star} /><span>Favourite</span></button>
       <select value="" aria-label="Move to a project" onChange={e => { if (e.target.value) onMove(ids, e.target.value); }}>
         <option value="">Move to…</option>{projects.map(n => <option key={n}>{n}</option>)}
       </select>
       {rooms.length > 0 && <select value="" aria-label="Connect to a room" onChange={e => { if (e.target.value) { onConnect(ids, e.target.value); selection.clear(); } }}>
         <option value="">Connect to…</option>{rooms.filter(r => r.id !== room?.id).map(r => <option key={r.id} value={r.id}>{r.title}</option>)}
       </select>}
-      {room && <button onClick={() => onTakeOut(ids, room.id)}><Icon d={I.close} />Take out</button>}
-      <button onClick={() => onDelete(ids)}><Icon d={I.trash} />Delete</button>
-      <button className="icon" onClick={() => selection.clear()} aria-label="Clear the selection"><Icon d={I.close} /></button>
+      {room && <button title="Take out of this room" onClick={() => onTakeOut(ids, room.id)}><Icon d={I.close} /><span>Take out</span></button>}
+      <button title="Delete" onClick={() => onDelete(ids)}><Icon d={I.trash} /><span>Delete</span></button>
+      <button className="icon" onClick={() => selection.clear()} aria-label="Clear the selection" title="Clear the selection"><Icon d={I.close} /></button>
     </div>
   );
 }

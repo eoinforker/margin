@@ -1,5 +1,5 @@
 // Launches Ghast with a throwaway archive and screenshots every view.
-// Run: xvfb-run -a -s "-screen 0 1920x1200x24" node scripts/look.cjs <outdir> [1024x700] [dark]
+// Run: xvfb-run -a -s "-screen 0 2000x1400x24" node scripts/look.cjs <outdir> [1024x700] [dark]
 let pw; try { pw = require('playwright-core'); } catch { pw = require('playwright'); }
 const { _electron: electron } = pw;
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
@@ -85,7 +85,8 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.locator('.zoom-track button').nth(2).click(); await shot('06-chapters');
   for (const t of ['Evolution', 'Themes', 'Look back', 'Tell']) { await tab(t); await shot('08-' + t.toLowerCase().replace(' ', '')); }
   // The themes map: what a group offers, a box drawn round captures, a note written on the map, every group by name.
-  await tab('Themes'); await win.locator('.c-offer-line').first().hover(); await win.waitForSelector('.c-offer-look'); await look('11-map-offer'); await win.mouse.move(700, 130);
+  await tab('Themes'); await win.locator('.pin').nth(1).hover(); await win.waitForTimeout(500); await shot('11-map-hover'); await win.mouse.move(700, 130);
+  await win.locator('.c-offer-line').first().hover(); await win.waitForSelector('.c-offer-look'); await look('11-map-offer'); await win.mouse.move(700, 130);
   { const head = win.locator('.cluster header').nth(1); await head.hover(); await head.locator('.c-add').click(); await win.keyboard.type('Not mine, but they set the tone: loud type, soft grain.'); await win.keyboard.press('Enter'); await win.waitForTimeout(300);
     const pins = await win.locator('.pin').evaluateAll(els => els.slice(0, 2).map(el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right }; }));
     await win.keyboard.press('v'); await win.mouse.move(pins[0].x - 10, pins[0].y - 10); await win.mouse.down(); await win.mouse.move(pins[1].r - 30, pins[0].y + 40, { steps: 4 }); await shot('11-map-box'); await win.mouse.up();
