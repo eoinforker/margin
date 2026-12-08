@@ -10,6 +10,7 @@ const common = { bundle: true, sourcemap: true, logLevel: 'info', minify: proces
 await Promise.all([
   build({ ...common, entryPoints: ['src/main/main.ts'], outfile: `${out}/main.js`, platform: 'node', target: 'node22', format: 'cjs', external: ['electron', 'uiohook-napi'] }),
   build({ ...common, entryPoints: ['src/preload/preload.ts'], outfile: `${out}/preload.js`, platform: 'node', target: 'node22', format: 'cjs', external: ['electron'] }),
+  build({ ...common, entryPoints: ['service/src/dev.ts'], outfile: `${out}/service-dev.js`, platform: 'node', target: 'node22', format: 'cjs', external: ['node:sqlite'] }),
   build({ ...common, entryPoints: ['src/mcp/server.ts'], outfile: `${out}/mcp.js`, platform: 'node', target: 'node20', format: 'cjs' }),
   build({ ...common, entryPoints: ['src/renderer/main.tsx'], outfile: `${out}/renderer.js`, platform: 'browser', target: 'chrome130', format: 'iife', loader: { '.css': 'css' }, external: ['fonts/*'], define: { 'process.env.NODE_ENV': '"production"' } }),
 ]);

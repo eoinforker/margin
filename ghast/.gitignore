@@ -3,3 +3,6 @@ dist
 release
 *.log
 shots
+
+.wrangler/
+.ghast-service/

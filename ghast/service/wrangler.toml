@@ -1,0 +1,17 @@
+# Ghast service on Cloudflare Workers.
+#   npx wrangler d1 create ghast            -> paste the database_id below
+#   npx wrangler r2 bucket create ghast-files
+#   npx wrangler d1 execute ghast --remote --file=schema.sql
+#   npx wrangler deploy
+name = "ghast"
+main = "src/worker.ts"
+compatibility_date = "2026-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ghast"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "ghast-files"

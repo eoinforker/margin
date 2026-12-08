@@ -10,7 +10,8 @@ import { Blocks, DEFAULT_VIEW, ViewOptions } from './views/blocks';
 import { Evolution } from './views/evolution';
 import { Home, LibView } from './views/home';
 import { LookBack } from './views/lookback';
-import { Onboarding, ProjectSheet, SettingsSheet } from './views/sheets';
+import { Where } from './views/people';
+import { AccountSheet, Onboarding, ProjectSheet, SettingsSheet } from './views/sheets';
 import { Tell } from './views/tell';
 import { Themes } from './views/themes';
 import { Timeline } from './views/timeline';
@@ -20,7 +21,7 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'blocks', name: 'Blocks' }, { id: 'timeline', name: 'Timeline' }, { id: 'evolution', name: 'Evolution' },
   { id: 'themes', name: 'Themes' }, { id: 'lookback', name: 'Look back' }, { id: 'tell', name: 'Tell' },
 ];
-const LIB: { id: LibView; name: string }[] = [{ id: 'projects', name: 'Projects' }, { id: 'rooms', name: 'Rooms' }, { id: 'blocks', name: 'Everything' }, { id: 'lines', name: 'Throughlines' }];
+const LIB: { id: LibView; name: string }[] = [{ id: 'projects', name: 'Projects' }, { id: 'rooms', name: 'Rooms' }, { id: 'people', name: 'People' }, { id: 'blocks', name: 'Everything' }, { id: 'lines', name: 'Throughlines' }];
 const MODES: { id: DocMode; name: string }[] = [{ id: 'quiet', name: 'Quiet' }, { id: 'remind', name: 'Remind' }, { id: 'off', name: 'Off' }];
 type Pop = null | 'switch' | 'me' | 'add' | 'note' | 'link' | 'view';
 
@@ -37,7 +38,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [thread, setThread] = useState<string | null>(null);
   const [lens, setLens] = useState<LensID>('agent');
-  const [sheet, setSheet] = useState<'settings' | 'project' | null>(null);
+  const [sheet, setSheet] = useState<'settings' | 'project' | 'account' | null>(null);
+  const [where, setWhere] = useState<Where>({ at: 'explore' });
   const [pop, setPop] = useState<Pop>(null);
   const [draft, setDraft] = useState('');
   const [opts, setOpts] = useState<ViewOptions>(DEFAULT_VIEW);
@@ -133,7 +135,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       <header className="topbar">
         <nav className="tabs">
           {view === 'home'
-            ? LIB.map(t => <button key={t.id} className={lib === t.id ? 'on' : ''} onClick={() => { setLib(t.id); setRoom(null); }}>{t.name}</button>)
+            ? LIB.map(t => <button key={t.id} className={lib === t.id ? 'on' : ''} onClick={() => { setLib(t.id); setRoom(null); if (t.id === 'people') setWhere({ at: 'explore' }); }}>{t.name}</button>)
             : TABS.map(t => <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.name}{t.id === 'lookback' && asks > 0 && <em>{asks}</em>}</button>)}
         </nav>
         <div className="tools">
@@ -154,7 +156,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
           </h1>
           {view === 'project' && <span className="sub">{entries.length ? `${entries.length} blocks · ${whys} with a why` : 'Empty'}</span>}
         </div>
-        {view === 'home' ? <div className="content" key={'lib' + lib}><Home view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} /></div> : current && meta && (
+        {view === 'home' ? <div className="content" key={'lib' + lib}><Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} /></div> : current && meta && (
           <div className="content" key={current + tab}>
             {tab === 'blocks' && <Blocks meta={meta} entries={entries} threads={threads} saved={state.themes[current]} view={opts} query={query} selected={selected} onOpen={openEntry} onMenu={openMenu}
               onThemes={() => setTab('themes')} onSources={() => setSheet('project')} onAdd={w => { setDraft(''); setPop(w); }} gesture={state.gesture} />}
@@ -193,6 +195,11 @@ export function App({ initialRoute }: { initialRoute: string }) {
           <div className="me-card"><Ghost size={40} mood={mode === 'off' ? 'sleepy' : 'happy'} /><div><b>Ghast</b><span>{mode === 'quiet' ? 'Documenting quietly' : mode === 'remind' ? 'Documenting, with reminders' : 'Automatic capture is off'}</span></div></div>
           <div className="pop-line"><span>Documenting</span><div className="seg">{MODES.map(m => <button key={m.id} className={mode === m.id ? 'on' : ''} onClick={() => call('saveSettings', { mode: m.id })}>{m.name}</button>)}</div></div>
           <div className="pop-line"><span>Theme</span><div className="seg">{(['light', 'dark', 'system'] as const).map(a => <button key={a} className={state.settings.appearance === a ? 'on' : ''} onClick={() => call('saveSettings', { appearance: a })}>{a[0].toUpperCase() + a.slice(1)}</button>)}</div></div>
+          <hr />
+          {state.account
+            ? <><button className="pop-row" onClick={() => { setWhere({ at: 'person', handle: state.account!.handle }); setLib('people'); setView('home'); setPop(null); }}><Icon d={I.out} size={14} /><span>@{state.account.handle}</span><em>{state.account.url.replace(/^https?:\/\//, '')}</em></button>
+                <button className="pop-row" onClick={async () => { await call('signOut'); setPop(null); toast('Signed out'); }}><Icon d={I.close} size={14} /><span>Sign out</span></button></>
+            : <button className="pop-row" onClick={() => { setSheet('account'); setPop(null); }}><Icon d={I.out} size={14} /><span>Sign in to share rooms</span></button>}
           <hr />
           <button className="pop-row" onClick={() => { setSheet('settings'); setPop(null); }}><Icon d={I.gear} size={14} /><span>Settings</span><kbd>{state.platform === 'darwin' ? '⌘,' : 'Ctrl ,'}</kbd></button>
           {meta && <button className="pop-row" onClick={() => { setSheet('project'); setPop(null); }}><Icon d={I.git} size={14} /><span>Sources for {current}</span></button>}
@@ -255,6 +262,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
         onEvolution={id => { if (focused.project !== current) open(focused.project); setThread(id); setTab('evolution'); setView('project'); setFocus(null); }} />}
       {menu && menuEntry && <ContextMenu at={menu} items={menuFor(menuEntry)} onClose={() => setMenu(null)} />}
       {sheet === 'settings' && <SettingsSheet state={state} onClose={() => setSheet(null)} toast={toast} />}
+      {sheet === 'account' && <AccountSheet state={state} onClose={() => setSheet(null)} toast={toast} />}
       {sheet === 'project' && meta && <ProjectSheet key={meta.name} project={meta} state={state} count={entries.length} onClose={() => setSheet(null)} toast={toast} />}
       {!state.settings.onboarded && <Onboarding state={state} onDone={() => {}} />}
       {dropping && <div className="dropzone"><div>Drop to bring into <b>{current}</b></div></div>}

@@ -302,3 +302,14 @@ select, .sheet input.wide { background: var(--paper); box-shadow: inset 0 0 0 1p
 .cluster h3 { font-size: calc(25px * var(--t, 1)); } .cluster header span { font-size: calc(11px * var(--t, 1)); } .cluster header { transform-origin: 0 100%; white-space: nowrap; max-width: none; }
 .chan-card.new span { font: 500 12.5px var(--sans); opacity: 1; }
 .cluster header { margin-top: calc((1 - var(--t, 1)) * 26px); }
+
+/* Accounts and other people's rooms */
+.acct { display: grid; gap: 10px; margin-top: 6px; } .acct label { display: grid; gap: 4px; font-size: 12px; color: var(--ink2); } .acct input.wide { width: 100%; padding: 9px 11px; font-size: 14px; border: 0; outline: none; } .acct input.wide:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.acct-error { color: var(--rec); font-size: 13px; } .acct .row { margin-top: 6px; }
+.pub-line { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; background: var(--raised); border-radius: 10px; font-size: 13px; flex-wrap: wrap; } .pub-line b { font-weight: 500; } .pub-line span { flex: 1; min-width: 200px; }
+.pub-line .live { width: 7px; height: 7px; border-radius: 50%; background: var(--g); box-shadow: 0 0 0 3px color-mix(in srgb, var(--g) 22%, transparent); flex: none; }
+.chan-card .pub { color: var(--g-deep); opacity: 1; font-weight: 500; } .chan-card:hover .pub { color: var(--g); }
+.home .people { margin-top: 0; max-width: none; } .people-seg { margin-bottom: 30px; } .people-wait { padding: 40px 0; } .people-chips { margin: -10px 0 30px; }
+.room-head { display: grid; gap: 6px; margin-bottom: 44px; max-width: 900px; } .room-head h2 { font: 500 30px/1.1 var(--serif); letter-spacing: -.035em; } .room-head h2 span { color: var(--ink3); font-size: 16px; letter-spacing: -.01em; margin-left: 6px; }
+.room-head .g-note { font: italic 18px/1.35 var(--serif); color: var(--ink2); } .room-head .row { margin-top: 10px; }
+.empty .btn { margin-top: 12px; }

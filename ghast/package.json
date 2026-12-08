@@ -14,6 +14,8 @@
     "dist": "node build.mjs && electron-builder --publish never",
     "dist:dir": "node build.mjs && electron-builder --dir --publish never",
     "e2e": "node build.mjs && node test/e2e.cjs",
+    "e2e:service": "node build.mjs && node test/e2e-service.cjs",
+    "service": "node build.mjs && node --no-warnings dist/service-dev.js",
     "icons": "node scripts/icons.cjs",
     "look": "node build.mjs && node scripts/look.cjs shots"
   },

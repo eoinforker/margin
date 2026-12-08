@@ -1,0 +1,84 @@
+// Runs the Ghast service on this machine and drives the app against it:
+// create an account, make a room public, read it on the web, then a
+// second person follows, and keeps a block. Needs a display.
+let pw; try { pw = require('playwright-core'); } catch { pw = require('playwright'); }
+const { _electron: electron } = pw;
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;;) { const v = await fn().catch(() => null); if (v) return v; if (Date.now() > end) throw new Error('Timed out: ' + what); await sleep(150); } }
+
+(async () => {
+  const shots = process.argv[2]; if (shots) fs.mkdirSync(shots, { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ghast-svc-')), port = 8700 + Math.floor(Math.random() * 200), base = `http://localhost:${port}`;
+  const root = path.join(__dirname, '..');
+  const server = spawn(process.execPath, ['--no-warnings', path.join(root, 'dist', 'service-dev.js'), String(port), path.join(tmp, 'service')], { stdio: 'inherit' });
+  const step = s => console.log('ok  ' + s);
+  let app;
+  try {
+    await until('service is up', async () => (await fetch(base + '/api/explore')).ok);
+    app = await electron.launch({ executablePath: require('electron'), args: ['.', '--no-sandbox'], cwd: root, env: { ...process.env, GHAST_TEST: '1', GHAST_HOME: path.join(tmp, 'data'), GHAST_DOCS: path.join(tmp, 'docs'), GHAST_SERVICE: base } });
+    const win = await until('main window', async () => app.windows().find(w => !/#(island|overlay)/.test(w.url())));
+    const errors = []; win.on('pageerror', e => errors.push(e.message)); win.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await win.setViewportSize({ width: 1360, height: 860 }).catch(() => {});
+    win.on('dialog', d => d.accept());
+    await win.waitForSelector('.app');
+    for (let i = 0; i < 6; i++) { const b = win.locator('.onboarding footer .btn.primary'); if (!(await b.count())) break; await b.click(); await sleep(200); }
+    const pic = async n => { if (shots) { await sleep(500); await win.screenshot({ path: path.join(shots, n + '.png') }); } };
+    const tab = t => win.locator('.tabs button', { hasText: t }).first().click();
+    const signUp = async (name, handle) => {
+      await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to share rooms' }).click();
+      await win.locator('.sheet .seg button', { hasText: 'Create an account' }).click();
+      const f = win.locator('.acct input');
+      assert.equal(await f.nth(0).inputValue(), base);
+      await f.nth(1).fill(name); await f.nth(2).fill(handle); await f.nth(3).fill(`${handle}@example.com`); await f.nth(4).fill('correct horse battery');
+      if (handle === 'mira') await pic('svc-signup');
+      await win.locator('.acct .btn.primary').click();
+      await until('signed in', async () => !(await win.locator('.sheet').count()));
+    };
+
+    // Mira makes a room and puts three blocks in it.
+    await win.locator('.dock .lib').click(); await tab('Rooms');
+    await win.locator('.start .tiles button', { hasText: 'Brand guidelines' }).click();
+    await tab('Everything');
+    for (const n of [3, 5, 8]) { await win.locator('.home .block').nth(n).click(); await win.locator('.f-connect .btn').first().click(); await win.locator('.pop.connect .pop-row.check', { hasText: 'Brand guidelines' }).click(); await win.keyboard.press('Escape'); await win.keyboard.press('Escape'); }
+    await tab('Rooms'); await win.locator('.chan-card.room-card').click();
+    // Making it public asks her to sign in first.
+    await win.locator('.room .btn', { hasText: 'Make public' }).click();
+    await win.waitForSelector('.acct'); await win.keyboard.press('Escape');
+    await signUp('Mira Okafor', 'mira'); step('create an account');
+    await win.locator('.room .btn', { hasText: 'Make public' }).click();
+    await win.waitForSelector('.pub-line'); await pic('svc-public');
+    const room = await (await fetch(base + '/api/u/mira/brand-guidelines')).json();
+    assert.equal(room.count, 3); assert.equal(room.title, 'Brand guidelines');
+    const withPic = room.blocks.filter(b => b.file); assert.ok(withPic.length >= 1);
+    assert.equal((await fetch(`${base}/files/${withPic[0].file}`)).status, 200);
+    const page = await (await fetch(base + '/mira/brand-guidelines')).text();
+    assert.ok(page.includes('Brand guidelines') && page.includes(`/files/${withPic[0].file}`)); step('make a room public, with its pictures');
+    if (shots) { const b = await require('playwright').chromium.launch().catch(() => null); if (b) { const p = await b.newPage({ viewport: { width: 1360, height: 860 } }); await p.goto(base + '/mira/brand-guidelines'); await sleep(600); await p.screenshot({ path: path.join(shots, 'svc-web-room.png') }); await p.goto(base + '/mira'); await sleep(400); await p.screenshot({ path: path.join(shots, 'svc-web-profile.png') }); await b.close(); } }
+
+    // Jon signs up on the same computer, finds her room, follows, and keeps a block.
+    await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign out' }).click();
+    await signUp('Jon Bell', 'jon');
+    await win.locator('.dock .lib').click(); await tab('People');
+    await win.locator('.people .chan-card', { hasText: 'Brand guidelines' }).click();
+    await until('remote room shows blocks', async () => (await win.locator('.people .block').count()) === 3); await pic('svc-room');
+    const before = (await win.evaluate(() => window.ghast.call('state'))).entries.length;
+    await win.locator('.people .block').first().click(); await pic('svc-keep');
+    await win.locator('.pop.menu .pop-row', { hasText: 'Connect to Brand guidelines' }).click();
+    const state = await until('block kept', async () => { const s = await win.evaluate(() => window.ghast.call('state')); return s.entries.length === before + 1 ? s : null; });
+    const kept = state.entries.find(e => e.via);
+    assert.equal(kept.via.handle, 'mira'); assert.equal(kept.sourceApp, '@mira');
+    assert.ok(state.themes['@rooms'].groups[0].ids.includes(kept.id));
+    assert.equal(state.settings.service, undefined, 'the token never reaches the window'); step('keep someone else’s block, with where it came from');
+    await win.locator('.room-head .link').click(); await pic('svc-person');
+    await win.locator('.room-head .btn', { hasText: 'Follow' }).click();
+    await until('following', async () => (await (await fetch(base + '/api/u/mira')).json()).followers === 1);
+    await win.locator('.room-head .link').click(); await win.locator('.people-seg button', { hasText: 'Following' }).click();
+    await win.waitForSelector('.people .chan-card'); await pic('svc-following'); step('follow, and see it in Following');
+    assert.deepEqual(errors, []);
+    console.log('\nAll service checks passed.');
+  } finally { if (app) await app.close().catch(() => {}); server.kill(); }
+})().catch(e => { console.error(e); process.exit(1); });

@@ -5,5 +5,5 @@
     "esModuleInterop": true, "resolveJsonModule": true, "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
-  "include": ["src", "test", "build.mjs"]
+  "include": ["src", "service/src", "test", "build.mjs"]
 }

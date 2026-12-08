@@ -5,6 +5,7 @@ export interface AppState {
   entries: Entry[]; projects: ProjectMeta[]; themes: Record<string, ThemeBoard>; settings: Settings;
   platform: string; gesture: string; doubleTap: boolean; shortcut: string; version: string;
   archivePath: string; screenAccess: boolean;
+  account: { url: string; handle: string; name: string } | null; serviceURL: string;
 }
 
 interface Bridge {

@@ -6,6 +6,7 @@ import { gestureLabel } from '../core/gesture';
 import { answer, Question } from '../core/questions';
 import { Archive } from '../core/store';
 import { publishPage } from '../core/rooms';
+import { Online, RemoteBlock } from './online';
 import { LensID, agentPrompt, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../core/story';
 import { Entry, ProjectMeta, Settings, ThemeBoard, newEntry } from '../core/types';
 import { Capture } from './capture';
@@ -36,6 +37,8 @@ let tray: Tray | undefined;
 let capture: Capture;
 let island: Island;
 let sources: Sources;
+let online: Online;
+const fault = (e: unknown) => ({ error: e instanceof Error ? e.message : 'Something went wrong.' });
 let front: FrontTracker;
 let doubleTapOn = false;
 let quitting = false;
@@ -45,6 +48,7 @@ app.on('second-instance', () => showMain());
 
 app.whenReady().then(() => {
   archive = new Archive(path.join(app.getPath('userData'), 'Archive'));
+  online = new Online(archive, () => broadcast());
   archive.mediaFallbacks.push(file => {
     if (!file.startsWith('demo-')) return null;
     const p = path.join(demoDir, 'images', file.slice(5));
@@ -60,6 +64,11 @@ app.whenReady().then(() => {
       const shot = capture.shots.get(name);
       if (!shot) return new Response('', { status: 404 });
       return new Response(new Uint8Array(shot.image.toJPEG(92)), { headers: { 'content-type': 'image/jpeg' } });
+    }
+    if (url.hostname === 'r') {
+      // A picture from the service, fetched here so pages never load anything from the network themselves.
+      const remote = online.fileURL(name);
+      return remote ? net.fetch(remote) : new Response('', { status: 404 });
     }
     const file = archive.mediaPath(name);
     if (!file) return new Response('', { status: 404 });
@@ -142,7 +151,8 @@ function broadcast() {
 
 function snapshot() {
   return {
-    entries: archive.entries, projects: archive.projects, themes: archive.themes, settings: archive.settings,
+    entries: archive.entries, projects: archive.projects, themes: archive.themes, settings: { ...archive.settings, service: undefined },
+    account: online.account, serviceURL: online.defaultURL,
     platform: process.platform, gesture: doubleTapOn ? gestureLabel(process.platform) : shortcutLabel(archive.settings.shortcut),
     doubleTap: doubleTapOn, shortcut: shortcutLabel(archive.settings.shortcut), version: app.getVersion(),
     archivePath: archive.root, screenAccess: capture.hasScreenAccess(),
@@ -295,6 +305,16 @@ function wireIPC() {
       return picked.length;
     },
     publish: (title: string, note: string, ids: string[]) => publish(title, note, ids),
+
+    // The service: accounts and public rooms. Errors come back as { error } so the window can say what happened.
+    signUp: (url: string, handle: string, email: string, password: string, name: string) => online.signUp(url, handle, email, password, name).catch(fault),
+    signIn: (url: string, id: string, password: string) => online.signIn(url, id, password).catch(fault),
+    signOut: () => online.signOut().catch(fault),
+    publishOnline: (roomID: string) => online.publish(roomID).catch(fault),
+    unpublish: (roomID: string) => online.unpublish(roomID).catch(fault),
+    remote: (pathname: string) => Promise.resolve().then(() => online.get(pathname)).catch(fault),
+    follow: (handle: string, on: boolean) => online.follow(handle, on).catch(fault),
+    keepRemote: (block: RemoteBlock, from: { handle: string; slug: string; title: string }, roomID?: string) => online.keep(block, from, archive.settings.currentProject, roomID).then(e => ({ id: e.id })).catch(fault),
     copy: (text: string) => writeText(text),
     copyImage: (file: string) => { const p = archive.mediaPath(file); if (p) return writeImage(nativeImage.createFromPath(p)); },
     mcpConfig: () => mcpConfig(),

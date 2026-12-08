@@ -37,6 +37,8 @@ jobs:
       - run: npm run build
       - name: End to end
         run: xvfb-run -a node test/e2e.cjs
+      - name: End to end, with the service
+        run: xvfb-run -a node test/e2e-service.cjs
 
   build:
     needs: test

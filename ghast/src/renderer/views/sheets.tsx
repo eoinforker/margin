@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ProjectMeta, Settings } from '../../core/types';
 import { AppState, call } from '../api';
 import { Ghost, Icon, I, Mark } from '../parts';
 
 function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, []);
   return (
     <div className="scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
@@ -115,6 +116,37 @@ export function ProjectSheet({ project, state, onClose, toast, count }: { projec
 
       <h3>Danger</h3>
       <Row label="Delete this project" hint={`${count} moments and their files. This can’t be undone.`}><button className="btn danger" onClick={() => { if (confirm(`Delete “${project.name}” and its ${count} moments? This can’t be undone.`)) { call('removeProject', project.name); onClose(); } }}>Delete project</button></Row>
+    </Sheet>
+  );
+}
+
+/** Signing in to a Ghast service. Until you do, nothing leaves this computer. */
+export function AccountSheet({ state, onClose, toast }: { state: AppState; onClose: () => void; toast: (t: string) => void }) {
+  const [mode, setMode] = useState<'in' | 'new'>('in');
+  const [url, setUrl] = useState(state.serviceURL);
+  const [handle, setHandle] = useState(''); const [email, setEmail] = useState(''); const [name, setName] = useState(''); const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const go = async () => {
+    setBusy(true); setError('');
+    const r = mode === 'new' ? await call('signUp', url, handle, email, password, name) : await call('signIn', url, handle || email, password);
+    setBusy(false);
+    if (r?.error) { setError(r.error); return; }
+    toast(`Signed in as @${r.handle}`); onClose();
+  };
+  const ready = url.trim() && password.length >= 8 && (mode === 'new' ? handle.trim() && email.trim() : (handle.trim() || email.trim()));
+  return (
+    <Sheet title="Ghast account" onClose={onClose}>
+      <div className="seg wide"><button className={mode === 'in' ? 'on' : ''} onClick={() => setMode('in')}>Sign in</button><button className={mode === 'new' ? 'on' : ''} onClick={() => setMode('new')}>Create an account</button></div>
+      <p className="set-note">An account is only for the rooms you choose to make public, and for following other people’s. Everything else stays on this computer.</p>
+      <form className="acct" onSubmit={e => { e.preventDefault(); if (ready && !busy) go(); }}>
+        <label>Service address<input className="wide" value={url} placeholder="ghast.example.com" onChange={e => setUrl(e.target.value)} spellCheck={false} /></label>
+        {mode === 'new' && <label>Name<input className="wide" value={name} placeholder="How you want to appear" onChange={e => setName(e.target.value)} /></label>}
+        <label>{mode === 'new' ? 'Handle' : 'Handle or email'}<input className="wide" value={handle} placeholder={mode === 'new' ? 'letters, numbers, dashes' : ''} onChange={e => setHandle(e.target.value)} spellCheck={false} autoCapitalize="off" /></label>
+        {mode === 'new' && <label>Email<input className="wide" type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>}
+        <label>Password<input className="wide" type="password" value={password} placeholder={mode === 'new' ? 'At least 8 characters' : ''} onChange={e => setPassword(e.target.value)} /></label>
+        {error && <p className="acct-error">{error}</p>}
+        <div className="row"><button className="btn primary" disabled={!ready || busy}>{busy ? 'One moment…' : mode === 'new' ? 'Create account' : 'Sign in'}</button></div>
+      </form>
     </Sheet>
   );
 }

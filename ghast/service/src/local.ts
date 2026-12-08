@@ -1,0 +1,46 @@
+// The same service on Node, for local development and tests: SQLite
+// stands in for D1 and a folder (or memory) for R2.
+
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import type { Bucket, DB, Env, Stmt } from './app';
+
+export function sqliteDB(file: string, schema: string): DB {
+  const db = new DatabaseSync(file);
+  db.exec(schema);
+  const stmt = (sql: string, values: unknown[] = []): Stmt & { exec(): void } => ({
+    bind: (...v: unknown[]) => stmt(sql, v.map(x => x === undefined ? null : x)),
+    first: async <T>() => (db.prepare(sql).get(...(values as any[])) as T | undefined) ?? null,
+    all: async <T>() => ({ results: db.prepare(sql).all(...(values as any[])) as T[] }),
+    run: async () => { db.prepare(sql).run(...(values as any[])); },
+    exec: () => { db.prepare(sql).run(...(values as any[])); },
+  });
+  return {
+    prepare: sql => stmt(sql),
+    batch: async statements => { db.exec('BEGIN'); try { for (const s of statements) (s as any).exec(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } },
+  };
+}
+
+export function memoryBucket(): Bucket {
+  const store = new Map<string, { bytes: ArrayBuffer; type?: string }>();
+  return {
+    put: async (key, body, opts) => { store.set(key, { bytes: body.slice(0), type: opts?.httpMetadata?.contentType }); },
+    get: async key => { const f = store.get(key); return f ? { arrayBuffer: async () => f.bytes, httpMetadata: { contentType: f.type } } : null; },
+  };
+}
+
+export function folderBucket(dir: string): Bucket {
+  fs.mkdirSync(dir, { recursive: true });
+  return {
+    put: async (key, body, opts) => { fs.writeFileSync(path.join(dir, key), Buffer.from(body)); fs.writeFileSync(path.join(dir, key + '.type'), opts?.httpMetadata?.contentType ?? ''); },
+    get: async key => {
+      const file = path.join(dir, key);
+      if (!/^[a-f0-9]{64}$/.test(key) || !fs.existsSync(file)) return null;
+      const buf = fs.readFileSync(file);
+      return { arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, httpMetadata: { contentType: fs.readFileSync(file + '.type', 'utf8') } };
+    },
+  };
+}
+
+export const localEnv = (schema: string, dir?: string): Env => ({ DB: sqliteDB(dir ? path.join(dir, 'ghast.sqlite') : ':memory:', schema), FILES: dir ? folderBucket(path.join(dir, 'files')) : memoryBucket() });

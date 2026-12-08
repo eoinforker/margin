@@ -58,6 +58,8 @@ export interface Entry {
   // Ghast
   /** How it arrived. */
   origin?: Origin;
+  /** Kept from someone else's public room: whose, which room, which block. */
+  via?: { handle: string; slug: string; id: string };
   /** A file on disk this capture was taken from (a watched export, an import). */
   sourcePath?: string;
   /** A turning point: the designer marked it, it leads the story. */
@@ -143,8 +145,8 @@ export function isImageFile(f?: string): boolean {
   return !!f && /\.(png|jpe?g|gif|webp|heic|avif|bmp)$/i.test(f);
 }
 
-/** A named group of captures. On the map it can be pinned where you dragged it (x, y). */
-export interface ThemeGroup { id: string; title: string; ids: string[]; note?: string; x?: number; y?: number }
+/** A named group of captures. On the map it can be pinned where you dragged it (x, y). A room that has been made public remembers where (pub). */
+export interface ThemeGroup { id: string; title: string; ids: string[]; note?: string; x?: number; y?: number; pub?: { slug: string; url: string; at: string } }
 export interface ThemeBoard { groups: ThemeGroup[]; touched?: boolean }
 
 export function filesOf(e: Entry): string[] {
@@ -200,6 +202,8 @@ export interface Settings {
   shortcut: string;
   ai: { provider: 'none' | 'anthropic' | 'gemini'; key?: string; model?: string };
   figmaToken?: string;
+  /** The Ghast service you're signed in to, if any. The token is encrypted by the system keychain where there is one. */
+  service?: { url: string; handle: string; name?: string; token: string };
   onboarded: boolean;
   examples: boolean;
   nudge?: { day: string; shown: number; ignored: number; lastAt?: string };
