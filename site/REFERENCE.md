@@ -154,7 +154,7 @@ Frames in this cloud session: scratchpad `ref-arena/key` (43 key frames). Are.na
 - **Editorial strip:** a label and one line on the left, then a sideways row of article cards (picture, title, author, date), with grey placeholder shapes while they load.
   - **Ours:** later, when there is writing: case studies of real decision logs, and the changelog.
 - **Footer:** the glyph and a one-line description; four columns (Discover, Product, Company, Support); a bottom row with app-store icons, the theme picker, legal links (Terms, Privacy, DMCA, Colophon) and **"…is entirely set in [typeface], a custom typeface by [foundry]"**.
-  - **Ours:** same shape; the last line: "Ghast is set in Geist and Newsreader. Colophon."
+  - **Ours:** same shape; the last line: "Set in Bricolage Grotesque, for what Ghast says, and Instrument Serif, for what it argues and for the words you write. Why these." (on the site since December 2026)
 
 ### Putting the four references together
 - **Top half (the reference's spine):** the bar, the hero with the malachite stone, the dream with the Taihu stone, the manifesto, the big button, the turn.

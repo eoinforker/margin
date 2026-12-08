@@ -18,3 +18,5 @@ Pick a headline face, a statement face and the motions to keep; they then go int
 
 ## `home.html`: one cohesive home page from the best of each
 Under one system (two faces, one flat accent, greys, hairlines, two radii, one shadow, short springy motion): Sublime's object under the type, manifesto and soft button; Are.na's definition with a blank, search demo and quiet column; Bluesky's real interface fragments and developer panel; Raindrop's accordion; Figma's flat, confident green band. Light and dark, reduced motion respected.
+
+The home page's system and the interactions that worked are now on the real site (`site/`, December 2026); this folder stays as the place to try the next thing.

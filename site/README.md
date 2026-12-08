@@ -22,59 +22,84 @@ must fill highlighted.
 
 ## How it is put together
 
-Brand v6: made by people (see the brand). The home page follows the
-reference structure in `REFERENCE.md` section for section, in Ghast's own
-words, pictures, type and colour:
+Brand v6: made by people (see the brand), in the one system chosen in
+`lab/home.html` (December 2026). The home page follows the reference
+structure in `REFERENCE.md` section for section, in Ghast's own words,
+pictures, type and colour:
 
 1. **The bar**: the mark and the name in grey; two small pills, Manifesto and
    a flat green Get Ghast.
-2. **The hero**: "Keep why you designed it that way." in Geist 500, very
-   tight, with a malachite scholar's rock (`public/photos`, The Met, public
-   domain) overlapping its last line, a small `entries.json` chip in Geist
-   Mono (the archive's real file name), then the decided lede.
-3. **The dream**: "Every design starts as a reason." in Newsreader upright,
-   over a second stone, then **the manifesto** in one narrow column:
-   reasons in grey sans, statements in the serif.
-4. **The big soft button**, then **the turn**: one large grey line.
-5. **Five features**, one per screen, each a small grey heading in the
-   middle with real blocks from the example project around it and a Get
-   Ghast pill: capture (a row of blocks running off both edges, each
-   labelled by kind), decisions (the example's decision card with the
-   captures around it, each with the call the designer made), search (a
-   field over the block whose why it finds), agents (decisions, whys, the
-   tool names and what Ghast hands an agent), sharing (three collections on
-   their flat covers, with counts from the archive).
-6. **The film**: one capture recorded from the app, start to finish.
-7. **The closing note**, **the last call**, and **the footer**: one line,
-   then a grey panel with the name, two pills and four short columns.
+2. **The hero**: "Keep why you designed it that way." in Bricolage Grotesque
+   800, very tight, with a malachite scholar's rock (`public/photos`, The Met,
+   public domain) under its last line. The ghost, drawn as a line, perches on
+   the full stop with a small `entries.json` chip in Geist Mono (the archive's
+   real file name). While the hero is held on screen the stone rises into the
+   line with the scroll; the ghost draws itself, opens its eyes once and lifts
+   when pointed at; the chip follows the pointer. Then the decided lede.
+3. **The dream**: "Every design starts as a reason." in Instrument Serif,
+   over a second stone, then **the manifesto** in one narrow column, all in
+   the serif: the reasons at about 26px, and each statement alone on a
+   screen of its own, its words filling in as it passes the middle.
+4. **The big soft button**: a photograph of Garnier's drafting room (The Met,
+   public domain) opens inside it from where it is pointed at. Then **the
+   turn**: one large grey line.
+5. **Five features**, one per screen, each a heading in the middle with real
+   blocks and a Get Ghast pill: capture (the island types a real why from the
+   example project, then the block lands in the row of blocks running off
+   both edges), decisions (four parts, one open at a time, each swapping a
+   real picture of the app with a view transition, the example's decision
+   card over it), search (a field that types a real reason and finds the
+   capture; under it the example's short reasons roll slowly past), agents
+   (the one flat green band: the tools' names and what Ghast hands an agent),
+   sharing (three collections on their flat covers, with counts from the
+   archive).
+6. **The quiet column**, a sixth of the way in, hairlines between: the
+   definition "Ghast is a., b., c. +" (the + opens a field that keeps
+   nothing), how it works (four steps, each swapping a real picture), four
+   things we believe, and pricing as a list.
+7. **The film**: one capture recorded from the app, start to finish.
+8. **The closing note**, **the last call**, and **the footer**: one line,
+   then a grey panel with the name, two pills, four short columns, the line
+   that says which faces the site is set in and why, and the theme picker
+   (System, Light, Dark; remembered).
 
 The other pages open on the same big line, sometimes with a stone, then one
 quiet column. Compare pages set the two tools side by side, question by
 question, end each with a pill, and end by saying where the other tool is
 better.
 
-- **Colour.** Plaster (`#f2f2ef`) by day and Slate (`#141518`) by night, ink
-  and three greys. Ghast green, flat, is the only accent: the Get Ghast pill,
-  the big button pressed, a decision card. No gradient anywhere.
+- **Colour.** Gesso (`#fafaf8`) by day: the primer laid on a canvas before
+  anything else, brighter than paper, barely warm, never cream and never
+  pure white. Charcoal (`#121312`) by night. Ink and greys; greys are the
+  quiet voice. Malachite green (`#0c7a57`, `#3ddba4` at night), flat, is the
+  only accent: the Get Ghast pill, the agents' band, a decision card, a
+  caret. No gradient anywhere.
 - **Covers** are drawn by the app's own rules (`ghast/src/core/cover.ts`):
   one flat colour from the project's latest pictures, with those pictures
   on it. `scripts/covers.cjs` reads the example's pictures the way the app
   does and writes `src/covers.json`; the site's test fails if it is not
   what `cover.ts` draws.
-- **Type.** Geist for what Ghast says; Geist Mono only for machine data (a
-  file name, an address, a tool's name); Newsreader upright for a few big
-  lines; Newsreader italic only for a person's own words (a why), never a
-  headline.
-- **Surfaces** are flat, with hairlines. Corners: 4px for a print, 6px for a
-  card, up to 12px for a panel; pills where a thing is a pill. No shadows.
-- **Motion** is one fade as a line reaches the middle of the screen, the
-  search line typing itself once, and the film playing while it is on
-  screen. All of it only under `html.motion`, which `site.js` sets when
-  nobody asked for reduced motion; without the script everything is there.
+- **Type.** Two faces with two jobs. **Bricolage Grotesque** (by Mathieu
+  Triay) says things: every headline. **Instrument Serif** (by Instrument)
+  argues: statements, upright; its italic is only ever a person's own words
+  (a why), never a headline. Geist stays for the interface, Geist Mono only
+  for machine data (a file name, an address, a tool's name). All are SIL
+  Open Font License, with the licences beside the files in `public/fonts`.
+- **Surfaces** are flat, with hairlines. Two radii: `--r` (10px) for
+  anything with a corner, fully round for a pill. One shadow, `--float`,
+  only for the island, which floats.
+- **Motion** is short, springy and tied to the reader: the line fade, the
+  stone and the manifesto's words with the scroll (CSS scroll-driven
+  animation, where the browser has it), the ghost, the chip, the island and
+  the search typing once, the block landing, the button's photograph, the
+  slow row of reasons, the view transitions. All of it only under
+  `html.motion`, which `site.js` sets when nobody asked for reduced motion;
+  without the script everything is there as plain content (the why already
+  typed, every part and step written out, the reasons as a still cloud).
 - **Words.** Every title, why and call on a block is read from
   `Resources/Demo/entries.json` by `build.mjs` (`{{blk:name}}`,
-  `{{decision:start of title}}`), so nothing a person is shown as having
-  written is made up.
+  `{{decision:start of title}}`, `{{island:name}}`, `{{whys}}`), so nothing a
+  person is shown as having written is made up.
 
 ## What the words may claim
 
@@ -106,7 +131,9 @@ The built pages are committed, so `public/` can be deployed as it is.
 and fails if the page scrolls sideways or anything crosses the edge without
 something clipping it. The site's test (`ghast/test/site.test.ts`) runs it
 too wherever a Chromium is installed, and holds the home page under
-10,000px at 1440.
+16,000px at 1440 (about 14,400 now: each manifesto statement has a screen of
+its own and the hero is held while the stone rises; past 16,000, cut, not
+pad).
 In a page: `{{blk:name|options}}` is a block from the example project
 (`kind=…` adds a label, `verdict` the call that was made, `nowhy` leaves the
 why off), `{{decision:Title start}}` a decision card, `{{collection:umbrella|room|decisions}}`
@@ -114,7 +141,9 @@ a cover with its pictures, name and count, `{{shot:name|alt}}` a still from
 `public/shots/` in both themes, `{{still:name|alt}}` one that is the same in
 both, `{{photo:name|alt}}` a photograph from `public/photos/`,
 `{{asset:Label|pattern}}` a file a release carries, `{{mark:size}}` the logo,
-`{{ghost:mood:size}}` the drawn ghost (only on the 404 page), and
+`{{ghost:mood:size}}` the drawn ghost (only on the 404 page), `{{sketch}}` the
+ghost as a line (once, in the home hero), `{{island:name}}` the island with a
+block's real why, `{{whys}}` the example's short reasons, and
 `[[released: this || that]]` chooses words by whether there is a release.
 `{{version}}` is read from `ghast/package.json`.
 
@@ -192,6 +221,7 @@ Read `reports/Arena Sublime and Figma teardown.md` before changing the site. The
 
 - **The hero line is "Keep why you designed it that way."** in upright sans, no italic, no highlighter. The lede: "Capture your work as it happens, with one line about why. Later, you, your team and your AI tools can see what you chose, what you dropped, and the reasons." Keep them unless the owner changes them.
 - **The colophon** (`/colophon/`) names the type and why, how the pictures are made, the tools, how AI was and was not used, and the money. Link it from the footer. Keep every claim on it true and checkable.
+- **The system is the lab's** (`lab/home.html`, December 2026): Bricolage Grotesque headlines, Instrument Serif statements (italic only for a person's own words), Geist for the interface and Geist Mono only for machine data; one flat malachite accent and greys; hairlines; two radii; one shadow for what floats; short springy motion tied to the reader, off under reduced motion; light and dark.
 - **No AI tells.** No mesh or aurora gradients, glow, glass, gradient text, floating tilted objects, confetti, highlighter swipes, eyebrow labels over every section, or rows of three icon cards. Newer tells too: cream "paper" backgrounds, italic serif display headlines, and mono used for a technical feel rather than for machine data.
 - **Specific over clever.** Every line must fail the competitor-swap test (a competitor could not say it). Prefer dated, checkable facts. Admit what is not built.
 - **Still to do from the report:** a "Ghast on Ghast" public room with the redesign's signed decisions; honest compare pages (Are.na, Sublime, Figma's version history) that say where each is better (first versions at `/compare/`, December 2026); an agents quickstart (Claude Code, Cursor, any MCP client); importers listed once built; a students page; open numbers only when they are real.
