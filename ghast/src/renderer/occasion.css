@@ -165,8 +165,7 @@
 .start .tiles.doors .door svg { width: 16px; height: 16px; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink2); flex: none; }
 .start .tiles.doors .door b { font: 500 14.5px var(--sans); color: var(--ink); }
 .start .tiles.doors .door > span { font-size: 13px; color: var(--ink3); }
-/* What can be brought in: the same ruled rows, two to a line, the key said in grey words rather than drawn as keycaps. */
-.start .or { margin: 34px 0 12px; text-align: left; color: var(--ink2); font-size: 13px; }
+/* What can be brought in is the same ruled list as the ways in above it; a key is said in grey words in its quiet line. */
 
 /* ——— Caught up: a keepsake card ——— */
 
