@@ -183,7 +183,7 @@ Exactly a menu (3.8): `grow-in var(--t-quick) var(--ease)` from the trigger, out
 
 ### 3.16 Empty to filled (a first capture appearing)
 - The empty state (the ruled list of ways in, or the sleeping ghost, 5.6) fades out in `--t-quick --ease-exit`; the first capture fades in in `--t-gentle --ease` at its place in the grid, 60ms after. The page heading's count ("1 capture") changes in place without counting up.
-- The first time only, the why under it carries the highlighter (5.5).
+- The first time only, the why under it settles into ink (5.5).
 - RM: the same fades.
 
 ### 3.17 The capture island (`.island`)
@@ -391,7 +391,7 @@ Do it in this order: tokens first, then the files top to bottom. Every line belo
 74. `onboarding.css:5` `.onboarding` leaving `.48s` opacity and transform → `fade-out var(--t-gentle) var(--ease-exit)`, no transform.
 75. `onboarding.css:13-17` `.ob-step > *` `ob-in .7s` with stagger to .39s, and `.s-hello` 1s with delays to .85s → `fade-in var(--t-gentle) var(--ease)` with at most a 60ms step per child and nothing after 240ms; the hello keeps one 400ms pause before its second line, as words, not motion. Delete `ob-in`.
 76. `onboarding.css:72-73` `.ob-grid .block, .ob-solo` `ob-land .75s var(--spring)` → `fade-in var(--t-gentle) var(--ease)`; delete `ob-land`.
-77. `onboarding.css:78-80` `.ob-solo.landed .why` `ob-settle` → the highlighter (5.5); delete `ob-settle`.
+77. `onboarding.css:78-80` `.ob-solo.landed .why` `ob-settle` → the ink settling (5.5); delete `ob-settle`.
 78. `onboarding.css:82` `.ob-day` `ob-in .7s` → `fade-in var(--t-gentle)`. `onboarding.css:83` `.ob-day-row` opacity `.4s` → `--t-gentle`.
 79. `onboarding.css:30` `.ob-keys kbd`: remove transform; colour → `--t-quick`. `onboarding.css:36` `.ob-opt`: remove `padding .2s` (text moving); background → `--t-quick`. `onboarding.css:46` `.ob-mode` → `--t-quick`.
 80. `onboarding.css:65` `.ob-crumb` `.6s` → `--t-gentle`. `onboarding.css:69` `.ob-caret` `breathe 1.1s infinite` → a steady caret while typing, gone when typing ends.
@@ -450,11 +450,11 @@ The bar (TASTE.md): beautiful, elegant and fun. Fun here is wit and discovery, n
 - **What:** the default saved line is *Kept in Posters.* At the 10th, 50th, 100th and 500th why in a project it reads *That's 50 reasons in Posters.* once. After 23:00 local time the island's placeholder reads *Late one. Why this?* instead of *Why this?*. A capture saved with the same why as the last one gets *Same reason as last time. Fine by Ghast.* No exclamation marks, no emoji, no confetti, no counters on screen afterwards.
 - **Passes:** words, not motion; each fires rarely enough to stay a surprise.
 
-### 5.5 The highlighter
+### 5.5 The ink settling
 - **Where:** a why when it first lands under a new capture (grid, onboarding).
-- **What:** the why's line gets a `--tint` background (malachite at its palest) behind the words only (`box-decoration-break: clone`), which fades to transparent over 900ms `--ease-swap` after a 300ms hold. Colour only. Once per capture.
-- **Passes:** beautiful (a marker pen, flat), elegant (shows exactly what was added), fun (a small "there it is").
-- RM: the tint is not shown.
+- **What:** the why arrives in the quiet grey (`--ink-3`) and settles to full ink over 600ms `--ease-swap` after a 300ms hold, as if the words were just written. Colour only, no background, no swipe. Once per capture. (A highlighter swipe was considered and rejected: the owner lists it as an AI tell.)
+- **Passes:** beautiful (ink drying), elegant (nothing added to the page), fun (a small "there it is").
+- RM: the why appears in full ink at once.
 
 ### 5.6 The sleeping ghost (an empty state with personality)
 - **Where:** an empty project, an empty room, the empty search.
@@ -464,7 +464,7 @@ The bar (TASTE.md): beautiful, elegant and fun. Fun here is wit and discovery, n
 
 ### 5.7 A satisfying save
 - **Where:** ⌘↵ in the island; "Save" in sheets.
-- **What:** in one 120ms beat: the tick draws (stroke from 0 to full), the button's label becomes *Kept*, and the island's hairline goes `--g` for the hold; at the same moment the capture fades into the grid and its why gets the highlighter (5.5). No sound by default. On the first save ever, the ghost in the island shows its pleased face (eyes as arcs, `.e-arc`) for the hold, once in a lifetime.
+- **What:** in one 120ms beat: the tick draws (stroke from 0 to full), the button's label becomes *Kept*, and the island's hairline goes `--g` for the hold; at the same moment the capture fades into the grid and its why settles into ink (5.5). No sound by default. On the first save ever, the ghost in the island shows its pleased face (eyes as arcs, `.e-arc`) for the hold, once in a lifetime.
 - **Passes:** beautiful (three quiet signals that agree), elegant (one moment, not a sequence), fun (the once-ever pleased face).
 - RM: the tick and words are there at once; the face still shows.
 
