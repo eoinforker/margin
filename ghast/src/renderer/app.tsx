@@ -19,7 +19,7 @@ import { layered } from './dialog';
 import { crossfading } from './motion';
 import { installFingers } from './fingers';
 import { Choose, ContextMenu, Focus, Ghost, Icon, I, MenuItem, Pop, Seg, SkeletonApp, knowCaptures, useToast } from './parts';
-import { installPictures } from './pictures';
+import { installPictures, knowTinies } from './pictures';
 import { Keys } from './keys';
 import { selection, useSelection } from './selection';
 import { AskState, AskView } from './views/ask';
@@ -96,7 +96,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   useEffect(() => { if (frameFirst && focus !== frameFirst) setFrameFirst(null); }, [focus]);
   const [dropping, setDropping] = useState(false);
   const [toastText, toast, toastAct, toastIs] = useToast();
-  if (state) knowCaptures(state.entries.map(e => e.id));
+  if (state) { knowCaptures(state.entries.map(e => e.id)); knowTinies(state.entries); }
   // What was just deleted, moved or rearranged, and how to put it back.
   const undos = useRef(new History<() => Promise<string | void> | string | void>());
   const roomsNow = useRef<Room[]>([]);

@@ -49,3 +49,30 @@ describe('a phone', () => {
     expect(read('src/web/backend.ts')).toMatch(/from === 'camera' \? choose\('image\/\*', false, true\)/);
   });
 });
+
+describe('waiting', () => {
+  it('keeps a soft small picture on a capture only when it is a small JPEG data address', async () => {
+    const { validTiny } = await import('../src/core/types');
+    expect(validTiny('data:image/jpeg;base64,/9j/4AAQSkZJRg==')).toBe(true);
+    expect(validTiny('data:image/png;base64,iVBORw0KGgo=')).toBe(false);
+    expect(validTiny('data:image/jpeg;base64,AAAA") ; background: url(https://x.example/')).toBe(false);
+    expect(validTiny('data:image/jpeg;base64,' + 'A'.repeat(7000))).toBe(false);
+    expect(validTiny(undefined)).toBe(false);
+    // Both sides keep it only for a capture with a picture, and only a valid one.
+    expect(read('src/main/main.ts')).toMatch(/setTinies: \(list: unknown\) => \{[^]*?archive\.get\(x\.id\)\?\.imageFile && validTiny\(x\.tiny\)/);
+    expect(read('src/web/backend.ts')).toMatch(/setTinies: \(list: unknown\) => \{[^]*?e\?\.imageFile && validTiny\(x\.tiny\)/);
+  });
+
+  it('shows a picture that has not arrived as a mat of its shape, softly drawn when it can be, and skeletons only after a wait', () => {
+    expect(css).toMatch(/img\[data-wait\] \{ background-color: var\(--fill\);/);
+    expect(css).toMatch(/img\[data-wait\]\[data-tiny\] \{ background-image: var\(--tiny\); \}/);
+    expect(css).toMatch(/\.skeleton, \.sk-app > \[aria-hidden\] \{ animation: fade-in var\(--t-gentle\) var\(--ease\) var\(--wait-skeleton\) both; \}/);
+    expect(read('src/renderer/styles.css')).toMatch(/--wait-skeleton: 300ms;/);
+    // No shimmer or pulse: the skeleton has no animation of its own beyond arriving.
+    expect(css).not.toMatch(/@keyframes (shimmer|pulse)/);
+    // The window before the archive is read, in a browser and on a computer, is the skeleton, not a blank page.
+    expect(read('src/web/main.tsx')).toMatch(/if \(phase === 'boot'\) return <SkeletonApp \/>;/);
+    expect(app).toMatch(/if \(!state\) return <SkeletonApp \/>;/);
+    expect(read('src/renderer/parts.tsx')).toMatch(/<img src=\{media\(entry\.imageFile\)\} loading="lazy" decoding="async" alt=\{title\} draggable=\{false\} \{\.\.\.shaped\(entry, small \? 1 : 4 \/ 3\)\} \/>/);
+  });
+});

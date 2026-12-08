@@ -263,3 +263,4 @@ img[data-wait] { background-color: var(--fill); background-size: cover; backgrou
   .skeleton.sk-grid, .skeleton.sk-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
   .sk-app .sk-dock { left: 0; right: 0; bottom: 0; border-radius: 0; justify-content: space-around; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); } .sk-app .sk-dock i { width: 22%; height: 50px; }
 }
+img[data-wait][data-tiny] { background-image: var(--tiny); }

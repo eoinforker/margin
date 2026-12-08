@@ -3,7 +3,7 @@ import { sourceOf } from '../core/story';
 import { keptLine } from '../core/directions';
 import { Room, addRoom, roomsWith, toggleInRoom } from '../core/rooms';
 import { Thread, moveCard, related } from '../core/sense';
-import { Entry, KIND_LABEL, ThemeBoard, displayTitle, isAutomatic, isVideoFile } from '../core/types';
+import { Entry, KIND_LABEL, ThemeBoard, displayTitle, isAutomatic, isVideoFile, validTiny } from '../core/types';
 import { ago, call, fmtDay, fmtTime, media, onWeb } from './api';
 import { OnComputer } from './web';
 import { layered, useLayer } from './dialog';
@@ -93,8 +93,9 @@ export function Thumb({ entry, height, onClick, selected, caption, why, draggabl
   const ratio = entry.width && entry.height ? entry.width / entry.height : undefined;
   let body: React.ReactNode;
   if (entry.imageFile) {
-    body = <img src={media(entry.imageFile)} loading="lazy" decoding="async" alt={title} draggable={false}
-      style={{ height, width: ratio ? Math.round(height * Math.min(Math.max(ratio, 0.45), 2.6)) : undefined, objectFit: ratio ? 'cover' : undefined }} />;
+    const soft = shaped(entry);
+    body = <img src={media(entry.imageFile)} loading="lazy" decoding="async" alt={title} draggable={false} {...soft}
+      style={{ ...(soft.style as React.CSSProperties), aspectRatio: undefined, height, width: ratio ? Math.round(height * Math.min(Math.max(ratio, 0.45), 2.6)) : undefined, objectFit: ratio ? 'cover' : undefined }} />;
   } else if (video) {
     body = <video src={media(entry.mediaFile) + '#t=0.1'} preload="metadata" muted style={{ height }} />;
   } else {
@@ -130,10 +131,15 @@ export function Thumb({ entry, height, onClick, selected, caption, why, draggabl
  * that shape (pictures.ts puts a soft small version on it when there is one). `box` is the shape of the space it sits
  * in: a picture wider than that fills it across, a narrower one fills it down.
  */
-export function shaped(entry: Pick<Entry, 'width' | 'height'>, box: number): { className?: string; style?: React.CSSProperties } {
-  if (!entry.width || !entry.height) return {};
-  const r = entry.width / entry.height;
-  return { className: r >= box ? 'fill-w' : 'fill-h', style: { aspectRatio: `${entry.width} / ${entry.height}` } };
+export function shaped(entry: Pick<Entry, 'id' | 'width' | 'height' | 'tiny' | 'imageFile'>, box?: number): Record<string, unknown> {
+  const tiny = validTiny(entry.tiny) ? entry.tiny : null;
+  const out: Record<string, unknown> = { 'data-entry': entry.id, 'data-file': entry.imageFile, ...(tiny ? { 'data-tiny': '' } : {}) };
+  const style: Record<string, string> = tiny ? { '--tiny': `url("${tiny}")` } : {};
+  if (entry.width && entry.height) {
+    style.aspectRatio = `${entry.width} / ${entry.height}`;
+    if (box) out.className = entry.width / entry.height >= box ? 'fill-w' : 'fill-h';
+  }
+  return { ...out, style };
 }
 
 /**

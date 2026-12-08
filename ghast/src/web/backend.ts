@@ -20,7 +20,7 @@ import { FILES, FileRef, Local, SyncState, Wire, apply, diff, newState, outbox, 
 import type { SyncStatus } from '../core/syncstatus';
 import { statusLine } from '../core/syncstatus';
 import { frameName } from '../core/frame';
-import { DEFAULT_SETTINGS, Entry, KIND_LABEL, ProjectMeta, Settings, Shared, ThemeBoard, byName, byTime, displayTitle, filesOf, isImageFile, isVideoFile, iso, newEntry, validProjectName } from '../core/types';
+import { DEFAULT_SETTINGS, Entry, KIND_LABEL, ProjectMeta, Settings, Shared, ThemeBoard, byName, byTime, displayTitle, filesOf, isImageFile, isVideoFile, iso, newEntry, validProjectName, validTiny } from '../core/types';
 import * as store from './store';
 import { cleanEdits } from '../core/memory';
 import { callMemoryTool, narrow } from '../core/memorytools';
@@ -721,6 +721,14 @@ const api: Record<string, Handler> = {
     if (!Array.isArray(list)) return 0;
     let n = 0;
     for (const x of list.slice(0, 200) as any[]) { const e = typeof x?.id === 'string' ? archive.entries.find(y => y.id === x.id) : null; if (e && Array.isArray(x.colours)) { e.colours = x.colours.filter(validHex).slice(0, 6); n++; } }
+    if (n) changed();
+    return n;
+  },
+  // The soft small pictures a window made of captures, to stand in while each picture loads. Only for captures that exist.
+  setTinies: (list: unknown) => {
+    if (!Array.isArray(list)) return 0;
+    let n = 0;
+    for (const x of list.slice(0, 200) as any[]) { const e = typeof x?.id === 'string' ? archive.entries.find(y => y.id === x.id) : null; if (e?.imageFile && validTiny(x.tiny) && e.tiny !== x.tiny) { e.tiny = x.tiny; n++; } }
     if (n) changed();
     return n;
   },

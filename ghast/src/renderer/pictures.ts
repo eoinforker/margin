@@ -1,60 +1,68 @@
 // A picture while it loads (GAPS-APP gap 10, MOTION.md 3.12). Until its file arrives a picture is a grey mat at its
-// own shape (the grid gives it the shape from the capture's width and height); once it has been seen here before, the
-// mat carries a small soft version of it, so the work is recognisable before it is sharp, as on Are.na.
-// The small version is made in this window from the picture itself, 12 pixels across drawn up to 48 (the drawing up is
-// what softens it: no blur filter, nothing sent anywhere), and kept in this browser's storage under ghast., which signing
-// out clears with everything else of the account. A picture that is already here (a file of this computer, a picture
-// just added in this browser) is drawn at once and needs none.
+// own shape (the grid gives it the shape from the capture's width and height). A capture also carries a small soft
+// version of its picture (`Entry.tiny`), and the mat shows that, so on a browser that is still fetching the work it is
+// recognisable before it is sharp, as on Are.na.
+// The small version is made here from the picture the first time it is drawn: 12 pixels across, drawn up to 48 (the
+// drawing up is what softens it; there is no blur filter), a JPEG of about a kilobyte, kept on the capture like its
+// colours, so it travels with it to every copy of the archive.
 
-const KEY = 'ghast.tiny.';
-const most = 1200;
+import { call, media } from './api';
+import { Entry, validTiny } from '../core/types';
 
-/** The address a small version is kept under: a file of the archive, never a picture held only in this tab. */
-export function tinyKey(src: string): string | null {
-  if (!src || /^(blob|data):/.test(src)) return null;
-  try { const u = new URL(src, 'http://x/'); return KEY + (u.protocol === 'http:' && u.host === 'x' ? '' : u.protocol) + u.pathname; } catch { return null; }
-}
+const SMALL = 12, SOFT = 48;
 
-function recall(key: string): string | null { try { return localStorage.getItem(key); } catch { return null; } }
-function keep(key: string, value: string) {
+/** The soft version, from a picture already drawn or from its file. Null if it can't be read cleanly. */
+async function tinyFrom(img: HTMLImageElement, file: string): Promise<string | null> {
+  const draw = async (bmp: ImageBitmap) => {
+    const h = Math.max(1, Math.round(SOFT * bmp.height / bmp.width));
+    const c = new OffscreenCanvas(SOFT, h), ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bmp, 0, 0, SOFT, h); bmp.close();
+    const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.6 });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
+    const url = 'data:image/jpeg;base64,' + btoa(bin);
+    return validTiny(url) ? url : null;
+  };
+  const small = (src: ImageBitmapSource) => createImageBitmap(src, { resizeWidth: SMALL, resizeHeight: Math.max(1, Math.round(SMALL * (img.naturalHeight || 1) / (img.naturalWidth || 1))), resizeQuality: 'high' });
+  try { return await draw(await small(img)); } catch { /* a picture this page may not read back: from its file instead */ }
   try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Full: the oldest small versions go to make room. They are only ever a nicety.
-    try { const old = Object.keys(localStorage).filter(k => k.startsWith(KEY)).slice(0, 200); old.forEach(k => localStorage.removeItem(k)); localStorage.setItem(key, value); } catch { /* none kept */ }
-  }
-}
-
-/** Draws a loaded picture small and then up again, which leaves it soft. */
-export function tinyOf(img: HTMLImageElement): string | null {
-  const w = img.naturalWidth, h = img.naturalHeight;
-  if (!w || !h || typeof document === 'undefined') return null;
-  const small = document.createElement('canvas'), big = document.createElement('canvas');
-  small.width = 12; small.height = Math.max(1, Math.round(12 * h / w));
-  big.width = 48; big.height = Math.max(1, Math.round(48 * h / w));
-  const a = small.getContext('2d'), b = big.getContext('2d');
-  if (!a || !b) return null;
-  try {
-    a.imageSmoothingQuality = 'high'; a.drawImage(img, 0, 0, small.width, small.height);
-    b.imageSmoothingQuality = 'high'; b.drawImage(small, 0, 0, big.width, big.height);
-    return big.toDataURL('image/jpeg', 0.6);
+    const bytes = await call<Uint8Array | null>('readMedia', file);
+    return bytes ? await draw(await small(new Blob([bytes as BlobPart]))) : null;
   } catch { return null; }
+}
+
+let queue: [string, string][] = [], soon = 0;
+const asked = new Set<string>();
+function remember(id: string, tiny: string) {
+  queue.push([id, tiny]);
+  clearTimeout(soon);
+  soon = window.setTimeout(() => { const list = queue; queue = []; call('setTinies', list.map(([id, tiny]) => ({ id, tiny }))).catch(() => {}); }, 1200);
+}
+
+/** Every capture's soft picture by the address its picture is drawn from, so any picture of it anywhere (a cover, the
+ *  timeline, the palette) can stand in softly, not only the grid's. */
+let bySrc = new Map<string, string>(), seen: Entry[] | null = null;
+export function knowTinies(entries: Entry[]) {
+  if (entries === seen) return;
+  seen = entries;
+  const next = new Map<string, string>();
+  for (const e of entries) if (e.imageFile && validTiny(e.tiny)) next.set(media(e.imageFile), e.tiny);
+  bySrc = next;
 }
 
 function waiting(img: HTMLImageElement) {
   if (img.complete && img.naturalWidth) return;
   img.dataset.wait = '';
-  const key = tinyKey(img.getAttribute('src') ?? ''), tiny = key && recall(key);
-  if (tiny) img.style.backgroundImage = `url("${tiny}")`;
+  const tiny = !('tiny' in img.dataset) && bySrc.get(img.getAttribute('src') ?? '');
+  if (tiny) { img.style.setProperty('--tiny', `url("${tiny}")`); img.dataset.tiny = ''; }
 }
 function arrived(img: HTMLImageElement) {
-  if (!('wait' in img.dataset)) return;
-  delete img.dataset.wait; img.style.backgroundImage = '';
-  const key = tinyKey(img.getAttribute('src') ?? '');
-  if (!key || recall(key) || !document.querySelector('.app')) return;
-  if (Object.keys(localStorage).length > most + 50) return;
-  const tiny = tinyOf(img);
-  if (tiny) keep(key, tiny);
+  delete img.dataset.wait;
+  const id = img.dataset.entry, file = img.dataset.file;
+  if (!id || !file || 'tiny' in img.dataset || asked.has(id) || typeof OffscreenCanvas === 'undefined' || !document.querySelector('.app')) return;
+  asked.add(id);
+  tinyFrom(img, file).then(t => { if (t) remember(id, t); });
 }
 
 let installed = false;
@@ -69,6 +77,6 @@ export function installPictures() {
     }
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
   document.addEventListener('load', e => { if (e.target instanceof HTMLImageElement) arrived(e.target); }, true);
-  document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) { delete e.target.dataset.wait; e.target.style.backgroundImage = ''; } }, true);
+  document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) delete e.target.dataset.wait; }, true);
   look(document.body);
 }
