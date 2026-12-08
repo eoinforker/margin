@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { extractColours } from '../../core/cover';
-import { Cite, Memory, MemoryEdits, Principle, addOwn, buildMemory, cleanEdits, pin, removeOwn, reword, strike } from '../../core/memory';
+import { Cite, Memory, MemoryEdits, Principle, accept, addOwn, buildMemory, cleanEdits, dismiss, pin, removeOwn, reword, strike } from '../../core/memory';
 import { AgentRead, agentConfigs } from '../../core/memorytools';
 import { roomsOf } from '../../core/rooms';
 import { Entry, isImageFile, iso } from '../../core/types';
@@ -60,6 +60,8 @@ export function MemoryPage({ state, scope: start, onClose, onOpen, toast }: { st
   const save = (next: MemoryEdits) => call('saveSettings', { memory: next });
   const never = (id: string, on: boolean) => { call('updateMany', [id], { neverShare: on }); toast(on ? 'Never shared with an agent, or on a page' : 'Can be shared again'); };
   const names = state.projects.filter(p => !p.archived).map(p => p.name);
+  // The optional second reading by a model: only with the person's own key, on this computer, when they ask.
+  const hasAI = !onWeb && state.settings.ai.provider !== 'none' && !!state.settings.ai.key;
 
   const onScroll = () => {
     const el = main.current; if (!el) return;
@@ -105,6 +107,7 @@ export function MemoryPage({ state, scope: start, onClose, onOpen, toast }: { st
             </ol>
             {!m.principles.length && <p className="mem-none">No principles yet. They come from whys: a few written reasons are enough to start.</p>}
             <AddPrinciple onAdd={text => { save(addOwn(edits, text, iso(new Date()), scope)); toast('Added, and pinned'); }} scope={scope} />
+            {hasAI && <ReadAgain scope={scope} provider={state.settings.ai.provider === 'anthropic' ? 'Claude' : 'Gemini'} toast={toast} />}
           </> })}
 
           {Section({ id: 'decisions', note: 'Decisions and turning points, with your reasons and what else was on the table.', children:
@@ -158,16 +161,41 @@ function PrincipleCard({ p, edits, save, cites }: { p: Principle; edits: MemoryE
         {editing
           ? <textarea autoFocus rows={2} aria-label="The principle, in your words" value={text} onChange={e => setText(e.target.value)} onBlur={done} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); done(); } if (e.key === 'Escape') { e.stopPropagation(); setText(p.text); setEditing(false); } }} />
           : <p className={p.said ? 'said big' : 'ghast'}>{p.struck ? <s>{p.text}</s> : p.text}</p>}
-        <div className="mem-p-acts">
+        {p.suggested ? <div className="mem-p-acts">
+          <button className="btn quiet" onClick={() => save(accept(edits, p.key))}>Accept</button>
+          <button className="btn quiet" onClick={() => save(dismiss(edits, p.key))}>Dismiss</button>
+        </div> : <div className="mem-p-acts">
           {!p.struck && <button className={`btn quiet ${p.pinned ? 'on' : ''}`} aria-pressed={!!p.pinned} onClick={() => save(pin(edits, p.key, !p.pinned))}>{p.pinned ? 'Pinned' : 'Pin'}</button>}
           {!p.struck && <button className="btn quiet" onClick={() => { setText(p.text); setEditing(true); }}>{own || p.edited ? 'Edit' : 'In my words'}</button>}
           {own ? <button className="btn quiet danger" onClick={() => save(removeOwn(edits, p.key))}>Remove</button>
             : <button className="btn quiet" onClick={() => save(strike(edits, p.key, !p.struck))}>{p.struck ? 'Put back' : 'Strike out'}</button>}
-        </div>
+        </div>}
       </div>
-      <span className="mem-basis">{p.struck ? 'Struck out: never given to an agent' : own ? p.basis : p.edited ? `In your words · ${p.basis}` : p.basis}{p.edited && !own && <> · <button className="mem-link" onClick={() => save(reword(edits, p.key, ''))}>Ghast’s words back</button></>}</span>
+      <span className="mem-basis">{p.suggested ? p.basis : p.struck ? 'Struck out: never given to an agent' : own ? p.basis : p.edited ? `In your words · ${p.basis}` : p.basis}{p.edited && !own && <> · <button className="mem-link" onClick={() => save(reword(edits, p.key, ''))}>Ghast’s words back</button></>}</span>
       {p.cites.length > 0 && !p.struck && cites(p.cites)}
     </li>
+  );
+}
+
+/** "Read it again with AI": asks once, says what is sent and where, and leaves what comes back as suggestions to accept one by one. */
+function ReadAgain({ scope, provider, toast }: { scope: string | null; provider: string; toast: (t: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState('');
+  const go = async () => {
+    setBusy(true); setSaid('');
+    const r = await call<{ suggested?: number; sent?: { count: number }; error?: string }>('memoryReadAgain', scope).catch(e => ({ error: String(e?.message ?? e) }));
+    setBusy(false);
+    if (r.error) { setSaid(r.error); return; }
+    const n = r.suggested ?? 0;
+    setSaid(n ? `${n} suggested principle${n === 1 ? '' : 's'} from ${r.sent?.count ?? 0} whys. Accept or dismiss each one above.` : `Nothing new came back from ${r.sent?.count ?? 0} whys.`);
+    if (n) toast(`${n} suggested`);
+  };
+  return (
+    <div className="mem-again">
+      <button className="btn" disabled={busy} onClick={go}>{busy ? 'Reading…' : 'Read it again with AI'}</button>
+      <p className="set-note">Sends the whys {scope ? `in ${scope}` : 'in your projects'} to {provider} with your key, never a block marked never share. What comes back is marked suggested and is not given to agents until you accept it.</p>
+      {said && <p className="set-note" role="status">{said}</p>}
+    </div>
   );
 }
 

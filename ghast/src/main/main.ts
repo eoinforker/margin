@@ -24,7 +24,7 @@ import { Sync } from './sync';
 import { Updates } from './update';
 import { aiOf, keeping, sealStored, sealed } from './vault';
 import { linkInArgs, linkRoute, parseLink, updateRow } from '../core/update';
-import { cleanEdits } from '../core/memory';
+import { READ_AGAIN_SYSTEM, cleanEdits, readAgainLines, readAgainPrompt, readSuggestions, suggest } from '../core/memory';
 import { AgentRead, READS_FILE, agentConfigs, callMemoryTool, narrow } from '../core/memorytools';
 import { validHex } from '../core/cover';
 import { commitTogether, decisionLog, directionOp, keepWhy, keptLine, logHTML, logMarkdown } from '../core/directions';
@@ -397,6 +397,29 @@ async function askPlan(question: string, scope: string | null) {
   }
 }
 
+/**
+ * The design memory read again by a model, only when the person asks and only with their key: it is sent one line
+ * per block in scope that has their words (date, title, why, what was not chosen), never a block marked never
+ * share. What comes back is kept as suggested principles, each citing the blocks it names, until the person
+ * accepts it; nothing is given to an agent before then. The reply says how many lines were sent, and where.
+ */
+async function memoryReadAgain(scope: string | null) {
+  const ai = aiOf(archive.settings);
+  if (ai.provider === 'none' || !ai.key) return { error: 'Set an AI key in Settings first.' };
+  const { lines, keys, count } = readAgainLines(archive.entries, scope);
+  if (count < 2) return { error: 'There are too few whys here to read again.' };
+  const sent = { count, provider: ai.provider };
+  try {
+    // Under test nothing leaves the computer: GHAST_FAKE_MEMORY_AI stands in for the model's reply.
+    const reply = testing && process.env.GHAST_FAKE_MEMORY_AI !== undefined ? process.env.GHAST_FAKE_MEMORY_AI : await planAsk(ai, READ_AGAIN_SYSTEM, readAgainPrompt(lines));
+    const got = readSuggestions(reply ?? '', keys, iso(new Date()), scope);
+    if (got.length) archive.saveSettings({ memory: suggest(cleanEdits(archive.settings.memory), got) });
+    return { suggested: got.length, sent };
+  } catch (e) {
+    return { error: aiErrorMessage(e), sent };
+  }
+}
+
 // MARK: Examples
 
 const EXAMPLES: ProjectMeta[] = [
@@ -680,6 +703,7 @@ function wireIPC() {
     },
     memoryPreview: (project?: string | null) => Promise.resolve().then(() => localPreview(project ?? null)).catch(fault),
     memoryReads: () => memoryReads(),
+    memoryReadAgain: (scope: string | null) => memoryReadAgain(typeof scope === 'string' ? scope : null),
     memoryTokens: () => Promise.resolve().then(() => online.memory('GET', '/api/memory/tokens')).catch(fault),
     memoryTokenCreate: (name: string, projects: string[] | '*', days: number) => Promise.resolve().then(() => online.memory('POST', '/api/memory/tokens', { name: String(name ?? ''), projects: projects === '*' ? '*' : Array.isArray(projects) ? projects.map(String) : [], days: Number(days) })).catch(fault),
     memoryTokenRevoke: (id: string) => Promise.resolve().then(() => online.memory('DELETE', `/api/memory/tokens/${String(id)}`)).catch(fault),
