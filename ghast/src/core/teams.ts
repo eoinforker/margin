@@ -63,7 +63,7 @@ export const mayInvite = (actor: Role, role: Role) => role !== 'owner' && (actor
 
 export const TEAM_NAME_MOST = 60;
 export function teamName(v: unknown): string {
-  return typeof v === 'string' ? v.replace(/[\x00-\x1f\x7f]/g, '').replace(/\s+/g, ' ').trim().slice(0, TEAM_NAME_MOST) : '';
+  return typeof v === 'string' ? v.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, TEAM_NAME_MOST) : '';
 }
 
 export const INVITE = { days: 14, mostDays: 30, mostUses: 100 };
