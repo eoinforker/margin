@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { Env, Options, createApp, slugify } from '../service/src/app';
+import { Env, Options, createApp, pictureType, slugify } from '../service/src/app';
 import { localEnv, readAssets, readMigrations, sqliteDB } from '../service/src/local';
 import { Mail, Mailer, resend } from '../service/src/mail';
 import { migrate, statements } from '../service/src/migrate';
@@ -996,5 +996,136 @@ describe('service: the public pages', () => {
   it('new handles cannot shadow the addresses the pages use', async () => {
     const call = fresh();
     for (const handle of ['fonts', 'feed', 'download']) expect((await call('POST', '/api/signup', { handle, email: `${handle}@example.com`, password: 'correct horse' })).status).toBe(400);
+  });
+});
+
+describe('service: as an attacker', () => {
+  it('stops admin guesses once the limit is reached, a right guess included', async () => {
+    const s = make({ ADMIN_SECRET: 'the admin secret' }, { rates: { adminIP: [2, 900] } });
+    for (let i = 0; i < 2; i++) expect((await s.call('GET', '/api/admin/reports', undefined, `guess ${i}`)).status).toBe(401);
+    // Before this, the limit only changed what a wrong guess was told: the right one still got in.
+    expect((await s.call('GET', '/api/admin/reports', undefined, 'the admin secret')).status).toBe(429);
+    // Another address is not locked out by it, and the window ends.
+    expect((await s.call('GET', '/api/admin/reports', undefined, 'the admin secret', 'application/json', { 'cf-connecting-ip': '203.0.113.9' })).status).toBe(200);
+    s.world.t += 901_000;
+    expect((await s.call('GET', '/api/admin/reports', undefined, 'the admin secret')).status).toBe(200);
+  });
+
+  it('stores a picture as what its bytes are, and refuses what is not a picture', async () => {
+    const { call, join } = make();
+    const token = await join('mira');
+    const put = (bytes: Uint8Array, type: string) => call('PUT', `/api/files/${createHash('sha256').update(bytes).digest('hex')}`, bytes, token, type);
+    const page = new TextEncoder().encode('<!doctype html><script>alert(1)</script>');
+    const refused = await put(page, 'image/png');
+    expect(refused.status).toBe(415);
+    expect(refused.data.notAPicture).toBe(true);
+    expect((await call('GET', `/files/${createHash('sha256').update(page).digest('hex')}`)).status).toBe(404);
+    // A PNG sent as a JPEG is kept, and served as the PNG it is.
+    expect((await put(PNG, 'image/jpeg')).status).toBe(200);
+    const got = await call('GET', `/files/${hash}`);
+    expect(got.headers.get('content-type')).toBe('image/png');
+    expect(got.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(got.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox");
+    for (const [bytes, type] of [[[0xff, 0xd8, 0xff, 0xe0, 1], 'image/jpeg'], [[...Buffer.from('GIF89a'), 1], 'image/gif'], [[...Buffer.from('RIFF\0\0\0\0WEBPVP8 '), 1], 'image/webp']] as [number[], string][]) {
+      const b = Uint8Array.from(bytes);
+      expect((await put(b, 'image/png')).status).toBe(200);
+      expect((await call('GET', `/files/${createHash('sha256').update(b).digest('hex')}`)).headers.get('content-type')).toBe(type);
+    }
+    expect(pictureType(new TextEncoder().encode('RIFF....WAVE'))).toBeNull();
+    expect(pictureType(new Uint8Array(0))).toBeNull();
+  });
+
+  it('stops reading a body that is too big, whatever its Content-Length says', async () => {
+    const { env } = make();
+    const app = createApp(env, { log: () => {} });
+    const token = (await (await app(new Request('https://ghast.test/api/signup', { method: 'POST', body: JSON.stringify({ handle: 'mira', email: 'mira@example.com', password: 'correct horse' }) }))).json() as any).token;
+    // A stream with no end and no length: the service must give up by itself.
+    let sent = 0, cancelled = false;
+    const endless = () => new ReadableStream<Uint8Array>({ pull(c) { sent += 1 << 20; c.enqueue(new Uint8Array(1 << 20)); }, cancel() { cancelled = true; } });
+    const big = await app(new Request(`https://ghast.test/api/files/${hash}`, { method: 'PUT', headers: { authorization: `Bearer ${token}`, 'content-type': 'image/png' }, body: endless(), duplex: 'half' } as RequestInit));
+    expect(big.status).toBe(413);
+    expect(cancelled).toBe(true);
+    expect(sent).toBeLessThan(14 << 20);
+    sent = 0; cancelled = false;
+    const words = await app(new Request('https://ghast.test/api/login', { method: 'POST', body: endless(), duplex: 'half' } as RequestInit));
+    expect(words.status).toBe(413);
+    expect(sent).toBeLessThan(7 << 20);
+  });
+
+  it('never puts what the account’s maker typed into an email', async () => {
+    const { call, world } = make({ MAIL_FROM: 'Ghast <hello@ghast.test>' });
+    // An account made with someone else's address, named to look like a message from Ghast.
+    const lure = 'Your account is locked. Go to https://evil.example/unlock';
+    await call('POST', '/api/signup', { handle: 'mira', email: 'victim@example.com', password: 'correct horse', name: lure });
+    await call('POST', '/api/password/forgot', { email: 'victim@example.com' });
+    expect(world.mails).toHaveLength(2);
+    for (const m of world.mails) {
+      expect(m.to).toBe('victim@example.com');
+      expect(m.text).not.toContain('evil.example');
+      expect(m.text).toContain('@mira');
+      expect(m.text.match(/https?:\/\/\S+/g)).toEqual([expect.stringMatching(/^https:\/\/ghast\.test\/(verify|reset)\?token=[\w-]+$/)]);
+    }
+  });
+
+  it('answers a forgotten password before it looks the address up, where the host can finish work afterwards', async () => {
+    const later: Promise<unknown>[] = [];
+    // A sender that takes as long as the test says: the answer must not wait for it.
+    let open = () => {}, slow = false;
+    const gate = new Promise<void>(r => { open = r; }), sent: Mail[] = [];
+    const mail: Mailer = { configured: true, name: 'slow', send: async m => { if (slow) await gate; sent.push(m); } };
+    const { call, world } = make({ MAIL_FROM: 'Ghast <hello@ghast.test>' }, { mail, defer: w => { later.push(w); } });
+    world.mails = sent;
+    await call('POST', '/api/signup', { handle: 'mira', email: 'mira@example.com', password: 'correct horse' });
+    sent.length = 0; slow = true;
+    const known = await call('POST', '/api/password/forgot', { email: 'mira@example.com' });
+    // The answer is back while the email is still going out: its timing can't tell an account from none.
+    expect(known.status).toBe(200);
+    expect(sent).toHaveLength(0);
+    const unknown = await call('POST', '/api/password/forgot', { email: 'nobody@example.com' });
+    expect(known.data).toEqual(unknown.data);
+    expect(later).toHaveLength(2);
+    open();
+    await Promise.all(later);
+    expect(world.mails.map(m => m.to)).toEqual(['mira@example.com']);
+    // The link that arrives afterwards works.
+    expect((await call('POST', '/api/password/reset', { token: linkToken(world.mails[0]), password: 'a new password' })).status).toBe(200);
+  });
+
+  it('sends its answers with headers that keep browsers from guessing', async () => {
+    const { call, join } = make();
+    await join('mira');
+    const api = await call('GET', '/api/status');
+    expect(api.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(api.headers.get('strict-transport-security')).toBe('max-age=31536000');
+    const page = await call('GET', '/mira');
+    expect(page.headers.get('strict-transport-security')).toBe('max-age=31536000');
+    expect(page.headers.get('content-security-policy')).toContain("default-src 'none'");
+    expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+  });
+
+  it('escapes what people type everywhere a page or a feed shows it', async () => {
+    const { call, join } = make();
+    const token = await join('mira');
+    const bad = '"><script>alert(1)</script><img src=x onerror=alert(1)>';
+    await call('PATCH', '/api/me', { name: bad, bio: bad }, token);
+    await call('PUT', `/api/files/${hash}`, PNG, token, 'image/png');
+    const blocks = [
+      { id: bad, title: bad, why: bad, kind: bad, body: bad, project: bad, link: 'javascript:alert(1)', file: hash, w: '"><script>', h: 1, via: { handle: bad, slug: bad, id: bad } },
+      { id: 'two', title: bad, kind: 'note', body: bad, link: 'https://example.com/"><script>alert(1)</script>' },
+    ];
+    expect((await call('PUT', '/api/rooms/brand', { title: bad, note: bad, blocks }, token)).status).toBe(200);
+    const pages = ['/', '/mira', '/mira/brand', `/mira/brand/${encodeURIComponent(bad)}`, '/mira/brand/two', '/report/mira/brand', '/mira/feed.xml', '/mira/brand/feed.xml', '/sitemap.xml'];
+    for (const p of pages) {
+      const r = await call('GET', p);
+      expect(r.status, p).toBe(200);
+      expect(r.data, p).not.toMatch(/<script|<img src=x|javascript:/i);
+    }
+    // The JSON feed carries HTML as a string; inside it the same text is escaped.
+    const feed = (await call('GET', '/mira/brand/feed.json')).data;
+    for (const i of feed.items) { expect(i.content_html).not.toMatch(/<script|<img src=x|javascript:/i); expect(i.external_url ?? '').not.toMatch(/^javascript:/i); }
+    // Addresses with tricks in them find nothing rather than something else.
+    for (const p of ['/files/..%2f..%2fetc%2fpasswd', '/files/' + 'g'.repeat(64), '/fonts/..%2f..%2fwrangler.toml', '/%2e%2e/%2e%2e/etc/passwd', '/mira/brand/%00'])
+      expect((await call('GET', p)).status, p).toBe(404);
+    expect((await call('GET', '/%E0%A4%A')).status).toBe(400);
   });
 });
