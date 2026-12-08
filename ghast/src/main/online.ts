@@ -13,6 +13,10 @@ import { Entry, KIND_LABEL, displayTitle, newEntry } from '../core/types';
 export interface Account { url: string; handle: string; name: string }
 export interface RemoteBlock { id: string; title: string; why: string; kind: string; body: string; link: string; project: string; madeAt: string; file: string; w?: number; h?: number; via?: { handle: string; slug: string; id: string } }
 
+/** Why the service didn't answer as hoped: it couldn't be reached, the session is over, the thing is gone, or it said no. */
+export type Trouble = 'unreachable' | 'signed-out' | 'missing' | 'refused';
+const trouble = (message: string, code: Trouble) => Object.assign(new Error(message), { code });
+
 /** Where the Ghast service lives. Tests never reach it: they run their own copy. */
 const SERVICE = 'https://ghast.eoinfr7.workers.dev';
 
@@ -49,10 +53,10 @@ export class Online {
         method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(raw ? { 'content-type': raw.type } : body !== undefined ? { 'content-type': 'application/json' } : {}) },
         body: raw ? new Uint8Array(raw.bytes) : body !== undefined ? JSON.stringify(body) : undefined,
       });
-    } catch { throw new Error('Ghast couldn’t reach the service. Check the address and your connection.'); }
+    } catch { throw trouble('Ghast couldn’t reach the service. Check the address and your connection.', 'unreachable'); }
     const data: any = await res.json().catch(() => ({}));
-    if (res.status === 401 && token && pathname !== '/api/login') { this.forget(); throw new Error('You’ve been signed out. Sign in again.'); }
-    if (!res.ok) throw new Error(data.error || `The service answered ${res.status}.`);
+    if (res.status === 401 && token && pathname !== '/api/login') { this.forget(); throw trouble('You’ve been signed out. Sign in again.', 'signed-out'); }
+    if (!res.ok) throw trouble(data.error || `The service answered ${res.status}.`, res.status === 404 || res.status === 410 ? 'missing' : res.status >= 500 ? 'unreachable' : 'refused');
     return data;
   }
   private base(): string { const a = this.account; if (!a) throw new Error('Sign in first.'); return a.url; }

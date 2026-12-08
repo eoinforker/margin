@@ -66,19 +66,71 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     await win.locator('.dock .lib').click(); await tab('People');
     await win.locator('.people .chan-card', { hasText: 'Brand guidelines' }).click();
     await until('remote room shows blocks', async () => (await win.locator('.people .block').count()) === 3); await pic('svc-room');
+    // A block opens as a page of its own: the picture large, the owner's why marked as theirs, the room it sits in.
     const before = (await win.evaluate(() => window.ghast.call('state'))).entries.length;
-    await win.locator('.people .block').first().click(); await pic('svc-keep');
-    await win.locator('.pop.menu .pop-row', { hasText: 'Connect to Brand guidelines' }).click();
+    await win.locator('.people .block').first().click();
+    await win.waitForSelector('.rblock .rb-side h2');
+    assert.equal(await win.locator('.rblock .focus-nav .pos').innerText(), '1 of 3');
+    assert.equal(await win.locator('.rblock .rb-side h2').innerText(), room.blocks[0].title);
+    if (room.blocks[0].why.trim()) assert.match(await win.locator('.rb-why').innerText(), /in @mira’s words/i);
+    assert.match(await win.locator('.rblock .f-conns button').first().innerText(), /Brand guidelines/);
+    await pic('svc-block'); step('a block from someone else’s room opens as a page');
+    await win.keyboard.press('ArrowRight'); await until('next block in the room', async () => (await win.locator('.rblock .focus-nav .pos').innerText()) === '2 of 3');
+    await win.keyboard.press('ArrowLeft'); await until('back to the first', async () => (await win.locator('.rblock .focus-nav .pos').innerText()) === '1 of 3');
+    await win.locator('.rb-keep .pop-row', { hasText: 'Brand guidelines' }).click(); await pic('svc-keep');
     const state = await until('block kept', async () => { const s = await win.evaluate(() => window.ghast.call('state')); return s.entries.length === before + 1 ? s : null; });
     const kept = state.entries.find(e => e.via);
     assert.equal(kept.via.handle, 'mira'); assert.equal(kept.sourceApp, '@mira');
     assert.ok(state.themes['@rooms'].groups[0].ids.includes(kept.id));
     assert.equal(state.settings.service, undefined, 'the token never reaches the window'); step('keep someone else’s block, with where it came from');
+    await win.keyboard.press('Escape'); await until('back in the room', async () => (await win.locator('.people .blocks .block').count()) === 3);
+    // The same from the menu, without opening it.
+    await win.locator('.people .block').nth(1).click({ button: 'right' }); await win.locator('.pop.menu .pop-row', { hasText: 'Keep in' }).click();
+    await until('a second block kept', async () => (await win.evaluate(() => window.ghast.call('state'))).entries.length === before + 2);
     await win.locator('.room-head .link').click(); await pic('svc-person');
     await win.locator('.room-head .btn', { hasText: 'Follow' }).click();
     await until('following', async () => (await (await fetch(base + '/api/u/mira')).json()).followers === 1);
     await win.locator('.room-head .link').click(); await win.locator('.people-seg button', { hasText: 'Following' }).click();
     await win.waitForSelector('.people .chan-card'); await pic('svc-following'); step('follow, and see it in Following');
+
+    // Jon makes the room he kept things in public, so Mira's block shows where it was connected.
+    await tab('Rooms'); await win.locator('.chan-card.room-card').click();
+    // (On this one computer it is the room Mira published, so the button offers to update it; it goes up under his name.)
+    await win.locator('.room .btn', { hasText: 'Update public room' }).click();
+    await until('jon’s room is public', async () => (await fetch(base + '/api/u/jon/brand-guidelines')).ok);
+    const view = await (await fetch(`${base}/api/u/mira/brand-guidelines/${encodeURIComponent(room.blocks[0].id)}`)).json();
+    assert.equal(view.rooms.length, 1); assert.equal(view.rooms[0].handle, 'jon');
+
+    // Signed out: Explore still works and says so; Following asks for an account and nothing else does.
+    await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign out' }).click();
+    await tab('People'); await win.waitForSelector('.people .chan-card');
+    assert.match(await win.locator('.people-state').innerText(), /without an account/);
+    await pic('svc-signed-out');
+    await win.locator('.people-seg button', { hasText: 'Following' }).click();
+    await win.waitForSelector('.empty'); assert.match(await win.locator('.empty').innerText(), /Sign in to follow people/); step('signed out: looking still works, following asks for an account');
+
+    // Mira comes back, sees who follows her, and changes what her page says.
+    await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to share rooms' }).click();
+    { const f = win.locator('.acct input'); await f.nth(1).fill('mira'); await f.nth(2).fill('correct horse battery'); await win.locator('.acct .btn.primary').click(); await until('signed in again', async () => !(await win.locator('.sheet').count())); }
+    await win.locator('.people-bar button.people-state').click();
+    await win.waitForSelector('.fans .chip'); assert.match(await win.locator('.fans').innerText(), /Jon Bell/);
+    await win.locator('.room-head .btn', { hasText: 'Edit profile' }).click();
+    await win.locator('.me-edit input').fill('Mira O.'); await win.locator('.me-edit textarea').fill('Type, mostly. Lowercase, always.'); await pic('svc-edit-profile');
+    await win.locator('.me-edit .btn.primary').click();
+    await until('profile saved', async () => { const p = await (await fetch(base + '/api/u/mira')).json(); return p.name === 'Mira O.' && p.bio === 'Type, mostly. Lowercase, always.'; });
+    await until('the page shows it', async () => /Mira O\./.test(await win.locator('.room-head h2').innerText()));
+    assert.equal((await win.evaluate(() => window.ghast.call('state'))).account.name, 'Mira O.'); await pic('svc-me'); step('edit your own profile, and see who follows you');
+    // Her block, opened: it says where it was connected.
+    await win.locator('.people .chan-card', { hasText: 'Brand guidelines' }).click(); await win.locator('.people .block').first().click();
+    await win.waitForSelector('.rb-mine'); await until('connections listed', async () => (await win.locator('.rblock .f-conns button').count()) === 2);
+    assert.match(await win.locator('.rblock .f-conns').innerText(), /@jon/); await pic('svc-block-connected'); step('a block says where it was connected');
+
+    // The session ends somewhere else: the page says so, once, and offers the way back in.
+    await fetch(base + '/api/logout/all', { method: 'POST', headers: { authorization: 'Bearer ' + (await (await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'mira', password: 'correct horse battery' }) })).json()).token, 'content-type': 'application/json' }, body: '{}' });
+    await tab('People'); await win.locator('.people-seg button', { hasText: 'Following' }).click();
+    await until('says signed out', async () => /Signed out/.test(await win.locator('.empty').innerText()));
+    assert.equal((await win.evaluate(() => window.ghast.call('state'))).account, null); await pic('svc-session-over'); step('a session ended elsewhere is said plainly');
+    errors.splice(0, errors.length, ...errors.filter(e => !/401/.test(e)));
     assert.deepEqual(errors, []);
     console.log('\nAll service checks passed.');
   } finally { if (app) await app.close().catch(() => {}); server.kill(); }

@@ -45,7 +45,8 @@ let island: Island;
 let sources: Sources;
 let online: Online;
 let updates: Updates | undefined;
-const fault = (e: unknown) => ({ error: e instanceof Error ? e.message : 'Something went wrong.' });
+// What went wrong, in words, and for the service also in kind (unreachable, signed-out, missing), so the window can say the right thing.
+const fault = (e: unknown) => ({ error: e instanceof Error ? e.message : 'Something went wrong.', ...(typeof (e as any)?.code === 'string' ? { code: (e as any).code as string } : {}) });
 let front: FrontTracker;
 let doubleTapOn = false;
 let quitting = false;

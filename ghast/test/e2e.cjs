@@ -238,6 +238,90 @@ async function until(what, fn, ms = 8000) {
   await win.keyboard.press('Escape');
   step('ask');
 
+  // The themes map. An offer under a group is only an offer: one is taken, one is turned down for good.
+  await win.locator('.dock .proj').click(); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click();
+  await win.locator('.tabs button', { hasText: 'Themes' }).click(); await win.waitForSelector('.map .pin');
+  const board = async () => (await state()).themes['Umbrella'];
+  assert.equal(await board(), undefined, 'offering moves nothing and saves nothing');
+  const group = async id => (await board())?.groups.find(g => g.id === id);
+  const offering = win.locator('.cluster:has(.c-offer)').first();
+  const gid = await offering.getAttribute('data-group'), had = Number(await offering.locator('header span').innerText());
+  const offered = Number((await offering.locator('.c-offer-line span').innerText()).split(' ')[0]);
+  await offering.locator('.c-offer-line').hover(); await win.waitForSelector('.c-offer-look button');
+  assert.equal(await win.locator('.c-offer-look button').count(), offered);
+  assert.equal(await win.locator('.pin.lit').count(), offered, 'the offered captures light up where they are');
+  await pic(win, 'e2e-map-offer');
+  await win.locator('.c-offer-look button').first().click();
+  await until('one offer taken', async () => (await group(gid))?.ids.length === had + 1);
+  await win.mouse.move(700, 130);
+  const other = win.locator(`.cluster:has(.c-offer):not([data-group="${gid}"])`).first(), oid = await other.getAttribute('data-group');
+  await other.locator('.c-offer-line').hover(); await other.locator('.c-offer-line .no').click();
+  await until('an offer turned down is remembered', async () => ((await group(oid))?.skipped ?? []).length > 0);
+  assert.equal(await win.locator(`.cluster[data-group="${oid}"] .c-offer`).count(), 0);
+  // A box takes two captures; dragging one of them brings the other to the group it is dropped on.
+  const from = (await board()).groups.find(g => g.ids.length >= 4), to = (await board()).groups.find(g => g.id !== from.id && g.ids.length >= 2);
+  const boxOfPin = id => win.locator(`.pin[data-id="${id}"]`).boundingBox();
+  const p1 = await boxOfPin(from.ids[0]), p2 = await boxOfPin(from.ids[1]);
+  await win.keyboard.press('v');
+  await win.mouse.move(Math.min(p1.x, p2.x) - 8, Math.min(p1.y, p2.y) - 8); await win.mouse.down();
+  await win.mouse.move(Math.max(p1.x, p2.x) + 20, Math.min(p1.y, p2.y) + 16, { steps: 4 });
+  assert.equal(await win.locator('.band').count(), 1);
+  await win.mouse.up();
+  await until('two selected', async () => (await win.locator('.pin.sel').count()) === 2);
+  assert.match(await win.locator('.selbar b').innerText(), /^2 selected/);
+  await pic(win, 'e2e-map-box');
+  const dest = await win.locator(`.cluster[data-group="${to.id}"]`).boundingBox();
+  await win.mouse.move(p1.x + 20, p1.y + 20); await win.mouse.down(); await win.mouse.move(p1.x + 60, p1.y + 60, { steps: 3 }); await win.mouse.move(dest.x + dest.width / 2, dest.y + dest.height / 2, { steps: 6 });
+  assert.match(await win.locator('.map-count').innerText(), new RegExp('^2 to ' + to.title));
+  await win.mouse.up();
+  await until('the selection moved together', async () => { const g = await group(to.id); return g.ids.includes(from.ids[0]) && g.ids.includes(from.ids[1]); });
+  assert.deepEqual((await group(from.id)).skipped.sort(), from.ids.slice(0, 2).sort(), 'what was dragged out is not offered back');
+  await win.keyboard.press('Escape'); await until('Escape lets the selection go', async () => !(await win.locator('.pin.sel').count()));
+  await win.keyboard.press('h');
+  // A note, written on the map; the pictures make room for it.
+  const top0 = (await boxOfPin(to.ids[0])).y;
+  await win.locator(`.cluster[data-group="${to.id}"] header`).hover(); await win.locator(`.cluster[data-group="${to.id}"] .c-add`).click();
+  await win.keyboard.type('Everything that asks for attention.'); await win.keyboard.press('Enter');
+  await until('the note is kept', async () => (await group(to.id)).note === 'Everything that asks for attention.');
+  await until('pictures move down for it', async () => (await boxOfPin(to.ids[0])).y > top0 + 8);
+  // Every group by name, and the whole map small.
+  await win.locator('.map-tools button', { hasText: 'Groups' }).click();
+  assert.equal(await win.locator('.map-groups button').count(), (await board()).groups.length);
+  assert.match(await win.locator('.map-groups').innerText(), /Everything that asks for attention\./);
+  assert.equal(await win.locator('.map-mini rect.g').count(), (await board()).groups.length);
+  await pic(win, 'e2e-map-groups');
+  await win.locator('.map-groups button').nth(1).click();
+  await until('zoomed to a group, large enough to read', async () => parseInt(await win.locator('.map-tools .pct').innerText(), 10) >= 90);
+  step('themes map: offers, a box, a selection dragged, a note, the overview');
+
+  // Rooms: what a room is for changes how an agent is handed it, and the window shows those words.
+  await win.locator('.dock .lib').click(); await win.locator('.tabs button', { hasText: 'Rooms' }).click();
+  await win.locator('.chan-card.room-card', { hasText: 'Keepers' }).click();
+  assert.equal(await win.locator('.room-kind .seg button.on').innerText(), 'Collection');
+  const rooms = async () => (await state()).themes['@rooms'].groups;
+  const keepers = (await rooms()).find(r => r.title === 'Keepers');
+  const three = (await state()).entries.filter(e => e.project === 'Test' && e.imageFile).slice(0, 3).map(e => e.id);
+  await call('saveThemes', '@rooms', { groups: (await rooms()).map(r => r.id === keepers.id ? { ...r, ids: three } : r), touched: true });
+  await until('blocks in the room', async () => (await win.locator('.room .block').count()) === 3);
+  await win.locator('.room-kind .seg button', { hasText: 'Guidelines' }).click();
+  await until('the kind is kept', async () => (await rooms()).find(r => r.id === keepers.id).kind === 'guidelines');
+  await win.locator('.room .btn', { hasText: 'See what’s sent' }).click(); await win.waitForSelector('.ctx .n');
+  assert.match(await win.locator('.ctx').innerText(), /^Guidelines: "Keepers" \(from Ghast, 3 blocks\)\./);
+  assert.equal(await win.locator('.ctx .n').count(), 3);
+  await pic(win, 'e2e-room-context');
+  await win.locator('.ctx-kind .seg button', { hasText: 'References' }).click();
+  await until('the words change with the kind', async () => /^References: "Keepers"[\s\S]*Take the idea, not the thing/.test(await win.locator('.ctx').innerText()));
+  const handed = await call('roomContext', keepers.id);
+  assert.ok(handed.indexOf(`1. `) < handed.indexOf(`2. `) && handed.includes(path.join(home, 'images')), 'in the room’s order, with paths an agent can open');
+  await win.locator('.ctx-sheet footer .btn.primary').click(); await until('copied and closed', async () => !(await win.locator('.ctx-sheet').count()));
+  // A cover is chosen from the block's menu, and leads the room's card.
+  await win.locator('.room .block').nth(2).click({ button: 'right' }); await win.locator('.pop.menu .pop-row', { hasText: 'Use as the room’s cover' }).click();
+  const cover = await until('the cover is kept', async () => (await rooms()).find(r => r.id === keepers.id).cover);
+  await win.locator('.room .link', { hasText: 'All rooms' }).click();
+  assert.equal(await win.locator('.chan', { has: win.locator('.room-card', { hasText: 'Keepers' }) }).locator('.block').first().getAttribute('data-id'), cover);
+  await pic(win, 'e2e-rooms');
+  step('rooms: a kind, what an agent receives, a cover');
+
   // Telling: every lens renders, and the handoff folder has what an agent needs.
   for (const lens of ['agent', 'update', 'craft', 'strategy', 'visual', 'range', 'talk', 'film']) {
     const r = await call('tell', 'Test', lens, lens === 'talk' ? 'html' : 'md');
@@ -254,10 +338,15 @@ async function until(what, fn, ms = 8000) {
   // The MCP server reads the same archive.
   const mcp = path.join(__dirname, '..', 'dist', 'mcp.js');
   const req = [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } } },
-    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'get_context', arguments: { project: 'Test' } } }].map(x => JSON.stringify(x)).join('\n') + '\n';
+    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'get_context', arguments: { project: 'Test' } } },
+    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_rooms', arguments: {} } },
+    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'get_room', arguments: { room: 'keepers' } } }].map(x => JSON.stringify(x)).join('\n') + '\n';
   await app.close();
   const out = execFileSync(process.execPath, [mcp], { input: req, env: { ...process.env, GHAST_ARCHIVE: home } }).toString().trim().split('\n').map(l => JSON.parse(l));
   assert.match(out[1].result.content[0].text, /tighter crop/);
+  // An agent that reads a room by name gets the words the window showed.
+  assert.match(out[2].result.content[0].text, /- Keepers \(references\): 3 blocks/);
+  assert.equal(out[3].result.content[0].text, handed);
   step('mcp');
 
   assert.deepEqual(errors, [], 'no console errors');
