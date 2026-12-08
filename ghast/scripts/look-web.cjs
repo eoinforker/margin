@@ -62,7 +62,11 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await tab('Tell'); await shot('09-tell');
   await tab('Decisions'); await shot('09-decisions');
   await tab('Blocks');
-  await page.locator('.fab').click(); await shot('10-add'); await page.keyboard.press('Escape');
+  await page.locator('.fab').click(); await shot('10-add');
+  // The note and its why in one card.
+  await page.locator('.pop.add .pop-row', { hasText: 'Write a note' }).click();
+  await page.locator('.pop.compose .cp-note').fill('Lowercase wordmark, always.'); await page.locator('.pop.compose .cp-why textarea').fill('Capitals shout, and the brand never does.');
+  await shot('10-compose'); await page.keyboard.press('Escape');
   await page.locator('.dock .me').click(); await shot('11-me'); await page.keyboard.press('Escape');
   // Design memory, and a team: made from the dock's switcher, its page opened.
   await page.locator('.dock .me').click(); await page.locator('.me-menu .pop-row', { hasText: 'Design memory' }).click(); await page.waitForSelector('.settings.memory'); await shot('11-memory'); await page.keyboard.press('Escape');

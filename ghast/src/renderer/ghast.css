@@ -93,8 +93,15 @@ select, .sheet input.wide { background: var(--paper); box-shadow: inset 0 0 0 1p
 .pop-line.sync-line { padding: 4px 9px 6px; color: var(--ink2); } .pop-line.sync-line em { font: 400 12px var(--sans); font-style: normal; letter-spacing: .02em; color: var(--ink3); text-align: right; font-variant-numeric: tabular-nums }
 .pop-line.update { padding: 6px 6px 6px 11px; margin: 0 0 4px; border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; } .pop-line.update .btn { padding: 4px 11px; font-size: 12px; }
 .pop.view-menu { position: fixed; right: 20px; top: 58px; width: 250px; --from: 80% 0; } .seg.wide { display: flex; margin: 0 3px 2px; } .seg.wide button { flex: 1; text-align: center; }
-.pop.add { width: 250px; --from: 100% 100%; } .pop.compose { width: 340px; padding: 10px; gap: 8px; }
+.pop.add { width: 250px; --from: 100% 100%; } .pop.compose { width: 380px; padding: 10px; gap: 8px; }
 .compose textarea, .compose input { width: 100%; border: 0; resize: none; outline: none; background: var(--fill2); border-radius: var(--r); padding: 10px 12px; font-size: 14px; } .compose textarea { font: italic 17px/1.35 var(--serif); } .compose .row { justify-content: space-between; }
+/* The why under the note or the link: a line in the person's italic, quieter than the thing it explains, with its word before it. */
+.compose .cp-why { display: flex; align-items: baseline; gap: 10px; padding: 2px 12px 4px; border-radius: var(--r); transition: background var(--t-quick) var(--ease); }
+.compose .cp-why > span { flex: none; font: 500 12px var(--sans); color: var(--ink3); }
+.compose .cp-why textarea { flex: 1; min-width: 0; padding: 6px 0; background: none; font: italic 16px/1.35 var(--serif); color: var(--ink); field-sizing: content; min-height: calc(1.35em + 12px); max-height: 7lh; }
+.compose .cp-why textarea::placeholder { color: var(--ink3); }
+.compose .cp-why:focus-within { background: var(--fill2); }
+.compose .cp-why textarea:focus { box-shadow: none; background: none; }
 
 /* A channel: what it is, set out in ruled columns, then its blocks. */
 .channel, .home { padding: 0 64px 160px; height: auto; overflow: visible; }

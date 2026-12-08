@@ -125,11 +125,15 @@ const PASSWORD = 'correct horse battery';
     // MARK: Adding: a note, a link, a picture chosen, a picture dropped, a picture and words pasted
 
     await mira.page.locator('.pop.add .pop-row', { hasText: 'Write a note' }).click();
-    await mira.page.locator('.pop.compose textarea').fill('Lowercase wordmark, always.');
+    // The why is in the same card: write the note, say why, Keep. No second page.
+    await mira.page.locator('.pop.compose .cp-note').fill('Lowercase wordmark, always.');
+    await mira.page.locator('.pop.compose .cp-why textarea').fill('Capitals shout, and the brand never does.');
     await mira.page.locator('.pop.compose .btn.primary').click();
-    await mira.toast('Kept in Inbox');
+    await mira.toast('Kept in Inbox, with its why');
+    await until('the note is kept with its why', async () => (await mira.state()).entries.some(e => e.body === 'Lowercase wordmark, always.' && e.rationale === 'Capitals shout, and the brand never does.' && e.keptAt));
     await mira.page.locator('.fab').click(); await mira.page.locator('.pop.add .pop-row', { hasText: 'Paste a link' }).click();
-    await mira.page.locator('.pop.compose input').fill('are.na/blocks'); await mira.page.keyboard.press('Enter');
+    assert.equal(await mira.page.locator('.pop.compose .cp-why textarea').inputValue(), '', 'a new card starts with no why');
+    await mira.page.locator('.pop.compose .cp-link').fill('are.na/blocks'); await mira.page.keyboard.press('Enter');
     await until('the link is kept', async () => (await mira.state()).entries.some(e => e.kind === 'link' && /are\.na\/blocks/.test(e.link)));
     await mira.page.locator('.fab').click();
     const chooser = mira.page.waitForEvent('filechooser');

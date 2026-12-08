@@ -532,14 +532,14 @@ async function until(what, fn, ms = 8000) {
     // Words that are no address are not kept as a link; what was typed stays to be put right.
     await project('Test'); const n = (await state()).entries.length;
     await win.locator('.fab').click(); await win.locator('.pop.add .pop-row', { hasText: 'Paste a link' }).click();
-    await win.locator('.compose input').fill('not an address at all'); await win.keyboard.press('Enter');
+    await win.locator('.compose .cp-link').fill('not an address at all'); await win.keyboard.press('Enter');
     await until('said', async () => /doesn’t read as a web address/.test(await toast()));
-    assert.equal((await state()).entries.length, n); assert.equal(await win.locator('.compose input').inputValue(), 'not an address at all');
-    await win.locator('.compose input').fill('example.com/reference'); await win.keyboard.press('Enter');
+    assert.equal((await state()).entries.length, n); assert.equal(await win.locator('.compose .cp-link').inputValue(), 'not an address at all');
+    await win.locator('.compose .cp-link').fill('example.com/reference'); await win.keyboard.press('Enter');
     await until('an address is kept', async () => (await state()).entries.find(e => e.link === 'https://example.com/reference'));
     // A note of one unbroken word wraps inside its block instead of running out of it.
     await win.locator('.fab').click(); await win.locator('.pop.add .pop-row', { hasText: 'Write a note' }).click();
-    await win.locator('.compose textarea').fill('Unbroken'.repeat(60)); await win.keyboard.press('Control+Enter');
+    await win.locator('.compose .cp-note').fill('Unbroken'.repeat(60)); await win.keyboard.press('Control+Enter');
     const words = win.locator('.channel .b-words p', { hasText: 'UnbrokenUnbroken' }); await words.waitFor();
     assert.ok(await words.evaluate(p => p.scrollWidth <= p.clientWidth + 1), 'long words wrap');
 

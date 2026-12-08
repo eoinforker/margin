@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { answer as answerAsk, planFor, sentNote, withModel } from '../core/ask';
 import { detectURL } from '../core/detect';
+import { keepWhy } from '../core/directions';
 import { blockItem } from '../core/palette';
 import { questionsFor } from '../core/questions';
 import { keepsakesFrom } from '../core/rewards';
@@ -82,6 +83,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const [where, setWhere] = useState<Where>(linked ?? { at: 'explore' });
   const [pop, setPop] = useState<Pop>(null);
   const [draft, setDraft] = useState('');
+  // The why that goes with a note or a link, kept in the same breath (Things' quick entry: one card holds it all).
+  const [draftWhy, setDraftWhy] = useState('');
   const [opts, setOpts] = useState<ViewOptions>(DEFAULT_VIEW);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   // A block to open straight into the export studio, from its menu.
@@ -249,15 +252,18 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const saveDraft = async () => {
     const text = draft.trim();
     if (!text || !current) return;
+    // The why, if one was written, is kept as a why is kept anywhere else: with the moment it was given.
+    const why = draftWhy.trim() ? keepWhy({ rationale: '' }, draftWhy, Date.now()) : {};
     if (pop === 'link') {
       // Only an address is kept as a link; anything else would be a block that opens nothing.
       const link = detectURL(text);
       if (!link) { toast('That doesn’t read as a web address. Plain words can be kept as a note.'); return; }
-      await call('addNote', current, { kind: 'link', link, label: text.replace(/^https?:\/\//i, '') });
+      await call('addNote', current, { kind: 'link', link, label: text.replace(/^https?:\/\//i, ''), ...why });
     }
-    else await call('addNote', current, { kind: 'note', body: text });
-    setDraft(''); setPop(null); toast(`Kept in ${current}`);
+    else await call('addNote', current, { kind: 'note', body: text, ...why });
+    setDraft(''); setDraftWhy(''); setPop(null); toast(why.rationale ? `Kept in ${current}, with its why` : `Kept in ${current}`);
   };
+  const compose = (w: 'note' | 'link') => { setDraft(''); setDraftWhy(''); setPop(w); };
   // Deleting, moving and connecting are not asked about: each says what it did and can be taken back.
   // A step that says how to do it again can be redone (Ctrl/⌘ Shift Z) until something new is done.
   type Step = () => Promise<string | void> | string | void;
@@ -415,8 +421,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
       ...LIB.map((t): Cmd => ({ id: 'lib:' + t.id, kind: 'view', title: t.name, sub: 'Library', words: 'library view all', run: lib_(t.id) })),
       ...(web ? [] : [{ id: 'do:capture', kind: 'action' as const, title: 'Capture an area', icon: I.camera, hint: state.gesture, words: 'screenshot shoot grab picture', run: () => call('shoot') },
         { id: 'do:record', kind: 'action' as const, title: 'Record an area', icon: I.rec, words: 'film video screen recording', run: () => call('record') }]),
-      { id: 'do:note', kind: 'action', title: 'Write a note', icon: I.note, sub: current ? `Into ${current}` : undefined, words: 'new note text', run: () => { setFocus(null); setDraft(''); setPop('note'); } },
-      { id: 'do:link', kind: 'action', title: 'Paste a link', icon: I.link, sub: current ? `Into ${current}` : undefined, words: 'new website url bookmark', run: () => { setFocus(null); setDraft(''); setPop('link'); } },
+      { id: 'do:note', kind: 'action', title: 'Write a note', icon: I.note, sub: current ? `Into ${current}` : undefined, words: 'new note text', run: () => { setFocus(null); compose('note'); } },
+      { id: 'do:link', kind: 'action', title: 'Paste a link', icon: I.link, sub: current ? `Into ${current}` : undefined, words: 'new website url bookmark', run: () => { setFocus(null); compose('link'); } },
       { id: 'go:memory', kind: 'view', title: 'Design memory', sub: 'What Ghast has learned, and what agents read', words: 'memory taste principles agents mcp token', run: () => { setFocus(null); setMemory({ scope: view === 'project' ? current : null }); } },
       { id: 'do:ask', kind: 'action', title: 'Ask a question', icon: I.search, sub: model ? `${model} reads titles and whys` : 'On this computer', words: 'find search answer', run: () => openPalette('? ') },
       { id: 'do:files', kind: 'action', title: 'Add files', icon: I.clip, words: 'import bring in pictures', run: async () => { if (current) { const n = await call('pickFiles', current); if (n) toast(`${n} brought in`); } } },
@@ -486,7 +492,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
           <div className="content" key={current + tab}>
             {band}
             {tab === 'blocks' && <Blocks meta={meta} entries={entries} threads={threads} saved={state.themes[current]} view={opts} query={query} onOpen={openEntry} onMenu={openMenu}
-              onThemes={() => setTab('themes')} onDecisions={() => setTab('decisions')} toast={toast} onSources={() => setSheet('project')} onAdd={w => { setDraft(''); setPop(w); }} gesture={state.gesture} />}
+              onThemes={() => setTab('themes')} onDecisions={() => setTab('decisions')} toast={toast} onSources={() => setSheet('project')} onAdd={compose} gesture={state.gesture} />}
             {tab === 'timeline' && <Timeline entries={entries} zoom={zoom} setZoom={setZoom} query={query} onOpen={openEntry} gesture={state.gesture} />}
             {tab === 'evolution' && <Evolution threads={threads} active={thread} setActive={setThread} onOpen={id => setFocus(id)} meta={meta} entries={entries} />}
             {tab === 'decisions' && <Decisions state={state} meta={meta} entries={entries} frame={state.settings.frame} onOpen={id => setFocus(id)} onCompare={(a, b) => { setThread(`dirs:${a}:${b}`); setTab('evolution'); }} toast={toast} />}
@@ -575,8 +581,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
             {!web && <><button className="pop-row" onClick={() => { setPop(null); call('shoot'); }}><Icon d={I.camera} size={15} /><span>Capture an area</span><kbd>{state.gesture}</kbd></button>
             <button className="pop-row" onClick={() => { setPop(null); call('record'); }}><Icon d={I.rec} size={15} /><span>Record an area</span></button>
             <hr /></>}
-            <button className="pop-row" onClick={() => { setDraft(''); setPop('note'); }}><Icon d={I.note} size={15} /><span>Write a note</span></button>
-            <button className="pop-row" onClick={() => { setDraft(''); setPop('link'); }}><Icon d={I.link} size={15} /><span>Paste a link</span></button>
+            <button className="pop-row" onClick={() => compose('note')}><Icon d={I.note} size={15} /><span>Write a note</span></button>
+            <button className="pop-row" onClick={() => compose('link')}><Icon d={I.link} size={15} /><span>Paste a link</span></button>
             <button className="pop-row" onClick={async () => { setPop(null); if (current) { const n = await call('pickFiles', current); if (n) toast(`${n} brought in`); } }}><Icon d={I.clip} size={15} /><span>Add files</span></button>
             {web && <><hr /><OnComputer>Capturing and recording the screen happen in Ghast on a computer, and what is kept there appears here.</OnComputer></>}
           </Pop>
@@ -584,8 +590,10 @@ export function App({ initialRoute }: { initialRoute: string }) {
         {(pop === 'note' || pop === 'link') && (
           <Pop className="add compose" label={pop === 'note' ? 'Write a note' : 'Paste a link'} onClose={() => setPop(null)}>
             {pop === 'note'
-              ? <textarea autoFocus rows={4} aria-label="A note" placeholder="A note, in your words." value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) saveDraft(); }} />
-              : <input autoFocus aria-label="A link" placeholder="https://" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveDraft(); }} />}
+              ? <textarea autoFocus className="cp-note" rows={3} aria-label="A note" placeholder="A note, in your words." value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) saveDraft(); }} />
+              : <input autoFocus className="cp-link" aria-label="A link" placeholder="https://" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveDraft(); }} />}
+            {/* The why, in the same card: optional, in the person's italic, kept with the note or the link by the same key. */}
+            <label className="cp-why"><span>Why</span><textarea rows={1} aria-label="Why keep it" placeholder="Why keep it? Optional." value={draftWhy} onChange={e => setDraftWhy(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveDraft(); } }} /></label>
             <div className="row"><span className="quiet small">Into {current}</span><button className="btn primary" disabled={!draft.trim()} onClick={saveDraft}>Keep</button></div>
           </Pop>
         )}
