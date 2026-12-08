@@ -6,8 +6,8 @@ const fs = require('node:fs');
 const BODY = 'M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z';
 const EYES = 'M46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z';
 const mono = c => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 4 104 108"><path fill="${c}" fill-rule="evenodd" d="${BODY}${EYES}"/></svg>`;
-// The mark in white on the near-black of the app's rail, with a little of its green light from below.
-const tile = (size, r, inner) => `<div style="width:${size}px;height:${size}px;border-radius:${r}px;background:radial-gradient(90% 80% at 50% 112%,rgba(61,219,164,.42),transparent 62%),#121317;display:grid;place-items:center"><div style="width:${inner}px;height:${inner}px">${mono('#fff')}</div></div>`;
+// The mark in white on the near-black of the app's rail. One flat fill: BRAND.md allows no gradients and no glow.
+const tile = (size, r, inner) => `<div style="width:${size}px;height:${size}px;border-radius:${r}px;background:#121317;display:grid;place-items:center"><div style="width:${inner}px;height:${inner}px">${mono('#fff')}</div></div>`;
 // Windows wants one .ico holding every size it shows: 32-bit bitmaps below 256, a PNG at 256.
 function ico(images) {
   const head = Buffer.alloc(6 + 16 * images.length); head.writeUInt16LE(1, 2); head.writeUInt16LE(images.length, 4);
