@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { rememberQuestion } from '../../core/ask';
-import { Hit, PaletteItem, flatten, looksLikeQuestion, remember, runs, search, step } from '../../core/palette';
+import { Hit, PaletteItem, flatten, looksLikeQuestion, remember, oneRun, runs, search, step } from '../../core/palette';
 import { Entry, KIND_LABEL, validProjectName } from '../../core/types';
 import { fmtDay, media } from '../api';
 import { useLayer, useScrim } from '../dialog';
@@ -180,7 +180,7 @@ function CmdRow({ hit }: { hit: Hit<Cmd> }) {
   return <>
     {e ? e.imageFile ? <span className="pal-thumb"><img src={media(e.imageFile)} alt="" loading="lazy" /></span> : <span className="pal-ic" title={KIND_LABEL[e.kind]}><Icon d={ENTRY_ICON[e.kind] ?? I.note} size={15} /></span>
       : <span className="pal-ic"><Icon d={c.icon ?? KIND_ICON[c.kind]} size={15} /></span>}
-    <span className="pal-t"><b>{runs(c.title, hit.at).map((r, i) => r.on ? <strong key={i}>{r.text}</strong> : r.text)}</b>{c.why && <i>{c.why}</i>}</span>
+    <span className="pal-t"><b>{runs(c.title, oneRun(hit.at) ? hit.at : []).map((r, i) => r.on ? <strong key={i}>{r.text}</strong> : r.text)}</b>{c.why && <i>{c.why}</i>}</span>
     {e ? <em>{e.project} · {fmtDay(e.createdAt)}</em> : c.sub && <em>{c.sub}</em>}
     {c.hint && <kbd>{c.hint}</kbd>}
   </>;

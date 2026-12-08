@@ -159,6 +159,9 @@ export function remember(recent: string[], id: string, max = 8): string[] {
   return [id, ...recent.filter(x => x !== id)].slice(0, max);
 }
 
+/** Whether the matched letters are one unbroken run (what was typed, found as it was typed): only then is it bolded. */
+export const oneRun = (at: number[]): boolean => at.length > 0 && at.every((p, i) => i === 0 || p === at[i - 1] + 1);
+
 /** The title cut into matched and unmatched runs, for underlining what was typed. */
 export function runs(title: string, at: number[]): { text: string; on: boolean }[] {
   if (!at.length) return [{ text: title, on: false }];

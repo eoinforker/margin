@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ASK_SYSTEM, ask, answer, askPrompt, linesFor, planFor, reason, rememberQuestion, root, sentNote, summary, withModel } from '../src/core/ask';
-import { flatten, fuzzy, looksLikeQuestion, match, remember, runs, search, step, PaletteItem } from '../src/core/palette';
+import { flatten, fuzzy, looksLikeQuestion, match, oneRun, remember, runs, search, step, PaletteItem } from '../src/core/palette';
 import { Entry, newEntry } from '../src/core/types';
 
 const demo: Entry[] = JSON.parse(fs.readFileSync(path.join(__dirname, '../../Resources/Demo/entries.json'), 'utf8'));
@@ -247,6 +247,8 @@ describe('palette', () => {
     expect(remember(['a', 'b', 'c'], 'd', 3)).toEqual(['d', 'a', 'b']);
     expect(runs('Look back', [0, 5])).toEqual([{ text: 'L', on: true }, { text: 'ook ', on: false }, { text: 'b', on: true }, { text: 'ack', on: false }]);
     expect(runs('Tell', [])).toEqual([{ text: 'Tell', on: false }]);
+    // Only an unbroken run of what was typed is bolded; letters scattered by a fuzzy match are not.
+    expect(oneRun([3, 4, 5])).toBe(true); expect(oneRun([0, 5])).toBe(false); expect(oneRun([])).toBe(false);
   });
   it('knows a question from a name', () => {
     expect(looksLikeQuestion('where did the slider go')).toBe(true);
