@@ -97,10 +97,10 @@ function Asking({ entries, all, onOpen, toast }: { entries: Entry[]; all: Entry[
             <Confetti />
             <Ghost size={76} mood="proud" spark float />
             <h2>All caught up.</h2>
-            <p>That’s the thinking behind this stretch, <em>in your own words.</em></p>
+            <p>That’s the thinking behind this stretch, in your own words.</p>
             <dl className="figures">
               <div><dt>Answered</dt><dd>{done}</dd></div>
-              <div><dt>Have a why</dt><dd>{stats.n ? Math.round((stats.why / stats.n) * 100) : 0}<small>%</small></dd></div>
+              <div><dt>With a why</dt><dd>{stats.why}</dd></div>
               <div><dt>Moments</dt><dd>{stats.n}</dd></div>
             </dl>
           </div>
