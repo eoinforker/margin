@@ -79,8 +79,8 @@ const timeline = () => {
     const meta = [day(e.createdAt), turn ? 'Decision' : LANES[lane(e)][1], VERDICT[e.verdict]].filter(Boolean).join(' · ');
     const pic = e.imageFile ? e.imageFile.slice(5, -4) : '';
     const data = `data-meta="${esc(meta)}" data-title="${esc(title)}" data-why="${esc(why || '')}"${pic ? ` data-pic="${pic}"` : ''}`;
-    const words = `<span class="tl-say"><time datetime="${e.createdAt}">${day(e.createdAt)}</time> <b>${esc(title)}</b>${why ? ` <i>${esc(why)}</i>` : ''}${VERDICT[e.verdict] ? ` <span class="tl-v">${VERDICT[e.verdict]}</span>` : ''}</span>`;
-    if (turn) return `<li class="tl-it tl-turn" style="--x:${x(e.createdAt).toFixed(4)}" data-n="${n++}" ${data}><span class="tl-mark" aria-hidden="true">Decision</span>${words}</li>`;
+    const words = `<span class="tl-say"><time datetime="${e.createdAt}">${day(e.createdAt)}</time>. <b>${esc(title)}</b>.${why ? ` <i>${esc(why)}</i>` : ''}${VERDICT[e.verdict] ? ` <span class="tl-v">${VERDICT[e.verdict]}.</span>` : ''}</span>`;
+    if (turn) return `<li class="tl-it tl-turn" style="--x:${x(e.createdAt).toFixed(4)}" data-n="${n++}" ${data}><mark class="tl-mark" aria-hidden="true">Decision</mark>${words}</li>`;
     const l = lane(e), px = x(e.createdAt);
     const k = last[l] && px - last[l].x < 0.03 ? last[l].k + 1 : 0;
     last[l] = { x: px, k };
@@ -96,7 +96,7 @@ const timeline = () => {
   const lead = list.find((e) => e.label === 'Problem');
   const read = `<p class="tl-read" aria-hidden="true" data-tl-read><span class="label" data-r-meta>${day(lead.createdAt)} · Research</span><b data-r-title>${esc(lead.label)}</b><i data-r-why>${esc(lead.rationale)}</i></p>`;
   return `<div class="tl" data-tl style="--lanes:${LANES.length}">
-      <div class="tl-scroll" data-tl-scroll>
+      <div class="tl-scroll" data-tl-scroll role="region" tabindex="0" aria-label="The timeline of Umbrella. It scrolls sideways.">
         <div class="tl-map">
           <div class="tl-days" aria-hidden="true">${days}</div>
           <div class="tl-lanes" aria-hidden="true">${lanes}</div>
