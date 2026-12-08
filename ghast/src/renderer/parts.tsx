@@ -68,11 +68,19 @@ const reach = (entry: Entry, title: string, onClick?: (e: React.MouseEvent) => v
 } : {};
 
 /** A capture as it sits on the table: the picture, or its words when it has none. */
+// A capture arriving quietly fades in (pick 4): only one that came into being while the window was open, and only the
+// first time it is drawn. What was already there when the window opened, or is drawn again later, is simply there.
+const known = new Set<string>(); let primed = false;
+/** Everything in the archive when the window opened is already known; call once, with the first state. */
+export function knowCaptures(ids: string[]) { if (primed) return; primed = true; for (const id of ids) known.add(id); }
+function arriving(id: string) { if (!primed || known.has(id)) { known.add(id); return false; } known.add(id); return true; }
+const useArrived = (id: string) => useState(() => arriving(id))[0];
+
 export function Thumb({ entry, height, onClick, selected, caption, why, draggable, onDragStart }: {
   entry: Entry; height: number; onClick?: (e: React.MouseEvent) => void; selected?: boolean;
   caption?: boolean; why?: boolean; draggable?: boolean; onDragStart?: (e: React.DragEvent) => void;
 }) {
-  const title = displayTitle(entry), mark = useMarks(entry.id);
+  const title = displayTitle(entry), mark = useMarks(entry.id), arrived = useArrived(entry.id);
   const video = !entry.imageFile && isVideoFile(entry.mediaFile);
   const ratio = entry.width && entry.height ? entry.width / entry.height : undefined;
   let body: React.ReactNode;
@@ -91,7 +99,7 @@ export function Thumb({ entry, height, onClick, selected, caption, why, draggabl
     );
   }
   return (
-    <figure className={`thumb ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''}`} onClick={onClick} {...reach(entry, title, onClick)} draggable={draggable} onDragStart={onDragStart} data-id={entry.id} title={caption ? undefined : title}>
+    <figure className={`thumb ${arrived ? 'arrived' : ''} ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''}`} onClick={onClick} {...reach(entry, title, onClick)} draggable={draggable} onDragStart={onDragStart} data-id={entry.id} title={caption ? undefined : title}>
       <div className="pic">
         {body}
         {(entry.kind === 'recording' || isVideoFile(entry.mediaFile)) && <span className="badge"><Icon d={I.play} size={10} />{entry.duration ? `${Math.round(entry.duration)}s` : ''}</span>}
@@ -113,11 +121,11 @@ export function Thumb({ entry, height, onClick, selected, caption, why, draggabl
 export function Block({ entry, onClick, selected, why, count, small }: {
   entry: Entry; onClick?: (e: React.MouseEvent) => void; selected?: boolean; why?: boolean; count?: number; small?: boolean;
 }) {
-  const title = displayTitle(entry), mark = useMarks(entry.id);
+  const title = displayTitle(entry), mark = useMarks(entry.id), arrived = useArrived(entry.id);
   const video = !entry.imageFile && isVideoFile(entry.mediaFile);
   const text = entry.kind === 'iteration' ? (entry.prompt || entry.title) : entry.kind === 'link' ? (entry.label || entry.link) : (entry.body || entry.title);
   return (
-    <figure className={`block ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''} ${entry.imageFile || video ? 'print' : 'card'}`} onClick={onClick} {...reach(entry, title, onClick)} data-id={entry.id}>
+    <figure className={`block ${arrived ? 'arrived' : ''} ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''} ${entry.imageFile || video ? 'print' : 'card'}`} onClick={onClick} {...reach(entry, title, onClick)} data-id={entry.id}>
       <div className="b-pic">
         {entry.imageFile ? <img src={media(entry.imageFile)} loading="lazy" decoding="async" alt={title} draggable={false} />
           : video ? <video src={media(entry.mediaFile) + '#t=0.1'} preload="metadata" muted />
@@ -379,11 +387,28 @@ const ORIGIN: Record<string, string> = {
 };
 
 export interface ToastAction { label: string; run: () => void }
-/** A line said at the bottom of the window. With something to take back it stays longer and carries the button. */
-export function useToast(): [string | null, (t: string, action?: ToastAction) => void, ToastAction | null] {
-  const [said, setSaid] = useState<{ text: string; action: ToastAction | null } | null>(null);
-  const timer = useRef<number>(0);
-  return [said?.text ?? null, (t, action) => { setSaid({ text: t, action: action ?? null }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setSaid(null), action ? 7000 : Math.min(4000, Math.max(2600, t.length * 70))); }, said?.action ?? null];
+/** How long a toast stays (MOTION.md 3.11): a line, or a line with something to take back. */
+export const HOLD_TOAST = 4000, HOLD_UNDO = 6000, LEAVE_MS = 120;
+/**
+ * A line said at the bottom of the window. It fades in, stays its time (longer with something to take back, and not
+ * while the pointer or the keyboard is on it), and fades out quickly. One at a time: a new line takes its place.
+ */
+export function useToast(): [string | null, (t: string, action?: ToastAction) => void, ToastAction | null, { leaving: boolean; n: number; hold: (on: boolean) => void }] {
+  const [said, setSaid] = useState<{ text: string; action: ToastAction | null; leaving: boolean; n: number } | null>(null);
+  const timer = useRef<number>(0), gone = useRef<number>(0), left = useRef(0), since = useRef(0), held = useRef(false), count = useRef(0);
+  const leave = () => { setSaid(s => s && { ...s, leaving: true }); gone.current = window.setTimeout(() => setSaid(null), LEAVE_MS); };
+  const run = (ms: number) => { clearTimeout(timer.current); left.current = ms; since.current = Date.now(); if (!held.current) timer.current = window.setTimeout(leave, ms); };
+  const say = (t: string, action?: ToastAction) => {
+    clearTimeout(gone.current); held.current = false;
+    setSaid({ text: t, action: action ?? null, leaving: false, n: ++count.current });
+    run(action ? HOLD_UNDO : HOLD_TOAST);
+  };
+  const hold = (on: boolean) => {
+    if (on === held.current) return; held.current = on;
+    if (on) { clearTimeout(timer.current); left.current = Math.max(0, left.current - (Date.now() - since.current)); }
+    else run(Math.max(left.current, 1200));
+  };
+  return [said?.text ?? null, say, said?.action ?? null, { leaving: !!said?.leaving, n: said?.n ?? 0, hold }];
 }
 
 /**

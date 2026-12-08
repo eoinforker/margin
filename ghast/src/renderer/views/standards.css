@@ -19,19 +19,19 @@
 
 /* A button that is a word in a sentence. */
 .std-inline { font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
-.std-inline:hover { color: var(--g-deep); }
+@media (hover: hover) and (pointer: fine) { .std-inline:hover { color: var(--g-deep); } }
 .std-open { font: inherit; letter-spacing: inherit; text-align: left; color: inherit; }
-.std-open:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .std-open:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
 
 /* Cited captures open their block. A capture keeps its square corners. */
 button.std-thumb { padding: 0; cursor: pointer; transition: box-shadow var(--t-quick) var(--ease); }
-button.std-thumb:hover { box-shadow: 0 0 0 1px var(--ink3); }
+@media (hover: hover) and (pointer: fine) { button.std-thumb:hover { box-shadow: 0 0 0 1px var(--ink3); } }
 .std-cite.never { opacity: .6; }
 
 /* Correcting a principle: shown when the pointer or the keyboard is on it, always on a touch screen. */
 .std-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 26px; }
 .std-acts { display: flex; gap: 2px; flex-wrap: wrap; margin: 0 0 0 -9px; opacity: 0; transition: opacity var(--t-quick) var(--ease); }
-.std-p:hover .std-acts, .std-p:focus-within .std-acts, .std-p.struck .std-acts { opacity: 1; }
+.std-p:focus-within .std-acts, .std-p.struck .std-acts { opacity: 1; } @media (hover: hover) and (pointer: fine) { .std-p:hover .std-acts { opacity: 1; } }
 @media (hover: none) { .std-acts { opacity: 1; } }
 .std-acts .btn { padding: 4px 9px; font-size: 12px; }
 .std-acts .btn.on { color: var(--g-deep); font-weight: 500; }
@@ -40,8 +40,8 @@ button.std-thumb:hover { box-shadow: 0 0 0 1px var(--ink3); }
 
 /* Never share, on each capture: quiet until wanted, red once on. */
 .std-never { font: 500 11.5px/1 var(--sans); color: var(--ink3); padding: 4px 9px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); opacity: 0; transition: opacity var(--t-quick) var(--ease); }
-.std-cite:hover .std-never, .std-row:hover .std-never, .std-never:focus-visible, .std-never.on { opacity: 1; }
-.std-never:hover { background: var(--fill); color: var(--ink); }
+.std-never:focus-visible, .std-never.on { opacity: 1; } @media (hover: hover) and (pointer: fine) { .std-cite:hover .std-never, .std-row:hover .std-never { opacity: 1; } }
+@media (hover: hover) and (pointer: fine) { .std-never:hover { background: var(--fill); color: var(--ink); } }
 .std-never.on { color: var(--danger); box-shadow: inset 0 0 0 1px currentColor; }
 .std-row .std-from { align-items: center; }
 

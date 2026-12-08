@@ -5,7 +5,7 @@ import { ROOM_KINDS, Room, STARTER_ROOMS, addRoom, kindOf, roomEntries, roomFace
 import { AppState, call, fmtDay, media, onWeb } from '../api';
 import { useLayer, useLeave, useScrim } from '../dialog';
 import { Block, Empty, Icon, I, Thumb, press } from '../parts';
-import { CoverArt } from '../cover';
+import { CoverArt, coverItems } from '../cover';
 import { BlockList, ViewOptions, applyView } from './blocks';
 import { People, Where } from './people';
 import { Seasons } from './seasons';
@@ -16,10 +16,12 @@ export type LibView = 'projects' | 'rooms' | 'people' | 'blocks' | 'lines' | 'st
 /** A room as a cover on the shelf. */
 function roomCard(r: Room, entries: Entry[], open: () => void) {
   const list = roomEntries(r, entries), face = roomFace(r, entries);
+  // Its latest four at their shapes: the pictures where it has any, otherwise its words.
+  const items = coverItems(face.length ? face : [...list].reverse());
   return (
     <div className="chan" key={r.id}>
       <button className="chan-card cover-card room-card" data-drop={`room:${r.id}`} onClick={open}>
-        <CoverArt seed={r.title} files={face.map(e => e.imageFile!).filter(Boolean)} theme={r.look} say={r.title} />
+        <CoverArt seed={r.title} files={face.map(e => e.imageFile!).filter(Boolean)} items={items} theme={r.look} empty="Nothing yet. Connect something to it." />
         <span className="cc-body">
           <b className="cc-name">{r.title}{r.pub && <span className="pub">{r.pub.how === 'link' ? 'By link' : 'Public'}</span>}</b>
           <span className="cc-meta">{ROOM_KINDS.find(k => k.id === kindOf(r))!.name} · {list.length} block{list.length === 1 ? '' : 's'}</span>
@@ -65,21 +67,21 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
 
   const recent = useMemo(() => {
     const m = new Map<string, Entry[]>();
-    for (const e of [...entries].sort(byTime).reverse()) { if (isAutomatic(e) || !e.imageFile) continue; const l = m.get(e.project) ?? []; if (l.length < 6) { l.push(e); m.set(e.project, l); } }
+    for (const e of [...entries].sort(byTime).reverse()) { if (isAutomatic(e)) continue; const l = m.get(e.project) ?? []; if (l.length < 4) { l.push(e); m.set(e.project, l); } }
     return m;
   }, [entries]);
   const covers = useMemo(() => new Map(projects.filter(p => p.cover?.file).map(p => [p.name, p.cover!.file])), [projects]);
   const all = useMemo(() => view === 'blocks' ? applyView(entries, opts, query) : [], [entries, opts, query, view]);
   const plural = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`;
   const looks = useMemo(() => new Map(projects.map(p => [p.name, p.look])), [projects]);
-  // Every project is a cover: its own latest pictures edge to edge on the colour they give, its name under it.
+  // Every project is a cover: its latest four captures at their real shapes, its name under it (pick 1).
   const chan = (s: typeof stats[number]) => (
     <div className="chan" key={s.name}>
       <button className={`chan-card cover-card ${examples.has(s.name) ? 'ex' : ''}`} data-drop={`project:${s.name}`} onClick={() => onProject(s.name)}>
-        <CoverArt seed={s.name} files={(recent.get(s.name) ?? []).map(e => e.imageFile!)} theme={looks.get(s.name)} picture={covers.get(s.name)} say={s.name} />
+        <CoverArt seed={s.name} files={(recent.get(s.name) ?? []).filter(e => e.imageFile).map(e => e.imageFile!)} items={coverItems(recent.get(s.name) ?? [])} theme={looks.get(s.name)} picture={covers.get(s.name)} empty="Nothing yet. Drop something in." />
         <span className="cc-body">
           <b className="cc-name">{s.name}{examples.has(s.name) && <span className="ex-tag">Example</span>}</b>
-          <span className="cc-meta">{s.count ? `${plural(s.count, 'block')} · ${s.whys} with a why` : 'Empty'}</span>
+          {s.count > 0 && <span className="cc-meta">{`${plural(s.count, 'block')} · ${s.whys} with a why`}</span>}
           {s.count > 0 && <span className="cc-when">{fmtDay(s.from!) === fmtDay(s.to!) ? fmtDay(s.from!) : `${fmtDay(s.from!)} – ${fmtDay(s.to!)}`}</span>}
           {!!s.themes.length && <em>{s.themes.slice(0, 3).join(' · ')}</em>}
         </span>

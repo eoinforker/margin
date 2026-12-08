@@ -3,7 +3,7 @@ import { ROLE_SAYS, RETENTION_CHOICES, Role, can, inviteToken } from '../../core
 import { PLANS, PRICING_WORDS } from '../../core/plans';
 import { agentConfigs } from '../../core/memorytools';
 import { AppState, ago, call, fmtDay, onWeb, teamPicture } from '../api';
-import { CoverArt } from '../cover';
+import { CoverArt, CoverItem, coverItems } from '../cover';
 import { useLayer } from '../dialog';
 import { Choose, Icon, I, Mark, Pop } from '../parts';
 import { Row, Sheet, Toggle } from './sheets';
@@ -114,6 +114,36 @@ export function JoinSheet({ state, onClose, onJoined, toast, link: start = '' }:
   );
 }
 
+// A team's cover is the latest four things its people brought in, asked for once per team and kept for the window.
+const faces = new Map<string, CoverItem[]>(), facing = new Set<string>(), faceListeners = new Set<() => void>();
+function useTeamFace(id: string): CoverItem[] | undefined {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const f = () => bump(n => n + 1);
+    faceListeners.add(f);
+    if (!faces.has(id) && !facing.has(id)) {
+      facing.add(id);
+      team<{ shares: SpaceShare[] }>('GET', `/api/teams/${id}/space`).then(r => {
+        const blocks = (r?.shares ?? []).filter(x => x.available).flatMap(x => x.blocks).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        faces.set(id, coverItems(blocks.map(b => ({ imageFile: b.file, kind: b.kind, title: b.title })))); facing.delete(id);
+        faceListeners.forEach(g => g());
+      }).catch(() => { faces.set(id, []); facing.delete(id); });
+    }
+    return () => { faceListeners.delete(f); };
+  }, [id]);
+  return faces.get(id);
+}
+
+function TeamCard({ t, onOpen }: { t: TeamRow; onOpen: (id: string) => void }) {
+  const items = useTeamFace(t.id) ?? [];
+  return (
+    <button className="chan-card cover-card team-card" onClick={() => onOpen(t.id)}>
+      <CoverArt seed={t.name} files={[]} items={items} src={h => teamPicture(t.id, h)} empty="Nothing shared yet." />
+      <span className="cc-body"><b>{t.name}</b><span className="cc-meta">{plural(t.people, 'person').replace('persons', 'people')} · {plural(t.shares, 'share')}</span><em>{roleWord(t.role)}</em></span>
+    </button>
+  );
+}
+
 /** Team spaces in the library: a cover card for each team, under the person's own projects. */
 export function TeamSpaces({ state, onOpen }: { state: AppState; onOpen: (id: string) => void }) {
   const teams = useTeams(state);
@@ -123,12 +153,7 @@ export function TeamSpaces({ state, onOpen }: { state: AppState; onOpen: (id: st
       <span className="f-label">Team spaces</span>
       <p>What your teams’ people chose to bring in. Yours goes in only when you share it.</p>
       <div className="team-cards">
-        {teams.map(t => (
-          <button key={t.id} className="chan-card cover-card team-card" onClick={() => onOpen(t.id)}>
-            <CoverArt seed={t.name} files={[]} say={t.name} />
-            <span className="cc-body"><b>{t.name}</b><span className="cc-meta">{plural(t.people, 'person').replace('persons', 'people')} · {plural(t.shares, 'share')}</span><em>{roleWord(t.role)}</em></span>
-          </button>
-        ))}
+        {teams.map(t => <TeamCard key={t.id} t={t} onOpen={onOpen} />)}
       </div>
     </div>
   );
@@ -275,7 +300,7 @@ function ShareCard({ s, team: tid, open, onOpen, canTake, onTake }: { s: SpaceSh
   return (
     <article className={`space-card ${open ? 'open' : ''} ${s.available ? '' : 'gone'}`}>
       <button className="chan-card cover-card" aria-expanded={open} onClick={onOpen}>
-        <CoverArt seed={s.title} files={pics.slice(0, 3)} src={src} />
+        <CoverArt seed={s.title} files={pics.slice(0, 4)} items={coverItems(s.blocks.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(b => ({ imageFile: b.file, kind: b.kind, title: b.title })))} src={src} empty="Nothing in it yet." />
         <span className="cc-body"><b>{s.title}</b><span className="cc-meta">{s.what === 'project' ? 'A project' : s.what === 'room' ? 'A room' : 'A direction'} · @{s.by.handle}{s.mine ? ' (you)' : ''}</span>
           <em>{s.available ? `${plural(s.blocks.length + (s.more ?? 0), 'block')} · ${s.blocks.filter(b => b.why).length} with a why` : 'No longer in its owner’s private copy'}</em></span>
       </button>

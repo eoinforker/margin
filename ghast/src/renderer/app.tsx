@@ -15,7 +15,8 @@ import { coverStyle, useCover } from './cover';
 import { Avatar } from './avatar';
 import { GridLayer, GridOpts, clickSelect, quickLook, useGrid } from './grid';
 import { layered } from './dialog';
-import { Choose, ContextMenu, Focus, Ghost, Icon, I, MenuItem, Pop, Seg, useToast } from './parts';
+import { crossfading } from './motion';
+import { Choose, ContextMenu, Focus, Ghost, Icon, I, MenuItem, Pop, Seg, knowCaptures, useToast } from './parts';
 import { Keys } from './keys';
 import { selection, useSelection } from './selection';
 import { AskState, AskView } from './views/ask';
@@ -56,11 +57,13 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const state = useAppState();
   // A ghast:// link that started Ghast opens on the room or person it names.
   const linked = useMemo(() => routeLink(initialRoute), [initialRoute]);
-  const [view, setView] = useState<'home' | 'project'>(linked ? 'home' : 'project');
-  const [lib, setLib] = useState<LibView>(linked ? 'people' : 'projects');
+  const [view, setViewNow] = useState<'home' | 'project'>(linked ? 'home' : 'project');
+  const [lib, setLibNow] = useState<LibView>(linked ? 'people' : 'projects');
   const [room, setRoom] = useState<string | null>(null);
-  const [project, setProject] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>(initialRoute === 'review' ? 'lookback' : 'blocks');
+  const [project, setProjectNow] = useState<string | null>(null);
+  const [tab, setTabNow] = useState<Tab>(initialRoute === 'review' ? 'lookback' : 'blocks');
+  // A change of view crossfades in place (pick 6): no slide, and the bar and the dock stay still.
+  const setView = crossfading(view, setViewNow), setLib = crossfading(lib, setLibNow), setProject = crossfading(project, setProjectNow), setTab = crossfading(tab, setTabNow);
   const [zoom, setZoom] = useState<Zoom>(1);
   const [query, setQuery] = useState('');
   const [focus, setFocus] = useState<string | null>(null);
@@ -85,7 +88,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const [frameFirst, setFrameFirst] = useState<string | null>(null);
   useEffect(() => { if (frameFirst && focus !== frameFirst) setFrameFirst(null); }, [focus]);
   const [dropping, setDropping] = useState(false);
-  const [toastText, toast, toastAct] = useToast();
+  const [toastText, toast, toastAct, toastIs] = useToast();
+  if (state) knowCaptures(state.entries.map(e => e.id));
   // What was just deleted, moved or rearranged, and how to put it back.
   const undos = useRef(new History<() => Promise<string | void> | string | void>());
   const roomsNow = useRef<Room[]>([]);
@@ -501,7 +505,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
         <button className={`tile proj ${view === 'project' ? 'on' : ''}`} data-drop={current ? `project:${current}` : undefined} onClick={() => setPop(pop === 'switch' ? null : 'switch')} title="Switch project" aria-haspopup="dialog" aria-expanded={pop === 'switch'}><Icon d={I.folder} size={20} /><span>{current ?? 'Project'}</span></button>
         <i className="gap" />
         <button className={`round team ${teamOpen || pop === 'teams' ? 'on' : ''}`} onClick={() => setPop(pop === 'teams' ? null : 'teams')} title="Teams" aria-label="Teams: just you, or a team" aria-haspopup="dialog" aria-expanded={pop === 'teams'}><Icon d={TEAM_ICON} size={18} /><span className="lab" aria-hidden>Teams</span></button>
-        <button className="round lookback" onClick={() => { setView('project'); setTab('lookback'); setPop(null); }} title="Look back" aria-label={asks > 0 ? `Look back, ${asks} question${asks === 1 ? '' : 's'} waiting` : 'Look back'}><Icon d={I.inbox} size={18} /><span className="lab" aria-hidden>Look back</span>{asks > 0 && <em aria-hidden>{asks}</em>}</button>
+        <button className="round look-back" onClick={() => { setView('project'); setTab('lookback'); setPop(null); }} title="Look back" aria-label={asks > 0 ? `Look back, ${asks} question${asks === 1 ? '' : 's'} waiting` : 'Look back'}><Icon d={I.inbox} size={18} /><span className="lab" aria-hidden>Look back</span>{asks > 0 && <em aria-hidden>{asks}</em>}</button>
         <button className={`round me ${pop === 'me' ? 'on' : ''}`} onClick={() => setPop(pop === 'me' ? null : 'me')} title="Ghast" aria-label="Ghast: documenting, theme, account and settings" aria-haspopup="dialog" aria-expanded={pop === 'me'}><Icon d={I.gear} size={18} /><span className="lab" aria-hidden>Ghast</span>{!web && <i className={`dot ${mode}`} />}</button>
       </nav>
       {pop === 'switch' && (
@@ -611,7 +615,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
       {sheet === 'project' && meta && <ProjectSheet project={meta} state={state} count={entries.length} onClose={() => setSheet(null)} toast={toast} onRename={to => rename(meta.name, to)} onDeleted={() => { setSheet(null); setProject(null); setFocus(null); setView('home'); setLib('projects'); toast(`${meta.name} deleted`); }} />}
       {dropping && <div className="dropzone" role="status"><div>Drop to bring into <b>{current}</b></div></div>}
       <GridLayer entries={state.entries} projects={names} rooms={rooms} current={current} onOpen={id => setFocus(id)} />
-      {toastText && <div className={`toast ${toastAct ? 'act' : ''}`} role="status" tabIndex={-1} title={toastText} onClick={e => e.currentTarget.focus()}><span>{toastText}</span>{toastAct && <button onClick={toastAct.run}>{toastAct.label}{toastAct.label === 'Undo' ? <kbd>{state.platform === 'darwin' ? '⌘Z' : 'Ctrl Z'}</kbd> : toastAct.label === 'Redo' ? <kbd>{state.platform === 'darwin' ? '⇧⌘Z' : 'Ctrl Shift Z'}</kbd> : null}</button>}</div>}
+      {toastText && <div key={toastIs.n} className={`toast ${toastAct ? 'act' : ''} ${toastIs.leaving ? 'leaving' : ''}`} role="status" tabIndex={-1} title={toastText} onClick={e => e.currentTarget.focus()}
+        onPointerEnter={() => toastIs.hold(true)} onPointerLeave={() => toastIs.hold(false)} onFocus={() => toastIs.hold(true)} onBlur={() => toastIs.hold(false)}><span>{toastText}</span>{toastAct && <button onClick={toastAct.run}>{toastAct.label}{toastAct.label === 'Undo' ? <kbd>{state.platform === 'darwin' ? '⌘Z' : 'Ctrl Z'}</kbd> : toastAct.label === 'Redo' ? <kbd>{state.platform === 'darwin' ? '⇧⌘Z' : 'Ctrl Shift Z'}</kbd> : null}</button>}</div>}
     </div>
   );
 }

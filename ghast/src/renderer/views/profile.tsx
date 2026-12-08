@@ -162,7 +162,7 @@ export function Profile({ p, mine, state, rooms, go, onAccount, onOpen, toast, a
     {tab === 'rooms' && (p?.rooms.length ? <section className="chans">{p.rooms.map(r => (
         <div className="chan" key={r.slug}>
           <button className="chan-card cover-card room-card" onClick={() => go({ at: 'room', handle: r.handle, slug: r.slug })}>
-            <CoverArt seed={`${r.handle}/${r.slug}`} files={r.covers} src={pic} />
+            <CoverArt seed={`${r.handle}/${r.slug}`} files={r.covers} src={pic} empty="Nothing in it yet." />
             <span className="cc-body"><b>{r.title}</b><span className="cc-meta">{r.count} block{r.count === 1 ? '' : 's'}</span></span>
           </button>
         </div>))}</section>

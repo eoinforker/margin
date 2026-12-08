@@ -34,14 +34,26 @@
 .f-title:focus, .p-title:focus, .group header input:focus, .compose textarea:focus, .compose input:focus, .g-note:focus, .sheet input.wide:focus { box-shadow: inset 0 0 0 1.5px var(--ink); background: var(--paper); }
 
 /* Under the pointer and under the finger: every control answers both. */
-.icon { transition: background .12s, color .12s, transform .12s var(--ease); } .icon:active:not(:disabled) { transform: scale(.92); }
-.round:active { transform: scale(.95); } .chip { transition: background .12s, color .12s; } .chip:active { transform: scale(.97); }
-.pop-row { transition: background .08s; } .pop-row:active { background: var(--edge); }
-.link { transition: color .12s; } .link:hover { color: var(--ink); }
-.seg button { transition: background .15s, color .15s; } .seg button:hover:not(.on) { color: var(--ink); }
-.toggle:active i { width: 20px; } .toggle.on:active i { transform: translateX(12px); }
-.chan-card { transition: background .15s, color .15s, transform .15s var(--ease); } .chan-card:active { transform: scale(.985); }
-.source:active, .start .tiles button:active { transform: scale(.985); }
+.icon { transition: background var(--t-quick) var(--ease), color var(--t-quick) var(--ease); } .chip { transition: background var(--t-quick) var(--ease), color var(--t-quick) var(--ease); }
+.pop-row { transition: none; } .pop-row:active { background: var(--edge); }
+.link { transition: color var(--t-quick) var(--ease); } @media (hover: hover) and (pointer: fine) { .link:hover { color: var(--ink); } }
+.seg button { transition: background var(--t-quick) var(--ease), color var(--t-quick) var(--ease); } @media (hover: hover) and (pointer: fine) { .seg button:hover:not(.on) { color: var(--ink); } }
+.chan-card { transition: background var(--t-quick) var(--ease), color var(--t-quick) var(--ease); }
+/* One press, everywhere (MOTION.md 3.2 to 3.4): under the pointer or the finger the fill goes one step darker at once,
+   and lets go in --t-quick. Nothing shrinks, leans or grows. What floats over the page presses to a solid fill, so the
+   work never shows through it. */
+:root { --press: color-mix(in srgb, var(--ink) 14%, transparent); --press-solid: color-mix(in srgb, var(--ink) 12%, var(--paper)); --press-ink: color-mix(in srgb, var(--ink) 78%, var(--paper)); --hover-solid: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
+.btn:active:not(:disabled), .chip:active, .seg button:active, .tabs button:active, .icon:active:not(:disabled), .dock .tile:active, .jump:active, .side-item:active, .source:active, .zoom-track button:active, .f-actions button:active, .pal-kinds button:active, .set-nav button:active, .st-shapes button:active, .f-toggles button:active, .choose-btn:active:not(:disabled), .focus-nav button:active:not(:disabled) { background: var(--press); transition-duration: var(--t-instant); }
+.round:active { background: var(--press-solid); transition-duration: var(--t-instant); }
+.btn.primary:active:not(:disabled), .fab:active, .capture:active, .round.on:active, .chip.on:active { background: var(--press-ink); transition-duration: var(--t-instant); }
+.selbar button:active, .askbar button:active, .toast button:active { background: rgba(255, 255, 255, .22); transition-duration: var(--t-instant); }
+/* A capture under the finger: its edge darkens, as under the pointer, and it dims a little, at once. */
+@media (hover: none) {
+  .block:active .b-pic > :is(img, video, .b-words), .thumb:active .pic, .chan-card.cover-card:active .cc-art { box-shadow: 0 0 0 1px var(--ink3); opacity: .86; transition-duration: var(--t-instant); }
+  .pop-row:active, .side-item:active, .set-nav button:active { background: var(--press); }
+}
+/* Floating round controls answer a hover with a fill, never by growing. */
+@media (hover: hover) and (pointer: fine) { .round:hover:not(.on) { background: var(--hover-solid); } .fab:hover:not(:active) { background: color-mix(in srgb, var(--ink) 88%, var(--paper)); } }
 button:disabled { opacity: .45; } .btn.primary:disabled { opacity: .38; }
 
 /* A menu keeps its words in one column whether or not a row has a picture beside it. */
@@ -58,10 +70,6 @@ button:disabled { opacity: .45; } .btn.primary:disabled { opacity: .38; }
 }
 
 /* Still: with reduced motion nothing moves, slides or eases, and nothing waits on an animation to be seen. */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  .block:hover .b-pic, .thumb:hover .pic, .proj:hover .cover, .start .tiles button:hover, .source:hover, .pin:hover img, .round:hover, .fab:hover { transform: none; }
-}
 /* More contrast asked for: the hairlines and the quiet text come up. */
 @media (prefers-contrast: more) {
   :root { --ink2: color-mix(in srgb, var(--ink) 86%, transparent); --ink3: color-mix(in srgb, var(--ink) 74%, transparent); --line: color-mix(in srgb, var(--ink) 22%, transparent); --edge: color-mix(in srgb, var(--ink) 40%, transparent); }

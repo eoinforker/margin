@@ -18,7 +18,7 @@
 .crumb.cover-band:not(.compact):not(.slim):not(.plain) h1 { position: static; gap: 10px; }
 .crumb.cover-band:not(.slim):not(.plain) .trail { color: var(--ink3); }
 .crumb.cover-band:not(.slim):not(.plain) .trail button, .crumb.cover-band:not(.slim):not(.plain) .trail i, .crumb.cover-band:not(.slim):not(.plain) .trail span { color: var(--ink3); }
-.crumb.cover-band:not(.slim):not(.plain) .trail button { text-decoration: none; } .crumb.cover-band:not(.slim):not(.plain) .trail button:hover { color: var(--ink); }
+.crumb.cover-band:not(.slim):not(.plain) .trail button { text-decoration: none; } @media (hover: hover) and (pointer: fine) { .crumb.cover-band:not(.slim):not(.plain) .trail button:hover { color: var(--ink); } }
 .crumb.cover-band:not(.compact):not(.slim):not(.plain) .title { font: 700 clamp(56px, 5.8vw, 84px)/.94 var(--display); letter-spacing: -.045em; text-wrap: balance; }
 .crumb.cover-band:not(.slim):not(.plain) .sub { color: var(--ink3); font: 400 13px var(--sans); font-feature-settings: "tnum"; }
 .crumb.cover-band:not(.slim):not(.plain) .ex-tag { align-self: center; margin-top: 0; color: var(--ink3); text-decoration: none; box-shadow: none; font: 400 14px var(--sans); letter-spacing: 0; }
@@ -40,16 +40,16 @@
 .deck { display: grid; gap: 8px; margin: 0 0 32px; max-width: 760px; }
 .deck-about { font: italic 400 26px/1.22 var(--serif); letter-spacing: -.005em; color: var(--ink); text-wrap: pretty; max-width: 34ch; cursor: pointer; }
 .deck-about.none { font: 400 16px/1.4 var(--sans); letter-spacing: 0; color: var(--ink2); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; }
-.deck-about:hover { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 5px; text-decoration-thickness: 1px; }
+@media (hover: hover) and (pointer: fine) { .deck-about:hover { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 5px; text-decoration-thickness: 1px; } }
 .deck-facts { font: 400 13px/1.4 var(--sans); color: var(--ink3); }
 .deck-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 6px; }
 /* Facts as a row of words, not buttons: a theme is its name and its count, the rest grey words; what can be done is in one menu at the end. */
 .deck-chips .chip { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 2px; border-radius: var(--r); background: none; color: var(--ink); font: 400 13.5px var(--sans); box-shadow: none; white-space: nowrap; max-width: 100%; transform: none; }
-.deck-chips .chip:hover { background: none; color: var(--ink); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; transform: none; }
+@media (hover: hover) and (pointer: fine) { .deck-chips .chip:hover { background: none; color: var(--ink); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; } }
 .deck-chips .chip i { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: none; }
 .deck-chips .chip em { font: 400 13px var(--sans); font-style: normal; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; max-width: 160px; font-feature-settings: "tnum"; }
 .deck-chips .chip svg { width: 14px; height: 14px; padding: 0; border-radius: 0; background: none; color: var(--ink3); flex: none; }
-.deck-chips .chip:not(.theme-chip) { color: var(--ink3); } .deck-chips .chip:not(.theme-chip):hover { color: var(--ink); }
+.deck-chips .chip:not(.theme-chip) { color: var(--ink3); } @media (hover: hover) and (pointer: fine) { .deck-chips .chip:not(.theme-chip):hover { color: var(--ink); } }
 .deck-chips .chip.quiet-chip { color: var(--ink3); padding: 0 2px; }
 /* The directions line sits in that row as words too. */
 .deck-chips .dir-bar { margin: 0; padding: 0; height: 30px; gap: 6px; flex-wrap: nowrap; border-radius: 0; background: none; box-shadow: none; }
@@ -57,30 +57,34 @@
 .deck-chips .dir-now { font-size: 13.5px; color: var(--ink3); white-space: nowrap; } .deck-chips .dir-now em { display: none; }
 .deck-chips .dir-now b { font: 500 13.5px var(--sans); letter-spacing: 0; color: var(--ink); }
 .deck-chips .dir-bar .btn { height: 26px; padding: 0 8px; border-radius: var(--r); font-size: 13px; background: none; box-shadow: none; color: var(--ink3); }
-.deck-chips .dir-bar .btn:hover { color: var(--ink); background: var(--fill); }
+@media (hover: hover) and (pointer: fine) { .deck-chips .dir-bar .btn:hover { color: var(--ink); background: var(--fill); } }
 
 /* ——— Blocks: a strict grid of the person's own things ———
-   One mat, one baseline (Are.na's grid, Figma's file browser): every block sits on the same 4:3 mat, the picture whole
-   and square-cornered in it, a card of words filling it, so captions share one top along a row whatever the kind. */
+   Flat (pick 3, Are.na): no mat, no shadow. Each capture sits at its real shape on the paper with a hairline round
+   it, bottom-left in a 4:3 cell, so every picture stands on the same line as its caption and the captions share one
+   top along a row whatever the kind. A card of words fills its cell. Shadow is only for what floats. */
 
 .blocks:not(.mood) { gap: 36px 24px; align-items: start; }
-.block:not(.small) .b-pic { aspect-ratio: 4 / 3; place-items: center; padding: 14px; border-radius: var(--r); background: var(--card-2); box-shadow: none; transform: none; transition: background var(--t-quick) var(--ease), box-shadow var(--t-quick) var(--ease); }
-.block:not(.small):hover .b-pic { transform: none; box-shadow: inset 0 0 0 1px var(--line); }
-.block:not(.small) .b-pic img, .block:not(.small) .b-pic video { border-radius: 0; box-shadow: 0 0 0 1px var(--line); }
-.block:not(.small):hover .b-pic img, .block:not(.small):hover .b-pic video { box-shadow: 0 0 0 1px var(--edge); }
-/* Cards of words are the mat. */
-.block.card:not(.small) .b-pic, .block:not(.small) .b-pic:has(> .b-words) { padding: 0; background: none; }
+.block:not(.small) .b-pic { aspect-ratio: 4 / 3; place-items: end start; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.block:not(.small) .b-pic img, .block:not(.small) .b-pic video { border-radius: 0; }
+/* The edge is the one thing that answers the pointer (pick 5): the hairline darkens, on the picture or card itself,
+   in one duration. No lift, lean or zoom. */
+.b-pic > :is(img, video, .b-words), .thumb .pic > :is(img, video, .words) { box-shadow: 0 0 0 1px var(--line); transition: box-shadow var(--t-quick) var(--ease); }
+@media (hover: hover) and (pointer: fine) { .block:hover .b-pic > :is(img, video, .b-words), .thumb:hover .pic > :is(img, video, .words) { box-shadow: 0 0 0 1px var(--ink3); } }
+.thumb .pic { outline: 0; background: none; box-shadow: none; }
+/* A capture arriving quietly fades in (pick 4): opacity only, new ones only. The grid makes room for it at once. */
+.block.arrived, .thumb.arrived { animation: fade-in var(--t-gentle) var(--ease); }
 .block.card:not(.small) .b-pic > .b-words { border-radius: var(--r); }
 .block:not(.small) .b-words { padding: 16px 18px; }
 .block:not(.small) figcaption { padding-top: 10px; }
-.block:not(.small) .b-marks { left: 20px; bottom: 20px; }
-/* Selected: an accent ring with paper between it and the mat, and a filled check. Where the keyboard is: the accent
-   line on the mat itself. Neither fights the picture, light or dark. */
-.block.sel:not(.small) .b-pic > :is(img, video, .b-words), .block.cur:not(.small) .b-pic > :is(img, video, .b-words) { outline: 0; }
-.block.sel:not(.small) .b-pic { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent); }
-.block.cur:not(.small) .b-pic { box-shadow: 0 0 0 2px var(--g-deep); }
-.block.sel.cur:not(.small) .b-pic { box-shadow: 0 0 0 2px var(--g-deep), 0 0 0 4px var(--paper), 0 0 0 6px var(--accent); }
-.block.sel:not(.small) .b-pic::before { content: "\2713"; position: absolute; z-index: 3; right: 8px; top: 8px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font: 600 12px/1 var(--sans); box-shadow: 0 0 0 2px var(--paper); }
+.block:not(.small) .b-marks { left: 8px; bottom: 8px; }
+/* Selected: an accent ring with paper between it and the picture, and a filled check on the picture. Where the
+   keyboard is: the deep green line on the picture itself. Neither fights the picture, light or dark. */
+.block.cur:not(.small) .b-pic > :is(img, video, .b-words) { outline: 0; box-shadow: 0 0 0 2px var(--g-deep); }
+.block.sel:not(.small) .b-pic > :is(img, video, .b-words) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.block.sel:not(.small) .b-pic::before { content: "\2713"; position: absolute; z-index: 3; left: 8px; bottom: 8px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font: 600 12px/1 var(--sans); box-shadow: 0 0 0 2px var(--paper); }
+.block.sel:not(.small) .b-marks { left: 38px; }
+.thumb.sel .pic > :is(img, video, .words) { outline: 2px solid var(--accent); outline-offset: 3px; }
 /* The moodboard is where the ragged masonry belongs: no mat, the pictures at their own shapes, still square-cornered. */
 .blocks.mood .block:not(.small) .b-pic { aspect-ratio: auto; display: block; padding: 0; background: none; }
 .blocks.mood .block:not(.small) .b-pic img { width: 100%; border-radius: 0; }
@@ -122,12 +126,12 @@
 .focus-side .f-title { font: 650 28px/1.12 var(--display); letter-spacing: -.02em; }
 .f-actions { position: relative; display: flex; gap: 8px; margin-top: 24px; align-items: center; flex-wrap: nowrap; }
 .f-actions > button.primary { flex: 1; justify-content: center; height: 40px; border-radius: var(--r); font: 500 14px var(--sans); border: 0; background: var(--ink); color: var(--paper); box-shadow: none; }
-.f-actions > button.primary:hover { background: color-mix(in srgb, var(--ink) 86%, var(--paper)); color: var(--paper); }
+@media (hover: hover) and (pointer: fine) { .f-actions > button.primary:hover { background: color-mix(in srgb, var(--ink) 86%, var(--paper)); color: var(--paper); } }
 .f-actions > button.f-more { width: 40px; height: 40px; flex: none; justify-content: center; padding: 0; border-radius: var(--r); background: none; box-shadow: inset 0 0 0 1px var(--edge); }
-.f-actions > button.f-more.on, .f-actions > button.f-more:hover { background: var(--fill); }
+.f-actions > button.f-more.on { background: var(--fill); } @media (hover: hover) and (pointer: fine) { .f-actions > button.f-more:hover { background: var(--fill); } }
 .f-actions .pop.f-menu { position: absolute; right: 0; bottom: 48px; width: 240px; z-index: 40; --from: 100% 100%; display: grid; gap: 1px; padding: 6px; }
 .f-actions .pop.f-menu .pop-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; background: none; box-shadow: none; border-radius: var(--r); font: 500 13px var(--sans); color: var(--ink); text-align: left; }
-.f-actions .pop.f-menu .pop-row:hover { background: var(--fill); }
+@media (hover: hover) and (pointer: fine) { .f-actions .pop.f-menu .pop-row:hover { background: var(--fill); } }
 .f-actions .pop.f-menu .pop-row span { flex: 1; } .f-actions .pop.f-menu .pop-row svg { color: var(--ink2); }
 .f-actions .pop.f-menu .pop-row.danger, .f-actions .pop.f-menu .pop-row.danger svg { color: var(--danger); margin: 0; }
 .f-actions .pop.f-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
@@ -142,7 +146,7 @@
 .pull-k { font: 400 12.5px var(--sans); color: var(--ink3); }
 .pull-q { font: 650 24px/1.1 var(--display); letter-spacing: -.016em; }
 .pull-m { font-size: 12.5px; color: var(--ink2); }
-.pull:hover .pull-q { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) { .pull:hover .pull-q { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } }
 .shelf-h { display: flex; align-items: baseline; gap: 16px; margin: 56px 0 20px; padding-top: 18px; border-top: 1px solid var(--line); font: 650 28px/1 var(--display); letter-spacing: -.018em; color: var(--ink); }
 .shelf-h .link { font: 400 13px var(--sans); }
 .home .chans { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 36px 24px; }
@@ -159,7 +163,7 @@
 /* What can be done, as ruled rows: an icon, what it does, and a quiet line where one is needed. */
 .start .tiles.doors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; padding: 0; background: none; border-top: 1px solid var(--edge); border-radius: 0; }
 .start .tiles.doors .door { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; height: auto; min-height: 48px; padding: 12px 4px; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); color: var(--ink); text-align: left; transform: none; }
-.start .tiles.doors .door:hover { background: var(--fill); transform: none; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .start .tiles.doors .door:hover { background: var(--fill); box-shadow: none; } }
 .start .tiles.doors .door svg { width: 16px; height: 16px; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink2); flex: none; }
 .start .tiles.doors .door b { font: 500 14.5px var(--sans); color: var(--ink); }
 .start .tiles.doors .door > span { font-size: 13px; color: var(--ink3); }
@@ -192,7 +196,7 @@
 .room-words { grid-column: 1; grid-row: 1; display: grid; align-content: end; gap: 8px; padding: 0 0 22px; color: var(--ink); min-width: 0; min-height: 0; }
 .room-words .room-trail { justify-self: start; display: flex; gap: 6px; color: var(--ink3); font-size: 13px; } .room-words .room-trail i { font-style: normal; }
 .room-words .link { justify-self: start; color: var(--ink3); font-size: 13px; text-decoration: none; }
-.room-words .link:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .room-words .link:hover { color: var(--ink); } }
 .room .room-words .p-title { font: 700 clamp(48px, 5vw, 76px)/.96 var(--display); letter-spacing: -.045em; color: var(--ink); background: none; padding: 0; border: 0; outline: none; border-radius: var(--r); width: 100%; }
 .room .room-words .p-title:focus-visible { box-shadow: 0 0 0 2px var(--g-deep); }
 .room .room-words .g-note { font: italic 22px/1.3 var(--serif); color: var(--ink2); background: none; border: 0; padding: 0; resize: none; outline: none; max-width: 60ch; overflow: hidden; field-sizing: content; }
@@ -206,7 +210,7 @@
 .room-acts .btn.primary.share-btn { background: var(--ink); color: var(--paper); border: 0; box-shadow: none; font-weight: 500; }
 .room-acts .btn.glass { background: none; box-shadow: inset 0 0 0 1px var(--edge); border: 0; color: var(--ink); }
 .room-acts .btn.glass em { font: 400 12px var(--sans); font-style: normal; color: var(--ink3); }
-.room-acts .btn.glass.on, .room-acts .btn.glass:hover { background: var(--fill); }
+.room-acts .btn.glass.on { background: var(--fill); } @media (hover: hover) and (pointer: fine) { .room-acts .btn.glass:hover { background: var(--fill); } }
 .room-acts .btn.icon-btn { width: 34px; padding: 0; justify-content: center; }
 .room-pop { position: absolute; left: 0; top: 44px; z-index: 40; width: min(520px, calc(100vw - 40px)); padding: 16px; display: grid; gap: 10px; --from: 0 0; }
 .room-pop.agents-pop { left: 92px; } .room-pop.more-pop { left: auto; right: 0; width: 220px; }
@@ -250,13 +254,13 @@
 .cluster header::before { content: ""; width: calc(10px * var(--t, 1)); height: calc(10px * var(--t, 1)); border-radius: 0; background: var(--tint, var(--g-deep)); align-self: center; flex: none; }
 .pin img { padding: 0; background: none; border-radius: 0; box-shadow: 0 0 0 1px var(--line); }
 .pin-words { border-radius: var(--r); background: var(--card); box-shadow: var(--sh-1); }
-.pin:hover img, .pin.lit img { box-shadow: 0 0 0 1px var(--ink3); }
+.pin.lit img { box-shadow: 0 0 0 1px var(--ink3); } @media (hover: hover) and (pointer: fine) { .pin:hover img { box-shadow: 0 0 0 1px var(--ink3); } }
 .pin figcaption span { font-size: 12px; color: var(--ink2); }
 .map-lines .thread { opacity: .5; }
 
 /* ——— The first run: the panel is the new project's cover ——— */
 
-.ob-stage { overflow: hidden; color: var(--cover-ink); border-radius: var(--r); box-shadow: none; transition: background-color .5s var(--ease); }
+.ob-stage { overflow: hidden; color: var(--cover-ink); border-radius: var(--r); box-shadow: none; transition: background-color var(--t-gentle) var(--ease-swap); }
 .ob-crumb h2, .ob-crumb h2 b { font: 650 44px/1 var(--display); letter-spacing: -.026em; color: var(--cover-ink); }
 .ob-crumb h2 span, .ob-crumb h2 > i:not(.live) { color: var(--cover-ink); font: 400 15px var(--sans); align-self: center; }
 .ob-crumb .sub { color: var(--cover-ink); }
@@ -269,7 +273,7 @@
 .ob-solo figcaption { margin-top: 12px; padding: 12px 14px; border-radius: var(--r); background: var(--card); box-shadow: none; }
 .ob-draft { color: var(--cover-ink); font-size: 24px; line-height: 1.3; margin-top: 16px; }
 .ob-days { margin: auto 0; padding-bottom: 80px; display: grid; gap: 8px; }
-.ob-dayc { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 12px; padding: 14px 18px 10px; border-radius: var(--r); background: var(--card); color: var(--ink); box-shadow: none; opacity: .7; transform: none; transition: opacity .2s; }
+.ob-dayc { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 12px; padding: 14px 18px 10px; border-radius: var(--r); background: var(--card); color: var(--ink); box-shadow: none; opacity: .7; transform: none; transition: opacity var(--t-gentle) var(--ease); }
 .ob-dayc.on { opacity: 1; box-shadow: 0 0 0 2px var(--ink); }
 .ob-dayc b { font: 650 22px/1 var(--display); letter-spacing: -.016em; } .ob-dayc > span { font-size: 13px; color: var(--ink2); }
 .ob-line-day { grid-column: 1 / -1; position: relative; height: 30px; margin-top: 6px; }
@@ -353,10 +357,6 @@
 }
 
 /* ——— Still, when asked ——— */
-
-@media (prefers-reduced-motion: reduce) {
-  .ob-stage, .ob-dayc { transition: none; }
-}
 
 /* The first run's first screen: on the quiet mat, one real block from the example, the picture at its own shape and the why in italic under it. */
 .ob-stage.s-hello { background: var(--card-2) !important; --cover-ink: var(--ink2) !important; box-shadow: inset 0 0 0 1px var(--line); }

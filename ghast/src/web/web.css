@@ -19,7 +19,7 @@ a { color: inherit; }
 /* What needs a computer: one quiet sentence, and the way to it. */
 .on-computer { margin: 0; padding: 10px 12px; border-radius: var(--r); background: var(--fill); color: var(--ink2); font-size: 12.5px; line-height: 1.45; text-wrap: pretty; }
 .on-computer a, .on-computer span { color: var(--ink); white-space: nowrap; }
-.on-computer a { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; } .on-computer a:hover { text-decoration-color: var(--ink); }
+.on-computer a { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; } @media (hover: hover) and (pointer: fine) { .on-computer a:hover { text-decoration-color: var(--ink); } }
 .pop .on-computer { margin: 2px 2px 4px; max-width: 250px; }
 .sheet .on-computer, .set-main .on-computer { margin: 10px 0 4px; max-width: 62ch; }
 .start .on-computer { margin: 22px auto 0; max-width: 46ch; text-align: center; background: none; }
@@ -121,11 +121,11 @@ a { color: inherit; }
   /* Every place in the bar says its name under its picture, as the library and the project do (Bluesky, Figma). */
   .app.web .dock .round { display: grid; justify-items: center; align-content: center; gap: 3px; color: var(--ink3); font: 600 10.5px var(--sans); }
   .app.web .dock .round .lab { display: block; font-size: 10px; letter-spacing: -.01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .app.web .dock .round:hover, .app.web .dock .round.on { color: var(--ink); }
+  .app.web .dock .round.on { color: var(--ink); } @media (hover: hover) and (pointer: fine) { .app.web .dock .round:hover { color: var(--ink); } }
   /* The place open is a soft fill with its picture still on it, the same for every place in the bar. */
   .app.web .dock .round.on { background: var(--fill2); box-shadow: none; }
   /* Five places, as Bluesky has: Look back is a tab of the project (its count is on the tab), so it leaves the bar. */
-  .app.web .dock .round.lookback { display: none; }
+  .app.web .dock .round.look-back { display: none; }
   .app.web .fab-wrap { right: 14px; bottom: calc(var(--bar) + 14px); } .app.web .fab { width: 52px; height: 52px; }
 
   /* Menus come up from the bar, as wide as the screen allows. */
