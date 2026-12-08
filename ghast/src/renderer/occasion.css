@@ -482,3 +482,9 @@
 .q-ask h2 { font: 500 32px/1.12 var(--display); letter-spacing: -.02em; }
 .evo-stage h2, .tell-main h2 { font-size: 40px; letter-spacing: -.026em; }
 .ob-ready-why { position: relative; z-index: 2; max-width: 30ch; margin: 34px 0 0 4px; text-align: left; font-size: 26px; animation: ob-in .9s var(--ease) .3s backwards; }
+@media (max-width: 860px) {
+  .gate-cover { min-height: 360px; }
+  .gc-prints { inset: 64px 0 auto auto; width: 100%; height: 200px; transform: scale(.56); transform-origin: 100% 0; }
+  .gate-cover h1 { z-index: 3; }
+}
+@media (max-width: 640px) { .app.web .start .scene { height: 170px; } .app.web .scene .sc-print { width: 170px; } .app.web .content:has(.start) .crumb.cover-band:not(.compact):not(.slim) { min-height: 170px; } }

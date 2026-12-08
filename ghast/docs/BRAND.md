@@ -138,6 +138,30 @@ upright serif, one plain sentence, and what can be done. An empty project
 says *Inbox, ready when you are.* and offers its doors as cards, each with
 its own colour.
 
+## Occasions
+
+Fewer, bigger moments, each its own (see `src/renderer/occasion.css`):
+
+- **A project's front page opens on its cover**, about 380px tall, the name
+  in the serif at 72 to 96px low on the left, and its latest three prints
+  hanging over the cover's foot onto the paper. Other views keep a 96px band
+  with the title at 40px and a faded strip of the prints.
+- **What is known about a project is one editorial line**: the person's own
+  description as a serif deck (or the prompt, upright, at 70% ink), one quiet
+  mono line of dates and counts, then chips: themes with their colour, a
+  source, the directions.
+- **The library is a shelf**: a serif greeting, covers with the name set on
+  them, rooms as their own row, what keeps coming back as a pull-quote only
+  when there is one. No boxes of figures.
+- **A block's page** lights the print with its own colours; a decision or a
+  note opens as its card made large. One lit action, the rest in one menu.
+- **Caught up is a keepsake**: one card in the project's colours, the
+  stretch's dates, its prints, the best why in the person's italic, and no
+  numbers. It can be saved as a picture.
+- **Empty pages differ**: a project waits for its first print; People shows
+  rooms not there yet; an example's look-back is one line.
+- **The web's front door** is a living cover beside the form, as the site is.
+
 ## How the interface is arranged
 
 The shape is borrowed from three places, studied on their own sites.
@@ -157,11 +181,12 @@ The shape is borrowed from three places, studied on their own sites.
   what to show) and a right-click menu on every block. Every menu is the
   app's own popover, glass over the page, in Settings and in the selection's
   bar too: nothing is a system menu.
-- **A picture stands on the foot of its square.** In every grid a block's
-  picture sits at the bottom left of its space and its caption starts
-  right under it, at the left: title, then the why in the serif. Rows read
-  along one line and nothing floats between a picture and its words. The
-  timeline, Tell, Ask and the map set captions the same way.
+- **Every capture is a print.** In every grid a picture is mounted on a
+  card-coloured mat (11px, a 6px corner, `--sh-1` at rest, `--sh-2` and a
+  lean of a degree or two toward the pointer on hover), every mat in a row
+  is 4:3, and words, decisions and links take the same height, so captions
+  share one top along the row. The moodboard is where ragged masonry
+  belongs. No capture has a dark outline.
 - **The dock steps aside.** It floats over the page; while the page is
   read downwards it slides away, and it is back on the way up, at either
   end, when the pointer comes for it or the keyboard is in it. Every page
