@@ -26,6 +26,7 @@ local development and tests.
 | Connections | a block kept from someone else's room carries where it came from, and the original counts it. `GET /api/u/:handle/:slug/:block` is one block as its page shows it: `{ room, block, index, total, prev?, next?, rooms }`, where `rooms` are the public rooms it was connected to. The block's first owner is told once: `GET /api/connections` (signed in) is `{ connections: [{ handle, name, slug, room, block, title, words, at }], until }`, the ones not yet shown, oldest first, twelve at a time; `POST /api/connections/seen { until }` says they were shown, and they are never given again. See "The profile". |
 | Reports | anyone can report a public room; an admin with the secret can take a room down, block its pictures, or suspend an account. |
 | Design memory | `/api/memory/…`: what Ghast has learned of a person's taste, worked out from their private archive by `src/core/memory.ts`, read by the agents they allow with memory tokens (read-only, scoped to projects, revocable, every read written down), as JSON or as MCP over HTTP. See "Design memory". |
+| The process record | Every picture and why that reaches an account (synced or shared) gets one line in that account's append-only, hash-chained log, signed with the service's Ed25519 key. A public project can show its process (`/:handle/:slug/process`) with a mark on each step anyone can check at `/verify`. See "The verified process". |
 | Ghast in a browser | `/app`: the built web app (`dist/web/app`, uploaded with the Worker as static assets), served by `src/web.ts` with its own strict policy. `/api/web/…` signs in and out with a cookie instead of a token. See "Ghast in a browser". |
 | Pages | `/`, `/:handle`, `/:handle/:slug` and `/:handle/:slug/:block` are plain HTML with no scripts, in the website's design. So are the two with a form: `/reset` and `/report/:handle/:slug`. See "The public pages". |
 
@@ -65,6 +66,7 @@ with `npx wrangler secret put NAME` and never written down.
 | `SITE_URL` | The website's address. The pages link to its download, manifesto, changelog, privacy and terms; without it those links are left out. |
 | `REQUIRE_VERIFIED_EMAIL` | `1`: uploading and publishing need a confirmed address. Ignored while email is off. |
 | `MAX_ACCOUNT_BYTES`, `MAX_ROOM_BYTES`, `MAX_ROOMS` | The size limits for what is published, if the defaults above don't suit. |
+| `ATTEST_KEY` (secret) | The Ed25519 key the process record is signed with: PKCS#8, base64. Make one with `node scripts/attest-key.mjs` and put it straight into `npx wrangler secret put ATTEST_KEY`; keep no other copy. Without it nothing is attested and process pages say so. The local server makes a development key in its data folder (`attest-key.txt`) and says it is one. Changing the key leaves old marks checkable only against the old public key, so keep that public key published somewhere if it is ever changed. |
 | `MAX_ARCHIVE_BYTES` | How much one account's private archive may hold: records and files together. 10 GB (`10737418240`) unless set. It is there to stop abuse and nothing else. |
 
 ## For the app: what is new
@@ -243,6 +245,84 @@ memory token. The threat model is in [../SECURITY.md](../SECURITY.md),
 - **Tokens end** at their expiry, when revoked, when the password is
   changed or reset, when the account is suspended, and with the account.
 
+## The verified process
+
+What the service can honestly say about a person's process, and how anyone
+checks it without taking its word. The rules are `../src/core/attest.ts` and
+`../src/core/process.ts`; the log is `src/attest.ts`; the pages are
+`src/process.ts` and `src/og.ts`. The threat model is in
+[../SECURITY.md](../SECURITY.md), "The verified process record".
+
+**What a mark proves:** this exact picture and why were in this account on
+this service by this time, unchanged since. Not who made them, not that they
+are original, not that they were made then: only that they existed by then.
+
+**The log.** When an entry is pushed to the private archive, or a block is
+put on a shared page, the service works out its content hash. If that
+account's log has no line for it, it appends one, signed. One line per
+content per account: a why written later is new content and a new line, and
+the earlier one stays. Hashes and times only.
+
+| | |
+|---|---|
+| `GET /.well-known/ghast-key` | `{ alg: "Ed25519", id, key, dev, … }`: the public key as base64url of its 32 raw bytes, and its id (the first 16 hex of the SHA-256 of those bytes). 404 when the service has no key. |
+| `GET /api/attest/log?after=&limit=` | Your own log, whole, oldest first (session only): `{ key, lines: [{ seq, source, statement, key, account, handle, block, content, at, prev, hash, sig }], next }`. |
+| `GET /api/attest/:hash` | One line, for anyone, only when its picture and why are on a public process page: `{ receipt, content: { block, file, why }, page, key }`. Anything else, including a line that exists: 404. |
+| `GET /api/process/:handle/:slug` | A public project's process, when its owner shows it: `{ room, trail, marks: { <block>: { why?, picture? } }, key }`. |
+| `GET /api/u/:handle` | Now also `work`: the projects shown with their process, newest first. Empty until chosen. |
+| `PUT /api/rooms/:slug` | With `what: "project"`, `visibility: "public"` and `work: true`, also takes `process: { directions, shipped? }` and each block's `process: { kind, direction?, closes?, evidence?, keptAt?, pivot?, alternatives?, commit? }`, cleaned as data. Anything else keeps none of it. Answers `work: true` when it was kept. |
+
+**Pages.** `/:handle/:slug/process` (the trail, the directions tried and why,
+a mark on every step, how to carry it elsewhere); `/:handle/:slug/process/embed`
+(a card for a portfolio's `<iframe>`, the only page that may be framed);
+`/:handle/:slug/process/badge.svg`; `/:handle/:slug/process/og.png` (1200 ×
+630, what a link unfurls as, drawn here into a PNG with no image library);
+`/verify` (how to check a mark, with a form for a line's hash) and
+`/verify/:hash` (that line checked here, step by step);
+`/verify/ghast-verify.mjs` (the script). `/verify?token=` still confirms an
+email address.
+
+**Checking a mark yourself.** The script is `../scripts/verify-ghast.mjs`
+(Node 20 or later, no packages), served byte for byte at
+`/verify/ghast-verify.mjs` (a test holds the two together; after changing
+it, run `node scripts/verify-script.cjs`):
+
+    curl -O https://<service>/verify/ghast-verify.mjs
+    node ghast-verify.mjs https://<service>/verify/<line hash> --key <public key>
+
+It does this, and you can do it by hand:
+
+1. Hash the picture's bytes, fetched from the page (`/files/<hash>`), with
+   SHA-256.
+2. Make the content text: four lines joined by `\n`, no newline at the end:
+
+       ghast-content/1
+       block <block id>
+       file <the picture's SHA-256, or nothing>
+       why <the why: \r\n and \r made \n, then trimmed>
+
+   Its SHA-256 (lowercase hex) must be the line's `content`.
+3. Make the statement: eight lines joined by `\n`, no newline at the end:
+
+       ghast-attest/1
+       key <key id>
+       account <account id>
+       handle <handle>
+       block <block id>
+       content <content hash>
+       at <time, as toISOString writes it>
+       prev <the previous line's hash, or 64 zeros>
+
+   Its SHA-256 must be the line's `hash`.
+4. Check `sig` (base64url) is an Ed25519 signature of the statement's UTF-8
+   bytes by the public key, and that the key's id is the line's `key`.
+5. For a whole log (your own): each line's `prev` is the `hash` of the line
+   before, the first is 64 zeros, every line is of one account, and `at`
+   never goes backwards.
+
+Pin the key: pass the public key you already trust with `--key`, rather
+than reading it from the service each time.
+
 ## Ghast in a browser
 
 `src/web.ts` wraps the handler. Nothing it does touches a request that
@@ -284,6 +364,7 @@ navigation and footer, with every style inline.
 | `/:handle/:slug/:block` | One block: the picture large, the owner's why, its facts, the public rooms of other people who connected it, and the blocks before and after it. |
 | `/:handle/feed.json`, `/:handle/feed.xml` | JSON Feed 1.1 and RSS 2.0 of the sixty newest blocks in all of a person's public rooms. |
 | `/:handle/:slug/feed.json`, `.xml` | The same for one room. |
+| `/:handle/:slug/process` | A public project's process, when its owner chose to show it. See "The verified process". |
 | `/sitemap.xml`, `/robots.txt` | Every public room and its owner (up to 5,000 rooms); the API, the forms and one-time links are disallowed. |
 
 - **Nothing from anywhere else.** Every page is sent with

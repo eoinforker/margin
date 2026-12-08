@@ -110,6 +110,25 @@ in it. An archive made with Margin opens as it is.
 - A `ghast://` link opens a public room or a person straight in the app:
   `ghast://room/<handle>/<room>` and `ghast://person/<handle>`.
 
+### Your process, verified
+
+- Every picture and why that reaches your account is written, as it
+  arrives, in a signed record only your account can read: a fingerprint
+  and a time, never the picture or the words.
+- A public project can show its process: turn on *Show the process* in its
+  sheet. Its page then has the trail from the first capture to what
+  shipped, the directions tried with why each was chosen or let go, and a
+  *Verified by Ghast* mark on every picture and why. It is off until you
+  turn it on, and never shows a block marked never share.
+- A mark says exactly what it proves: Ghast saw this exact picture and why
+  in your account by that time. It does not say who made them. Anyone can
+  check one at `/verify`, or with a small open script, without trusting
+  Ghast's word.
+- Your page, on the web and in People, gains **Work**: the projects you
+  show with their process. Empty until you choose.
+- Carry a process anywhere: its link unfurls as a card with its own
+  picture, and there is a badge and a card to embed in a portfolio.
+
 ### A place to come back to
 
 - Your page: a ghost that is yours (drawn from your handle, and growing a

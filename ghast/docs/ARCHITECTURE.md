@@ -348,6 +348,49 @@ written for the person.
   tools, behind the same switch on a computer and the same tokens on the
   service.
 
+## The verified process
+
+As AI makes screens cheap, what a person chose and why is the scarce thing.
+The service can say one honest thing about it: *this exact picture and why
+were in this account by this time.* `src/core/attest.ts` is the rule;
+`service/src/attest.ts` keeps the log; `src/core/process.ts` lays out a
+project's trail.
+
+- **The log.** When a block reaches the service (synced, or put on a shared
+  page) and its content has not been seen in that account before, the
+  service appends one line: the SHA-256 of `contentText` (block id, the
+  picture's SHA-256, the why), when, and the hash of the line before. The
+  line (`statementText`) is signed with the service's Ed25519 key
+  (`ATTEST_KEY`, a Worker secret; a development key made and kept in the
+  data folder by `dev.ts`). One line per content per account, so a why
+  edited later is a new line, and the first one stays. Hashes and times
+  only: no picture, no word. Blocks kept from someone else and shipped
+  examples are not attested. It goes with the account.
+- **What it proves**, and nothing more: those bytes and that why existed in
+  that account by then, unchanged since. Not who made them, not that they
+  are original, not that they were made then. The service could lie about
+  the time it writes; it cannot change a line after signing it, and the
+  chain (`verifyChain`) shows a line removed or moved to anyone holding the
+  log (only its account: `GET /api/attest/log`).
+- **The process.** A public project whose owner turns on *Show the process*
+  (its sheet; `Shared.work`) is sent with each block's `blockProcessOf`
+  (kind, direction, what it closed, evidence) and the project's directions
+  (`projectProcessOf`). The service keeps them only for such a project.
+  `trailOf` makes the trail: every block in order, directions opened where
+  they were, the first capture and what shipped marked (`shippedOf`: the
+  named block, else the evidence of the last direction chosen, else the
+  latest picture on the project's own line). Each block's mark is the
+  earliest line naming its picture and why, and its picture alone when that
+  came first.
+- **Where it is seen.** `/:handle/:slug/process` (the page), `/embed` (the
+  only page that may be framed), `/badge.svg`, `/og.png` (drawn by
+  `service/src/og.ts` without an image library), Work on `/:handle` and in
+  People (`views/process.tsx`), and `/verify` and `/verify/<line>`, with the
+  script `scripts/verify-ghast.mjs` served byte for byte at
+  `/verify/ghast-verify.mjs`.
+- **Never shown:** a line whose picture and why are on no public process
+  page. A block marked never share is never sent, so its line never is.
+
 ## The service
 
 One fetch handler with no dependencies (`service/src/app.ts`). On Cloudflare
@@ -373,6 +416,7 @@ it runs as a Worker with a D1 database and R2 or KV for pictures
 | `memory_tokens` | a memory token: its owner, name, the projects it may read (or `*`), when it was made, when it ends, whether it was revoked, when it was last used, and the SHA-256 of the token |
 | `memory_reads` | what an agent read with a token: when, which token, what it asked, which project, the ids of the blocks cited, and whether it was refused |
 | `sync_blobs`, `sync_parts` | the private archive's files, by SHA-256 and account, and which 8 MB parts of each have arrived |
+| `attest_log` | the process record: per account, append-only, one signed line per picture and why the first time it arrived (content hash, time, previous line's hash, signature). Hashes and times only. `blocks.content`/`picture` find a published block's line; `rooms.work`/`process` and `blocks.process` hold a project's process only while its owner shows it |
 
 Published pictures are stored once under the SHA-256 of their bytes. A
 private file is stored per account, in parts named for the account, the

@@ -437,6 +437,16 @@ agent, by Copy as context or over MCP.
   again* and answers *Forgot your password?* plainly. Deleting is asked
   for by typing the handle, in the delete red, and always says what stays:
   everything on this computer.
+- **A process, verified.** A project shown with its process has a page of
+  its own: the cover, four facts as cards, the directions as cards with a
+  state chip (*Chosen* in the garden's green, *Dead end* in the delete red
+  and struck through), and the trail as one line of steps, the first
+  capture and what shipped marked in the highlighter. A mark is Ghast's, so
+  it is the garden's green, upright, a small seal and *Verified by Ghast*
+  with what was seen and when in mono; the person's words beside it stay in
+  the serif italic. A mark never says more than it proves, and the page says
+  so once, plainly. Under Work on a person's page, the same cover cards as
+  rooms, with the seal and a count.
 - **Reporting a room** is one quiet underlined word at the end of the
   room's line. The sheet is ruled rows of reasons with a dot for the one
   chosen, says who reads it and that the owner isn't told who sent it, and

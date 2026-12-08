@@ -147,6 +147,44 @@ A room or a project is private, shared by link, or public.
 - A shared page can be reported, and taken down by a moderator, like a
   public room.
 
+## The verified process record
+
+The service keeps, for each account, an append-only log of the pictures
+and whys it has seen (`src/core/attest.ts`, `service/src/attest.ts`), and
+signs each line with an Ed25519 key. A public project's process page puts a
+"verified by Ghast" mark on each step, which anyone can check.
+
+- **What is claimed is exactly what is proven.** A line says: this exact
+  picture (its SHA-256) and this why were in this account on this service
+  by this time. Every mark, page and script says that, and says it does not
+  prove who made them, that they are original, or that they were made then.
+- **The log holds no content.** A line is a content hash, a block id, a
+  time, the previous line's hash and a signature. A why's words and a
+  picture's bytes are never in it. Someone with the database learns when an
+  account's blocks first arrived, and can test a guessed picture and why
+  against a hash; they learn nothing else.
+- **Nothing is public by default.** A line is served to anyone only when
+  its picture and why are on a public project whose owner turned on *Show
+  the process*. Synced blocks, rooms, projects shared by link, projects
+  public without their process, and blocks marked never share (which are
+  never sent to a page) have lines nobody else can read: `/api/attest/<hash>`
+  and `/verify/<hash>` answer 404, the same as for a hash that does not
+  exist. Turning the process off, unpublishing or taking it down stops the
+  lines being shown at once.
+- **The key.** `ATTEST_KEY` is a Worker secret (PKCS#8, made by
+  `scripts/attest-key.mjs`); its public half is at `/.well-known/ghast-key`
+  with its id. Without a key nothing is signed and the pages say so. The
+  local server makes a development key and its document says `dev: true`;
+  the pages say its marks mean nothing elsewhere. Pin the key you trust:
+  the script takes `--key`, so a service that swapped its key would fail.
+- **The chain.** Each line names the hash of the one before. A line
+  changed, removed or moved breaks the chain at that point
+  (`verifyChain`). Only the account can read its whole log
+  (`GET /api/attest/log`), so only it can check the chain end to end.
+- **The framed card.** `/:handle/:slug/process/embed` is the one page any
+  site may frame (`frame-ancestors *`). It has no scripts, no forms and no
+  action; every other page still refuses to be framed.
+
 ## Design memory for agents
 
 What Ghast has learned of a person's taste (`src/core/memory.ts`) can be
@@ -257,6 +295,15 @@ These are true today. They are decisions or unfinished work.
   marked never share is still in the account's private copy, like
   everything else; it is never served from there to an agent or put on a
   page.
+- **The service is trusted for the time it writes.** It could sign a false
+  time when it first writes a line; what it cannot do is change a line after
+  signing it without the key's signature failing. Nothing anchors the log
+  outside the service yet (no transparency log, no timestamping authority).
+- **A mark does not say who made the work.** Anyone can sync a picture they
+  did not make. The mark says when it was in their account, nothing more.
+- **The log's public lines show their position.** A public line carries the
+  hash of the line before it; that says nothing of what the line before
+  was, but two public lines of one account show they are not adjacent.
 - **Limits are for abuse only**: 10 GB an account (`MAX_ARCHIVE_BYTES`),
   200 MB a file, 256 KB a record, and generous hourly counts. An account
   that is full keeps everything on the computer; it only stops sending.
@@ -277,3 +324,6 @@ These are true today. They are decisions or unfinished work.
 | The agent server on a computer refuses the memory until allowed, and never gives a block marked never share by any tool | `test/memory.test.ts`, "the agent server on this computer" |
 | Directions and the decision log reach an agent only with a live token for that project, read-only, written down, never with a block marked never share; on a computer only once allowed | `test/memory-service.test.ts`, "directions and the decision log"; `test/directions.test.ts`, "design memory" and "the agent server on this computer" |
 | Directions and versioning fields from another computer are read as data; the log's page is escaped | `test/directions.test.ts`, "data that arrives" and "the decision log" |
+| A tampered hash, time or content, a forged signature, another key, and a reordered, cut or mixed log do not verify | `test/attest.test.ts`, "attest: hostile"; `test/process-service.test.ts`, "hostile" |
+| A private block's line, words and picture are on no page; lines of synced, link-shared and unpublished projects are nobody else's; every page escapes the archive's words; only the card may be framed | `test/process-service.test.ts`, "hostile"; `test/e2e-process.cjs` |
+| A mark is checked independently with the published script and by hand; a backdated copy fails | `test/e2e-process.cjs` |

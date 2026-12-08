@@ -92,7 +92,10 @@ src/web         Ghast in a browser: the same windows with backend.ts behind them
                 place of Electron, the sign-in page, the manifest and the worker.
 service         The hosted service. See service/README.md.
 test            *.test.ts are vitest; e2e*.cjs drive the real app with Playwright.
-scripts         look.cjs, look-web.cjs, audit.cjs, big.cjs, release.cjs, icons.cjs.
+scripts         look.cjs, look-web.cjs, audit.cjs, big.cjs, release.cjs, icons.cjs;
+                verify-ghast.mjs (checks a "verified by Ghast" mark, served by the
+                service as it is), verify-script.cjs (copies it into the service),
+                attest-key.mjs (makes the service's signing key).
 docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 ```
 
@@ -156,6 +159,9 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 | `test/e2e-memory.cjs` | The example project kept as the person's own: its memory built and corrected on the Memory page, the agent server refused then allowed, a token made, the memory read through the HTTP API and MCP over HTTP, the reads shown, the token revoked and refused, and the page in a browser on a phone. |
 | `test/directions.test.ts` | Design version control as rules: a why kept as a commit and several under one, directions opened, switched, merged and abandoned only with a reason, the history and the diff of reasons, the decision log and its pages (escaped), git branches and Figma versions on their directions, an abandoned direction as a dead end in the memory, the two agent tools and what they never give, and directions travelling between two computers with a tampered record read as data. |
 | `test/e2e-directions.cjs` | A project worked in two directions in the built app: captures on each, a why kept on a block's page and on the island, two kept under one why, one let go and one chosen with reasons, the decision log read and exported (Markdown, a page, the studio, Tell), the two compared and the reasons between two versions, a real git branch named for a direction, the agent server's two tools, and the same log on a phone, carried by the private copy. |
+| `test/attest.test.ts` | The verified process record as rules: a block's content hash, a signed line, a chained log, and what breaks them (a tampered hash, time or content, a forged signature, another key, a log reordered, cut or mixed); a project's trail from first capture to what shipped, and its process read as data. |
+| `test/process-service.test.ts` | The process record on the service: lines written as blocks sync and are shared, once and chained; a project's process shown only when chosen; Work; the page, card, badge, link picture and `/verify`; the script served as it is here; and a section that attacks it (private blocks, lines of what isn't public, a line tampered with in the database, a reordered log, escaping, a process kept only for a public project). |
+| `test/e2e-process.cjs` | The built app against a local service: the private copy attested as it arrives, a project made public and its process shown from its sheet, Work in People and the process with its marks, the page, card (framed by another site), badge and link picture light and dark at 1360 and 390, one mark checked by the published script with the key pinned and by hand, a backdated copy refused, a never-share block on no page, and the process turned off. |
 | `test/e2e-sync.cjs` | Two copies of the built app as two computers on one account, then the service's database and files searched for anything that should not be there. |
 
 CI (`.github/workflows/ghast.yml`) runs the type check, the unit tests and
