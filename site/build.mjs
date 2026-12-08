@@ -35,6 +35,9 @@ const ghost = (mood = 'happy', size = 96) => {
   const zzz = '<g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g>';
   return `<svg class="ghost ${mood}" width="${size}" height="${size}" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="${BODY}" fill="currentColor"/><g class="g-look"><g class="g-eyes">${eye(46, 'l')}${eye(74, 'r')}</g></g></g>${zzz}</svg>`;
 };
+// The ghost drawn as a line, once, perched on the hero's stone: the outline draws itself, the eyes
+// open, and it lifts a little when pointed at. It is decoration, so it is hidden from screen readers.
+const sketch = () => `<svg class="sketch" width="64" height="64" viewBox="8 4 104 108" aria-hidden="true"><path class="sk-body" pathLength="1" d="${BODY}"/><ellipse class="sk-eye" cx="46" cy="54" rx="6" ry="8"/><ellipse class="sk-eye" cx="74" cy="54" rx="6" ry="8"/></svg>`;
 // How large a WebP is, read from its header, so pictures hold their place before they load.
 const size = (file) => {
   const b = readFileSync(join(pub, file)), kind = b.toString('latin1', 12, 16);
@@ -96,16 +99,28 @@ const collection = (key) => {
   return `<span class="cover"${coverStyle(cov)}>${files.slice(0, 4).map((f) => pic(f)).join('')}</span><span class="coll-name"><b>${title}</b> <span>(${n})</span></span>`;
 };
 // A file a release carries. Until there is a release it is a name, not a link.
+// The island, as the app draws it the moment something is kept: the picture, where it went, and the
+// designer's why in their own italic (the site's script types it out again, once, when it is seen).
+const island = (name) => {
+  const e = byPic(name);
+  return `<figure class="isle" aria-label="The island, as Ghast shows it when something is kept"><div class="isle-top">${pic(name)}<span><b>Kept in Umbrella</b> ${esc(e.label || 'Capture')}</span></div><p class="isle-field"><i class="why" data-typed>${esc(e.rationale)}</i></p></figure>`;
+};
+// A row of the example project's real reasons, the short ones, for the search to run past.
+const whys = () => DEMO.filter((e) => e.rationale && e.rationale.length < 72).map((e) => `<i class="why">${esc(e.rationale)}</i>`).join('');
 const asset = (label, pattern) => RELEASED
   ? `<a class="pill big" href="https://github.com/${REPO}/releases" data-asset="${pattern}">${label}</a>`
   : `<span class="chip" data-asset="${pattern}">${label}</span>`;
 
 const fill = (text, vars) => text
+  // The big soft button: a photograph of a drafting room opens inside it where it is pointed at (The Met, public domain).
+  .replace(/<a class="soft" href="([^"]+)">([^<]+)<\/a>/g, (_, h, l) => `<a class="soft" href="${h}"><img class="soft-ph" src="/photos/garnier.webp" width="1000" height="746" alt="" loading="lazy" decoding="async"><span>${l}</span></a>`)
   .replace(/ ?\{\{cover:([\w-]+)\}\}/g, (_, k) => coverStyle(k))
   .replace(/\{\{collection:(\w+)\}\}/g, (_, k) => collection(k))
   .replace(/\[\[released: ([^\]]*?) \|\| ([^\]]*?)\]\]/g, (_, yes, no) => RELEASED ? yes : no)
   .replace(/\{\{blk:([\w-]+)(?:\|([^}]*))?\}\}/g, (_, n, o) => blk(n, o || ''))
   .replace(/\{\{pic:([\w-]+)\}\}/g, (_, n) => pic(n))
+  .replace(/\{\{island:([\w-]+)\}\}/g, (_, n) => island(n))
+  .replace(/\{\{whys\}\}/g, () => whys())
   .replace(/\{\{decision:([^}]+)\}\}/g, (_, t) => decision(t))
   .replace(/\{\{shot:([\w-]+)\|([^}]*)\}\}/g, (_, n, a) => shot(n, a))
   .replace(/\{\{still:([\w-]+)\|([^}]*)\}\}/g, (_, n, a) => still(n, a))
@@ -113,6 +128,7 @@ const fill = (text, vars) => text
   .replace(/\{\{asset:([^|}]*)\|([^}]*)\}\}/g, (_, l, p) => asset(l, p))
   .replace(/\{\{ghost:(\w+):(\d+)\}\}/g, (_, m, s) => ghost(m, +s))
   .replace(/\{\{mark:(\d+)\}\}/g, (_, s) => mark(+s))
+  .replace(/\{\{sketch\}\}/g, () => sketch())
   .replace(/\{\{(\w+)\}\}/g, (all, k) => k in vars ? vars[k] : all);
 
 const layout = readFileSync(join(src, 'layout.html'), 'utf8');
