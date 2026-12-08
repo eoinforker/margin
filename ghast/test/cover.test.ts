@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { frameStyle } from '../src/core/frame';
 import { COVER_AA, THEMES, contrastOf, coverOf, extractColours, leastContrast, mergePalettes, parseHex, sampleCover, stopsFrom, themeFor, vividness } from '../src/core/cover';
 
 /** A picture as a canvas would hand it over: RGBA, one pixel after another. */
@@ -108,5 +109,14 @@ describe('a cover', () => {
     expect(c.css.match(/radial-gradient/g)).toHaveLength(3);
     expect(c.css).not.toMatch(/NaN|undefined/);
     expect(contrastOf(parseHex(c.ink), parseHex(c.ink === '#ffffff' ? '#000000' : '#ffffff'))).toBeGreaterThan(15);
+  });
+});
+
+describe('a cover behind a framed picture', () => {
+  it('is kept as a backdrop when it names a theme or the picture’s own colours, and nothing else', () => {
+    expect(frameStyle({ backdrop: 'cover:garden' }).backdrop).toBe('cover:garden');
+    expect(frameStyle({ backdrop: 'cover:own' }).backdrop).toBe('cover:own');
+    expect(frameStyle({ backdrop: 'cover:nonsense' }).backdrop).toBe('paper');
+    expect(frameStyle({ backdrop: 'cover:' }).backdrop).toBe('paper');
   });
 });

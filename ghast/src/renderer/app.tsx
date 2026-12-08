@@ -423,7 +423,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       </header>
 
       <main className="main" onPointerDown={gridDown}>
-        <Band slim={!asked && view === 'home' && lib === 'rooms' && !!room} ghost={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
+        <Band slim={!asked && view === 'home' && lib === 'rooms' && !!room} compact={!!asked || (view === 'home' ? lib !== 'projects' : tab !== 'blocks')} ghost={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
           look={!asked && view === 'project' && meta ? { open: pop === 'look', toggle: () => setPop(pop === 'look' ? null : 'look') } : undefined}>
           <h1>
             <span className="trail"><button onClick={() => { setAsked(null); setView('home'); }}>Ghast</button><i>/</i>
@@ -592,10 +592,11 @@ function SelBar({ current, projects, rooms, room, toast, onMove, onConnect, onTa
  * latest pictures (or the theme chosen for it), those pictures laid on the
  * right, the name set large. The library's is the garden, with the ghost.
  */
-function Band({ seed, theme, files, look, slim, ghost, children }: { seed: string; theme?: string; files: string[]; look?: { open: boolean; toggle: () => void }; slim?: boolean; ghost?: boolean; children: React.ReactNode }) {
-  const cover = useCover(seed, files, theme, slim ? 0 : .42);
+function Band({ seed, theme, files, look, slim, compact, ghost, children }: { seed: string; theme?: string; files: string[]; look?: { open: boolean; toggle: () => void }; slim?: boolean; compact?: boolean; ghost?: boolean; children: React.ReactNode }) {
+  // Full on a project's front page and the library's; a slimmer band of the same cover over the other views.
+  const cover = useCover(seed, files, theme, compact ? .18 : .42);
   return (
-    <div className={`crumb band ${slim ? 'slim' : ''}`} style={coverStyle(cover)} data-from={cover.from}>
+    <div className={`crumb band ${slim ? 'slim' : ''} ${compact ? 'compact' : ''}`} style={coverStyle(cover)} data-from={cover.from}>
       {files.length ? <span className="band-pics" aria-hidden>{files.slice(0, 3).map((f, i) => <img key={f} className={`p${i}`} src={media(f)} alt="" draggable={false} />)}</span>
         : ghost && !slim ? <span className="band-ghost" aria-hidden><Ghost size={104} mood="happy" /></span> : null}
       {children}

@@ -112,6 +112,14 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 @media (max-width: 1100px) { .band-pics { right: 120px; } .band-pics .p2 { display: none; } }
 @media (max-width: 860px) { .band-pics { display: none; } }
 
+/* Over the other views the band is the same cover, slimmer, so the work has the room. */
+.crumb.band.compact { min-height: 0; padding: 14px 24px 13px 28px; margin-bottom: 18px; border-radius: 20px; gap: 3px; }
+.crumb.band.compact h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.crumb.band.compact .title { font-size: 28px; order: 1; } .crumb.band.compact .trail { order: 2; }
+.crumb.band.compact .band-pics { top: 10px; transform: scale(.62); transform-origin: 100% 0; }
+.crumb.band.compact .band-ghost { transform: scale(.55); transform-origin: 50% 100%; bottom: -8px; }
+.crumb.band.compact .band-look { top: 50%; translate: 0 -50%; }
+
 /* An open room has a cover of its own; the library's steps aside for it. */
 .crumb.band.slim { display: none; }
 
@@ -288,6 +296,36 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 .pf-facts > div { padding: 14px 16px 15px; border-radius: 16px; background: var(--card); box-shadow: var(--sh-1), var(--rim); }
 .pf-facts dd { font: 500 24px/1.1 var(--display); letter-spacing: -.01em; }
 
+/* ——— Headlines: Ghast's big words in Newsreader, upright ——— */
+
+.ch-head h3, .evo-stage h2, .q-ask h2, .tell-main h2, .cheer h2, .ob-step h1, .sk-section h3, .home h3, .p-title, .settings h1, .set-main h2 { font-family: var(--display); font-weight: 500; letter-spacing: -.018em; }
+.ob-step h1 { letter-spacing: -.022em; line-height: 1.04; }
+.cheer h2 { font-size: 38px; }
+
+/* The first run: the stage is a cover of its own. */
+.ob-stage { border-radius: 26px; background: var(--card-2); box-shadow: var(--sh-2), var(--rim); --ghost-eye: var(--card-2); }
+.ob-stage.s-hello { background: var(--garden); --ghost: #fff; --ghost-eye: #0b3d2e; }
+.ob-stage.s-hello::before { content: ""; position: absolute; inset: 0; background: var(--grain); opacity: .22; mix-blend-mode: overlay; pointer-events: none; }
+.ob-crumb h2 b, .ob-crumb h2 { font-family: var(--display); font-weight: 500; letter-spacing: -.015em; }
+.ob-crumb h2 { font-size: 28px; }
+.ob-stage .b-words { --fade: var(--card); background: var(--card); }
+
+/* Look back, caught up: a celebration in every colour, once. */
+.q-ask { border-radius: 22px; }
+.cheer .figures { border: 0; gap: 12px; } .cheer .figures > div { border: 0; padding: 14px 16px; border-radius: 16px; background: var(--card); box-shadow: var(--sh-1), var(--rim); }
+.cheer .ghost { --ghost: var(--g-deep); }
+.confetti i { width: 6px; height: 10px; border-radius: 2px; }
+
+/* The themes map: groups as cards on a soft table. */
+.cluster::before { border-radius: 26px; background: var(--card); box-shadow: var(--sh-1), var(--rim); }
+.pin img { border-radius: 7px; }
+.map-tools { background: var(--glass); backdrop-filter: blur(20px) saturate(1.6); box-shadow: var(--sh-3), var(--rim); }
+
+/* The timeline and the telling: pictures mounted like the grid's. */
+.thumb .pic img, .thumb .pic video { border-radius: 6px; box-shadow: 0 0 0 1px var(--line), 0 10px 22px -12px rgba(28, 24, 18, .3); }
+.thumb .words { border-radius: 12px; background: var(--card); box-shadow: var(--sh-1); border: 0; }
+.coverage, .agent-box { border: 0; border-radius: 16px; background: var(--card); box-shadow: var(--sh-1), var(--rim); }
+
 /* ——— Narrow windows and phones ——— */
 
 @media (max-width: 900px) {
@@ -318,3 +356,6 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 @media (prefers-contrast: more) {
   .chan-card.cover-card, .chan-info > section, .b-words { box-shadow: 0 0 0 1px var(--edge); }
 }
+
+/* Ghast's own line under the tellings is Ghast's, so it is not in the person's italic. */
+.lenses .note { font: 400 12.5px/1.45 var(--sans); font-style: normal; color: var(--ink3); }

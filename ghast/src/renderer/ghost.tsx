@@ -39,8 +39,9 @@ export function Ghost({ size = 48, mood = 'happy', float = false, spark = false 
 
 /** A small burst of paper, for the rare moment worth it. */
 export function Confetti() {
-  const colours = ['var(--g)', 'var(--ink)', 'var(--mark)'];
+  // The covers' own colours, Ghast's green first: a little of every theme.
+  const colours = ['var(--g)', '#ff8a5b', '#60a5fa', '#facc15', '#c084fc', 'var(--ink)'];
   return <div className="confetti" aria-hidden>{Array.from({ length: 16 }, (_, i) => (
-    <i key={i} style={{ left: `${38 + ((i * 29) % 24)}%`, background: colours[i % 3], animationDelay: `${(i % 5) * 0.05}s`, ['--x' as any]: `${((i * 53) % 260) - 130}px`, ['--y' as any]: `${-60 - ((i * 37) % 90)}px`, ['--r' as any]: `${(i * 97) % 360}deg` }} />
+    <i key={i} style={{ left: `${38 + ((i * 29) % 24)}%`, background: colours[i % colours.length], animationDelay: `${(i % 5) * 0.05}s`, ['--x' as any]: `${((i * 53) % 260) - 130}px`, ['--y' as any]: `${-60 - ((i * 37) % 90)}px`, ['--r' as any]: `${(i * 97) % 360}deg` }} />
   ))}</div>;
 }
