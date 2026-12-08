@@ -12,6 +12,8 @@
 import { createHash } from 'node:crypto';
 import { ROOMS_KEY, Room } from './rooms';
 import { Entry, ProjectMeta, Settings, ThemeBoard, filesOf, validProjectName } from './types';
+import { cropOf } from './crop';
+import { voiceOf } from './voice';
 
 export type Kind = 'entry' | 'project' | 'board' | 'room' | 'settings';
 export const GONE = '_gone';
@@ -269,6 +271,10 @@ export function apply(state: SyncState, local: Local, incoming: Wire[], fileOf: 
         if (typeof e.createdAt !== 'string' || !Number.isFinite(Date.parse(e.createdAt))) e.createdAt = new Date(0).toISOString().replace(/\.\d{3}Z$/, 'Z');
         for (const k of ['imageFile', 'mediaFile']) if (e[k] !== undefined && !fileName(e[k])) delete e[k];
         if (e.frames !== undefined && !(Array.isArray(e.frames) && e.frames.every((x: any) => x && typeof x === 'object' && (x.imageFile === undefined || fileName(x.imageFile)) && (x.mediaFile === undefined || fileName(x.mediaFile))))) delete e.frames;
+        // A crop, a cut and a voice note name files and numbers, and arrive only as that.
+        if (e.crop !== undefined) { const c = cropOf(e.crop); if (c) e.crop = c; else delete e.crop; }
+        if (e.voice !== undefined) { const v = voiceOf(e.voice); if (v) e.voice = v; else delete e.voice; }
+        if (e.trim !== undefined && !(e.trim && typeof e.trim === 'object' && Number.isFinite(e.trim.from) && Number.isFinite(e.trim.to) && e.trim.from >= 0 && e.trim.to > e.trim.from)) delete e.trim;
         delete e.example;
         if (!have) { local.entries.push(e); entries.set(inc.id, e); }
         if (!local.projects.some(p => p.name === e.project)) local.projects.push({ name: e.project });

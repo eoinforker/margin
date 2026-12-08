@@ -68,6 +68,12 @@ export interface Entry {
   width?: number; height?: number;
   /** Shipped with Ghast to look around in. Never the person's own work, and never counted as it. */
   example?: boolean;
+  /** Cut down from a larger picture: `imageFile` is the cut, `crop.from` the original, kept so the crop can change or come off. */
+  crop?: import('./crop').Crop;
+  /** Where a recording starts and ends when it is played and exported. The film itself is never cut. */
+  trim?: import('./film').Trim;
+  /** A why that was said rather than typed: the person's voice, kept as audio. */
+  voice?: import('./voice').Voice;
 }
 
 /** The person's own work: everything but the shipped examples. Totals, throughlines and look-backs are built from this. */
@@ -193,6 +199,8 @@ export function filesOf(e: Entry): string[] {
     if (f.imageFile) out.push(f.imageFile);
     if (f.mediaFile) out.push(f.mediaFile);
   }
+  if (e.crop?.from) out.push(e.crop.from);
+  if (e.voice?.file) out.push(e.voice.file);
   return out;
 }
 
