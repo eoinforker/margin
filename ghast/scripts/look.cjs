@@ -28,7 +28,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await go(); await win.waitForSelector('.ob-step.s-first'); await win.waitForTimeout(900); await shot('02-onboarding-first');
   await win.keyboard.press('Control'); await win.keyboard.press('Control');
   let ov; for (let i = 0; i < 40 && !ov; i++) { ov = app.windows().find(w => /#overlay/.test(w.url())); if (!ov) await new Promise(r => setTimeout(r, 250)); }
-  await ov.waitForSelector('.ov-bar'); await ov.mouse.move(240, 160); await ov.mouse.down(); await ov.mouse.move(760, 520, { steps: 5 }); await ov.mouse.up();
+  await ov.waitForSelector('.ov-bar'); await ov.mouse.move(240, 160); await ov.mouse.down(); await ov.mouse.move(760, 520, { steps: 5 }); await ov.mouse.up().catch(e => { if (!/closed/i.test(e.message)) throw e; });
   await win.waitForSelector('.ob-grid .block'); await win.waitForTimeout(900); await shot('02-onboarding-block');
   await go(); await win.locator('.ob-step.s-why textarea').fill('Because the middle plan is the one that should be chosen.'); await shot('02-onboarding-why');
   await go(); await win.waitForSelector('.ob-solo.landed'); await shot('02-onboarding-landed');

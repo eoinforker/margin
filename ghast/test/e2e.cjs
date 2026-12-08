@@ -8,6 +8,8 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// The overlay closes itself on the release that ends a pick, sometimes before Playwright hears back: that is the pick done, not a failure.
+const release = page => page.mouse.up().catch(e => { if (!/closed/i.test(e.message)) throw e; });
 async function until(what, fn, ms = 8000) {
   const end = Date.now() + ms;
   for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('Timed out: ' + what); await sleep(120); }
@@ -70,7 +72,7 @@ async function until(what, fn, ms = 8000) {
   const ov0 = await find(/#overlay/);
   await ov0.waitForSelector('.ov-bar');
   await until('window steps aside', async () => !(await shown()));
-  await ov0.mouse.move(300, 200); await ov0.mouse.down(); await ov0.mouse.move(700, 480, { steps: 5 }); await ov0.mouse.up();
+  await ov0.mouse.move(300, 200); await ov0.mouse.down(); await ov0.mouse.move(700, 480, { steps: 5 }); await release(ov0);
   const first = await until('first capture kept', async () => (await state()).entries.find(x => x.project === 'Test' && x.kind === 'capture'));
   assert.deepEqual(await app.evaluate(() => { const c = globalThis.__ghast.island.current; return [c.type, !!c.ask]; }), ['card', false], 'the island confirms; the why is asked in the window, not twice');
   await until('window comes back', shown);
@@ -114,7 +116,7 @@ async function until(what, fn, ms = 8000) {
   const ov = await find(/#overlay/);
   await ov.waitForSelector('.ov-bar');
   await pic(ov, 'e2e-overlay');
-  await ov.mouse.move(200, 160); await ov.mouse.down(); await ov.mouse.move(620, 430, { steps: 6 }); await pic(ov, 'e2e-overlay-drag'); await ov.mouse.up();
+  await ov.mouse.move(200, 160); await ov.mouse.down(); await ov.mouse.move(620, 430, { steps: 6 }); await pic(ov, 'e2e-overlay-drag'); await release(ov);
   const shot = await until('capture saved', async () => { const e = (await state()).entries; return e.length > before && e.find(x => x.project === 'Test' && x.kind === 'capture' && x.id !== first.id); });
   assert.ok(shot.imageFile && shot.width > 300 && shot.height > 200, `cropped to the drag (${shot.width}×${shot.height})`);
   assert.ok(fs.existsSync(path.join(home, 'images', shot.imageFile)));
@@ -132,7 +134,7 @@ async function until(what, fn, ms = 8000) {
   await app.evaluate(() => globalThis.__ghast.capture.openOverlay('record'));
   const ov2 = await until('record overlay', () => app.windows().find(w => /#overlay/.test(w.url()) && w !== ov && !w.isClosed()));
   await ov2.waitForSelector('.ov-bar');
-  await ov2.mouse.move(100, 100); await ov2.mouse.down(); await ov2.mouse.move(500, 400, { steps: 4 }); await ov2.mouse.up();
+  await ov2.mouse.move(100, 100); await ov2.mouse.down(); await ov2.mouse.move(500, 400, { steps: 4 }); await release(ov2);
   await isl.waitForSelector('.island.open .rec');
   await sleep(1600); await pic(isl, 'e2e-island-rec');
   await isl.locator('.stop').click();
@@ -488,7 +490,7 @@ async function until(what, fn, ms = 8000) {
     // While a recording runs the island is its stop button: nothing takes its place, and asking for a capture ends the recording and keeps the film.
     await until('island away', async () => await app.evaluate(() => globalThis.__ghast.island.current.type) === 'hidden');
     await app.evaluate(() => globalThis.__ghast.capture.openOverlay('record')); const ro = await until('record overlay', () => overlays()[0]); await ro.waitForSelector('.ov-bar');
-    await ro.mouse.move(100, 100); await ro.mouse.down(); await ro.mouse.move(500, 400, { steps: 4 }); await ro.mouse.up();
+    await ro.mouse.move(100, 100); await ro.mouse.down(); await ro.mouse.move(500, 400, { steps: 4 }); await release(ro);
     await isl.waitForSelector('.island.open .rec'); await sleep(900);
     assert.equal(await app.evaluate(() => { const g = globalThis.__ghast; g.island.toast('Something else to say'); g.island.nudge(); g.island.hide(); return g.island.current.type; }), 'recording');
     const films = (await state()).entries.filter(e => e.kind === 'recording').length;
