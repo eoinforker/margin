@@ -27,28 +27,55 @@ highlighter is for "yours to write" and the one turning word in the
 headline. Nothing is filled with either. No dot grids, no gradients, no
 shadows. Primary buttons are ink (paper, in the night).
 
-Every picture of the app is the app. Nothing on the home page is drawn to
-look like it:
+Every picture of the app is the app, and every other picture is one of the
+example project's own (`Resources/Demo`, the archive Ghast ships with).
+Nothing on the home page is drawn to look like either. Depth comes from
+laying those real pictures on planes in perspective, with the shadow a sheet
+of paper casts; there is no illustration and no gradient.
 
-- **Hero.** The ghost looks over the top of a film; its eyes follow the
-  pointer and glance the way the page scrolls. Poke it. The things floating
-  in the night (real blocks, the real island) can be picked up and moved.
+- **Hero.** The night, and six real things from the example project floating
+  in it at different depths: pick one up and throw it, by mouse or by touch.
+  It keeps going a little, comes off the walls, and the ghost watches it.
+  All six are there on a phone too. Only the things themselves take the
+  touch (`touch-action: none`), so a swipe anywhere else scrolls the page.
 - **The film** (`[data-film]`). One capture, start to finish, recorded from
-  the app: fourteen seconds, no sound, a day and a night version. Without the
-  script it is a still with the browser's controls. With it, it plays while
-  it is on screen and has a Pause button. With `prefers-reduced-motion` it
-  waits to be asked.
-- **Capturing.** Three stills from that same capture.
-- **The toy.** Type a why and it becomes a block. Nothing is sent.
-- **A project.** The app's views behind the app's own pills, the themes map
-  among them.
-- **Rooms, agents.** A room and the library; Tell's page for agents.
-- **Sharing** (`[data-pub]`). One switch between a public room as the
-  service serves it and what the same address says when the room is private.
+  the app: fourteen seconds, no sound, a day and a night version. It lies
+  tilted back under the hero and stands up as it comes into view. Without
+  the script it is a still with the browser's controls. With it, it plays
+  while it is on screen and has a Pause button. With
+  `prefers-reduced-motion` it waits to be asked.
+- **Capturing, in three moves** (`.cap`). Three stills from that same
+  capture. On a screen big enough, the stage is held while you scroll: the
+  picture is zoomed into, the island drops in and its line is typed, and the
+  block lands.
+- **The demo** (`#try`). Draw a box on one of the example's pictures, type a
+  why, press return: it lands as a block cut to exactly what was drawn.
+  Nothing is sent.
+- **The example project's timeline** (`{{timeline}}`, drawn by `build.mjs`
+  from `Resources/Demo/entries.json`). Umbrella, all 27 things kept, one lane
+  per thread of work, decisions as highlighter lines across every lane. A
+  playhead with the ghost on it moves through as the page goes by (on a
+  narrow screen, as the timeline is swiped) and reads out each line, word
+  for word.
+- **A project.** Four of the app's views stacked like windows on a desk,
+  behind the app's own pills; the stack fans out as it comes into view.
+- **Who it is for.** Four compositions behind tabs: the library and the
+  look-back; a room, with a lens that rests on each of the designer's lines;
+  a public room and its switch; what an agent is handed, and its tools.
+- **The promise, questions, the ask.** Figures set like a statement, a few
+  plain answers, then the name with the ghost standing in it.
+- **The footer.** The name, so large it runs off the panel, and the ghost
+  asleep on it until the pointer comes near.
 
-Everything reads without the script, and with `prefers-reduced-motion`
-nothing animates or drifts. The serif italic is only a person's own words,
-and the second half of a headline.
+Motion is mapped to the scroll by one small engine in `site.js`: each scene
+gets its progress as numbers between 0 and 1 (`--p`, `--in`, `--e`), eased so
+it glides, and the CSS turns those into transforms. It is switched on only
+under `html.motion`, which the script sets when nobody has asked for reduced
+motion. Without the script, or with less motion asked for, every scene is
+drawn at rest and everything reads. It needs nothing Chromium-only: no CSS
+scroll timelines, no `:has()`; `color-mix()` has written-out fallbacks.
+The serif italic is only a person's own words, and the second half of a
+headline.
 
 ## What the words may claim
 
@@ -66,6 +93,15 @@ lives at a web address.
     cd public && python3 -m http.server 8765      # look at it
 
 The built pages are committed, so `public/` can be deployed as it is.
+
+    node scripts/overflow.cjs     # every page at 1440 to 320 wide: nothing past the edge
+
+`overflow.cjs` opens every page in Chromium at 1440, 1280, 1024, 768, 430,
+390, 360 and 320 wide, light and dark, moving and still, scrolls through it,
+and fails if the page scrolls sideways or anything crosses the edge without
+something clipping it. The site's test (`ghast/test/site.test.ts`) runs it
+too wherever a Chromium is installed, and holds the home page under
+10,000px at 1440.
 In a page: `{{ghost:mood:size}}` and `{{mark:size}}` draw the ghost inline
 (the same path as `ghast/src/renderer/ghost.tsx`; every eye is drawn in all
 its states and the mood class picks one). `{{shot:name|alt}}` is a still
@@ -87,6 +123,8 @@ Options, from the environment:
 ## Retaking the pictures and the film
 
 When the app's look changes, retake them; nothing here is drawn by hand.
+The example project's own pictures alone are exported with
+`python3 scripts/shots.py --examples`.
 It needs a display (xvfb will do), Playwright with its ffmpeg, ffmpeg and
 Pillow. From `site/`, after `node build.mjs` in `ghast/`:
 
