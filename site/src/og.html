@@ -1,21 +1,19 @@
 <!doctype html>
 <!-- The Open Graph picture. Open at 1200 x 630 in any browser, served from
-     public/ (so the fonts load), and save a screenshot as public/og.png. -->
+     public/ (so the fonts and the photograph load), and save a screenshot as
+     public/og.png. Plaster, the hero line, and the malachite stone. -->
 <meta charset="utf-8">
 <link rel="stylesheet" href="/assets/site.css">
 <style>
-  :root { color-scheme: dark; --paper: #121317; --ink: #f0efeb; --night: #121317; }
-  html, body { width: 1200px; height: 630px; overflow: hidden; }
-  /* The night, lit from below by the example project's cover (src/covers.json: Umbrella's glow, top and foot) and a little of the garden. */
-  body { display: grid; align-content: center; padding: 0 70px 40px; position: relative; color: #f0efeb; background: radial-gradient(ellipse 50% 60% at 18% 105%, rgba(223, 12, 30, .55), rgba(223, 12, 30, 0)), radial-gradient(ellipse 45% 50% at 70% 115%, rgba(253, 186, 155, .35), rgba(253, 186, 155, 0)), radial-gradient(ellipse 40% 45% at 95% -10%, rgba(61, 219, 164, .22), rgba(61, 219, 164, 0)), #121317; }
-  h1 { font: 500 158px/.86 var(--sans); letter-spacing: -.066em; }
-  h1 em { display: block; font-weight: 500; letter-spacing: -.04em; }
-  .hl, .hl::before { animation: none !important; }
-  .og-who { position: absolute; left: 70px; top: 54px; display: flex; align-items: center; gap: 12px; font: 500 30px/1 var(--sans); letter-spacing: -.03em; }
-  .what { position: absolute; left: 70px; bottom: 54px; font: 400 17px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: rgba(240, 239, 235, .55); }
-  .ghost { position: absolute; right: 84px; bottom: -96px; color: #f0efeb; }
+  :root { color-scheme: light; --bg: #f2f2ef; --ink: #16171b; --ink-3: #626469; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: var(--bg); color: var(--ink); }
+  body { position: relative; }
+  .og-who { position: absolute; left: 64px; top: 52px; display: flex; align-items: center; gap: 10px; color: var(--ink-3); font: 500 30px/1 var(--sans); letter-spacing: -.04em; }
+  h1 { position: absolute; left: 60px; top: 150px; width: 820px; font: 500 116px/.92 var(--sans); letter-spacing: -.058em; }
+  img { position: absolute; right: -40px; bottom: -30px; width: 540px; }
+  .what { position: absolute; left: 64px; bottom: 52px; color: var(--ink-3); font: 400 24px/1.2 var(--sans); letter-spacing: -.02em; }
 </style>
-<div class="og-who"><svg width="38" height="38" viewBox="8 4 104 108"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></div>
+<div class="og-who"><svg width="34" height="34" viewBox="8 4 104 108"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></div>
 <h1>Keep why you designed it that way.</h1>
-<div class="what"><i class="dot"></i>Free and open source</div>
-<svg class="ghost" width="230" height="230" viewBox="-4 -8 128 128"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><ellipse cx="42" cy="51" rx="8" ry="10" fill="#121317"/><ellipse cx="70" cy="51" rx="8" ry="10" fill="#121317"/></svg>
+<img src="/photos/malachite.webp" alt="">
+<p class="what">Free and open source, for Mac, Windows and Linux.</p>

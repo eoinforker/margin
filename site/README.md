@@ -1,10 +1,10 @@
 # The Ghast website
 
-Static HTML and CSS with one dependency-free script. No framework, no CDN,
+Static HTML and CSS with one small dependency-free script. No framework, no CDN,
 no trackers. The look follows [the brand](../ghast/docs/BRAND.md).
 
 ```
-src/layout.html     the shell every page shares: head, floating nav, footer
+src/layout.html     the shell every page shares: head, the bar, footer
 src/pages/*.html    one file per page: a few "key: value" lines, ---, the body
 src/og.html         the Open Graph picture, as a page
 build.mjs           puts the pages into the layout and writes public/
@@ -14,99 +14,67 @@ public/             what is deployed. assets/ (site.css, site.js), fonts/,
                     by build.mjs
 ```
 
-Pages: home, `/download/`, `/manifesto/`, `/pricing/`, `/changelog/`,
-`/privacy/`, `/terms/` and `404.html`. `/pricing/` is reached from the two
-cards beside the home page's questions; the footer has no link to it yet. Privacy and terms are plain-language **drafts**,
-marked as such on the page, with the gaps a lawyer must fill highlighted.
+Pages: home, `/download/`, `/manifesto/`, `/pricing/`, `/colophon/`,
+`/compare/` with `/compare/are-na/`, `/compare/sublime/` and `/compare/figma/`,
+`/changelog/`, `/privacy/`, `/terms/` and `404.html`. Privacy and terms are
+plain-language **drafts**, marked as such on the page, with the gaps a lawyer
+must fill highlighted.
 
 ## How it is put together
 
-Brand v5: Sublime meets Luma meets Gamma (see the brand). Ink on warm paper
-is still where words are read; around it there is colour, light and a sense
-of occasion.
+Brand v6: made by people (see the brand). The home page follows the
+reference structure in `REFERENCE.md` section for section, in Ghast's own
+words, pictures, type and colour:
 
-- **Covers.** The example project, its room and Ghast's twelve curated
-  themes each have a cover, drawn by the app's own rules
-  (`ghast/src/core/cover.ts`) from the pictures themselves.
-  `scripts/covers.cjs` reads each of the example project's pictures the way
-  the app does (drawn at 40 x 40 in Chromium and counted) and writes
-  `src/covers.json`; `build.mjs` only reads that file, so building needs
-  nothing but Node. In a page, `{{cover:name}}` sets an element's `--mesh`,
-  `--cover-ink`, `--glow`, `--top` and `--foot`. Words on a cover are set in
-  the colour `cover.ts` chose, over the veil it chose, so they read at AA.
-  Run `node scripts/covers.cjs` after the example's pictures or `cover.ts`
-  change; the site's test fails if `covers.json` is not what `cover.ts` draws.
-- **Gradients** are only ever a cover, the light a cover or a picture gives
-  off (the hero's aurora, the halo under the film), the lit green button, or
-  the garden in the footer's name. Never a pattern, never a dot grid.
-- **Depth and light.** Cards stand on paper with soft light under them
-  (`--sh-1` to `--sh-3`, as in the app), captures are mounted like prints
-  (6px corners, a soft shadow, never cropped or filtered), and a picture
-  glows with its own most vivid colour (`--glow`, from `covers.json`).
-- **Type.** Geist for the interface; Newsreader upright (`--display`) for
-  Ghast's big moments: the turn of every headline, a project's name on its
-  cover, the questions, the manifesto's creed; Newsreader italic only for a
-  person's own words (a why, the line typed into the demo). A placeholder is
-  Ghast's, so it is never italic.
-- **Green** is the signature: the dot beside a label, the lit "Get Ghast",
-  the garden at the end of the page, the caret and the focus ring. The
-  highlighter is for "yours to write", the one turning word in the
-  headline, and the decisions on the timeline.
+1. **The bar**: the mark and the name in grey; two small pills, Manifesto and
+   a flat green Get Ghast.
+2. **The hero**: "Keep why you designed it that way." in Geist 500, very
+   tight, with a malachite scholar's rock (`public/photos`, The Met, public
+   domain) overlapping its last line, a small `entries.json` chip in Geist
+   Mono (the archive's real file name), then the decided lede.
+3. **The dream**: "Every design starts as a reason." in Newsreader upright,
+   over a second stone, then **the manifesto** in one narrow column:
+   reasons in grey sans, statements in the serif.
+4. **The big soft button**, then **the turn**: one large grey line.
+5. **Five features**, one per screen, each a small grey heading in the
+   middle with real blocks from the example project around it and a Get
+   Ghast pill: capture (a row of blocks running off both edges, each
+   labelled by kind), decisions (the example's decision card with the
+   captures around it, each with the call the designer made), search (a
+   field over the block whose why it finds), agents (decisions, whys, the
+   tool names and what Ghast hands an agent), sharing (three collections on
+   their flat covers, with counts from the archive).
+6. **The film**: one capture recorded from the app, start to finish.
+7. **The closing note**, **the last call**, and **the footer**: one line,
+   then a grey panel with the name, two pills and four short columns.
 
-Every picture of the app is the app, and every other picture is one of the
-example project's own (`Resources/Demo`, the archive Ghast ships with).
-Nothing on the home page is drawn to look like either.
+The other pages open on the same big line, sometimes with a stone, then one
+quiet column. Compare pages set the two tools side by side, question by
+question, end each with a pill, and end by saying where the other tool is
+better.
 
-- **Hero.** The night, lit from below by the example project's own cover,
-  and six real things from that project floating in it at different depths: pick one up and throw it, by mouse or by touch.
-  It keeps going a little, comes off the walls, and the ghost watches it.
-  All six are there on a phone too. Only the things themselves take the
-  touch (`touch-action: none`), so a swipe anywhere else scrolls the page.
-- **The film** (`[data-film]`). One capture, start to finish, recorded from
-  the app: sixteen seconds, no sound, a day and a night version. It lies
-  tilted back under the hero and stands up as it comes into view. Without
-  the script it is a still with the browser's controls. With it, it plays
-  while it is on screen and has a Pause button. With
-  `prefers-reduced-motion` it waits to be asked.
-- **Capturing, in three moves** (`.cap`). Three stills from that same
-  capture. On a screen big enough, the stage is held while you scroll: the
-  picture is zoomed into, the island drops in and its line is typed, and the
-  block lands.
-- **The demo** (`#try`). Draw a box on one of the example's pictures, type a
-  why, press return: it lands as a block cut to exactly what was drawn.
-  Nothing is sent.
-- **The example project's timeline** (`{{timeline}}`, drawn by `build.mjs`
-  from `Resources/Demo/entries.json`). Umbrella, all 27 things kept, one lane
-  per thread of work, decisions as highlighter lines across every lane. A
-  playhead with the ghost on it moves through as the page goes by (on a
-  narrow screen, as the timeline is swiped) and reads out each line, word
-  for word.
-- **A project.** Umbrella's cover band, as the app draws it across the top
-  of a project: its colours from its latest pictures, its name set large,
-  the pictures laid on it like prints that fan out under the pointer. Under
-  it, a row of covers to choose from (its own pictures, then every theme);
-  the new one fades in over the old and light passes over it. Then four of
-  the app's views stacked like windows on a desk, behind the app's own tabs
-  in their rail; the stack fans out as it comes into view.
-- **Who it is for.** Four compositions behind tabs: the library and the
-  look-back; a room, with a lens that rests on each of the designer's lines;
-  a public room and its switch; what an agent is handed, and its tools.
-- **The promise, questions, the ask.** The four figures as cards, each on a
-  theme's cover that leans toward the pointer; the questions in the upright
-  serif; then the name with the ghost standing in it, in the garden.
-- **The footer.** The name in the garden's greens, so large it runs off the
-  panel, and the ghost asleep on it until the pointer comes near.
-- **The other pages** open on a cover in a theme of their own (the download
-  page's cards each have one too).
-
-Motion is mapped to the scroll by one small engine in `site.js`: each scene
-gets its progress as numbers between 0 and 1 (`--p`, `--in`, `--e`), eased so
-it glides, and the CSS turns those into transforms. It is switched on only
-under `html.motion`, which the script sets when nobody has asked for reduced
-motion. Without the script, or with less motion asked for, every scene is
-drawn at rest and everything reads. It needs nothing Chromium-only: no CSS
-scroll timelines, no `:has()`; `color-mix()` has written-out fallbacks.
-The serif italic is only a person's own words.
+- **Colour.** Plaster (`#f2f2ef`) by day and Slate (`#141518`) by night, ink
+  and three greys. Ghast green, flat, is the only accent: the Get Ghast pill,
+  the big button pressed, a decision card. No gradient anywhere.
+- **Covers** are drawn by the app's own rules (`ghast/src/core/cover.ts`):
+  one flat colour from the project's latest pictures, with those pictures
+  on it. `scripts/covers.cjs` reads the example's pictures the way the app
+  does and writes `src/covers.json`; the site's test fails if it is not
+  what `cover.ts` draws.
+- **Type.** Geist for what Ghast says; Geist Mono only for machine data (a
+  file name, an address, a tool's name); Newsreader upright for a few big
+  lines; Newsreader italic only for a person's own words (a why), never a
+  headline.
+- **Surfaces** are flat, with hairlines. Corners: 4px for a print, 6px for a
+  card, up to 12px for a panel; pills where a thing is a pill. No shadows.
+- **Motion** is one fade as a line reaches the middle of the screen, the
+  search line typing itself once, and the film playing while it is on
+  screen. All of it only under `html.motion`, which `site.js` sets when
+  nobody asked for reduced motion; without the script everything is there.
+- **Words.** Every title, why and call on a block is read from
+  `Resources/Demo/entries.json` by `build.mjs` (`{{blk:name}}`,
+  `{{decision:start of title}}`), so nothing a person is shown as having
+  written is made up.
 
 ## What the words may claim
 
@@ -139,13 +107,16 @@ and fails if the page scrolls sideways or anything crosses the edge without
 something clipping it. The site's test (`ghast/test/site.test.ts`) runs it
 too wherever a Chromium is installed, and holds the home page under
 10,000px at 1440.
-In a page: `{{ghost:mood:size}}` and `{{mark:size}}` draw the ghost inline
-(the same path as `ghast/src/renderer/ghost.tsx`; every eye is drawn in all
-its states and the mood class picks one). `{{shot:name|alt}}` is a still
-from `public/shots/` in both themes, `{{blk:name|Title|why}}` a block made
-of one of the example project's pictures, `{{asset:Label|pattern}}` a file a
-release carries, and `[[released: this || that]]` chooses words by whether
-there is a release. `{{version}}` is read from `ghast/package.json`.
+In a page: `{{blk:name|options}}` is a block from the example project
+(`kind=…` adds a label, `verdict` the call that was made, `nowhy` leaves the
+why off), `{{decision:Title start}}` a decision card, `{{collection:umbrella|room|decisions}}`
+a cover with its pictures, name and count, `{{shot:name|alt}}` a still from
+`public/shots/` in both themes, `{{still:name|alt}}` one that is the same in
+both, `{{photo:name|alt}}` a photograph from `public/photos/`,
+`{{asset:Label|pattern}}` a file a release carries, `{{mark:size}}` the logo,
+`{{ghost:mood:size}}` the drawn ghost (only on the 404 page), and
+`[[released: this || that]]` chooses words by whether there is a release.
+`{{version}}` is read from `ghast/package.json`.
 
 Options, from the environment:
 
@@ -223,7 +194,7 @@ Read `reports/Arena Sublime and Figma teardown.md` before changing the site. The
 - **The colophon** (`/colophon/`) names the type and why, how the pictures are made, the tools, how AI was and was not used, and the money. Link it from the footer. Keep every claim on it true and checkable.
 - **No AI tells.** No mesh or aurora gradients, glow, glass, gradient text, floating tilted objects, confetti, highlighter swipes, eyebrow labels over every section, or rows of three icon cards. Newer tells too: cream "paper" backgrounds, italic serif display headlines, and mono used for a technical feel rather than for machine data.
 - **Specific over clever.** Every line must fail the competitor-swap test (a competitor could not say it). Prefer dated, checkable facts. Admit what is not built.
-- **Still to do from the report:** a "Ghast on Ghast" public room with the redesign's signed decisions; honest compare pages (Are.na, Sublime, Figma's version history) that say where each is better; an agents quickstart (Claude Code, Cursor, any MCP client); importers listed once built; a students page; open numbers only when they are real.
+- **Still to do from the report:** a "Ghast on Ghast" public room with the redesign's signed decisions; honest compare pages (Are.na, Sublime, Figma's version history) that say where each is better (first versions at `/compare/`, December 2026); an agents quickstart (Claude Code, Cursor, any MCP client); importers listed once built; a students page; open numbers only when they are real.
 
 ### The structure to follow
 

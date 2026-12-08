@@ -103,7 +103,7 @@ code { font-family: var(--mono); font-size: .88em; }
 .blk .kind { color: var(--ink-3); font-size: 15px; text-align: center; }
 /* A decision: the garden's green, its title upright, its words the designer's own. */
 .dec { margin: 0; padding: 18px 20px 20px; border-radius: var(--r); background: var(--garden); color: #fff; text-align: left; }
-.dec .tag { background: rgba(255, 255, 255, .16); color: #fff; }
+.dec .tag { background: #095c42; color: #fff; }
 .dec b { display: block; margin: 12px 0 8px; font: 500 22px/1.12 var(--display); letter-spacing: -.01em; }
 .dec .why { color: #e9f6f0; font-size: 17px; }
 

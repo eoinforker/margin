@@ -219,7 +219,7 @@ describe('website', () => {
   });
 
   it('keeps every line still for people who ask for less, and the page reads without the script', () => {
-    const css = read(path.join(pub, 'assets', 'site.css')), js = read(path.join(pub, 'assets', 'site.js'));
+    const css = read(path.join(pub, 'assets', 'site.css')).replace(/\/\*[\s\S]*?\*\//g, ''), js = read(path.join(pub, 'assets', 'site.js'));
     // The one fade is only switched on under html.motion, which the script sets only when motion is not reduced.
     expect(js).toMatch(/classList\.toggle\('motion', !still\)/);
     for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
