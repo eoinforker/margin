@@ -37,6 +37,8 @@ for f in island:
     lum.append(ImageStat.Stat(Image.open(f).convert('L').crop((0, 0, iw, ih))).mean[0])
 top = sorted(lum)[len(lum) // 2]; up = [i for i, v in enumerate(lum) if v > top * .8]
 first, last = up[0], up[-1]
+# The window can go on being recorded after the island has closed; it is on screen only from shown to closed.
+last = min(last, first + int((marks['closed'] - marks['shown']) / 1000 * FPS))
 
 def view(img, zoom, ax, ay):
     """The picture seen `zoom` times closer, holding the point (ax, ay), given as fractions of it, where it is."""

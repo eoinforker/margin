@@ -50,10 +50,12 @@ const W = 1360, H = 860;
     await win.waitForSelector('.room .block'); await rest(); await look('room');
     await win.locator('.room .btn', { hasText: 'See what’s sent' }).click(); await win.waitForSelector('.ctx .n'); await look('context'); await win.keyboard.press('Escape');
     await win.locator('.room .link', { hasText: 'All rooms' }).click(); await tab('Projects').catch(() => {}); await rest(); await look('library');
+    // The example projects' covers, each drawn from its own pictures, with the prints laid on it.
+    await win.evaluate(() => document.querySelector('.ex-band').scrollIntoView({ block: 'start' })); await win.mouse.wheel(0, -60); await sleep(900); await rest(); await look('covers');
 
     // Sign in to the service on this machine, make the room public, and read it on the web.
     await tab('Rooms'); await win.locator('.chan-card.room-card').first().click(); await win.waitForSelector('.room .block');
-    await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to share rooms' }).click();
+    await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: /Sign in to (sync|share)/ }).click();
     await win.locator('.sheet .seg button', { hasText: 'Create an account' }).click();
     const field = name => win.locator('.acct label', { hasText: name }).first().locator('input');
     await field('Name').fill('Mira Okafor'); await field('Handle').fill('mira'); await field('Email').fill('mira@example.com'); await field('Password').fill('correct horse battery');

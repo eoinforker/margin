@@ -33,12 +33,15 @@ if sys.argv[1:] == ['--examples']:
 shots, films = Path(sys.argv[1]), {'light': Path(sys.argv[2]), 'dark': Path(sys.argv[3])}
 for scheme in ('light', 'dark'):
     # Whole windows, a little over life size so they stay sharp on a dense screen.
-    for name in ('evolution', 'themes', 'lookback', 'block', 'room', 'library', 'web-room', 'web-gone'):
+    for name in ('blocks', 'covers', 'evolution', 'themes', 'lookback', 'block', 'room', 'library', 'web-room', 'web-gone'):
         save(Image.open(shots / f'{name}-{scheme}.png').convert('RGB'), f'{name}-{scheme}', 2040)
     f = films[scheme]
     # Capture mode with the selection drawn, whole; and where the block landed, cut to the same shape (16:10).
     save(Image.open(f / 'overlay.png').convert('RGB'), f'select-{scheme}', 1280)
-    save(Image.open(f / 'landed.png').convert('RGB').crop((2 * 36, 2 * 296, 2 * 676, 2 * 696)), f'landed-{scheme}', 1280)
+    # The crop is set from where the block landed (marks.json), so it follows the app's layout.
+    b = json.loads((f / 'marks.json').read_text())['block']
+    x0, y0 = round(b['x']) - 24, round(b['y']) - 37
+    save(Image.open(f / 'landed.png').convert('RGB').crop((2 * x0, 2 * y0, 2 * (x0 + 640), 2 * (y0 + 400))), f'landed-{scheme}', 1280)
 # Tell, cut to what it says about agents. That part of the page is night in both themes, so only the night one.
 save(Image.open(shots / 'tell-dark.png').convert('RGB').crop((2 * 292, 2 * 112, 2 * 1348, 2 * 640)), 'agent', 1800)
 # The island is dark in both themes, and see-through round its edge.
