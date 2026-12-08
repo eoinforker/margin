@@ -113,6 +113,15 @@ Two things to know:
   Ghast marks which lines are the designer's own reasons; it cannot make an
   agent ignore the rest.
 - A note's link is kept only if it is a web address.
+- **The design memory** (six more tools, `ghast/src/core/memorytools.ts`)
+  answers only while the person has switched *Agents on this computer* on,
+  in Ghast; each read, refused or not, is written to `agent-reads.json`
+  beside the archive with the blocks' ids, never their words. A block the
+  person marked never share is left out of every tool, old and new. The
+  switch is a statement of the person's wish, not a lock: any program
+  running as the person can read the archive's files directly.
+- The same memory is served from the account to cloud agents with memory
+  tokens; that side is in `ghast/SECURITY.md`, "Design memory for agents".
 
 ### 4. The service
 

@@ -18,8 +18,10 @@ last part matters as much as the first.
 | A project's repository and followed folders | `Archive/projects.json` | Never sent: they are places on one computer |
 | Theme boards and rooms | `Archive/themes.json` | One record per board, one per room |
 | Pictures, recordings, captured pages, voice notes, the original behind a crop | `Archive/images/` | One blob per file, named by the SHA-256 of its bytes |
-| Settings that travel: documenting mode and its numbers, design tools, look-back day, theme, how a picture was last framed | `Archive/settings.json` | One record |
+| Settings that travel: documenting mode and its numbers, design tools, look-back day, theme, how a picture was last framed, the design memory's edits (pinned, struck out, reworded, written) | `Archive/settings.json` | One record |
 | The AI key, the Figma token, the session token, the shortcut, the current project, the screenshot folder | `Archive/settings.json` (keys sealed by the keychain) | Never sent |
+| Whether agents on this computer may read the design memory, and what they read (`agent-reads.json`) | `Archive/settings.json`, `Archive/agent-reads.json` | Never sent |
+| Memory tokens: a name, the projects, dates, and the SHA-256 of the token; what was read with each | | `memory_tokens`, `memory_reads`, made only when the person makes a token |
 | The examples that came with Ghast | the app itself | Never sent |
 | Anything in a project switched to *Keep on this computer only* | as above | Never sent, and removed if it was there |
 | What this computer remembers of the last agreement with the service (`sync.json`: stamps, short hashes, file hashes, a random name for this computer) | beside the archive, not in it | Never sent, except the stamps |
@@ -145,6 +147,43 @@ A room or a project is private, shared by link, or public.
 - A shared page can be reported, and taken down by a moderator, like a
   public room.
 
+## Design memory for agents
+
+What Ghast has learned of a person's taste (`src/core/memory.ts`) can be
+read by agents they allow. From the account, that is `/api/memory/…`
+(`service/src/memory.ts`; tested in `test/memory-service.test.ts`, "attacked",
+and `test/e2e-memory.cjs`).
+
+- **A memory token is not a session.** It is `gmem_` and 256 random bits,
+  made by the person in the app (Settings, Agents, or *Connect an agent*),
+  shown once, and stored only as its SHA-256. It opens the memory's read
+  addresses and MCP over HTTP, and nothing else: not `/api/sync`, not the
+  account, not the list of tokens or the record of reads. A session opens
+  none of the agent addresses; a cookie, a token in the address or a
+  malformed token is 401.
+- **Scoped.** A token names the projects it may read, or all of them. The
+  memory it is given is built from those projects' blocks only; asking for
+  another project is a 403, and is written down.
+- **Read-only.** Nothing but GET, the check (a POST that changes nothing)
+  and MCP, whose tools only read. There is no tool that writes.
+- **Ends.** At its expiry (1 to 365 days, chosen when it is made), the
+  moment it is revoked, when the password is changed or reset (whoever had
+  the old password may have made one), when the account is suspended, and
+  with the account, which also deletes the record of reads. At most twenty
+  live tokens an account; 600 reads an hour a token.
+- **Written down.** Every read with a live token, and every refusal of
+  one, is kept for the person (`GET /api/memory/log`, the Memory page):
+  when, which token, what was asked, which project, the ids of the blocks
+  cited. Never the words. The last 2,000 are kept.
+- **Never share, struck out.** A block the person marked never share is
+  left out before anything is worked out, so no principle, citation,
+  decision or search can reach it. A principle they struck out is never
+  given. Both are held in the private copy (the block's `neverShare`, the
+  settings' `memory`), so every computer and the service agree.
+- **What the person's edits may be** is checked wherever they arrive
+  (`cleanEdits`): known fields, keys of a set shape, short words, and never
+  a field every object answers to.
+
 ## What is not protected
 
 These are true today. They are decisions or unfinished work.
@@ -195,6 +234,14 @@ These are true today. They are decisions or unfinished work.
   stamp the computer has seen, so a slow clock cannot make new edits lose
   to old ones for long, but a clock set far in the future wins until the
   others catch up to it.
+- **An agent reads what it is given, and then it is the agent's.** The
+  memory is the person's words and Ghast's reading of them; once a token
+  reads it, where it goes next is between the person and their agent.
+  A revoked token stops the next read, not what was already read.
+- **Never share is about agents and pages, not the private copy.** A block
+  marked never share is still in the account's private copy, like
+  everything else; it is never served from there to an agent or put on a
+  page.
 - **Limits are for abuse only**: 10 GB an account (`MAX_ARCHIVE_BYTES`),
   200 MB a file, 256 KB a record, and generous hourly counts. An account
   that is full keeps everything on the computer; it only stops sending.
@@ -211,3 +258,5 @@ These are true today. They are decisions or unfinished work.
 | A local-only project never leaves, in any form; what arrives is read as data; an archive that went missing is not deleted everywhere | `test/sync-core.test.ts` |
 | Two real copies of the app against a real service; then the service's database and files are searched for what must not be there | `test/e2e-sync.cjs` |
 | The browser's cookie, its second value, a form from a page with no referrer, and sign-out leaving nothing stored | `test/web.test.ts`, `test/e2e-web.cjs` |
+| A memory token reads only its projects, only reads, opens nothing else, and ends when revoked, expired, after a new password or with the account; never share and struck principles never leave; every read written down | `test/memory-service.test.ts`, "attacked"; `test/e2e-memory.cjs` |
+| The agent server on a computer refuses the memory until allowed, and never gives a block marked never share by any tool | `test/memory.test.ts`, "the agent server on this computer" |

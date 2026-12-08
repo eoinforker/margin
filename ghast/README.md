@@ -37,6 +37,7 @@ npm run e2e:service    # the app against a local copy of the service
 npm run e2e:sync       # two copies of the app as two computers, syncing through it
 npm run e2e:rewards    # the profile, keepsakes, seasons and a connection said once
 npm run e2e:web        # Ghast in a browser, a phone, a public page, and the desktop on one account
+npm run e2e:memory     # design memory: edits, the agent server, a token, the API and MCP, revoked
 npm run look           # screenshots of every view into shots/
 npm run look:web       # the same for the browser (node scripts/look-web.cjs <dir> 390x844 dark)
 node scripts/audit.cjs # names, reach and contrast, on every surface (add: dark, 1024x700)
@@ -149,6 +150,9 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 | `test/e2e-rewards.cjs` | The same in the built app against a local service: a page with no account, the shelf, a letter exported through the studio, the profile on the web, two people. |
 | `test/web.test.ts` | The service's side of Ghast in a browser: the cookie session and its second value, the app at `/app` and its policy, Follow and Keep from a public page, a private file as a browser asks for it. |
 | `test/e2e-web.cjs` | Ghast in Chromium against a local service: sign up, add by note, link, upload, drop and paste, a why, a room made public, the connection lost and found, sign out and in, the desktop app on the same account, Follow and Keep from a public page, and the same archive on a phone. |
+| `test/memory.test.ts` | Design memory as rules: what is learned from the example project and that every claim cites its blocks, the person's edits, never share, checking a proposal, the agent tools, the config to connect an agent, records read as data, and the agent server refusing until allowed. |
+| `test/memory-service.test.ts` | The memory API on the service: tokens, reads, MCP over HTTP, the record of reads, and a section that attacks it (no token, a session, wrong scope, revoked, expired, a new password, another account, never share and struck principles, limits). |
+| `test/e2e-memory.cjs` | The example project kept as the person's own: its memory built and corrected on the Memory page, the agent server refused then allowed, a token made, the memory read through the HTTP API and MCP over HTTP, the reads shown, the token revoked and refused, and the page in a browser on a phone. |
 | `test/e2e-sync.cjs` | Two copies of the built app as two computers on one account, then the service's database and files searched for anything that should not be there. |
 
 CI (`.github/workflows/ghast.yml`) runs the type check, the unit tests and
@@ -157,11 +161,24 @@ three systems as artifacts. `audit.cjs` and `look.cjs` are run by hand.
 
 ## For agents
 
-Tell → Agent context → *Show setup* gives the config to paste into Claude
-Code, Cursor or Codex. The server is `dist/mcp.js`, run with Electron's own
-Node. Tools: `list_projects`, `get_context`, `recent_captures`,
-`search_captures`, `get_capture`, `how_it_evolved`, `list_rooms`, `get_room`
-and `add_note`.
+Tell → Agent context → *Show setup*, or *Connect an agent* on the Memory
+page, gives the config to paste into Claude Code, Cursor or any MCP client.
+The server is `dist/mcp.js`, run with Electron's own Node. Tools:
+`list_projects`, `get_context`, `recent_captures`, `search_captures`,
+`get_capture`, `how_it_evolved`, `list_rooms`, `get_room` and `add_note`;
+and the design memory, `get_design_memory`, `get_principles`,
+`get_decisions`, `get_rejected`, `why_was` and `check_against_memory`,
+which answer only once *Agents on this computer* is switched on (the
+Memory page, or Settings, Agents). No tool gives a block marked never
+share.
+
+**Design memory** (`src/core/memory.ts`) is what Ghast has learned of the
+person's taste: principles, decisions, dead ends, colour, type and
+references, worked out from their own blocks with no model, every claim
+citing the blocks it came from. The Memory page shows it, per project or
+for everything, to pin, strike out, reword or add to. A cloud agent reads
+it from the account with a memory token (`/api/memory`, or MCP over HTTP
+at `/api/memory/mcp`): see `service/README.md`, "Design memory".
 
 To try it by hand:
 

@@ -42,6 +42,11 @@ ghast/
     story.ts        tellings: the same archive cut for different readers
     sense.ts        threads (versions of one thing), chapters, throughlines
     ask.ts          Ask: finding captures from a question
+    memory.ts       design memory: a person's taste worked out from their archive
+                    (principles, decisions, dead ends, colour, type, references),
+                    every claim citing its blocks; their edits; checking a proposal
+    memorytools.ts  the memory as agent tools, shared by the agent server and the
+                    service, and the config to connect an agent
     detect.ts, gesture.ts, quiet.ts, questions.ts
                     what a capture is, the double tap, when to capture and
                     when to stay quiet, the look-back questions
@@ -126,6 +131,8 @@ Everything a person makes is an **entry**: one moment in a project.
 | `ai` | What a model saw in the picture, if a key is set: facts, never a reason. Kept apart from the person's words. |
 | `via` | Kept from someone else's public room: `{ handle, slug, id }`. |
 | `pivot`, `favorite`, `tags` | Marks the person made. |
+| `neverShare` | The person said never share it: it is never given to an agent (by any tool, on this computer or from the account) and never put on a shared page, a handoff or a telling. It stays in the archive and the private copy. |
+| `colours` | The colours the picture is made of, read by the window (`core/cover.ts`'s `extractColours`) and kept on the block, for the design memory's palette. Facts about the picture, like `ai`. |
 | `example` | True on the blocks shipped with Ghast to look around in. They are shown, marked, and never counted as the person's own work: totals, throughlines and look-backs are built from `own(entries)`. |
 
 Around entries:
@@ -149,7 +156,9 @@ Around entries:
   keepsakes (firsts that happened, each kept once), the most weeks tended
   ever counted, and what one account chose to show on its public page.
   These three stay on the computer they were made on; they are not among
-  the settings that travel.
+  the settings that travel. The design memory's edits (`memory`: pinned,
+  struck out, reworded and written principles) do travel. Whether agents on
+  this computer may read the memory (`agents.local`) does not.
 
 Derived things are never stored: threads (versions of one thing), chapters,
 throughlines, related blocks and tellings are worked out from entries each
@@ -172,6 +181,7 @@ The archive is one folder, `Archive`, inside the app's data folder:
 | `projects.json` | The projects, in order, with their sources. |
 | `themes.json` | Theme boards by project name, and the rooms under `@rooms`. |
 | `settings.json` | Settings. The AI key, the Figma token and the service session token are sealed with the system keychain (`enc:` and base64, through Electron's `safeStorage`). Values an older version left as typed are sealed the first time they are read. Where there is no keychain (a Linux desktop with no keyring) they stay as typed, and Settings says so. |
+| `agent-reads.json` | What agents read through the agent server here: when, which tool, which project, the ids of the blocks cited. Written by the agent server, shown on the Memory page, never sent. |
 | `.seeded` | An empty marker: the two example projects were added once. Removing them does not bring them back. |
 
 Writes replace a file in one move. The app watches `entries.json`, so a
@@ -238,8 +248,49 @@ Nine tools: `list_projects`, `get_context`, `recent_captures`,
 an agent is marked `origin: 'agent'`, and the tool's own description tells
 the agent to record a why only if the person said it.
 
+Six more read the design memory (below): `get_design_memory`,
+`get_principles`, `get_decisions`, `get_rejected`, `why_was` and
+`check_against_memory`. They answer only while the person has switched
+*Agents on this computer* on (`settings.agents.local`), and every call,
+refused or not, is written to `agent-reads.json`. No tool, old or new,
+gives a block marked never share.
+
 It never talks to the network. What the agent then does with what it read
 is between the person and their agent.
+
+## Design memory
+
+What Ghast has learned of a person's taste, for them to correct and for the
+agents they allow to build in it (`src/core/memory.ts`). It is worked out
+from the archive each time, never stored, and no model is involved: the
+same blocks and edits always give the same memory.
+
+- **Principles** come from rules (blocks in a guidelines room, or tagged
+  principle or rule), from patterns in the whys (*too loud*, *X, not Y*,
+  *never X*, *always X*), from words the reasons keep coming back to (three
+  reasons or more, on two days or more), and from the person (written by
+  them). Each says how Ghast came to it and cites its blocks: id, date,
+  project, and the person's own words.
+- **Decisions** (decisions and turning points, with what else was
+  considered), **dead ends** (alternatives not chosen; blocks whose why
+  says it was dropped, *too* something, a dead end), **themes**, **colour**
+  (the `colours` of pictures kept with a word or a mark, merged with
+  `core/cover.ts`), **type** named in the person's words, **references**.
+- **The person's edits** (`MemoryEdits`, in settings as `memory`): pinned,
+  struck out, put in their own words, written by them. Struck principles
+  are never given to an agent. Blocks marked `neverShare` are left out
+  before anything is worked out.
+- **Checking a proposal** matches its words against each principle's
+  subject and against what the person turned down, minding what the
+  proposal itself refuses ("no spinners"). It says it is a word match.
+- **Agents** read it through `src/core/memorytools.ts`: the six tools, and
+  `narrow`, which leaves only what a grant allows. The agent server on the
+  computer and the service's `/api/memory` call the same code.
+- **The Memory page** (`src/renderer/views/memory.tsx`) builds it in the
+  window from the state it already has, on the desktop and on the web, and
+  reads the colours of kept pictures that have none yet (`setColours`).
+  *Connect an agent* writes the config for Claude Code, Cursor or any MCP
+  client (`agentConfigs`) and shows what the agent will be given.
 
 ## The service
 
@@ -263,6 +314,8 @@ it runs as a Worker with a D1 database and R2 or KV for pictures
 | `gone` | addresses of rooms that were unpublished, so their page says 410 |
 | `sync_records` | the private archive: one row per block, project, board, room or settings, per account, with the revision it last changed in |
 | `sync_state` | each account's revision counter |
+| `memory_tokens` | a memory token: its owner, name, the projects it may read (or `*`), when it was made, when it ends, whether it was revoked, when it was last used, and the SHA-256 of the token |
+| `memory_reads` | what an agent read with a token: when, which token, what it asked, which project, the ids of the blocks cited, and whether it was refused |
 | `sync_blobs`, `sync_parts` | the private archive's files, by SHA-256 and account, and which 8 MB parts of each have arrived |
 
 Published pictures are stored once under the SHA-256 of their bytes. A
@@ -270,7 +323,9 @@ private file is stored per account, in parts named for the account, the
 hash and the part, and is never in the published store.
 
 The API is under `/api`; `/api/sync/…` is the private archive and answers
-only the session it belongs to. Everything else is the public face: `/`
+only the session it belongs to. `/api/memory/…` is the design memory: its
+tokens and the record of reads answer only the session, and its reads
+answer only a memory token (`service/src/memory.ts`). Everything else is the public face: `/`
 (explore), `/:handle`, `/:handle/:slug`, `/:handle/:slug/:block`, feeds, a
 sitemap, `/s/:link` (a room or project shared by link), and three small
 pages with a purpose (`/verify`, `/reset`, `/report/...`). Pages
@@ -392,12 +447,14 @@ Nothing, until one of these. Each row is a decision the person makes.
 | *Show your keepsakes* is switched on (the same) | For each keepsake: which it is, its date and the title of the block it came from. Not the block, its id or its project. | The service, then anyone |
 | A block kept from someone else is in a room made public | As above; and what you wrote as its why goes, once, to the person the block came from. It is on no page. | The service, then that one person |
 | An account is looked after (Settings, or "Forgot your password?") | The email address for a reset link; the old and new password; a request to confirm the address, sign out everywhere or delete the account. Nothing from the archive. | The service |
+| A memory token is made (the Memory page or Settings, signed in), and an agent reads with it | Making one: its name, the projects and how long it lasts. Reading: nothing more leaves the computer; the service works the memory out from the private copy and gives it to whoever holds the token, then writes down what was read. | The service, then the agent holding the token |
 | Hand off with "Open in Claude" | The prompt and the handoff folder's path, as a `claude://` link. | The Claude app on the same computer |
 
 Things that never leave: anything at all without an account; with one,
 the keys, a project kept on this computer only, and anything an agent reads
 through the agent server (that goes to the agent over a local pipe, and
-from there wherever the agent sends it). The private copy is private, not
+from there wherever the agent sends it). An agent on this computer reads
+the design memory only once the person switches that on. The private copy is private, not
 secret from whoever runs the service: it is not end-to-end encrypted.
 
 What the service keeps about a visitor: one log line per request with the

@@ -25,6 +25,7 @@ local development and tests.
 | People | follow and unfollow; `/api/following` is only who you chose. `GET /api/followers` (signed in) is who follows you: `{ people: [{ handle, name, since, followed }] }`, told to you alone; the number is on your own `GET /api/me` only, and no page shows it. `PATCH /api/me { name?, bio?, place?, link?, facts?, keepsakes? }` changes your own page; see "The profile". `GET /api/kept/:handle` is what someone kept from other people, as far as their public rooms show it. |
 | Connections | a block kept from someone else's room carries where it came from, and the original counts it. `GET /api/u/:handle/:slug/:block` is one block as its page shows it: `{ room, block, index, total, prev?, next?, rooms }`, where `rooms` are the public rooms it was connected to. The block's first owner is told once: `GET /api/connections` (signed in) is `{ connections: [{ handle, name, slug, room, block, title, words, at }], until }`, the ones not yet shown, oldest first, twelve at a time; `POST /api/connections/seen { until }` says they were shown, and they are never given again. See "The profile". |
 | Reports | anyone can report a public room; an admin with the secret can take a room down, block its pictures, or suspend an account. |
+| Design memory | `/api/memory/…`: what Ghast has learned of a person's taste, worked out from their private archive by `src/core/memory.ts`, read by the agents they allow with memory tokens (read-only, scoped to projects, revocable, every read written down), as JSON or as MCP over HTTP. See "Design memory". |
 | Ghast in a browser | `/app`: the built web app (`dist/web/app`, uploaded with the Worker as static assets), served by `src/web.ts` with its own strict policy. `/api/web/…` signs in and out with a cookie instead of a token. See "Ghast in a browser". |
 | Pages | `/`, `/:handle`, `/:handle/:slug` and `/:handle/:slug/:block` are plain HTML with no scripts, in the website's design. So are the two with a form: `/reset` and `/report/:handle/:slug`. See "The public pages". |
 
@@ -195,6 +196,46 @@ named `s-<account>-<hash>-<n>`; the published pictures' store, and `/files/`,
 never hold them. Deleting an account deletes its records at once, marks its
 files dead (unreachable at once), and removes their bytes forty at a time on
 that request and on each `POST /api/admin/sweep`.
+
+## Design memory
+
+What Ghast has learned of a person's taste (`src/memory.ts`, built by
+`../src/core/memory.ts`, the same code the app and the agent server on a
+computer use), read by agents the person allows. There are two kinds of
+caller, never mixed: the person, with their session, and an agent, with a
+memory token. The threat model is in [../SECURITY.md](../SECURITY.md),
+"Design memory for agents".
+
+**The person** (session; a memory token is refused here):
+
+| | |
+|---|---|
+| `GET /api/memory/tokens` | `{ tokens: [{ id, name, projects, createdAt, expiresAt, revokedAt, lastUsedAt, live }] }`. Never the token. |
+| `POST /api/memory/tokens { name, projects, days }` | Makes one. `projects` is a list of project names, or `"*"` for all; `days` is 1 to 365. 201 with `token` (`gmem_` and 43 characters), shown this once and stored only as its SHA-256. 403 with `limit: true` at twenty live tokens. |
+| `DELETE /api/memory/tokens/:id` | Revokes it. The next read with it is 401 with `revoked: true`. |
+| `GET /api/memory/tokens/:id/preview?project=` | `{ project, text }`: exactly what an agent holding it is given by `get_design_memory`. Not counted as an agent's read. |
+| `GET /api/memory/log?limit=` | `{ reads: [{ token, name, at, what, project, ids, status }] }`, newest first: every read with a live token, and every refusal of one. Block ids, never words. The last 2,000 are kept. |
+
+**An agent** (`Authorization: Bearer gmem_…`; a session is refused here):
+
+| | |
+|---|---|
+| `GET /api/memory?project=` | `{ memory, text, allowed }`: the whole memory as JSON and as Markdown. Without `project`, everything the token may read. |
+| `GET /api/memory/principles?project=&topic=` | `{ project, text, blocks }`, and the same shape for the rest. |
+| `GET /api/memory/decisions?topic=&project=`, `GET /api/memory/rejected?topic=&project=` | Decisions with their reasons and what else was considered; what was tried and dropped. |
+| `GET /api/memory/why?what=&project=` | A block's own reasons by its id (or its first 8 characters, as cited), or the blocks that answer a topic. |
+| `POST /api/memory/check { description, project? }` | Which principles a proposed design keeps or breaks, and which dead ends it walks back into, with citations. Changes nothing. |
+| `POST /api/memory/mcp` | MCP over HTTP: one JSON-RPC message in, one out, stateless. `initialize`, `tools/list` and `tools/call` for the six memory tools; nothing writes. A notification is 202. `GET` is 405. |
+
+- **Refusals.** No token, a session, a cookie, a token in the address or
+  a malformed token: 401. A revoked or expired token: 401 with `revoked` or
+  `expired`. A project the token doesn't name: 403, written down. Too many
+  reads: 429 (600 an hour a token; sixty tokens made an hour an account).
+- **What is never given:** a block marked never share (`neverShare` on its
+  record), and a principle the person struck out (the settings record's
+  `memory`).
+- **Tokens end** at their expiry, when revoked, when the password is
+  changed or reset, when the account is suspended, and with the account.
 
 ## Ghast in a browser
 

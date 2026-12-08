@@ -133,6 +133,27 @@ in it. An archive made with Margin opens as it is.
 
 - The MCP server gains `list_rooms` and `get_room`, so an agent can read
   your guidelines before it builds.
+- **Design memory.** Ghast works out what it has learned of your taste from
+  your own archive: principles (rules you tagged or put in a guidelines
+  room, patterns in your whys like *too loud* or *groups, not folders*, the
+  words your reasons keep coming back to), decisions and what else was
+  considered, dead ends and why they were dropped, colours from the
+  pictures you kept, type you named, and references. No model writes it,
+  and every line names the blocks it stands on, with your words.
+- The **Memory page** (the me menu, or *Design memory* in the palette)
+  shows it per project or for everything. Pin what is right, strike out
+  what is not, say a principle in your own words or write one of your own.
+  Mark a block *Never share*, from the page or a block's menu, and it is
+  never given to an agent or put on a shared page.
+- Agents read it only when you let them. On this computer, Ghast's agent
+  server answers six new tools (`get_design_memory`, `get_principles`,
+  `get_decisions`, `get_rejected`, `why_was`, `check_against_memory`) once
+  *Agents on this computer* is switched on. From anywhere, a cloud agent
+  reads the copy in your account with a memory token: the projects you
+  choose, read-only, until it expires or you revoke it. *Connect an agent*
+  gives the config for Claude Code, Cursor or any MCP client, and shows
+  exactly what the agent will be given.
+- Everything an agent read, and when, is listed on the Memory page.
 
 ### Installing and staying current
 
