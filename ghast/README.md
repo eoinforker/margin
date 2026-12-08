@@ -1,85 +1,152 @@
-# Ghast
+# Ghast, for developers
 
-The Mac and Windows app. Electron, TypeScript, React. No server: the archive
-is a folder on your computer.
+The desktop app: Electron, TypeScript, React 19. The archive is a folder of
+plain files on the person's computer; there is no server the app needs.
+
+What Ghast is and does is in the [top-level README](../README.md). How it
+fits together, the data model, where everything is on disk and what leaves
+the computer is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The look
+and the arrangement of the interface is in [docs/BRAND.md](docs/BRAND.md):
+read it before changing anything visible.
 
 | | |
 |---|---|
 | ![Hello](docs/hello.png) | ![A project](docs/timeline.png) |
 | ![The library](docs/home.png) | ![A block](docs/block.png) |
-| ![Related](docs/related.png) | ![Start](docs/start.png) |
-| ![Evolution](docs/evolution.png) | ![Tell](docs/tell.png) |
-| ![Look back](docs/lookback.png) | ![Dark](docs/dark.png) |
+| ![A room](docs/room.png) | ![A public room](docs/public-room.png) |
+| ![Evolution](docs/evolution.png) | ![Dark](docs/dark.png) |
 
-| ![The themes map](docs/map.png) | ![Nearest captures](docs/map-hover.png) |
-| ![A room](docs/room.png) | ![A room, published](docs/published.png) |
+## Run it
 
-| ![A public room](docs/public-room.png) | ![The same room on the web](docs/web-room.png) |
-| ![Keeping someone else's block](docs/keep.png) | ![Account](docs/account.png) |
+Needs Node 22 or later.
 
-The service that makes rooms public is in [service/](service/README.md).
+```bash
+npm install
+npm start              # build, then open the app
+npm run typecheck      # tsc --noEmit
+npm test               # unit tests (vitest)
+npm run e2e            # the real app, end to end
+npm run e2e:service    # the app against a local copy of the service
+npm run look           # screenshots of every view into shots/
+npm run service        # the service on http://localhost:8787
+npm run dist           # installers for the system you are on, unsigned
+```
 
-![Menus](docs/menus.png)
+The end-to-end runs and `look` need a display. On Linux without one:
+`node build.mjs && xvfb-run -a node test/e2e.cjs`.
 
-The look is described in [docs/BRAND.md](docs/BRAND.md).
+`node build.mjs` bundles everything into `dist/` with esbuild; there is no
+watch mode. Change, `npm start`, look.
 
-## Capturing
+### Environment variables
 
-- **Double-tap ⌘ (Mac) or Ctrl (Windows).** Ghast presses copy for you and
-  keeps what was selected as what it is: a Figma frame with its link, a page,
-  some text, a picture, files. Nothing selected: the screen freezes and you
-  drag over an area to keep it or record it. A fallback shortcut
-  (⌘⇧G / Ctrl+Shift+G) does the same.
-- **The island** shows what was kept and asks for one line of why. Esc skips.
-- **Without you.** In quiet mode Ghast keeps a picture when the screen of a
-  work app has visibly changed, watches the system screenshot folder and any
-  folder you follow, and reads git commits and Figma named versions for a
-  project (Project → sources).
+| | |
+|---|---|
+| `GHAST_HOME` | Use this folder for the app's data instead of the real one. Always set it when experimenting, so your own archive is left alone. |
+| `GHAST_DOCS` | Where handoffs, tellings and shared rooms are written, instead of Documents. |
+| `GHAST_TEST=1` | No tray, no global key listener, no updates and no default service. The end-to-end tests run this way. |
+| `GHAST_SERVICE` | The service to talk to, e.g. `http://localhost:8787`. |
+| `GHAST_ARCHIVE` | For the agent server: which archive to read. |
 
 ## Layout
 
 ```
-src/core      Pure logic, no Electron: the archive, detection, the double tap,
-              when to capture and when to stay quiet, threads, chapters,
-              throughlines, the questions, the tellings, git log parsing.
-src/main      Electron main: capture, the island, sources, platform specifics.
-src/renderer  The windows: app, island, capture overlay.
-src/mcp       The MCP server agents use to read the archive (stdio).
-test          Unit tests (vitest) and an end-to-end run of the real app.
+src/core        Pure logic, no Electron. The archive, what a capture is, when to
+                capture and when to stay quiet, threads and chapters, tellings,
+                rooms, Ask, selection and undo, update and link rules.
+src/main        Electron's main process: capture, the island, sources (folders,
+                git, Figma), the service client, updates, and main.ts, which
+                holds the table of everything a window may ask for.
+src/preload     The one door between a window and the main process.
+src/renderer    The windows. app.tsx is the shell, views/*.tsx the views,
+                parts.tsx shared pieces, ghost.tsx the ghost. styles.css is
+                layout; ghast.css is the skin.
+src/mcp         The server agents use to read the archive (MCP over stdio).
+service         The hosted service. See service/README.md.
+test            *.test.ts are vitest; e2e*.cjs drive the real app with Playwright.
+scripts         look.cjs, release.cjs, icons.cjs.
+docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 ```
 
-The archive lives in the app's data folder (`~/Library/Application
-Support/Ghast/Archive` on a Mac, `%APPDATA%\Ghast\Archive` on Windows):
-`entries.json`, `projects.json`, `themes.json`, `settings.json`, `images/`.
-The format is Margin's with a few added fields, so a Margin archive opens as
-it is.
+## How to work in it
+
+- **Logic goes in `src/core` and gets a unit test.** Core never imports
+  Electron, touches the network, or reads the clock unless it is handed one.
+  That is what keeps it testable; `src/main` is the thin part that has the
+  computer's powers.
+- **A window asks, the main process does.** To give the interface something
+  new, add a handler to the table in `wireIPC()` in `src/main/main.ts` and
+  call it with `call('name', …)` from `src/renderer/api.ts`. Treat every
+  argument as something to check: names of pictures go through
+  `archive.mediaPath`, which only ever looks inside the archive.
+- **The window keeps no truth.** State is sent whole from the main process
+  whenever the archive or settings change.
+- **If you change something visible, look at it.** `npm run look`, then open
+  the pictures, in light and dark. `docs/BRAND.md` is the bar.
+- **Style.** Dense TypeScript, short comments that say why rather than what.
+  No new dependencies without a good reason: the app has three at runtime.
+
+### Rules that are not up for negotiation
+
+1. **Local-first.** Nothing leaves the computer unless the person signs in
+   and makes a room public. If a change adds a network request, it goes in
+   the table in ARCHITECTURE.md and needs a reason to exist.
+2. **Ghast never writes the why.** `rationale` is only ever set from what
+   the person typed. A model's description goes in `ai`, apart from it.
+3. **No streaks, scores or guilt.**
+4. **Captures keep square corners in grids**, and are never restyled.
+
+## Tests
+
+| | |
+|---|---|
+| `test/core.test.ts` | The archive and the logic in `src/core`: detection, quiet mode, threads, tellings, rooms. |
+| `test/interaction.test.ts`, `test/ask.test.ts` | The rules behind the interface (selection, undo, zoom) and Ask. |
+| `test/service.test.ts` | The whole service, on SQLite in memory, including a section that attacks it. |
+| `test/release.test.ts` | Packaging and signing decisions, changelog notes, update rules. |
+| `test/security.test.ts` | What pages written to disk do with text from elsewhere, `ghast://` links, the agent server's limits, and the workflows' handling of secrets. |
+| `test/e2e.cjs`, `test/e2e-service.cjs` | The built app, driven like a person would. |
+
+CI (`.github/workflows/ghast.yml`) runs the type check, the unit tests and
+both end-to-end runs on every push, then builds unsigned installers for the
+three systems as artifacts.
 
 ## For agents
 
-Tell → Agent context → *Show setup* gives the MCP config to paste into Claude
-Code, Cursor or Codex. Tools: `list_projects`, `get_context`,
-`recent_captures`, `search_captures`, `get_capture`, `how_it_evolved`,
-`add_note`.
+Tell → Agent context → *Show setup* gives the config to paste into Claude
+Code, Cursor or Codex. The server is `dist/mcp.js`, run with Electron's own
+Node. Tools: `list_projects`, `get_context`, `recent_captures`,
+`search_captures`, `get_capture`, `how_it_evolved`, `list_rooms`, `get_room`
+and `add_note`.
+
+To try it by hand:
+
+```bash
+node build.mjs
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | GHAST_ARCHIVE=/path/to/Archive node dist/mcp.js
+```
 
 ## AI is optional
 
-Everything above works with no key. With your own Anthropic or Gemini key
-(Settings), Ghast adds a one-line description of what it sees in a capture, to
-make search better. It never writes your reasons.
+Everything works with no key. With your own Anthropic or Gemini key
+(Settings), Ghast adds a one-line description of what it sees in a capture,
+to make search better, and can help plan an Ask. It never writes a reason.
 
 ## Permissions
 
-- **Mac:** Screen Recording (to capture), Accessibility (to notice the double
-  tap and press copy), Automation (to read a browser's address).
-- **Windows:** none asked. Apps running as administrator can't be read by the
-  double tap unless Ghast is too.
+- **Mac:** Screen Recording (to capture), Accessibility (to notice the
+  double tap and press copy), Automation (to read a browser's address).
+- **Windows:** none asked. Apps running as administrator can't be read by
+  the double tap unless Ghast is too.
+- **Linux:** none asked.
+
+## Releasing
+
+[docs/RELEASING.md](docs/RELEASING.md). In short: raise the version in
+`package.json`, write its section in `CHANGELOG.md`, push a `v<version>`
+tag, and publish the draft the workflow makes.
 
 ## Not carried over from Margin yet
 
 The export studio (backgrounds, trims, zooms, GIF), the Figma plugin bridge,
-coding-session hooks, the phone inbox, voice input, Ask, and the updater.
-
-## Scripts
-
-`npm run icons` redraws the icons from the mark. `npm run look` screenshots
-every view into `shots/`.
+coding-session hooks, the phone inbox and voice input.

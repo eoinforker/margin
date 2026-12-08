@@ -1,59 +1,107 @@
 # Ghast
 
-Document your design process while you work. For Mac and Windows.
+Keep the work. Remember why.
 
-Ghast (formerly Margin) is your process companion. It sits out of the way and keeps the steps of a design
-as they happen: the frames, the pages, the builds and your reasons. Later you
-can see how it got here, hand it to your coding agent, or tell the story.
+Ghast is a desktop app that keeps a designer's process as it happens: the
+frames, the pages, the builds, and the reasons, in the designer's own words.
+Later you can see how something got to where it is, hand the context to a
+coding agent, or tell the story to someone who wasn't there. For Mac,
+Windows and Linux.
 
-![Timeline](ghast/docs/timeline.png)
+![A project in Ghast](ghast/docs/timeline.png)
 
-This repository holds two apps:
-
-| | Where | Runs on | State |
-|---|---|---|---|
-| **Ghast** | [`ghast/`](ghast) | macOS and Windows (Electron, TypeScript) | The rebuild. Start here. |
-| **Margin** | `Sources/`, `Package.swift` | macOS 13+ (Swift) | The original, kept as the reference. Not renamed. |
-
-Ghast reads a Margin archive as it is (`entries.json` and `images/`), so
-nothing captured in Margin is lost: Settings → Bring in a Margin archive.
-
-## What changed, and why
-
-Ghast was rebuilt around the feedback from the competition panel.
-
-| What the panel said | What Ghast does |
+| | |
 |---|---|
-| The input is worth more than the case study; give the agent the context. | The first telling is **Agent context**. One click writes a handoff folder (`AGENTS.md`, `CONTEXT.md`, `moments.json`, captures). A bundled **MCP server** lets Claude Code, Cursor or Codex ask the archive directly. Select captures → *Copy for agent*. |
-| Live in the notch. | The **island**: a small pill at the top of the screen (the notch on a Mac, under the top edge on Windows) for the capture card, the why, recording and the weekly look-back. |
-| Show how a detail evolved; point at an aspect. | **Evolution**: versions of the same frame, page or file line up by themselves. Wipe between two, or drag over one part and follow just that part through every version. |
-| Nobody keeps capturing; prompts get dismissed; don't make me press save. | **Quiet mode** is the default: Ghast keeps a picture when the design has visibly moved on, picks up the screenshots you already take, follows project folders, and reads **git history** and **Figma named versions**. Reminders are off unless you ask, back off (10, 20, 40 minutes), are capped per day and stop after three are ignored. |
-| Decouple capture from telling; have the AI ask me questions. | **Look back** asks you about what was kept, afterwards, one question at a time. Ghast only asks. It never writes your reasons. |
-| A thousand screenshots over six months. | The **timeline** zooms from every step, to key moments, to chapters, to the whole project week by week. Automatic captures stay folded away. |
-| Sense-making across projects, not only within one. | **All projects**: when the work happened, and the **throughlines**: themes and words that come back in more than one project. |
-| Screenshots should connect back to the real thing. | Every capture keeps its way back: the Figma frame, the page, the file, the commit. *Open the real thing* is the first action on a capture. |
-| Tailor the story to the audience; more than a case study. | **Tell** cuts the same archive eight ways: agent context, stakeholder update, startup (speed and craft), larger company (problem and judgement), visual design, range, a presentation, a launch film shot list. |
-| Bring stakeholders along weekly. | The stakeholder update covers the last week, and a weekly look-back is offered on a day and hour you choose. |
-| Don't use Inter. | Geist for the interface, Geist Mono for dates and counts, and Newsreader italic for your own words; ink on warm paper with one green, and a ghost that is a mark rather than a cartoon. See [the brand notes](ghast/docs/BRAND.md). |
+| ![The library](ghast/docs/home.png) | ![A block](ghast/docs/block.png) |
+| ![A room](ghast/docs/room.png) | ![The same room on the web](ghast/docs/web-room.png) |
 
-## Run it
+## What it does
+
+- **Capture with one gesture.** Double-tap ⌘ (Mac) or Ctrl (Windows, Linux).
+  Ghast works out what you were looking at and keeps it as what it is: a
+  Figma frame with its link, a page, some text, a picture, a file, or an
+  area of the screen you drag over. A small card at the top of the screen,
+  the island, asks for one line of why. Esc skips it.
+- **Capture without you.** In quiet mode, the default, Ghast keeps a picture
+  when a design has visibly moved on, picks up the screenshots you already
+  take, follows folders you name, and reads git history and Figma's named
+  versions. It never interrupts unless you ask it to.
+- **Blocks, in projects.** A project is every capture as a block in an even
+  grid, a timeline that zooms from each step to the whole project, and a
+  map where related blocks gather. Versions of the same thing line up by
+  themselves so you can watch one detail change.
+- **Rooms.** Collections that cut across projects: brand guidelines,
+  references, the context you give an agent every time. A block can sit in
+  as many as you like.
+- **For your agent.** A handoff folder in one click, or a small MCP server
+  that lets Claude Code, Cursor or Codex ask the archive directly: where the
+  design stands, what was decided and why, what was tried and dropped.
+- **Tell.** The same archive cut eight ways, from a stakeholder update to a
+  shot list for a launch film.
+- **Look back.** Once a week, if you want it, Ghast asks about what it kept,
+  one question at a time.
+- **People.** Sign in and a room can be made public at its own address.
+  Follow people, and keep one of their blocks in a room of yours, marked
+  with where it came from.
+
+## What it will not do
+
+- **It does not send your work anywhere.** The archive is a folder of plain
+  files on your computer. Nothing leaves it unless you sign in and make a
+  room public, and then only that room. The few other requests Ghast can
+  make (an update check, a page preview, a model with your own key) are
+  listed, with when each happens, in
+  [the architecture notes](ghast/docs/ARCHITECTURE.md#what-leaves-the-computer-and-when).
+- **It does not write your reasons.** Ghast asks. A model, if you add a key,
+  describes what is in a picture so it can be found. Neither ever writes a
+  why. If it's in italics, a person wrote it.
+- **No streaks, scores or guilt.** Nothing counts what you didn't do.
+
+## Get it
+
+Installers are attached to this repository's releases: a disk image for Mac
+(Apple silicon and Intel), an installer for Windows, an AppImage and a .deb
+for Linux. Until signing is set up the builds are unsigned, so macOS and
+Windows will ask before opening them; `ghast/docs/RELEASING.md` says what is
+needed to change that.
+
+To run it from source:
 
 ```bash
 cd ghast
 npm install
-npm start            # build and open
-npm test             # unit tests
-npm run e2e          # the real app, end to end (needs a display; xvfb-run -a on Linux)
-npm run dist         # Ghast.dmg on a Mac, the installer on Windows
+npm start
 ```
 
-GitHub Actions (`.github/workflows/ghast.yml`) tests on every push and builds
-the Mac disk image and the Windows installer as run artifacts. The builds are
-not signed or notarized yet.
+## What is in this repository
 
-More in [`ghast/README.md`](ghast/README.md).
+| Where | What |
+|---|---|
+| [`ghast/`](ghast) | The app: Electron, TypeScript, React. [Developer notes](ghast/README.md). |
+| [`ghast/service/`](ghast/service) | The hosted service for accounts and public rooms: one dependency-free handler for Cloudflare Workers. [Its README](ghast/service/README.md). |
+| [`site/`](site) | The website: static pages. [Its README](site/README.md). |
+| `Sources/`, `Package.swift`, `Resources/`, `Tests/`, `scripts/` | Margin, the original Mac app in Swift. Kept as the reference; not changed. |
+
+Further reading:
+
+- [How it fits together](ghast/docs/ARCHITECTURE.md): the data model, where
+  everything is on disk, and what leaves the computer.
+- [The design language](ghast/docs/BRAND.md).
+- [Security](SECURITY.md): how to report a problem, and where the lines are.
+- [Changelog](ghast/CHANGELOG.md) and [how releases are made](ghast/docs/RELEASING.md).
+
+## Where it came from
+
+Ghast began as **Margin**, a Mac app, and was rebuilt around what the panel
+of the competition it won said about it: that the input is worth more than
+the case study, that nobody keeps capturing by hand, that an agent should be
+given the context, and that the story should be cut for its reader. An
+archive made with Margin opens in Ghast as it is (Settings → Bring in a
+Margin archive).
 
 ## Margin, the original Mac app
+
+Still here and not renamed. What follows describes Margin, not Ghast.
 
 ### What it does
 
@@ -103,7 +151,15 @@ Mac runner and attached to the [releases page](https://github.com/luis-soma/marg
 
 Margin was designed and built by Luis Somasundaram, Edna Ho and Sarah
 Kwakkelaar. Winner of the SVSD Design Competition 2026. Ghast is a rebuild of
-their work for Mac and Windows.
+their work for Mac, Windows and Linux.
 
-Fonts: Geist, Geist Mono and Newsreader in Ghast; Mona Sans and Geist Mono in Margin (`Resources/Fonts`).
-All under the SIL Open Font License.
+Fonts: Geist, Geist Mono and Newsreader in Ghast; Mona Sans and Geist Mono in
+Margin (`Resources/Fonts`). All under the SIL Open Font License.
+
+## Licence
+
+There is no licence file. The upstream repository, Margin, has none either,
+and this one is a rebuild of it. That means no permission to copy, change or
+redistribute the code has been given by anyone: it is published to be read.
+If you want to use it for more than that, ask first. The fonts are the
+exception; their licences are beside them.

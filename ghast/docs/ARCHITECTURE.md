@@ -1,0 +1,264 @@
+# How Ghast fits together
+
+Three programs and a website, sharing very little:
+
+```
+  on the person's computer                              on the internet
+ ┌──────────────────────────────────────────────┐
+ │  Ghast, the app (Electron)                   │      ┌───────────────────────────┐
+ │   windows ── preload ── main process ────────┼─────▶│  The service              │
+ │   (React)    one door    capture, sources,   │ only │  Cloudflare Worker        │
+ │                          island, updates     │ when │  D1 (rows), R2/KV (pictures)
+ │                              │               │ asked│  accounts, public rooms,  │
+ │                              ▼               │      │  the public pages         │
+ │                    the archive: a folder     │      └───────────────────────────┘
+ │                    of plain files            │
+ │                              ▲               │      ┌───────────────────────────┐
+ │  ghast-mcp (stdio) ──────────┘               │      │  The website (static)     │
+ │   started by the person's coding agent       │      │  site/public              │
+ └──────────────────────────────────────────────┘      └───────────────────────────┘
+```
+
+- **The app** captures, keeps and shows. It owns the archive.
+- **The agent server** (`ghast-mcp`) is a second, small process that reads
+  the same folder so a coding agent can ask for design context.
+- **The service** holds accounts and the rooms people chose to make public.
+  The app works fully without it.
+- **The website** is static pages. It talks to nothing but GitHub's public
+  API, from the visitor's browser, to find the newest download.
+
+## The code
+
+```
+ghast/
+  src/core/       Pure logic. No Electron, no network, no clock it wasn't handed.
+                  Everything here is unit tested (test/*.test.ts).
+    types.ts        the data model: Entry, ProjectMeta, ThemeBoard, Settings
+    store.ts        Archive: reads and writes the folder
+    rooms.ts        rooms, and a room as one HTML page
+    story.ts        tellings: the same archive cut for different readers
+    sense.ts        threads (versions of one thing), chapters, throughlines
+    ask.ts          Ask: finding captures from a question
+    detect.ts, gesture.ts, quiet.ts, questions.ts
+                    what a capture is, the double tap, when to capture and
+                    when to stay quiet, the look-back questions
+    select.ts, undo.ts, zoom.ts, map.ts, palette.ts, firstrun.ts
+                    the rules behind the interface
+    gitlog.ts       parsing `git log`
+    update.ts       update rules and ghast:// links
+  src/main/       Electron's main process: the only code with the computer's powers.
+    main.ts         windows, menus, tray, and the table of what a window may ask for
+    capture.ts      the gesture, the overlay, recording, page previews, imports
+    island.ts       the small card at the top of the screen
+    sources.ts      watched folders, the screenshot folder, git, Figma versions
+    online.ts       the app's side of the service
+    ai.ts           the optional model calls
+    update.ts       electron-updater, behind the rules in core/update.ts
+    platform.ts, clip.ts
+                    what differs between macOS, Windows and Linux
+  src/preload/    The one door between a window and the main process.
+  src/renderer/   The windows (React 19): app.tsx is the shell, views/*.tsx.
+  src/mcp/        The agent server.
+  service/        The hosted service. Its own README explains it.
+  test/           vitest unit tests; e2e.cjs and e2e-service.cjs drive the real app.
+  scripts/        look.cjs (screenshots every view), release.cjs, icons.cjs
+site/             The website: src/ is assembled into public/ by build.mjs.
+Sources/, …       Margin, the original Swift app. Reference only.
+```
+
+`node build.mjs` bundles five things with esbuild into `ghast/dist`:
+`main.js`, `preload.js`, `renderer.js` (with `index.html` and fonts),
+`mcp.js`, and `service-dev.js` (the service on Node, for local runs).
+
+## The data model
+
+Everything a person makes is an **entry**: one moment in a project.
+`src/core/types.ts` is the source of truth; this is the shape of it.
+
+| Field | What it is |
+|---|---|
+| `id` | A UUID. |
+| `kind` | `capture`, `decision`, `inspiration`, `note`, `snapshot`, `figma`, `text`, `recording`, `iteration`, `link`. |
+| `project` | The project's name. Projects are identified by name. |
+| `createdAt` | ISO-8601, no fractions (the format Margin wrote). |
+| `title`, `body` | What it is called, and its words if it has any. |
+| `rationale` | **The why. Only ever written by the person.** |
+| `alternatives` | What else was considered. |
+| `link`, `sourcePath`, `codeRoot` + `snapshot` | The way back to the real thing: a Figma frame or page, a file, a commit. |
+| `imageFile`, `mediaFile`, `frames` | File names inside `images/`. Never paths. |
+| `width`, `height` | The picture's size, for layout and comparison. |
+| `sourceApp`, `windowTitle`, `label` | Where it was captured. |
+| `origin` | How it arrived: `gesture`, `manual`, `auto`, `screenshots`, `folder`, `git`, `figma-history`, `agent`, `import`. Only the first two cost the person anything. |
+| `ai` | What a model saw in the picture, if a key is set: facts, never a reason. Kept apart from the person's words. |
+| `via` | Kept from someone else's public room: `{ handle, slug, id }`. |
+| `pivot`, `favorite`, `tags` | Marks the person made. |
+
+Around entries:
+
+- A **project** (`ProjectMeta`) has a name, an "about", and optional
+  sources: a git repository, folders to follow, a Figma file.
+- A **theme board** per project (`ThemeBoard`) is how its map is arranged:
+  groups of entry ids with a title, a note and a position.
+- A **room** is a group that cuts across projects (brand guidelines,
+  references, standing context for agents). Rooms are stored as the theme
+  board under the key `@rooms`. A room that was made public also carries
+  `pub: { slug, url, at }`.
+- **Settings** hold the current project, the documenting mode, the
+  shortcut, appearance, and the optional keys and sign-in.
+
+Derived things are never stored: threads (versions of one thing), chapters,
+throughlines, related blocks and tellings are worked out from entries each
+time, by `src/core`.
+
+## Where everything is on disk
+
+The archive is one folder, `Archive`, inside the app's data folder:
+
+| System | Folder |
+|---|---|
+| macOS | `~/Library/Application Support/Ghast/Archive` |
+| Windows | `%APPDATA%\Ghast\Archive` |
+| Linux | `~/.config/Ghast/Archive` (or under `$XDG_CONFIG_HOME`) |
+
+| File | Holds |
+|---|---|
+| `entries.json` | Every entry, as an array. Margin's format with optional fields added, so a Margin archive opens as it is. |
+| `images/` | Pictures, recordings and captured pages, named by time: `20261208-091500-ab3de.png`. |
+| `projects.json` | The projects, in order, with their sources. |
+| `themes.json` | Theme boards by project name, and the rooms under `@rooms`. |
+| `settings.json` | Settings. Contains the AI key and Figma token as typed, and the service session token (encrypted with the system keychain where there is one). |
+| `.seeded` | An empty marker: the two example projects were added once. |
+
+Writes replace a file in one move. The app watches `entries.json`, so a
+note the agent server files appears without a restart.
+
+Outside the archive, Ghast writes only where the person asked:
+
+| What | Where |
+|---|---|
+| A handoff for an agent | `Documents/Ghast Handoff/<project>/` (`AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`, `moments.json`, `captures/`) |
+| A telling | `Documents/Ghast/<project>/<lens>/` |
+| A room as a page to send | `Documents/Ghast Shared/<room>/` (`index.html`, `files/`) |
+| A picture saved or dragged out | Wherever it was put |
+
+Environment variables for development and tests: `GHAST_HOME` moves the data
+folder, `GHAST_DOCS` moves the Documents folder, `GHAST_TEST=1` turns off the
+tray, the global listeners, updates and the default service, and
+`GHAST_SERVICE` points the app at another copy of the service.
+
+## The app: window, door, main process
+
+The windows are ordinary web pages with no Node and context isolation on.
+`src/preload/preload.ts` gives them one object, `window.ghast`:
+
+- `call(method, ...args)`: asks the main process for one of the handlers in
+  the table in `wireIPC()` (`src/main/main.ts`). There is no other channel in.
+- `on(channel, fn)`: listens to one of four named channels out (`state`,
+  `route`, `island:state`, `recording:stop`).
+- `pathOf(file)` and `dragOut(file)`: for files dropped in and dragged out.
+
+The main process sends the whole state (`snapshot()`) to every window when
+the archive or settings change; the windows keep no truth of their own.
+
+Pictures reach a window through one custom scheme, `ghast-media:`
+
+- `ghast-media://m/<file name>`: a file from `images/`, by name only;
+- `ghast-media://shot/<id>`: a frozen screen during a capture;
+- `ghast-media://r/<sha-256>`: a public picture, fetched from the service by
+  the main process, so a window itself never loads anything from the network.
+
+There are three kinds of window: the main one, the island (a small
+always-on-top card), and the capture overlay. All load the same
+`index.html` with a different hash.
+
+## The agent server
+
+`dist/mcp.js` is started by the person's own agent (Claude Code, Cursor,
+Codex) from a config the app shows under Tell → Agent context → Show setup.
+It speaks MCP over stdin and stdout, one JSON-RPC message per line, opens no
+port and has no dependencies. `GHAST_ARCHIVE` tells it where the archive is;
+otherwise it uses the default folder above.
+
+Nine tools: `list_projects`, `get_context`, `recent_captures`,
+`search_captures`, `get_capture` (with the picture), `how_it_evolved`,
+`list_rooms`, `get_room`, and one that writes, `add_note`. A note filed by
+an agent is marked `origin: 'agent'`, and the tool's own description tells
+the agent to record a why only if the person said it.
+
+It never talks to the network. What the agent then does with what it read
+is between the person and their agent.
+
+## The service
+
+One fetch handler with no dependencies (`service/src/app.ts`). On Cloudflare
+it runs as a Worker with a D1 database and R2 or KV for pictures
+(`service/src/worker.ts`); on Node it runs on SQLite and a folder
+(`service/src/local.ts`, `dev.ts`) for development and tests.
+
+| Table | Holds |
+|---|---|
+| `users` | handle, email, name, bio, password hash, when the address was confirmed, suspension |
+| `sessions` | SHA-256 of a session token, whose it is, when it ends |
+| `rooms` | one public room: owner, slug, title, note, dates, takedown |
+| `blocks` | a room's blocks in order: title, why, kind, body, link, project, date, picture hash, size, and `via_*` when it was kept from someone else |
+| `files` | one row per stored picture: SHA-256, who uploaded it first, type, size, whether it is blocked |
+| `follows` | who follows whom |
+| `email_tokens` | SHA-256 of one-time links for confirming an address or resetting a password |
+| `reports` | reports of rooms |
+| `rate_limits` | counters for the abuse limits, keyed by a hash |
+| `gone` | addresses of rooms that were unpublished, so their page says 410 |
+
+Pictures are stored once under the SHA-256 of their bytes.
+
+The API is under `/api`; everything else is the public face: `/` (explore),
+`/:handle`, `/:handle/:slug`, `/:handle/:slug/:block`, feeds, a sitemap, and
+three small pages with a purpose (`/verify`, `/reset`, `/report/...`). Pages
+are plain HTML with inline styles and no scripts. `service/README.md` has
+the endpoints, settings, moderation and migrations.
+
+The app's side is `src/main/online.ts`. Publishing a room is: hash the
+room's pictures, ask which hashes the service lacks, upload those, then send
+the room as one JSON document. Unpublishing deletes it.
+
+## What leaves the computer, and when
+
+Nothing, until one of these. Each row is a decision the person makes.
+
+| When | What is sent | To |
+|---|---|---|
+| Never, by default | Nothing. A fresh install with no keys and no account makes no requests about the person's work. | |
+| A release build is running and "Look for new versions" is on (the default) | A request for the newest release. Nothing about the person or the archive. | GitHub |
+| A link is captured | The page at that link is loaded once, out of sight, to keep a picture and its title. | That website |
+| An AI key is set (Settings) | Each new capture's picture, with the app and window it came from, to get one factual line about it. For Ask: the question and one line per capture (date, kind, title, why). | Anthropic or Google, with the person's own key |
+| A Figma token and file are set for a project | The token and the file's id, to read its named versions and their thumbnails. | Figma |
+| People is opened, or a `ghast://` link is followed | Requests to read public rooms. No account needed, nothing about the archive. | The service |
+| Signing up or in | Handle, email, password, display name. Nothing from the archive. | The service |
+| A room is made public, or updated | That room's blocks: title, the why, kind, words, link, project name, date, and the pictures. Blocks kept from someone else go without the person's own why, link or project. Nothing outside the room. | The service, then anyone |
+| Follow, keep, report | Who is followed; the report. Keeping a block downloads it. | The service |
+| Hand off with "Open in Claude" | The prompt and the handoff folder's path, as a `claude://` link. | The Claude app on the same computer |
+
+Things that never leave: the archive as a whole, rooms that aren't public,
+settings, and anything an agent reads through the agent server (that goes
+to the agent over a local pipe, and from there wherever the agent sends it).
+
+What the service keeps about a visitor: one log line per request with the
+path, status, time, and a short hash of the caller's address; and counters
+for the abuse limits keyed by the same kind of hash.
+
+## Releases and updates
+
+`scripts/release.cjs` packages with electron-builder: dmg and zip for both
+Mac architectures, an NSIS installer for Windows, an AppImage and a .deb.
+`.github/workflows/ghast-release.yml` runs it for a version tag and drafts a
+GitHub release; a person publishes it. `docs/RELEASING.md` is the guide.
+
+The app looks for updates only in a build that workflow stamped, and
+replaces itself only when the build was signed. Otherwise it says a newer
+version exists and links to it.
+
+## Where to read next
+
+- `docs/BRAND.md`: the design language and how the interface is arranged.
+- `service/README.md`: the service in detail.
+- `docs/RELEASING.md`: making a release, and every secret it can use.
+- `../SECURITY.md`: trust boundaries and what is knowingly left open.
