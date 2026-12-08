@@ -46,44 +46,41 @@ export function workItem(p: Process): WorkItem {
 
 const SEAL = `<svg class="seal-i" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2 9.6 2.6l2.1-.2.6 2 1.8 1.1-.7 2 .7 2-1.8 1.1-.6 2-2.1-.2L8 14.8l-1.6-1.4-2.1.2-.6-2-1.8-1.1.7-2-.7-2 1.8-1.1.6-2 2.1.2Z" fill="currentColor"/><path d="m5.4 8.2 1.8 1.7 3.5-3.6" fill="none" stroke="var(--seal-ink,#fff)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-/** The mark on one step: a link to the page that checks it, saying what was seen and when, and nothing more. */
+const TICK = `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.2 6.3 2.4 2.3 5.2-5.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/** The mark on one step: a small tick beside its date that links to the page that checks it; what was seen and exactly when is in its title. One line under the page's title says how many there are. */
 function seal(handle: string, m: ProcessMarks[string] | undefined, hasFile: boolean, hasWhy: boolean): string {
   if (!m) return '';
-  const lines: string[] = [];
-  if (m.picture) lines.push(`<a class="seal" href="${verifyPath(m.picture.hash)}" title="${esc(`Ghast saw this exact picture in @${handle}’s account by ${utc(m.picture.at)}. It does not say who made it.`)}">${SEAL}<span>Verified by Ghast</span><small>picture seen ${esc(utc(m.picture.at))}</small></a>`);
-  if (m.why) lines.push(`<a class="seal" href="${verifyPath(m.why.hash)}" title="${esc(`Ghast saw this exact ${whatWord({ file: hasFile, why: hasWhy })} in @${handle}’s account by ${utc(m.why.at)}. It does not say who made it.`)}">${SEAL}<span>Verified by Ghast</span><small>${esc(whatWord({ file: hasFile, why: hasWhy }))} seen ${esc(utc(m.why.at))}</small></a>`);
-  return `<div class="seals">${lines.join('')}</div>`;
+  const tick = (r: Receipt, what: string) => { const says = `Verified by Ghast: this exact ${what} was in @${handle}’s account by ${utc(r.at)}. It does not say who made it.`; return `<a class="tick" href="${verifyPath(r.hash)}" title="${esc(says)}" aria-label="${esc(says)}">${TICK}</a>`; };
+  return [m.picture ? tick(m.picture, 'picture') : '', m.why ? tick(m.why, whatWord({ file: hasFile, why: hasWhy })) : ''].join('');
 }
 
 const KIND: Record<TrailStep['kind'], string> = { capture: 'Captured', why: 'Kept with a reason', decision: 'Decided', opened: 'Direction opened', merged: 'Chosen', abandoned: 'Dead end' };
 const STATE: Record<string, string> = { open: 'Open', merged: 'Chosen', abandoned: 'Dead end' };
 
 const CSS = `
-.pp-facts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pp-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pp-h2{margin:clamp(52px,7vw,92px) 0 clamp(18px,2.4vw,28px);font:650 clamp(24px,2.6vw,34px)/1.1 var(--display);letter-spacing:-.035em}
 .pp-h2 small{display:block;margin-top:10px;font:400 15px/1.45 var(--sans);letter-spacing:0;color:var(--ink2);max-width:40em}
 .dirs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 28px}
 .dir{display:grid;align-content:start;gap:10px;padding:18px 0 22px;border-top:1px solid var(--line)}
 .dir b{font:650 20px/1.15 var(--display);letter-spacing:-.025em;overflow-wrap:anywhere}.dir.abandoned b{text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:var(--ink3)}
 .dir i{font-size:19px;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}.dir small{font:400 12px/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--ink3)}
-.chip{justify-self:start;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font:500 12px/1 var(--sans);background:var(--pill);color:var(--ink2)}
-.chip.merged{background:color-mix(in srgb,var(--g-deep) 16%,transparent);color:var(--g-deep)}.chip.abandoned{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.dir small b{font-weight:500;color:var(--ink2)}
 .trail{position:relative;display:grid;gap:0;margin:0;padding:0 0 0 clamp(26px,3vw,40px);list-style:none}
 .trail:before{content:"";position:absolute;left:clamp(8px,1vw,13px);top:10px;bottom:10px;width:2px;background:var(--line)}
 .st{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 22px;padding:20px 0;border-bottom:1px solid var(--line)}
-.st:before{content:"";position:absolute;left:calc(-1 * clamp(26px,3vw,40px) + clamp(3px,.6vw,7px));top:27px;width:12px;height:12px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 2px var(--ink3)}
-.st.why:before,.st.decision:before{box-shadow:0 0 0 2px var(--g-deep)}.st.merged:before{background:var(--g-deep);box-shadow:0 0 0 2px var(--g-deep)}.st.abandoned:before{background:var(--bad);box-shadow:0 0 0 2px var(--bad);border-radius:0;transform:rotate(45deg)}
-.st.opened:before{width:10px;height:10px;left:calc(-1 * clamp(26px,3vw,40px) + clamp(4px,.7vw,8px));box-shadow:0 0 0 2px var(--ink3);border-radius:0}
-.st.shipped{padding:24px;margin:10px 0;border-radius:var(--r);background:var(--raised);border-bottom:0}.st.shipped:before{left:calc(-1 * clamp(26px,3vw,40px) + clamp(1px,.4vw,5px));width:16px;height:16px;background:var(--mark);box-shadow:0 0 0 2px var(--mark-ink)}
+/* Three marks on the line: a hollow ring for a capture, a filled ink dot for a direction, a filled green dot for a decision. */
+.st:before{content:"";position:absolute;left:calc(-1 * clamp(26px,3vw,40px) + clamp(3px,.6vw,7px));top:27px;width:12px;height:12px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 2px var(--ink3)}
+.st.opened:before,.st.merged:before,.st.abandoned:before{background:var(--ink)}.st.decision:before{background:var(--g-deep)}
 .st .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;font:400 12px/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--ink3)}
-.st .meta b{font-weight:500;color:var(--ink2)}.st .meta .on{color:var(--ink2)}.st .meta .flag{color:var(--mark-ink);background:var(--mark);padding:1px 7px;border-radius:999px;letter-spacing:.06em}
+.st .meta b{font-weight:500;color:var(--ink2)}.st .meta .on{color:var(--ink2)}.st .meta .flag{color:var(--ink2)}
+.tick{display:inline-grid;place-items:center;width:18px;height:18px;margin:-3px -3px -3px 0;border-radius:50%;color:var(--g-deep)}.tick:hover{background:var(--pill)}.tick:focus-visible{outline:2px solid var(--g-deep);outline-offset:1px}
+.vline{margin-top:12px;font-size:14px;color:var(--ink2)}.vline a{text-decoration:underline;text-underline-offset:3px}.vline .tick{vertical-align:-3px;margin-right:4px}
 .st h3{font:600 clamp(18px,1.6vw,21px)/1.2 var(--display);letter-spacing:-.02em;overflow-wrap:anywhere}.st.abandoned h3{text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:var(--ink3)}
 .st .w{margin-top:6px;font-size:clamp(18px,1.7vw,21px);line-height:1.35;overflow-wrap:anywhere;text-wrap:pretty;display:block}.st .alt{margin-top:6px;font-size:13.5px;color:var(--ink2)}.st .none{margin-top:6px;font-size:13.5px;color:var(--ink3)}
 .st .shot{grid-row:2/span 3;grid-column:2;width:clamp(96px,14vw,200px);align-self:start}.st .shot img{width:100%;height:auto;box-shadow:0 0 0 1px var(--line)}
 .st.shipped .shot{width:clamp(140px,24vw,340px)}
-.seals{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.seal{--seal-ink:var(--paper);display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 7px;min-height:28px;padding:4px 11px 4px 8px;border-radius:10px;background:color-mix(in srgb,var(--g-deep) 11%,transparent);color:var(--g-deep);font:500 12.5px/1.2 var(--sans);transition:background-color .15s}
-.seal span{white-space:nowrap}.seal:hover{background:color-mix(in srgb,var(--g-deep) 19%,transparent)}.seal small{font:400 11px/1.2 var(--mono);color:var(--ink2)}
 .unseen{margin-top:10px;font:400 12.5px/1.4 var(--sans);color:var(--ink3)}
 .carry{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
 .carry>div{display:grid;align-content:start;gap:10px;padding:18px 0;border-top:1px solid var(--line)}.carry b{font:600 16px/1.2 var(--display)}.carry p{font-size:14px;color:var(--ink2)}
@@ -91,15 +88,16 @@ const CSS = `
 .carry img{max-width:100%;height:auto}
 .work .chans{margin-top:0}
 .honest{margin-top:clamp(40px,5vw,64px);padding:22px;border-radius:10px;background:var(--raised);font-size:14.5px;color:var(--ink2);max-width:52em}.honest b{color:var(--ink);font-weight:500}.honest a{text-decoration:underline;text-underline-offset:3px}
-@media(max-width:620px){.pp-facts{grid-template-columns:1fr 1fr}.st{grid-template-columns:1fr}.st .shot{grid-row:auto;grid-column:1;width:min(100%,260px)}.st.shipped{padding:18px}}
+@media(max-width:620px){.pp-facts{grid-template-columns:1fr 1fr}.st{grid-template-columns:1fr}.st .shot{grid-row:auto;grid-column:1;width:min(100%,260px)}}
 `;
 
 function step(handle: string, s: TrailStep, m: ProcessMarks[string] | undefined, owned: boolean): string {
   const flags = [s.first ? '<span class="flag">First capture</span>' : '', s.shipped ? '<span class="flag">Shipped</span>' : '', s.pivot ? '<span class="flag">Turning point</span>' : ''].join('');
-  const meta = `<p class="meta"><b>${esc(day(s.at))}</b><span>${esc(KIND[s.kind])}</span>${s.direction && s.kind !== 'opened' ? `<span class="on">on ${esc(s.direction.name)}</span>` : ''}${flags}</p>`;
+  const ticks = s.kind === 'opened' ? '' : seal(handle, m, !!s.file, !!whyText(s.why));
+  const meta = `<p class="meta"><b>${esc(day(s.at))}</b>${ticks}<span>${esc(KIND[s.kind])}</span>${s.direction && s.kind !== 'opened' ? `<span class="on">on ${esc(s.direction.name)}</span>` : ''}${flags}</p>`;
   const words = s.why ? `<i class="w">${esc(s.why)}</i>` : s.kind === 'merged' || s.kind === 'abandoned' ? '<p class="none">No reason written.</p>' : '';
   const shot = s.file ? `<span class="shot"><img src="/files/${esc(s.file)}" alt="${esc(s.title)}"${s.w && s.h ? ` width="${s.w}" height="${s.h}"` : ''} loading="lazy" decoding="async"></span>` : '';
-  const marks = s.kind === 'opened' ? '' : m ? seal(handle, m, !!s.file, !!whyText(s.why)) : owned ? '<p class="unseen">Not attested: the service has no line for this exact picture and why.</p>' : '';
+  const marks = s.kind === 'opened' || m ? '' : owned ? '<p class="unseen">Not attested: the service has no line for this exact picture and why.</p>' : '';
   return `<li class="st ${s.kind}${s.shipped ? ' shipped' : ''}"${s.block ? ` id="b-${esc(s.block)}"` : ''}>${meta}<div><h3>${esc(s.title || 'Untitled')}</h3>${words}${s.alternatives ? `<p class="alt">Also on the table: ${esc(s.alternatives)}</p>` : ''}${marks}</div>${shot}</li>`;
 }
 
@@ -109,21 +107,22 @@ export function processPage(s: Site, p: Process): string {
   const shipped = t.shipped ? t.steps.find(x => x.block === t.shipped!.id) : undefined;
   const fact = (k: string, v: string) => `<div><span class="label">${k}</span><b>${v}</b></div>`;
   const facts = [fact('First capture', esc(day(t.first ?? '')) || '—'), fact('Shipped', shipped ? esc(day(shipped.at)) : '—'),
-    fact('Directions', t.counts.directions ? `${t.counts.directions} <small>${t.counts.chosen} chosen · ${t.counts.abandoned} let go</small>` : 'One line'),
-    fact('Verified by Ghast', p.key ? `${verified} <small>of ${count(t.counts.blocks, 'step')}</small>` : '<small>Not on this service</small>')];
+    fact('Directions', t.counts.directions ? `${t.counts.directions} <small>${t.counts.chosen} chosen · ${t.counts.abandoned} let go</small>` : 'One line')];
+  const marked = t.steps.filter(x => x.kind !== 'opened').length;
+  const vline = p.key ? `<p class="vline"><span class="tick">${TICK}</span>${verified} of ${count(marked, 'step')} verified by Ghast · <a href="#how">how to check</a></p>` : '';
   const dirs = t.directions.length ? `<h2 class="pp-h2">Directions tried<small>Each one the designer opened, and why they chose it or let it go, in their own words.</small></h2><div class="dirs">${t.directions.map(d =>
-    `<div class="dir ${d.state}"><span class="chip ${d.state}">${STATE[d.state]}</span><b>${esc(d.name)}</b>${d.reason ? `<i>${esc(d.reason)}</i>` : d.state === 'open' ? '' : '<p class="none">No reason written.</p>'}<small>${esc(day(d.at))}${d.closedAt ? ` to ${esc(day(d.closedAt))}` : ''} · ${count(d.blocks, 'block')}</small></div>`).join('')}</div>` : '';
+    `<div class="dir ${d.state}"><b>${esc(d.name)}</b>${d.reason ? `<i>${esc(d.reason)}</i>` : d.state === 'open' ? '' : '<p class="none">No reason written.</p>'}<small><b>${STATE[d.state]}</b> · ${esc(day(d.at))}${d.closedAt ? ` to ${esc(day(d.closedAt))}` : ''} · ${count(d.blocks, 'block')}</small></div>`).join('')}</div>` : '';
   const badge = `${s.origin}${path}/badge.svg`;
   const carry = `<h2 class="pp-h2">Carry it elsewhere<small>For a portfolio or a CV. Each opens this page, where every mark can be checked.</small></h2><div class="carry">
 <div><b>A link</b><p>Unfurls as a card wherever a link is pasted.</p><code>${esc(abs)}</code></div>
 <div><b>A badge</b><p><img src="${esc(path)}/badge.svg" alt="Process verified by Ghast" height="24"></p><code>${esc(`[![Process verified by Ghast](${badge})](${abs})`)}</code></div>
 <div><b>A card to embed</b><p>A small frame with the trail and its marks. It runs no scripts.</p><code>${esc(`<iframe src="${abs}/embed" width="420" height="300" style="border:0;border-radius:10px" title="${r.title}, its process on Ghast" loading="lazy"></iframe>`)}</code></div></div>`;
-  const honest = `<aside class="honest"><b>What a mark proves.</b> Each mark is a line the Ghast service signed when it first saw that exact picture and why in @${esc(r.handle)}’s account. It proves they existed there by that time, and that nothing in them has changed since. It does not prove who made them, or that they were made at that moment. Directions opened carry no mark: they are the designer’s record. <a href="/verify">How to check a mark yourself</a>.${p.key?.dev ? ' This service signs with a development key: its marks mean nothing outside it.' : ''}</aside>`;
+  const honest = `<aside class="honest" id="how"><b>What a mark proves.</b> Each mark is a line the Ghast service signed when it first saw that exact picture and why in @${esc(r.handle)}’s account. It proves they existed there by that time, and that nothing in them has changed since. It does not prove who made them, or that they were made at that moment. Directions opened carry no mark: they are the designer’s record. <a href="/verify">How to check a mark yourself</a>.${p.key?.dev ? ' This service signs with a development key: its marks mean nothing outside it.' : ''}</aside>`;
   return page(s, {
     title: `${r.title}: the process · ${r.name}`, desc: `How ${r.title} was made: ${count(t.counts.blocks, 'step')}, ${count(t.counts.directions, 'direction')} tried, ${verified} verified by Ghast. Kept by ${r.name} as the work happened.`,
     path, type: 'article', image: { src: `${path}/og.png`, w: 1200, h: 630, alt: `${r.title}, its process by ${r.name}, verified by Ghast` }, open: `person/${r.handle}`, css: CSS,
     foot: `<li><a href="/verify">Check a mark</a></li><li><a href="/report${roomPath(r)}" rel="nofollow">Report this project</a></li>`,
-  }, `<div class="top">${hero(r, `<span class="by"><a href="/${enc(r.handle)}">${esc(r.name)}</a> · the process</span><h1>${esc(r.title)}</h1>`, r.covers)}${r.note ? `<p class="words">${esc(r.note)}</p>` : ''}
+  }, `<div class="top">${hero(r, `<span class="by"><a href="/${enc(r.handle)}">${esc(r.name)}</a> · the process</span><h1>${esc(r.title)}</h1>`, r.covers)}${vline}${r.note ? `<p class="words">${esc(r.note)}</p>` : ''}
 <div class="facts pp-facts">${facts.join('')}</div></div>
 ${dirs}
 <h2 class="pp-h2">The trail<small>Everything kept, in the order it was made, from the first capture to what shipped. Words in italics are the designer’s own.</small></h2>

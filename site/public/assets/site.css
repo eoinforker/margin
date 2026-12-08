@@ -100,7 +100,10 @@ code { font-family: var(--mono); font-size: .88em; }
 .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding: 0 clamp(16px, 2.2vw, 28px); background: var(--bg); }
 .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); text-decoration: none; font: 700 21px/1 var(--say); letter-spacing: -.04em; }
 .brand:hover { color: var(--ink); }
-.bar-pills, .foot-pills { display: flex; gap: 8px; }
+.bar-pills { display: flex; align-items: center; gap: 2px; }
+.bar-word { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border-radius: 999px; color: var(--ink-2); font: 500 14.5px/1 var(--sans); letter-spacing: -.01em; text-decoration: none; }
+.bar-word:hover, .bar-word[aria-current] { background: var(--fill); color: var(--ink); }
+.bar-pills .pill { margin-left: 6px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 15px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink-2); font: 500 14.5px/1 var(--sans); letter-spacing: -.01em; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .pill:hover { background: var(--fill-2); color: var(--ink); }
 .pill.go { background: var(--go); color: var(--go-ink); }
@@ -308,23 +311,17 @@ code { font-family: var(--mono); font-size: .88em; }
 .close p { margin-bottom: 14px; color: var(--ink-3); font-size: 17px; line-height: 1.4; }
 .close .close-last { margin-top: 30px; color: var(--ink); font: 400 clamp(32px, 3vw, 44px)/1.05 var(--argue); letter-spacing: -.01em; }
 
-/* The footer: one line, then a grey panel with the name, two pills, four short columns, the type and the theme. */
-.foot { padding: 0 20px 24px; }
-.foot-note { max-width: 40em; margin: 0 auto 18px; color: var(--ink-3); font-size: 15px; text-align: center; }
+/* The footer: a hairline, the mark and the name on the left with one line, four short columns, then the type line and the theme on one row. No panel: the public pages draw the same footer. */
+.foot { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 3vw, 40px) 28px; }
+.foot-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px clamp(32px, 6vw, 96px); padding-top: 28px; border-top: 1px solid var(--line); }
+.foot-brand .brand { color: var(--ink); }
+.foot-note { max-width: 24em; margin: 12px 0 0; color: var(--ink-3); font-size: 14.5px; line-height: 1.45; }
 .foot-note a { color: var(--ink); }
-.foot-panel { --ink-3: var(--soft-ink); max-width: 1000px; margin: 0 auto; padding: 22px 24px 20px; border-radius: var(--r); background: var(--soft); }
-.foot-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
-.foot-top .brand { justify-self: start; }
-.foot-word { color: var(--ink-3); font: 800 26px/1 var(--say); letter-spacing: -.05em; }
-.foot-pills { justify-self: end; }
-.foot .pill { background: var(--bg); }
-.foot .pill:not(.go):hover { background: var(--card); }
-.foot .pill.go { background: var(--go); }
-.foot-cols { display: grid; grid-template-columns: repeat(4, max-content); justify-content: center; gap: 12px clamp(32px, 7vw, 96px); margin: 44px 0 36px; }
-.foot-cols ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; align-content: start; }
-.foot-cols a { color: var(--ink-3); text-decoration: none; font-size: 15.5px; letter-spacing: -.02em; }
+.foot-cols { display: grid; grid-template-columns: repeat(4, max-content); gap: 12px clamp(28px, 4vw, 64px); }
+.foot-cols ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; align-content: start; }
+.foot-cols a { color: var(--ink-3); text-decoration: none; font-size: 15px; letter-spacing: -.01em; }
 .foot-cols a:hover { color: var(--ink); }
-.foot-end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 24px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 13.5px; }
+.foot-end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 24px; margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 13.5px; }
 .foot-end a { color: var(--ink-2); }
 .foot-set { max-width: 44em; }
 .theme { display: none; align-items: center; gap: 8px; }
@@ -485,24 +482,20 @@ code { font-family: var(--mono); font-size: .88em; }
   .find-say { margin: 0; }
   .find-hit { grid-column: 1; grid-row: auto; width: min(260px, 78vw); }
   body { font-size: 17px; }
-  .bar-pills .pill:not(.go) { display: none; }
+  .bar-word + .bar-word { display: none; }
   .mani .say { margin-left: 0; margin-right: 0; padding: 30svh 0; }
   .hero .object { width: 84vw; }
   .chip-at { right: 0; top: 1.05em; }
   .perch .sketch { width: .62em; top: .12em; left: .1em; }
   .dream .object .chip { right: auto; left: -12%; top: 0; }
   .plans { grid-template-columns: 1fr; }
-  .foot-top { grid-template-columns: auto 1fr; }
-  .foot-word { display: none; }
+  .foot-main { grid-template-columns: minmax(0, 1fr); }
   .foot-cols { grid-template-columns: repeat(2, max-content); justify-content: start; }
   .log article { grid-template-columns: 1fr; gap: 8px; }
   .made { grid-template-columns: 1fr; }
   .feat, .film-sec, .f-agents { padding-top: 110px; }
   .close { padding-top: 120px; }
   .prices li { flex-direction: column; gap: 4px; }
-}
-@media (max-width: 380px) {
-  .foot-pills .pill:not(.go) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

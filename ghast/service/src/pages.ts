@@ -84,16 +84,17 @@ em,i{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:0
 .skip{position:absolute;left:-999px;top:8px;z-index:30;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:999px;font-size:14px}.skip:focus{left:8px}
 .label{font:400 13px/1.2 var(--sans);color:var(--ink3)}
 
-.nav{position:fixed;z-index:30;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(var(--inset) + 10px) calc(var(--inset) + 12px);pointer-events:none}.nav>*{pointer-events:auto}
-.brand,.links{background:var(--paper);box-shadow:0 0 0 1px var(--line)}
-.brand{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px 0 11px;border-radius:999px;font:650 18px/1 var(--display);letter-spacing:-.03em}
-.links{position:absolute;left:50%;transform:translateX(-50%);display:flex;height:40px;padding:4px;border-radius:999px}
-.links a{display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;font:500 14px/1 var(--sans);color:var(--ink2);white-space:nowrap;transition:background-color .12s,color .12s}.links a:hover,.links a[aria-current]{background:var(--pill);color:var(--ink)}
+/* The bar is the website's: the mark and the name left, two or three plain words and one pill right, on the paper. */
+.nav{position:sticky;z-index:30;top:0;display:flex;align-items:center;gap:4px;height:60px;padding:0 clamp(16px,2.2vw,28px);background:var(--paper)}
+.brand{display:inline-flex;align-items:center;gap:8px;margin-right:auto;color:var(--ink2);font:700 20px/1 var(--display);letter-spacing:-.04em}.brand:hover{color:var(--ink)}
+.links{display:flex;gap:2px}
+.links a{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:999px;font:500 14.5px/1 var(--sans);color:var(--ink2);white-space:nowrap;transition:background-color .12s,color .12s}.links a:hover,.links a[aria-current]{background:var(--pill);color:var(--ink)}
+.nav>.pill{margin-left:6px}
 .pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 17px;border:0;border-radius:999px;background:var(--pill);font:500 14.5px/1 var(--sans);color:var(--ink);cursor:pointer;white-space:nowrap;transition:background-color .12s,color .12s,transform .12s var(--spring)}
 .pill:hover{background:var(--pill-hover)}.pill:active{transform:scale(.96)}.pill.ink{background:var(--ink);color:var(--paper)}.pill.ink:hover{background:color-mix(in srgb,var(--ink) 84%,var(--paper))}
 .pill.big{height:52px;padding:0 24px;font-size:16px}.pill.round{width:40px;padding:0}.pill.off{opacity:.35;pointer-events:none}
 
-main{max-width:var(--page);margin:0 auto;padding:clamp(100px,14vh,136px) clamp(16px,4.4vw,64px) 0}
+main{max-width:var(--page);margin:0 auto;padding:clamp(40px,7vh,76px) clamp(16px,4.4vw,64px) 0}
 .top{padding-bottom:clamp(22px,3vw,36px);border-bottom:1px solid var(--line)}
 .top h1{font:700 clamp(36px,5.6vw,76px)/.98 var(--display);letter-spacing:-.045em;text-wrap:balance;overflow-wrap:anywhere}.top h1 a,.top h1 span{color:var(--ink3)}.top h1 span{padding:0 .2em;font-weight:500}.top h1 a:hover{color:var(--ink)}
 .top .label{display:block;margin-bottom:14px}
@@ -174,22 +175,21 @@ main{max-width:var(--page);margin:0 auto;padding:clamp(100px,14vh,136px) clamp(1
 form{display:grid;gap:18px}label{display:grid;gap:7px;font-size:14px;color:var(--ink2)}input,select,textarea{font:400 16px/1.4 var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:var(--r);padding:11px 12px;width:100%}textarea{min-height:120px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--g-deep);outline-offset:1px}form .pill{justify-self:start;height:44px;padding:0 20px}
 
-.foot{padding:clamp(90px,11vw,160px) var(--inset) var(--inset)}.foot-line{text-align:center;font:400 clamp(16px,1.4vw,18px)/1.3 var(--sans);margin:0 var(--gutter) 28px;text-wrap:balance}.foot-line span{color:var(--ink3)}
-.foot-panel{position:relative;overflow:hidden;background:var(--raised);border-radius:var(--r);padding:clamp(22px,3vw,44px) clamp(22px,3vw,44px) 0;display:grid;grid-template-columns:1fr 2.2fr;column-gap:24px;row-gap:clamp(48px,6vw,88px)}
-.foot-top{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center}.foot-word{grid-column:2;grid-row:1;font:700 clamp(26px,2.6vw,36px)/1 var(--display);letter-spacing:-.045em}
-.foot-btns{grid-column:2;grid-row:1;justify-self:end;display:flex;gap:6px}.foot-mark{width:max-content}
-.foot-cols{grid-column:2;display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:28px 20px}.foot-cols a{display:block;width:max-content;max-width:100%;padding:4px 0;font:500 clamp(16px,1.5vw,20px)/1.25 var(--display);letter-spacing:-.02em;color:var(--ink3);transition:color .12s}.foot-cols a:hover{color:var(--ink)}
-.foot-legal{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 18px;font:400 12.5px/1 var(--sans);color:var(--ink3)}
-.foot-giant{grid-column:1/-1;margin:clamp(-30px,-2vw,-8px) 0 -.2em;font:800 clamp(110px,31vw,700px)/.74 var(--display);letter-spacing:-.06em;text-align:center;color:color-mix(in srgb,var(--ink) 7%,transparent);white-space:nowrap;-webkit-user-select:none;user-select:none;pointer-events:none}
+/* The footer is the website's: a hairline, the mark and the name with one line, short columns, and one row of small print. No panel. */
+.foot{max-width:var(--page);margin:0 auto;padding:clamp(90px,11vw,160px) clamp(16px,4.4vw,64px) 28px}
+.foot-main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px clamp(32px,6vw,96px);padding-top:28px;border-top:1px solid var(--line)}
+.foot-brand .brand{color:var(--ink)}.foot-note{max-width:24em;margin-top:12px;font-size:14.5px;line-height:1.45;color:var(--ink3)}
+.foot-cols{display:grid;grid-template-columns:repeat(4,max-content);gap:12px clamp(28px,4vw,64px)}.foot-cols ul{list-style:none;display:grid;gap:6px;align-content:start}.foot-cols a{font-size:15px;letter-spacing:-.01em;color:var(--ink3);transition:color .12s}.foot-cols a:hover{color:var(--ink)}
+.foot-end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--ink3)}
 
 @media(max-width:900px){.one{grid-template-columns:1fr}.show{padding:22px 0;min-height:0}.side{border-left:0;border-top:1px solid var(--line);padding:22px 0 0}}
-@media(max-width:880px){.links{position:static;transform:none;margin-left:auto}.links .more{display:none}}
-@media(max-width:820px){.foot-panel{grid-template-columns:1fr}.foot-top{grid-template-columns:auto 1fr auto;gap:12px}.foot-word,.foot-btns,.foot-cols{grid-column:auto;grid-row:auto}.foot-cols{grid-template-columns:1fr 1fr;justify-content:start}.foot-btns .pill:not(.ink){display:none}}
+@media(max-width:620px){.links .more{display:none}}
+@media(max-width:820px){.foot-main{grid-template-columns:1fr}.foot-cols{grid-template-columns:repeat(2,max-content)}}
 @media(max-width:620px){.grid{grid-template-columns:1fr 1fr;gap:28px 12px}.pic img{inset:8px;max-width:calc(100% - 16px);max-height:calc(100% - 16px)}.cap i{font-size:16.5px}.chans{grid-template-columns:1fr 1fr;gap:22px 12px}
 .hero{grid-template-columns:1fr}.hero .prints{width:100%}.pf{flex-direction:column;align-items:stretch}.pf .prints{display:none}.pf .who{flex-direction:column;align-items:flex-start}
 .bar{flex-wrap:wrap}.step{margin-left:auto}.turn{grid-template-columns:1fr}.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}.facts>div+div:before{content:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media print{.nav,.foot-panel,.step,.turn{display:none}}
+@media print{.nav,.foot-main,.step,.turn{display:none}}
 `;
 
 export function page(s: Site, h: Head, inner: string): string {
@@ -236,9 +236,7 @@ ${h.feed ? `<link rel="alternate" type="application/rss+xml" title="${esc(h.feed
   <a class="brand" href="${s.home ? there('/') : '/'}" aria-label="Ghast, home">${mark(22)}<span>Ghast</span></a>
   <nav class="links" aria-label="Site">
     <a href="/"${h.here === 'explore' ? ' aria-current="page"' : ''}>Explore</a>${s.home ? `
-    <a class="more" href="${there('/')}">About</a>
-    <a class="more" href="${there('/manifesto/')}">Manifesto</a>
-    <a class="more" href="${there('/changelog/')}">Changelog</a>` : ''}
+    <a class="more" href="${there('/manifesto/')}">Manifesto</a>` : ''}
   </nav>
   ${s.app ? `<a class="pill ink" href="/app/${h.open ? `#${esc(h.open)}` : ''}">Open in Ghast</a>` : s.home ? `<a class="pill ink" href="${there('/download/')}">Download</a>` : '<span></span>'}
 </header>
@@ -246,19 +244,13 @@ ${h.feed ? `<link rel="alternate" type="application/rss+xml" title="${esc(h.feed
 ${inner}
 </main>
 <footer class="foot">
-  <p class="foot-line">Kept with Ghast. <span>Words in italics are the designer’s own.</span></p>
-  <div class="foot-panel">
-    <div class="foot-top">
-      <a class="foot-mark" href="${s.home ? there('/') : '/'}" aria-label="Ghast, home">${mark(30)}</a>
-      <span class="foot-word">Ghast</span>
-      ${s.home ? `<span class="foot-btns"><a class="pill ink" href="${there('/download/')}">Download</a></span>` : ''}
-    </div>
-    <div class="foot-cols">
+  <div class="foot-main">
+    <div class="foot-brand"><a class="brand" href="${s.home ? there('/') : '/'}" aria-label="Ghast, home">${mark(22)}<span>Ghast</span></a><p class="foot-note">Kept with Ghast. Words in italics are the designer’s own.</p></div>
+    <nav class="foot-cols" aria-label="More">
       ${cols.join('\n      ')}
-    </div>
-    <p class="foot-legal"><span>&copy; Ghast ${new Date().getUTCFullYear()}</span><span>Work, and why it was done that way.</span></p>
-    <div class="foot-giant" aria-hidden="true">Ghast</div>
+    </nav>
   </div>
+  <p class="foot-end"><span>&copy; Ghast ${new Date().getUTCFullYear()}</span>${s.home ? `<a href="${there('/colophon/')}">How Ghast is made</a>` : ''}</p>
 </footer>
 </body>
 </html>`;
