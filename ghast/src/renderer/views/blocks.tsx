@@ -178,11 +178,11 @@ export function Start({ project, onSources, onAdd, gesture }: { project: string;
       <h2>Nothing in {project} yet</h2>
       {doors}
       <p className="or">Or bring in what already exists</p>
-      <div className="tiles past">
-        <button onClick={() => call('shoot')}><Icon d={I.camera} size={16} /><span>Capture <kbd>{gesture}</kbd></span></button>
-        <button onClick={pick('pickRepo')}><Icon d={I.git} size={16} /><span>Git history</span></button>
-        <button onClick={pick('pickWatchFolder')}><Icon d={I.folder} size={16} /><span>A folder of exports</span></button>
-        <button onClick={onSources}><Icon d={I.out} size={16} /><span>A Figma file’s versions</span></button>
+      <div className="tiles doors past">
+        <button className="door" onClick={() => call('shoot')}><Icon d={I.camera} size={16} /><b>Capture the screen</b><span>{gesture}, from any app</span></button>
+        <button className="door" onClick={pick('pickRepo')}><Icon d={I.git} size={16} /><b>Git history</b><span>each commit as a block</span></button>
+        <button className="door" onClick={pick('pickWatchFolder')}><Icon d={I.folder} size={16} /><b>A folder of exports</b><span>what is saved there arrives here</span></button>
+        <button className="door" onClick={onSources}><Icon d={I.out} size={16} /><b>A Figma file’s versions</b><span>through Sources</span></button>
       </div>
     </div>
   );

@@ -166,13 +166,7 @@
 .start .tiles.doors .door b { font: 500 14.5px var(--sans); color: var(--ink); }
 .start .tiles.doors .door > span { font-size: 13px; color: var(--ink3); }
 /* What can be brought in: the same ruled rows, two to a line, the key said in grey words rather than drawn as keycaps. */
-.start .tiles:not(.doors) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; padding: 0; background: none; border-radius: 0; border-top: 1px solid var(--edge); }
-.start .tiles:not(.doors) button { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px; padding: 10px 4px; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); color: var(--ink); transform: none; }
-.start .tiles:not(.doors) button:hover { background: var(--fill); transform: none; box-shadow: none; }
-.start .tiles:not(.doors) svg { width: 16px; height: 16px; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink2); flex: none; }
-.start .tiles:not(.doors) button span { font: 400 14px var(--sans); display: inline-flex; gap: 8px; align-items: baseline; }
-.start .tiles:not(.doors) kbd { font: 400 12.5px var(--sans); background: none; border: 0; box-shadow: none; padding: 0; color: var(--ink3); }
-@media (max-width: 640px) { .start .tiles:not(.doors) { grid-template-columns: minmax(0, 1fr); } }
+.start .or { margin: 34px 0 12px; text-align: left; color: var(--ink2); font-size: 13px; }
 
 /* ——— Caught up: a keepsake card ——— */
 

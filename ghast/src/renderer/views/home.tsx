@@ -275,7 +275,7 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
     <div className="start">
       <h2>No rooms yet</h2>
       <p>A room keeps things for good, from any project: guidelines, references, context for an agent.</p>
-      <div className="tiles">{STARTER_ROOMS.map(r => <button key={r.title} onClick={() => make(r.title, r.note, r.kind)}><Icon d={I.plus} size={18} /><span>{r.title}</span></button>)}</div>
+      <div className="tiles doors">{STARTER_ROOMS.map(r => <button key={r.title} className="door" onClick={() => make(r.title, r.note, r.kind)}><Icon d={I.plus} size={16} /><b>{r.title}</b></button>)}</div>
     </div>
   );
   return (

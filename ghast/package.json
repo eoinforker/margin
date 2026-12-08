@@ -56,7 +56,7 @@
   "build": {
     "appId": "app.ghast.desktop",
     "productName": "Ghast",
-    "copyright": "Copyright © 2026 Ghast",
+    "copyright": "Copyright \u00a9 2026 Ghast",
     "artifactName": "Ghast-${version}-${os}-${arch}.${ext}",
     "directories": {
       "output": "release",
@@ -183,5 +183,6 @@
       "priority": "optional"
     },
     "npmRebuild": false
-  }
+  },
+  "license": "MIT"
 }

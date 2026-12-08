@@ -684,3 +684,11 @@ Blunt, from screenshots at 2x, light and dark, desk 1360x860 and phone 390.
 - **Library:** a project with no pictures still shows a flat blue tile ("Inbox") and one with a dark first capture reads as a solid black tile. Both look unfinished next to Sublime's cards and Figma's file browser. An empty project should be a quiet outlined tile with its name and one line ("Nothing yet. Drop something in."); a project's tile should be its real captures at their real shapes, never one dark slab.
 - **Empty project:** the "Or bring in what already exists" options lay out as a 2x2 grid with each icon far left and its label pushed far right, with big gaps. Make them plain rows like the three above (icon, label, hint), or a row of small chips.
 - **Team space tile on a phone:** a full-width dark navy slab with the name cut off under a toast. Same fix as the library.
+
+## Owner's picks to apply (8 Dec 2026, see docs/TASTE.md)
+- Captures in every grid: flat with a hairline, no shadow and no mat. Shadow only on what floats.
+- Hover on a capture: only its edge darkens. Remove lift, lean and tilt.
+- A new capture arriving: fades in. Remove drops and springs.
+- Changing view (tabs): a quick crossfade in place. No sliding.
+- Library tiles: a cover of the project's latest four captures at their real shapes; an empty project is a quiet dashed tile with one line ("Nothing yet. Drop something in.").
+- Keep the floating dock and tabs.

@@ -946,3 +946,6 @@ Read `docs/MOBILE-REFERENCE.md` before changing the phone layout: patterns from 
 
 ## What Ghast is
 Read `docs/POSITIONING.md` first: standards for one person (consistency, documented workflow, publishing, context for agents), the four jobs, and how they show up in the site and the app.
+
+## The owner's taste
+Read `docs/TASTE.md` before any design change. Its Picks section is decided: library tiles as a cover of the latest captures, the floating dock and tabs, flat captures with a hairline and no shadow, quiet motion (fades, edge darkens on hover, crossfade between views; no springs, lifts or slides on content). Where this guide says otherwise, TASTE.md wins.

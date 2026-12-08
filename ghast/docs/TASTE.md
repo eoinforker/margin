@@ -27,9 +27,19 @@ Every agent reads this before touching design. It is the owner's judgement, gath
 
 ## Motion (draft)
 - Motion answers the person: scroll, hover, typing, dropping. Nothing moves on its own except one small living detail.
-- Short and springy for things the person did (a block landing, a menu opening); slow and soft for things the page does (a reveal on scroll).
+- Quiet: fades and colour changes, short (about 150-250ms), never bouncy, never travelling across the screen (decided in the picks).
 - No parallax for its own sake, no infinite loops except one slow marquee, no shimmer.
 - Everything still and readable with reduced motion on.
 
 ## Picks
 (Recorded as the owner chooses. Each line: the pick, the option chosen, and the reason in their words.)
+
+Round 1 (8 Dec 2026), from `site/lab/picks.html`:
+1. **Library tiles: A.** A project's tile is a cover made of its latest four captures at their real shapes; an empty project is a quiet dashed tile that says what to do.
+2. **Navigation: A.** Keep the floating dock and the tabs; no sidebar.
+3. **Captures: B.** Flat: a hairline, no shadow, no mat (Are.na). Shadow is only for things that float (menus, sheets, the dock).
+4. **A capture arriving: B.** It quietly fades in. No drop, no spring.
+5. **Hovering a capture: B.** Only its edge darkens. No lift, no lean.
+6. **Changing view: B.** A quick crossfade in place. No sliding.
+
+What the motion picks add up to: **motion is quiet**. Fades and colour changes, short, never bouncy or travelling. Springs and lifts are off the table for content; at most a menu or sheet may ease in.
