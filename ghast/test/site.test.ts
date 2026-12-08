@@ -75,35 +75,49 @@ describe('website', () => {
     expect(js).toContain('[data-unreleased]');
   });
 
-  it('keeps to Brand v6: flat colour, no gradient, glass, blur, tilt or eyebrow capitals, modest corners, and green only where it is the accent', () => {
+  it('keeps to Brand v6 and the site’s one system: flat colour, no gradient, glass, blur, tilt or eyebrow capitals, two radii, one shadow for what floats, and green only where it is the accent', () => {
     const css = read(path.join(pub, 'assets', 'site.css')).replace(/\/\*[\s\S]*?\*\//g, '');
     // No gradient of any kind, anywhere: a cover is the work itself on one flat colour.
     expect(css).not.toMatch(/gradient\(/);
     for (const f of pages) expect(read(f), path.relative(pub, f)).not.toMatch(/gradient\(/);
-    // No glass, no blurred light behind things, no gradient text, no tilt.
-    expect(css).not.toMatch(/backdrop-filter|filter:\s*blur|drop-shadow\(|mix-blend-mode|background-clip:\s*text|perspective|rotate[XY]\(|text-transform:\s*uppercase/);
-    expect(css).not.toMatch(/@keyframes\s+\w*(drift|shimmer|sheen|bob|fling|float|glow|confetti)/i);
+    // No glass, no blurred light behind things, no gradient text, no tilt, no rotation on hover.
+    expect(css).not.toMatch(/backdrop-filter|filter:\s*blur|drop-shadow\(|mix-blend-mode|background-clip:\s*text|perspective|rotate[XY]\(|rotate:|text-transform:\s*uppercase/);
+    // Nothing leans or spins when pointed at or as it moves: a lift is the most a thing does.
+    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (/:hover|^\s*(from|to|\d+%)/.test(rule[1])) expect(rule[2], rule[1].trim()).not.toMatch(/rotate|skew/);
+    expect(css).not.toMatch(/@keyframes\s+\w*(drift|shimmer|sheen|bob|fling|float|glow|confetti|wiggle|pulse)/i);
+    // The page is Gesso by day: bright and near-neutral, not cream and not pure white.
+    const bg = css.match(/:root \{[^}]*--bg: #([0-9a-f]{6});/)![1].match(/../g)!.map(h => parseInt(h, 16));
+    expect(bg.join(), 'not pure white').not.toBe('255,255,255');
+    expect(Math.min(...bg), 'bright').toBeGreaterThanOrEqual(245);
+    expect(Math.max(...bg) - Math.min(...bg), 'near-neutral, not cream').toBeLessThanOrEqual(3);
+    let shadows = 0;
     for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const sel = rule[1].trim(), body = rule[2];
-      // Corners: 4px for a print, 6px for a card, up to 12px for a panel; anything rounder is a pill or a circle.
+      // Two radii: --r (about 10px) for everything with a corner, and fully round for a pill or a circle.
       for (const m of body.matchAll(/border-radius:\s*([^;]+)/g)) {
         const v = m[1].trim();
-        if (/^var\(--r(-s|-l)?\)$|999px|50%/.test(v)) continue;
-        for (const n of v.match(/[\d.]+(?=px)/g) || []) expect(+n, `${sel}: ${v}`).toBeLessThanOrEqual(12);
+        for (const part of v.split(/\s+/)) expect(part, `${sel}: ${v}`).toMatch(/^(var\(--r\)|999px|50%|0)$/);
       }
-      // One shadow, and only for something that floats.
-      if (/box-shadow:\s*(?!none)/.test(body)) expect(sel, 'a shadow on something that does not float').toMatch(/^$/);
-      // Green fills only the Get Ghast pill, the big button when it is pressed, a decision card and a selection.
-      if (/background(-color)?:\s*(var\(--(go|go-hover|garden)\)|#3ddba4|#0c7a57)/.test(body)) expect(sel, 'filled with green').toMatch(/^(\.pill\.go(:hover)?|\.foot \.pill\.go|\.notice \.pill\.go|\.soft:hover|\.dec|::selection)$/);
+      // One shadow, --float, and only for the one thing that floats over the page: the island.
+      if (/box-shadow:\s*(?!none)/.test(body)) { shadows++; expect(sel, 'a shadow on something that does not float').toBe('.isle'); expect(body).toMatch(/box-shadow:\s*var\(--float\)/); }
+      // Green fills only the Get Ghast pill, the agents' band, a decision card, a selection and a typing caret.
+      if (/background(-color)?:\s*(var\(--(go|go-hover|garden)\)|#3ddba4|#0c7a57)/.test(body)) expect(sel, 'filled with green').toMatch(/^(\.pill\.go(:hover)?|\.foot \.pill\.go|\.notice \.pill\.go|\.band|\.dec|::selection|\.motion \.field \[data-type\]::after|\.motion \.isle \.why\.typing::after)$/);
     }
+    expect(shadows).toBe(1);
+    expect(css).toMatch(/--r: 10px;/);
     // Every cover on every page is one of the flat covers cover.ts drew, with the ink it chose.
     const made = JSON.parse(fs.readFileSync(path.join(site, 'src', 'covers.json'), 'utf8'));
     const known = new Map(Object.values(made.covers).map((c: any) => [c.css, c.ink]));
     for (const f of pages) for (const m of read(f).matchAll(/style="--cover: ([^;"]+); --cover-ink: ([^;"]+);"/g)) {
       expect(known.get(m[1]), `${path.relative(pub, f)}: ${m[1]}`).toBe(m[2]);
     }
-    // No drawn ghost outside the logo and the one empty page.
+    // The ghost: filled, only on the one empty page; drawn as a line, exactly once on the whole
+    // site, perched at the end of the home page's first line and hidden from screen readers.
     for (const f of pages) if (!f.endsWith('404.html')) expect(read(f), path.relative(pub, f)).not.toMatch(/class="ghost /);
+    const sketches = pages.flatMap(f => [...read(f).matchAll(/<svg class="sketch"[^>]*>/g)].map(m => [path.relative(pub, f), m[0]]));
+    expect(sketches.map(([f]) => f)).toEqual(['index.html']);
+    expect(sketches[0][1]).toMatch(/aria-hidden="true"/);
+    expect(read(path.join(pub, 'index.html'))).toMatch(/<h1 id="hero-h">Keep why you designed it that way\.<span class="perch"><svg class="sketch"/);
     for (const f of pages) {
       const html = read(f), name = path.relative(pub, f);
       expect(html, name).not.toMatch(/<use |<symbol /);
@@ -185,18 +199,36 @@ describe('website', () => {
     expect(read(path.join(pub, 'index.html'))).toBe(home);
   });
 
-  it('keeps the serif italic for a person’s own words, and never sets a headline in it', () => {
-    const css = read(path.join(pub, 'assets', 'site.css'));
+  it('sets what Ghast says in Bricolage Grotesque and what it argues in Instrument Serif, keeps that serif’s italic for a person’s own words, and ships both faces with their licences', () => {
+    const css = read(path.join(pub, 'assets', 'site.css')).replace(/\/\*[\s\S]*?\*\//g, '');
     for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const sel = rule[1].trim(), body = rule[2];
       if (/^\s*:root|^@font-face/.test(sel)) continue;
-      // The italic: a block's why, a decision's words. Nothing else.
-      if (/var\(--serif\)|font-style:\s*italic|\bitalic\b/.test(body)) expect(sel).toMatch(/^(\.why)$/);
-      if (/var\(--display\)/.test(body)) expect(body, sel).not.toMatch(/italic/);
+      // The italic: a block's why, a decision's words, the island's line. Nothing else.
+      if (/font-style:\s*italic|\bitalic\b/.test(body)) expect(sel).toMatch(/^(\.why)$/);
+      // The statement face is upright everywhere else, and the headline face is never italic.
+      if (/var\(--(say|argue)\)/.test(body) && sel !== '.why') expect(body, sel).not.toMatch(/italic|oblique/);
     }
     for (const f of pages) expect(read(f), path.relative(pub, f)).not.toMatch(/<h[1-3][^>]*>[^<]*<(i|em)\b/);
-    expect(css).toMatch(/@font-face \{ font-family: "Newsreader Display"; src: url\("\/fonts\/newsreader-500\.woff2"\)[^}]*font-style: normal/);
-    expect(fs.existsSync(path.join(pub, 'fonts', 'newsreader-500.woff2'))).toBe(true);
+    // Headlines are the headline face; statements are the serif, upright.
+    expect(css).toMatch(/--say: "Bricolage Grotesque"/);
+    expect(css).toMatch(/--argue: "Instrument Serif"/);
+    expect(css).toMatch(/\.hero h1, \.page-hero h1[^{]*\{ font-family: var\(--say\)/);
+    expect(css).toMatch(/\.mani \.say \{[^}]*var\(--argue\)/);
+    // Each face is served from the site, with its licence beside it, and nothing is left from the faces before.
+    const fonts = path.join(pub, 'fonts');
+    for (const m of css.matchAll(/url\("\/fonts\/([\w-]+\.woff2)"\)/g)) expect(fs.existsSync(path.join(fonts, m[1])), m[1]).toBe(true);
+    for (const face of ['bricolage-grotesque', 'instrument-serif', 'instrument-serif-italic']) expect(css).toContain(`/fonts/${face}.woff2`);
+    for (const [file, name] of [['BricolageGrotesque-OFL.txt', 'Bricolage Grotesque'], ['InstrumentSerif-OFL.txt', 'Instrument Serif'], ['Geist-OFL.txt', 'Geist']]) {
+      const ofl = read(path.join(fonts, file));
+      expect(ofl, file).toContain('SIL Open Font License, Version 1.1');
+      expect(ofl, file).toContain(name);
+    }
+    for (const f of fs.readdirSync(fonts)) expect(f).not.toMatch(/newsreader/i);
+    // The colophon and the footer say which faces and why.
+    const colophon = read(path.join(pub, 'colophon', 'index.html'));
+    expect(colophon).toMatch(/<h2 id="type">Type<\/h2>[\s\S]*Bricolage Grotesque[\s\S]*says things[\s\S]*Instrument Serif[\s\S]*argues/);
+    for (const f of pages) expect(read(f), path.relative(pub, f)).toMatch(/<p class="foot-set">Set in Bricolage Grotesque, for what Ghast says, and Instrument Serif, for what it argues and for the words you write\. <a href="\/colophon\/#type">/);
   });
 
   it('draws the example project from the archive Ghast ships with, in the designer’s own words', () => {
@@ -226,13 +258,40 @@ describe('website', () => {
       if (/opacity:\s*\.\d|transition:|animation:/.test(rule[2]) && !/prefers-reduced-motion|^\s*\*/.test(rule[1])) expect(rule[1].trim(), 'moves without .motion').toMatch(/^\.motion\b/);
     }
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none !important/);
+    // What is tied to the scroll (the stone rising, the manifesto filling word by word) is CSS,
+    // only where the browser can tie it, and only under html.motion.
+    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (/animation-timeline|view-timeline/.test(rule[2])) expect(rule[1].trim()).toMatch(/^\.motion\b/);
+    expect(css).toMatch(/@supports \(animation-timeline: view\(\)\)/);
+    // Swapping a picture uses a view transition only when nobody asked for less.
+    expect(js).toMatch(/startViewTransition && !still/);
+    // Typing is skipped for people who ask for less: the words are simply there.
+    expect(js).toMatch(/if \(still\) \{ el\.textContent = words;/);
+    // Without the script, every moving part is readable content: the island's why and the search's
+    // find are in the page, every part and step is written out, and the blank waits for the script.
+    const home = read(path.join(pub, 'index.html'));
+    expect(home).toMatch(/<figure class="isle"[^>]*>[\s\S]*?<i class="why" data-typed>This is the number that picked our audience\.<\/i>/);
+    expect(home).toMatch(/<span data-type="([^"]+)">\1<\/span>/);
+    expect(home).toMatch(/<div class="find-hit" data-hit>/);
+    expect(home).toMatch(/<li class="blank" hidden data-blank>/);
+    for (const m of home.matchAll(/<button type="button" (?:aria-expanded|aria-current|data-)[^>]*><b>[^<]+<\/b><span>([^<]*)<\/span><\/button>/g)) expect(m[1].length).toBeGreaterThan(20);
+    expect([...home.matchAll(/data-shot="([\w-]+)"/g)].length).toBeGreaterThanOrEqual(7);
+    for (const m of home.matchAll(/data-shot="([\w-]+)"/g)) for (const t of ['light', 'dark']) expect(fs.existsSync(path.join(pub, 'shots', `${m[1]}-${t}.webp`)), m[1]).toBe(true);
+    // Rules that hide part of a feature until the script shows it only apply when the script is there.
+    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (/display:\s*none/.test(rule[2]) && /\.acc-list|\.step-list|\.theme\b/.test(rule[1])) expect(rule[1].trim()).toMatch(/^\.(js|theme)\b/);
+    // The theme: System, Light or Dark from the footer, remembered, and set before the page is drawn.
+    for (const f of pages) expect(read(f), path.relative(pub, f)).toMatch(/<select data-theme-pick aria-label="Theme"><option value="system">System<\/option><option value="light">Light<\/option><option value="dark">Dark<\/option><\/select>/);
+    expect(home).toMatch(/<script>\(function\(r\)\{r\.classList\.add\('js'\);try\{var t=localStorage\.getItem\('ghast-theme'\)/);
+    expect(css).toMatch(/:root\[data-theme="dark"\] \{/);
+    expect(css).toMatch(/@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{/);
   });
 
   // The same check as site/scripts/overflow.cjs, where a Chromium is to hand (it is skipped where none is).
   const { browser, check } = require(path.join(site, 'scripts', 'overflow.cjs'));
-  it.skipIf(!browser())('never scrolls sideways, at any width from 320 to 1440, and the home page stays under 10,000px at 1440', async () => {
+  // The home page gives each manifesto statement a screen of its own and holds the hero while the stone
+  // rises, Sublime's rhythm; that needs about 15,000px at 1440. 16,000 is the ceiling: past it, cut, not pad.
+  it.skipIf(!browser())('never scrolls sideways, at any width from 320 to 1440, and the home page stays under 16,000px at 1440', async () => {
     const { problems, heights } = await check({ schemes: ['light'] });
     expect(problems).toEqual([]);
-    expect(heights[1440]).toBeLessThan(10000);
+    expect(heights[1440]).toBeLessThan(16000);
   }, 300_000);
 });
