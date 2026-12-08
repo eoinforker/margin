@@ -27,6 +27,7 @@ import { callMemoryTool, narrow } from '../core/memorytools';
 import { validHex } from '../core/cover';
 import { commitTogether, decisionLog, directionOp, keepWhy, logHTML, logMarkdown, placeOnDirection } from '../core/directions';
 import { toHex } from './hash';
+import { ProjectProcess, blockProcessOf, projectProcessOf } from '../core/process';
 
 declare const __GHAST_VERSION__: string;
 
@@ -374,7 +375,7 @@ function saveRoom(id: string, patch: Partial<Room>) {
   changed();
 }
 /** Puts a room or project on its page: the pictures the service lacks first, then the blocks as one document. */
-async function share(title: string, note: string, all: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project') {
+async function share(title: string, note: string, all: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project', process?: ProjectProcess) {
   // A block marked never share is never on a shared page.
   const entries = all.filter(e => !e.neverShare);
   await hashFiles(st!);
@@ -399,10 +400,11 @@ async function share(title: string, note: string, all: Entry[], address: string,
     id: e.id, title: displayTitle(e), why: e.via ? '' : e.rationale, kind: KIND_LABEL[e.kind], body: e.kind === 'text' || e.kind === 'note' || e.kind === 'decision' ? e.body : '',
     link: e.via ? '' : e.link, project: e.via ? '' : e.project, madeAt: e.createdAt, file: files.get(e.id)?.hash ?? '', w: e.width, h: e.height, via: e.via,
     ...(e.via && how === 'public' && e.rationale.trim() ? { said: e.rationale.trim().slice(0, 280) } : {}),
+    ...(process ? { process: blockProcessOf(e) } : {}),
   }));
-  const r = await req<{ path: string; count: number; dropped?: number; visibility?: string }>('PUT', `/api/rooms/${address}`, { title, note, blocks, visibility: how, what });
+  const r = await req<{ path: string; count: number; dropped?: number; visibility?: string; work?: boolean }>('PUT', `/api/rooms/${address}`, { title, note, blocks, visibility: how, what, ...(process ? { work: true, process } : {}) });
   const url = location.origin + r.path;
-  const pub: Shared = { slug: address, url, at: new Date().toISOString(), ...(how === 'link' ? { how: 'link' as const } : {}) };
+  const pub: Shared = { slug: address, url, at: new Date().toISOString(), ...(how === 'link' ? { how: 'link' as const } : {}), ...(process && r.work ? { work: true } : {}) };
   return { url, count: r.count, skipped, dropped: Number(r.dropped) || 0, how, pub };
 }
 
@@ -599,7 +601,7 @@ const api: Record<string, Handler> = {
 
   // Other people
   remote: (pathname: string) => guarded(() => {
-    if (!/^\/api\/(explore|following|followers|connections|me|status|kept\/[\w-]+|u\/[\w-]+(\/[\w-]+(\/[\w.:%-]+)?)?)$/.test(pathname)) throw new Error('Ghast doesn’t read that.');
+    if (!/^\/api\/(explore|following|followers|connections|me|status|kept\/[\w-]+|process\/[\w-]+\/[\w-]+|u\/[\w-]+(\/[\w-]+(\/[\w.:%-]+)?)?)$/.test(pathname)) throw new Error('Ghast doesn’t read that.');
     return req('GET', pathname);
   }),
   follow: (handle: string, on: boolean) => guarded(() => req(on ? 'PUT' : 'DELETE', `/api/follow/${encodeURIComponent(handle)}`, on ? {} : undefined)),
@@ -652,11 +654,14 @@ const api: Record<string, Handler> = {
     if (room?.pub) await req('DELETE', `/api/rooms/${room.pub.slug}`).catch(e => { if (e?.code !== 'missing') throw e; });
     saveRoom(roomID, { pub: undefined });
   }),
-  shareProject: (name: string, how?: 'public' | 'link') => guarded(async () => {
+  shareProject: (name: string, how?: 'public' | 'link', work?: boolean) => guarded(async () => {
     const p = archive.projects.find(x => x.name === name);
     if (!p) throw new Error('That project is gone.');
-    const entries = archive.entries.filter(e => e.project === name).sort(byTime).reverse();
-    const r = await share(name, p.about ?? '', entries, p.pub?.slug ?? `p-${slug(name)}`.slice(0, 60), how === 'link' || how === 'public' ? how : p.pub?.how === 'link' ? 'link' : 'public', 'project');
+    const entries = archive.entries.filter(e => e.project === name && !e.example).sort(byTime).reverse();
+    const visibility = how === 'link' || how === 'public' ? how : p.pub?.how === 'link' ? 'link' : 'public';
+    // Its process goes on its page only while the person shows it, and only on a public page.
+    const shown = visibility === 'public' && (typeof work === 'boolean' ? work : !!p.pub?.work);
+    const r = await share(name, p.about ?? '', entries, p.pub?.slug ?? `p-${slug(name)}`.slice(0, 60), visibility, 'project', shown ? projectProcessOf(p) : undefined);
     p.pub = r.pub; changed();
     return r;
   }),

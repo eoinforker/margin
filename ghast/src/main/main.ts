@@ -599,7 +599,7 @@ function wireIPC() {
     signIn: (url: string, id: string, password: string) => online.signIn(url, id, password).catch(fault),
     signOut: () => online.signOut().catch(fault),
     publishOnline: (roomID: string, how?: 'public' | 'link') => online.publish(roomID, how === 'link' || how === 'public' ? how : undefined).catch(fault),
-    shareProject: (name: string, how?: 'public' | 'link') => Promise.resolve().then(() => online.shareProject(name, how === 'link' || how === 'public' ? how : undefined)).catch(fault),
+    shareProject: (name: string, how?: 'public' | 'link', work?: boolean) => Promise.resolve().then(() => online.shareProject(name, how === 'link' || how === 'public' ? how : undefined, typeof work === 'boolean' ? work : undefined)).catch(fault),
     unshareProject: (name: string) => Promise.resolve().then(() => online.unshareProject(name)).catch(fault),
     // Keeping a project on this computer only: a page it was shared on comes down first, then its copy leaves the account on the next look.
     keepLocal: async (name: string, on: boolean) => {

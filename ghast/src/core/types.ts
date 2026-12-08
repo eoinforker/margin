@@ -188,7 +188,9 @@ export function isImageFile(f?: string): boolean {
 }
 
 /** Where a room or project is shared on the service. `how` is absent for public (as it was before links), or 'link': an address nobody could guess, in no list. */
-export interface Shared { slug: string; url: string; at: string; how?: 'link' }
+export interface Shared { slug: string; url: string; at: string; how?: 'link';
+  /** A public project whose process is shown on its page and under Work on the person's page (core/process.ts). Off until chosen. */
+  work?: boolean }
 
 /** What a room is for. It decides how the room is worded when it is handed to an agent. */
 export type RoomKind = 'guidelines' | 'context' | 'references' | 'collection';

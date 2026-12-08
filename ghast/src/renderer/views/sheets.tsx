@@ -218,6 +218,12 @@ export function ProjectSheet({ project, state, onClose, toast, count, onRename, 
     if (how === 'link') call('copy', r.url);
     toast(r.dropped ? `Shared, with its newest ${r.count} blocks. A shared page holds no more.` : how === 'link' ? 'Shared by link. The link is copied' : 'This project is public');
   };
+  // Its process on its page and under Work on the person's page: off until chosen, asked first, in words that say what goes.
+  const showWork = async (on: boolean) => {
+    if (on && !confirm(`Show how “${project.name}” was made?\n\nIts directions, the ones chosen and the ones let go, go on its public page with your reasons, and it is listed under Work on your page. Each picture and why carries a mark anyone can check: that Ghast saw it in your account by that time. Blocks marked never share stay off it.`)) return;
+    setBusy('work'); const r = await call('shareProject', project.name, 'public', on); setBusy('');
+    toast(r?.error ?? (on ? 'Its process is on your page, under Work' : 'Its process is off your page'));
+  };
   const report = (r: any, what: string) => { setBusy(''); if (!r) return; toast(r.error ? r.error : r.added ? `${r.added} ${what} brought in` : 'Nothing new'); };
 
   return (
@@ -263,6 +269,12 @@ export function ProjectSheet({ project, state, onClose, toast, count, onRename, 
         {project.pub && <button className="btn quiet" onClick={() => { call('copy', project.pub!.url); toast('Link copied'); }}>Copy link</button>}
         {project.pub && <button className="btn quiet" disabled={!!busy} onClick={() => share(project.pub!.how === 'link' ? 'link' : 'public')}>Update</button>}
         <Choose up label="Who can see this project" value={project.pub ? (project.pub.how === 'link' ? 'link' : 'public') : 'private'} options={[['private', 'Private'], ['link', 'Anyone with the link'], ['public', 'Public']] as const} set={share} />
+      </Row>}
+      {!project.localOnly && project.pub && project.pub.how !== 'link' && <Row label="Show the process" hint={project.pub.work
+          ? <>On. Its directions and your reasons are on its page, and it is under Work on your page, each picture and why with a mark anyone can check.<br /><span className="path">{`${project.pub.url}/process`.replace(/^https?:\/\//, '')}</span></>
+          : 'Off. The page shows its blocks and nothing of how it was made. On, its directions, decisions and dead ends go on it with your reasons, and it is listed under Work on your page.'}>
+        {project.pub.work && <button className="btn quiet" onClick={() => call('openExternal', `${project.pub!.url}/process`)}>Open</button>}
+        <Toggle label="Show the process" on={!!project.pub.work} set={v => { if (!busy) showWork(v); }} />
       </Row>}
 
       <h3>Danger</h3>

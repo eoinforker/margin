@@ -11,6 +11,7 @@ import { cleanLink, cleanPlace, factsOf, keepsakesFrom, shownKeepsake } from '..
 import { ROOMS_KEY, Room, roomEntries } from '../core/rooms';
 import { Archive } from '../core/store';
 import { Entry, KIND_LABEL, Shared, byTime, displayTitle, newEntry } from '../core/types';
+import { ProjectProcess, blockProcessOf, projectProcessOf } from '../core/process';
 import { opened, sealed } from './vault';
 
 export interface Account { url: string; handle: string; name: string }
@@ -196,12 +197,15 @@ export class Online {
     this.saveRoom(roomID, { pub: undefined });
   }
   /** Shares a whole project as one read-only page, by link or publicly: its blocks, newest first, the examples left out. */
-  async shareProject(name: string, how?: 'public' | 'link') {
+  async shareProject(name: string, how?: 'public' | 'link', work?: boolean) {
     const p = this.archive.projects.find(x => x.name === name);
     if (!p) throw new Error('That project is gone.');
     if (p.localOnly) throw trouble('This project is kept on this computer only. Turn that off to share it.', 'refused');
     const entries = this.archive.entries.filter(e => e.project === name && !e.example).sort(byTime).reverse();
-    const r = await this.send(name, p.about ?? '', entries, p.pub?.slug ?? `p-${slug(name)}`.slice(0, 60), how ?? (p.pub?.how === 'link' ? 'link' : 'public'), 'project');
+    const visibility = how ?? (p.pub?.how === 'link' ? 'link' : 'public');
+    // Its process goes on its page only while the person shows it, and only on a public page: by link, or made private, it stops.
+    const shown = visibility === 'public' && (work ?? !!p.pub?.work);
+    const r = await this.send(name, p.about ?? '', entries, p.pub?.slug ?? `p-${slug(name)}`.slice(0, 60), visibility, 'project', shown ? projectProcessOf(p) : undefined);
     this.archive.updateProject(name, { pub: r.pub }); this.changed();
     return r;
   }
@@ -211,7 +215,7 @@ export class Online {
     if (p) { this.archive.updateProject(name, { pub: undefined }); this.changed(); }
   }
 
-  private async send(title: string, note: string, all: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project') {
+  private async send(title: string, note: string, all: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project', process?: ProjectProcess) {
     const base = this.base();
     // A block marked never share is never on a shared page.
     const entries = all.filter(e => !e.neverShare);
@@ -239,15 +243,18 @@ export class Online {
       link: e.via ? '' : e.link, project: e.via ? '' : e.project, madeAt: e.createdAt, file: files.get(e.id)?.hash ?? '', w: e.width, h: e.height, via: e.via,
       // What the keeper wrote on a block kept from someone else is not put on the page. In a public room it is told, once, to the person the block came from.
       ...(e.via && how === 'public' && e.rationale.trim() ? { said: e.rationale.trim().slice(0, 280) } : {}),
+      ...(process ? { process: blockProcessOf(e) } : {}),
     }));
-    const r = await this.req<{ path: string; count: number; dropped?: number; visibility?: string }>(base, 'PUT', `/api/rooms/${address}`, { title, note, blocks, visibility: how, what });
+    const r = await this.req<{ path: string; count: number; dropped?: number; visibility?: string; work?: boolean }>(base, 'PUT', `/api/rooms/${address}`, { title, note, blocks, visibility: how, what, ...(process ? { work: true, process } : {}) });
     // A service from before links existed answers as if it were public, because there it is. Better to say so than to hand over a link that isn't one.
     if (how === 'link' && r.visibility !== 'link') {
       await this.req(base, 'DELETE', `/api/rooms/${address}`).catch(() => {});
       throw trouble('This service can’t share by link yet, so nothing was shared.', 'refused');
     }
+    // A service from before the process record takes the page and leaves its process off. Better to say so than to say it is shown.
+    if (process && !r.work) throw trouble('This service can’t show a process yet. The project is shared without it.', 'refused');
     const url = base + r.path;
-    const pub: Shared = { slug: address, url, at: new Date().toISOString(), ...(how === 'link' ? { how: 'link' as const } : {}) };
+    const pub: Shared = { slug: address, url, at: new Date().toISOString(), ...(how === 'link' ? { how: 'link' as const } : {}), ...(process && r.work ? { work: true } : {}) };
     // A page that shows the archive's facts shows them as they now are.
     this.pushShown().catch(() => {});
     return { url, count: r.count, skipped, dropped: Number(r.dropped) || 0, how, pub };
@@ -255,7 +262,7 @@ export class Online {
 
   /** Reads from the service: explore, a profile, a room, who you follow. */
   get(pathname: string) {
-    if (!/^\/api\/(explore|following|followers|connections|me|status|kept\/[\w-]+|u\/[\w-]+(\/[\w-]+(\/[\w.:%-]+)?)?)$/.test(pathname)) throw new Error('Ghast doesn’t read that.');
+    if (!/^\/api\/(explore|following|followers|connections|me|status|kept\/[\w-]+|process\/[\w-]+\/[\w-]+|u\/[\w-]+(\/[\w-]+(\/[\w.:%-]+)?)?)$/.test(pathname)) throw new Error('Ghast doesn’t read that.');
     const base = this.account?.url || this.defaultURL;
     if (!base) throw new Error('No service address yet.');
     return this.req(base, 'GET', pathname);
