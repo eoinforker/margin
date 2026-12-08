@@ -112,7 +112,8 @@ export function withWeb(inner: (req: Request) => Promise<Response>, o: WebOption
     const headers: Record<string, string> = {
       'content-type': TYPES[ext] ?? asset.type ?? 'application/octet-stream', 'cache-control': cacheFor(file), etag, 'x-content-type-options': 'nosniff',
       // Every file of the app carries the policy, so none of them opened on its own can do more than the page can.
-      'content-security-policy': page ? APP_POLICY : "default-src 'none'; frame-ancestors 'none'",
+      // The worker's own requests are governed by the policy its script arrived with: it may fetch from here, and nothing else.
+      'content-security-policy': page ? APP_POLICY : file === '/app/sw.js' ? "default-src 'none'; connect-src 'self'; frame-ancestors 'none'" : "default-src 'none'; frame-ancestors 'none'",
       ...(page ? { 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin', 'cross-origin-opener-policy': 'same-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' } : {}),
       ...(file === '/app/sw.js' ? { 'service-worker-allowed': '/app/' } : {}),
     };

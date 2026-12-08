@@ -2,7 +2,7 @@
 // and zoom, with faint threads between groups that share meaning. Ghast
 // lays it out once; anything you drag stays where you put it.
 
-import { root } from './ask';
+import { answer, planFor, root, summary } from './ask';
 import { Rect, hits } from './select';
 import { words } from './sense';
 import { Entry, ThemeBoard } from './types';
@@ -174,4 +174,49 @@ export const boxed = (layout: MapLayout, box: { x: number; y: number; w: number;
 export function overview(layout: MapLayout, width: number, height: number, pad = 8): { k: number; x: number; y: number } {
   const k = Math.min((width - pad * 2) / Math.max(1, layout.width), (height - pad * 2) / Math.max(1, layout.height));
   return { k, x: (width - layout.width * k) / 2 - layout.x * k, y: (height - layout.height * k) / 2 - layout.y * k };
+}
+
+/** Where a set of captures sits on the map: the box round them, or null when none of them is there. */
+export function boundsOf(layout: MapLayout, ids: string[]): { x: number; y: number; w: number; h: number } | null {
+  const want = new Set(ids);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const c of layout.clusters) for (const it of c.items) if (want.has(it.id)) { x0 = Math.min(x0, it.x); y0 = Math.min(y0, it.y); x1 = Math.max(x1, it.x + it.w); y1 = Math.max(y1, it.y + it.h); }
+  return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+}
+
+/** The map, steered by a question: which captures on it answer, which only sit near an answer, and how that was found. */
+export interface Steer {
+  question: string;
+  /** A name for the answer as a group. */
+  label: string;
+  /** Captures on the map that answer, best first. */
+  ids: string[];
+  /** Captures that only sit near an answer: shown quieter, never gathered. */
+  near: string[];
+  /** Two plain lines, as Ask says them: what came back, and how it was found. */
+  found: string; how: string;
+}
+
+/**
+ * Steers a project's map by a question, with Ask's own matcher and nothing
+ * else: the question is read on this computer and set against titles, whys
+ * and the groups' names. Nothing on the map moves; this only says which
+ * captures to light. Captures that aren't on the map are left out.
+ */
+export function steer(question: string, board: ThemeBoard, entries: Entry[], project: string, now?: number): Steer {
+  const q = question.trim(), onMap = new Set(board.groups.flatMap(g => g.ids));
+  const a = answer(q, entries.filter(e => onMap.has(e.id)), project, planFor(q, now), { boards: { [project]: board }, now, limit: 400 });
+  const said = summary(a);
+  return {
+    question: q, label: a.plan.label || q,
+    ids: a.hits.filter(h => h.because !== 'near').map(h => h.id), near: a.hits.filter(h => h.because === 'near').map(h => h.id),
+    found: said.found, how: said.how,
+  };
+}
+
+/** Gathers what a question found into a group of its own, named for the question and carrying it as its note. Each capture leaves the group it was in. */
+export function gather(board: ThemeBoard, s: Steer, id: string): ThemeBoard {
+  if (!s.ids.length) return board;
+  const title = s.label.length > 48 ? s.label.slice(0, 46).trimEnd() + '…' : s.label;
+  return moveCards({ ...board, groups: [...board.groups, { id, title, ids: [], note: s.question }] }, s.ids, id);
 }

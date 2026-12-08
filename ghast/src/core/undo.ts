@@ -21,6 +21,36 @@ export class UndoStack<T> {
   clear(): Done<T>[] { return this.list.splice(0); }
 }
 
+/** One thing done: what to say about it, how to take it back, and how to do it again. */
+export interface Step<T> { label: string; undo: T; redo?: T }
+
+/**
+ * What was done, and what was taken back and can be done again. Doing
+ * something new forgets what could have been done again, as it does
+ * everywhere; doing one of those again does not.
+ */
+export class History<T> {
+  private done: Step<T>[] = [];
+  private undone: Step<T>[] = [];
+  constructor(readonly limit = 30) {}
+  /** Remembers something done. `again` when it is a step being redone, so the rest that can be redone is kept. */
+  did(label: string, undo: T, redo?: T, again = false) {
+    this.done.push({ label, undo, redo });
+    if (this.done.length > this.limit) this.done.splice(0, this.done.length - this.limit);
+    if (!again) this.undone = [];
+  }
+  /** The last thing done, to be taken back by the caller. It can be done again if it said how; if it didn't, nothing older can be either. */
+  back(): Step<T> | null {
+    const s = this.done.pop() ?? null;
+    if (s?.redo) this.undone.push(s); else if (s) this.undone = [];
+    return s;
+  }
+  /** The last thing taken back, to be done again by the caller (who then says so with `did(…, true)`). */
+  forward(): Step<T> | null { return this.undone.pop() ?? null; }
+  get canUndo() { return this.done.length > 0; }
+  get canRedo() { return this.undone.length > 0; }
+}
+
 /** Where each block is now, so a move can be taken back even when the blocks came from several projects. */
 export function placesOf(entries: Entry[], ids: string[]): { id: string; project: string }[] {
   const want = new Set(ids);

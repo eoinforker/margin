@@ -178,10 +178,13 @@ const PASSWORD = 'correct horse battery';
     await until('the why is kept', async () => (await mira.find('Brand hero'))?.rationale === 'The gradient is the only place colour is allowed to be loud.');
     assert.equal(await mira.page.locator('.focus .f-actions button', { hasText: 'Show file' }).count(), 0, 'nothing offers to show a file a browser cannot show');
     await mira.pic('web-block');
-    await mira.page.keyboard.press('Escape');
+    await mira.page.locator('.focus-top .round').first().click();
+    await until('the block page is closed', async () => !(await mira.page.locator('.focus').count()));
     await until('the why is under its block, in the serif', () => mira.page.evaluate(() => { const el = [...document.querySelectorAll('.channel .block .why')].find(e => e.textContent.startsWith('The gradient')); return !!el && getComputedStyle(el).fontStyle === 'italic'; }));
     step('writes a why');
 
+    // The dock steps aside while a page is read downwards; the pointer coming for it brings it back.
+    await mira.page.mouse.move(120, 860); await mira.page.mouse.move(130, 870);
     await mira.page.locator('.dock .lib').click();
     await mira.page.locator('.tabs button', { hasText: 'Rooms' }).click();
     await mira.page.locator('.chan-card.new').click();
@@ -212,6 +215,7 @@ const PASSWORD = 'correct horse battery';
     await mira.ctx.setOffline(true);
     await mira.call('addNote', 'Inbox', { kind: 'note', body: 'Written with no connection.' });
     await until('says it is offline, quietly', async () => (await mira.state()).sync?.state === 'offline');
+    await mira.page.mouse.move(120, 860); await mira.page.mouse.move(130, 870);
     await mira.page.locator('.dock .me').click();
     assert.match(await mira.page.locator('.pop.me-menu .sync-line', { hasText: 'Private copy' }).innerText(), /Offline, will catch up/);
     await mira.page.keyboard.press('Escape');
@@ -229,6 +233,7 @@ const PASSWORD = 'correct horse battery';
 
     // MARK: Sign out, sign in
 
+    await mira.page.mouse.move(120, 860); await mira.page.mouse.move(130, 870);
     await mira.page.locator('.dock .me').click();
     await mira.page.locator('.pop.me-menu .pop-row', { hasText: 'Sign out' }).click();
     await mira.page.waitForSelector('.gate');
@@ -304,6 +309,7 @@ const PASSWORD = 'correct horse battery';
     const kept = await until('the kept block is in the archive', async () => (await noor.state()).entries.find(e => e.via?.handle === 'mira'));
     assert.equal(kept.title, 'Brand hero'); assert.equal(kept.project, 'Inbox'); assert.equal(kept.rationale, '', 'the why stays its owner’s');
     assert.match(kept.body, /@mira: “The gradient is the only place/);
+    await noor.page.mouse.move(120, 860); await noor.page.mouse.move(130, 870);
     await noor.page.locator('.dock .proj').click(); await noor.page.locator('.side-list .side-item', { hasText: 'Inbox' }).click();
     await until('its picture is drawn from the keeper’s own private copy', () => noor.page.evaluate(() => { const i = document.querySelector('.channel .block img'); return !!i && i.complete && i.naturalWidth > 10 && i.src.includes('/api/sync/file/'); }));
     await noor.pic('web-kept');
