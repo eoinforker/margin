@@ -148,7 +148,7 @@ describe('website', () => {
     }
     const home = read(path.join(pub, 'index.html'));
     // Umbrella's cover on the home page is the one the app draws, with its own pictures laid on it.
-    const own = new RegExp(`<span class="cover" style="--cover: ${made.covers.umbrella.css}; --cover-ink: ${made.covers.umbrella.ink};">((?:<img [^>]+>){4})`);
+    const own = new RegExp(`<span class="cover" style="--cover: ${made.covers.umbrella.css}; --cover-ink: ${made.covers.umbrella.ink};">((?:<img [^>]+>){4})</span><span class="coll-name"><b>Umbrella</b>`);
     const m = home.match(own);
     expect(m, 'Umbrella’s cover').toBeTruthy();
     expect([...m![1].matchAll(/ex-([\w-]+)\.webp/g)].map(x => x[1])).toEqual(made.latest);
@@ -186,7 +186,9 @@ describe('website', () => {
     expect(made.rejected.map((r: any) => [r.what, r.why])).toEqual(m.rejected.map(r => [r.what, r.why]));
     expect(made.palette.map((s: any) => s.hex)).toEqual(m.palette.map(s => s.hex));
     expect(made.type.map((t: any) => t.name)).toEqual(m.type.map(t => t.name));
-    expect(m.principles.length).toBeGreaterThan(0);
+    // The example is rich enough to show what Ghast is for: principles, decisions, dead ends, a palette and type in use.
+    expect([made.principles.length, made.decisions.length, made.rejected.length, made.palette.length, made.type.length]).toEqual([7, 5, 4, 6, 3]);
+    for (const p of made.principles) expect(p.cites.length, p.text).toBeGreaterThanOrEqual(2);
     // On the page: every principle with the blocks it was said in, every decision and every dead end, every colour.
     const home = read(path.join(pub, 'index.html'));
     const std = home.match(/<figure class="std"[\s\S]*?<\/figure>/)![0];
@@ -197,6 +199,7 @@ describe('website', () => {
     for (const d of m.decisions) expect(unesc(std)).toContain(d.why);
     for (const r of m.rejected) expect(unesc(std)).toContain(r.why);
     expect([...std.matchAll(/style="--sw: (#[0-9a-f]{6});"/g)].map(x => x[1])).toEqual(m.palette.map(s => s.hex));
+    expect([...std.matchAll(/<p class="std-t"><b>([^<]+)<\/b> <span class="cites">Specimen/g)].map(x => x[1])).toEqual(m.type.map(t => t.name));
     // It says plainly that a standards page of its own is still to be built.
     expect(home).toMatch(/standards page of its own[^<]*is the next thing being built/);
   });

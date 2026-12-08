@@ -121,7 +121,7 @@ describe('archive', () => {
     expect(b.get(e.id)?.rationale).toBe('because');
     expect(b.entries[0]).toMatchObject({ kind: demo[0].kind, imageFile: demo[0].imageFile, ai: demo[0].ai });
     a.updateProject('Umbrella', { name: 'Brolly' }); a.flush();
-    expect(new Archive(dir).entriesOf('Brolly').length).toBe(28);
+    expect(new Archive(dir).entriesOf('Brolly').length).toBe(45);
     a.remove([e.id]); a.flush();
     expect(new Archive(dir).get(e.id)).toBeNull();
   });
@@ -282,10 +282,10 @@ describe('story', () => {
     const plan = handoffPlan('Umbrella', demo);
     expect(plan.texts.map(t => t.name)).toEqual(['AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'HANDOFF.md', 'moments.json']);
     expect(plan.files.length).toBeGreaterThan(10);
-    expect(JSON.parse(plan.texts[4].contents).length).toBe(27);
+    expect(JSON.parse(plan.texts[4].contents).length).toBe(44);
     expect(plan.texts[2].contents).toContain('Decisions and reasons');
     const since = handoffPlan('Umbrella', demo, { since: Date.parse('2026-03-20T00:00:00Z') });
-    expect(JSON.parse(since.texts[4].contents).length).toBeLessThan(27);
+    expect(JSON.parse(since.texts[4].contents).length).toBeLessThan(44);
   });
   it('makes a block to paste into an agent chat', () => {
     const picked = demo.filter(e => e.project === 'Umbrella').slice(0, 3);
