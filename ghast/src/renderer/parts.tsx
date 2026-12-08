@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sourceOf } from '../core/story';
+import { keptLine } from '../core/directions';
 import { Room, addRoom, roomsWith, toggleInRoom } from '../core/rooms';
 import { Thread, moveCard, related } from '../core/sense';
 import { coverOf, parseHex, vividness } from '../core/cover';
@@ -172,6 +173,8 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
   const prev = i > 0 ? list[i - 1] : null, next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
   const save = (patch: Partial<Entry>) => call('update', entry.id, patch);
   const src = sourceOf(entry);
+  // A why kept with it makes it a commit: said under the why, with when and on which direction.
+  const kept = keptLine(entry, all, meta);
   const near = useMemo(() => related(all, entry.id, 12), [all, entry.id]);
   const group = board.groups.find(g => g.ids.includes(entry.id));
   const mine = roomsWith(rooms, entry.id);
@@ -267,7 +270,8 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
         <aside className="focus-side">
           <input className="f-title" value={title} placeholder={displayTitle(entry)} onChange={e => setTitle(e.target.value)} onBlur={() => title !== entry.title && save({ title })} />
           <textarea className="f-why" value={why} placeholder="Why? In your words. Only you can write this." rows={2}
-            onChange={e => setWhy(e.target.value)} onBlur={() => why !== entry.rationale && save({ rationale: why })} />
+            onChange={e => setWhy(e.target.value)} onBlur={() => why !== entry.rationale && call('keepWhy', entry.id, why)} />
+          {kept && <p className="f-kept"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>{kept}{entry.keptAt ? <time dateTime={entry.keptAt}> · {fmtDay(entry.keptAt)}, {fmtTime(entry.keptAt)}</time> : null}</p>}
           {entry.voice && <VoiceNote key={entry.voice.file} voice={entry.voice} onRemove={onWeb ? undefined : dropVoice} />}
           {(entry.kind === 'decision' || entry.pivot || alt) && <>
             <label className="f-label">Also considered</label>

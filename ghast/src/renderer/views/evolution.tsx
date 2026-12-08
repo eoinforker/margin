@@ -1,20 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { directionsOf, reasonsBetween } from '../../core/directions';
 import { Thread } from '../../core/sense';
-import { Entry, displayTitle } from '../../core/types';
+import { Entry, ProjectMeta, displayTitle } from '../../core/types';
 import { fmtDay, media } from '../api';
 import { Empty } from '../parts';
+import { DirectionsStage, Reasons } from './decisions';
 
 interface Box { x: number; y: number; w: number; h: number } // 0…1 of the picture
 
 /**
- * How one thing changed. Pick a thread, then either wipe between two
- * versions, or point at a detail and follow just that part through
- * every version.
+ * How one thing changed, as a diff of reasons. Pick a thread, then either wipe between two versions, or point at a
+ * detail and follow just that part through every version; under it, every why kept between the two, in order. Or
+ * pick two directions of the project and see each as it last was, with every reason on each.
  */
-export function Evolution({ threads, active, setActive, onOpen }: { threads: Thread[]; active: string | null; setActive: (id: string) => void; onOpen: (id: string) => void }) {
+export function Evolution({ threads, active, setActive, onOpen, meta, entries }: { threads: Thread[]; active: string | null; setActive: (id: string) => void; onOpen: (id: string) => void; meta?: ProjectMeta; entries?: Entry[] }) {
   const withPics = useMemo(() => threads.filter(t => t.entries.filter(e => e.imageFile).length >= 2), [threads]);
-  const thread = withPics.find(t => t.id === active) ?? withPics[0];
-  if (!thread) {
+  const dirs = directionsOf(meta);
+  // Two directions are asked for as "dirs:<a>:<b>"; the first two the project has, by default.
+  const pair = active?.startsWith('dirs:') ? active.split(':').slice(1, 3) : null;
+  const thread = pair ? undefined : withPics.find(t => t.id === active) ?? withPics[0];
+  const firstPair = dirs.length >= 2 ? `dirs:${dirs[dirs.length - 2].id}:${dirs[dirs.length - 1].id}` : null;
+  if (!thread && !(pair && meta && entries)) {
+    if (firstPair && meta && entries) return <Evolution threads={threads} active={firstPair} setActive={setActive} onOpen={onOpen} meta={meta} entries={entries} />;
     return <Empty title="Nothing has a second version yet" mood="curious">
       <p>When you capture the same Figma frame, page or file again, or name captures alike (“Card v1”, “Card v2”), Ghast lines the versions up here.</p>
     </Empty>;
@@ -22,20 +29,28 @@ export function Evolution({ threads, active, setActive, onOpen }: { threads: Thr
   return (
     <div className="evo">
       <nav className="evo-list">
-        <h4>What evolved</h4>
+        {firstPair && <>
+          <h4>Directions</h4>
+          <button className={pair ? 'on' : ''} onClick={() => setActive(firstPair)}>
+            <span className="t">Compare two directions</span>
+            <span className="m">{dirs.length} directions · side by side, with their reasons</span>
+          </button>
+        </>}
+        {withPics.length > 0 && <h4>What evolved</h4>}
         {withPics.map(t => (
-          <button key={t.id} className={t.id === thread.id ? 'on' : ''} onClick={() => setActive(t.id)}>
+          <button key={t.id} className={t.id === thread?.id ? 'on' : ''} onClick={() => setActive(t.id)}>
             <span className="t">{t.title}</span>
             <span className="m">{t.entries.length} versions · {fmtDay(t.entries[0].createdAt)} → {fmtDay(t.entries[t.entries.length - 1].createdAt)}</span>
           </button>
         ))}
       </nav>
-      <ThreadStage key={thread.id} thread={thread} onOpen={onOpen} />
+      {pair && meta && entries ? <DirectionsStage meta={meta} entries={entries} a={pair[0]} b={pair[1]} setPair={(a, b) => setActive(`dirs:${a}:${b}`)} onOpen={onOpen} />
+        : thread && <ThreadStage key={thread.id} thread={thread} onOpen={onOpen} meta={meta} entries={entries} />}
     </div>
   );
 }
 
-function ThreadStage({ thread, onOpen }: { thread: Thread; onOpen: (id: string) => void }) {
+function ThreadStage({ thread, onOpen, meta, entries }: { thread: Thread; onOpen: (id: string) => void; meta?: ProjectMeta; entries?: Entry[] }) {
   const versions = useMemo(() => thread.entries.filter(e => e.imageFile), [thread]);
   const [a, setA] = useState(0);
   const [b, setB] = useState(versions.length - 1);
@@ -99,6 +114,10 @@ function ThreadStage({ thread, onOpen }: { thread: Thread; onOpen: (id: string) 
         </div>
       )}
       {mode !== 'detail' && mode !== 'side' && <div className="evo-words">{[A, B].filter(Boolean).map(e => <Words key={e.id} e={e} />)}</div>}
+      {meta && entries && A && B && A.id !== B.id && <section className="evo-between" aria-label="Every why in between">
+        <span className="f-label">Every why in between, {fmtDay(A.createdAt)} → {fmtDay(B.createdAt)}</span>
+        <Reasons steps={reasonsBetween(meta, entries, A.id, B.id)} onOpen={onOpen} empty="No reason was kept between these two. What changed is in the pictures only." />
+      </section>}
     </div>
   );
 }

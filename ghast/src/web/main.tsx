@@ -16,6 +16,7 @@ import '../renderer/chrome.css';
 import '../renderer/rewards.css';
 import '../renderer/media.css';
 import '../renderer/cover.css';
+import '../renderer/directions.css';
 import './web.css';
 import { detectURL } from '../core/detect';
 import { App } from '../renderer/app';

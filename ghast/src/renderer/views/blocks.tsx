@@ -8,6 +8,7 @@ import { OnComputer } from '../web';
 import { Block, Empty, Icon, I, Scene, press } from '../parts';
 import { Near, chunks } from '../near';
 import { marks, useMarks, useShown } from '../selection';
+import { DirectionBar } from './decisions';
 
 export interface ViewOptions { layout: 'grid' | 'mood' | 'list'; sort: 'new' | 'old'; show: 'all' | 'key' | 'nowhy' | 'fav' | 'auto'; whys: boolean }
 export const DEFAULT_VIEW: ViewOptions = { layout: 'grid', sort: 'new', show: 'all', whys: true };
@@ -107,10 +108,10 @@ export function BlockList({ list, view, threadSize, onOpen, onMenu }: {
  * A project's front page, set out like a channel: what it is, where it
  * comes from, what it connects to, then every block in an even grid.
  */
-export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onMenu, onThemes, onSources, onAdd, gesture }: {
+export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onMenu, onThemes, onDecisions, toast, onSources, onAdd, gesture }: {
   meta: ProjectMeta; entries: Entry[]; threads: Thread[]; saved?: ThemeBoard; view: ViewOptions; query: string;
   onOpen: (id: string, e: React.MouseEvent) => void; onMenu: (id: string, e: React.MouseEvent) => void;
-  onThemes: () => void; onSources: () => void; onAdd: (what: 'note' | 'link') => void; gesture: string;
+  onThemes: () => void; onDecisions?: () => void; toast?: (t: string) => void; onSources: () => void; onAdd: (what: 'note' | 'link') => void; gesture: string;
 }) {
   const list = useMemo(() => applyView(entries, view, query), [entries, view, query]);
   const board = useMemo(() => reconcileBoard(saved, entries), [saved, entries]);
@@ -147,6 +148,7 @@ export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onM
             : <p className="about none">Groups form on the map as the project fills in. <button className="link" onClick={onThemes}>Open the map</button></p>}
         </section>
       </div>
+      {onDecisions && toast && <DirectionBar meta={meta} entries={entries} onDecisions={onDecisions} toast={toast} />}
       {query.trim() && <p className="tl-count">{list.length} of {entries.length} match “{query.trim()}”</p>}
       {list.length ? <BlockList list={list} view={view} threadSize={threadSize} onOpen={onOpen} onMenu={onMenu} />
         : <Empty title="Nothing matches" mood="curious"><p className="quiet">Try fewer words, or change what the view shows.</p></Empty>}

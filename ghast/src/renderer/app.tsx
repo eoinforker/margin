@@ -20,6 +20,7 @@ import { selection, useSelection } from './selection';
 import { AskState, AskView } from './views/ask';
 import { Blocks, DEFAULT_VIEW, ViewOptions } from './views/blocks';
 import { Evolution } from './views/evolution';
+import { CommitButton, Decisions } from './views/decisions';
 import { Home, LibView } from './views/home';
 import { LookBack } from './views/lookback';
 import { Where } from './views/people';
@@ -34,9 +35,9 @@ import { MemoryPage } from './views/memory';
 import { Themes } from './views/themes';
 import { Timeline } from './views/timeline';
 
-type Tab = 'blocks' | 'timeline' | 'evolution' | 'themes' | 'lookback' | 'tell';
+type Tab = 'blocks' | 'timeline' | 'evolution' | 'decisions' | 'themes' | 'lookback' | 'tell';
 const TABS: { id: Tab; name: string }[] = [
-  { id: 'blocks', name: 'Blocks' }, { id: 'timeline', name: 'Timeline' }, { id: 'evolution', name: 'Evolution' },
+  { id: 'blocks', name: 'Blocks' }, { id: 'timeline', name: 'Timeline' }, { id: 'evolution', name: 'Evolution' }, { id: 'decisions', name: 'Decisions' },
   { id: 'themes', name: 'Themes' }, { id: 'lookback', name: 'Look back' }, { id: 'tell', name: 'Tell' },
 ];
 const LIB: { id: LibView; name: string }[] = [{ id: 'projects', name: 'Projects' }, { id: 'rooms', name: 'Rooms' }, { id: 'people', name: 'People' }, { id: 'blocks', name: 'Everything' }, { id: 'lines', name: 'Throughlines' }, { id: 'seasons', name: 'Seasons' }];
@@ -133,7 +134,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'f') { e.preventDefault(); setFocus(null); setAsked(null); setTimeout(() => search.current?.focus(), 30); }
       if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); setPop(null); setMenu(null); setSettings(true); return; }
       if (layered()) return; // a menu or popover is open: its keys are its own
-      if (!typing && !focus && !e.metaKey && !e.ctrlKey && e.key >= '1' && e.key <= '6') { setAsked(null); setView('project'); setTab(TABS[Number(e.key) - 1].id); }
+      if (!typing && !focus && !e.metaKey && !e.ctrlKey && e.key >= '1' && e.key <= '7') { setAsked(null); setView('project'); setTab(TABS[Number(e.key) - 1].id); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -450,9 +451,10 @@ export function App({ initialRoute }: { initialRoute: string }) {
           <div className="content" key={current + tab}>
             {band}
             {tab === 'blocks' && <Blocks meta={meta} entries={entries} threads={threads} saved={state.themes[current]} view={opts} query={query} onOpen={openEntry} onMenu={openMenu}
-              onThemes={() => setTab('themes')} onSources={() => setSheet('project')} onAdd={w => { setDraft(''); setPop(w); }} gesture={state.gesture} />}
+              onThemes={() => setTab('themes')} onDecisions={() => setTab('decisions')} toast={toast} onSources={() => setSheet('project')} onAdd={w => { setDraft(''); setPop(w); }} gesture={state.gesture} />}
             {tab === 'timeline' && <Timeline entries={entries} zoom={zoom} setZoom={setZoom} query={query} onOpen={openEntry} gesture={state.gesture} />}
-            {tab === 'evolution' && <Evolution threads={threads} active={thread} setActive={setThread} onOpen={id => setFocus(id)} />}
+            {tab === 'evolution' && <Evolution threads={threads} active={thread} setActive={setThread} onOpen={id => setFocus(id)} meta={meta} entries={entries} />}
+            {tab === 'decisions' && <Decisions meta={meta} entries={entries} frame={state.settings.frame} onOpen={id => setFocus(id)} onCompare={(a, b) => { setThread(`dirs:${a}:${b}`); setTab('evolution'); }} toast={toast} />}
             {tab === 'themes' && <Themes project={current} entries={entries} saved={state.themes[current]} onOpen={openEntry} did={did} onRemove={removeIDs} />}
             {tab === 'lookback' && <LookBack entries={entries} all={state.entries} example={!!meta.example} onOpen={id => setFocus(id)} toast={toast} />}
             {tab === 'tell' && <Tell project={current} entries={entries} onOpen={id => setFocus(id)} toast={toast} lens={lens} setLens={setLens} />}
@@ -589,6 +591,7 @@ function SelBar({ current, projects, rooms, room, toast, onMove, onConnect, onTa
     <div className="selbar" role="toolbar" aria-label="Selection">
       <b aria-live="polite">{ids.length} selected</b>
       <button title="Copy for agent" onClick={async () => { await call('copyContext', current, ids); toast(`${ids.length} copied for your agent`); }}><Icon d={I.agent} /><span>Copy for agent</span></button>
+      <CommitButton ids={ids} toast={toast} />
       <button title="Favourite" onClick={() => { call('updateMany', ids, { favorite: true }); selection.clear(); }}><Icon d={I.star} /><span>Favourite</span></button>
       <Choose up icon={I.folder} label="Move to a project" title="Move to…" options={projects.map(n => [n, n] as const)} set={n => onMove(ids, n)} />
       {rooms.some(r => r.id !== room?.id) && <Choose up icon={I.arrow} label="Connect to a room" title="Connect to…" options={rooms.filter(r => r.id !== room?.id).map(r => [r.id, r.title] as const)} set={id => { onConnect(ids, id); selection.clear(); }} />}
