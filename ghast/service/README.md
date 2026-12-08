@@ -26,16 +26,23 @@ development and tests.
 
 `npm test` covers the handler; `npm run e2e:service` drives the app against it.
 
-## Deploy to Cloudflare
+## Where it runs
+
+Deployed on Cloudflare Workers at https://ghast.eoinfr7.workers.dev, with a D1
+database (`ghast`) and, because R2 is not switched on for the account yet,
+pictures in a Workers KV namespace (`ghast-files`). The Worker accepts either;
+`wrangler.toml` says how to move to R2.
+
+To deploy a change:
 
     cd service
-    npx wrangler d1 create ghast                 # paste database_id into wrangler.toml
-    npx wrangler r2 bucket create ghast-files
-    npx wrangler d1 execute ghast --remote --file=schema.sql
     npx wrangler deploy
 
-Then give the app the address: set `GHAST_SERVICE`, or type it into the
-sign-in sheet once.
+After a schema change, apply it first:
+
+    npx wrangler d1 execute ghast --remote --file=schema.sql
+
+The app uses this address by default; `GHAST_SERVICE` overrides it.
 
 ## Not there yet
 

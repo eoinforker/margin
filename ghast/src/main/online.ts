@@ -13,6 +13,9 @@ import { Entry, KIND_LABEL, displayTitle, newEntry } from '../core/types';
 export interface Account { url: string; handle: string; name: string }
 export interface RemoteBlock { id: string; title: string; why: string; kind: string; body: string; link: string; project: string; madeAt: string; file: string; w?: number; h?: number; via?: { handle: string; slug: string; id: string } }
 
+/** Where the Ghast service lives. Tests never reach it: they run their own copy. */
+const SERVICE = 'https://ghast.eoinfr7.workers.dev';
+
 const TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
 const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
 const clean = (url: string) => { const u = new URL(/^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`); return u.origin; };
@@ -25,7 +28,7 @@ export class Online {
     const s = this.archive.settings.service;
     return s?.token ? { url: s.url, handle: s.handle, name: s.name ?? s.handle } : null;
   }
-  get defaultURL(): string { return process.env.GHAST_SERVICE || this.archive.settings.service?.url || ''; }
+  get defaultURL(): string { return process.env.GHAST_SERVICE || this.archive.settings.service?.url || (process.env.GHAST_TEST ? '' : SERVICE); }
 
   private token(): string | null {
     const t = this.archive.settings.service?.token;
