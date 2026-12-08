@@ -92,7 +92,8 @@ function Asking({ entries, all, onOpen, toast, onBack }: { entries: Entry[]; all
           <button className={scope === 'week' ? 'on' : ''} onClick={() => setScope('week')}>The last week</button>
           <button className={scope === 'all' ? 'on' : ''} onClick={() => setScope('all')}>Whole project</button>
         </div>
-        <p className="lb-stats">{stats.n} moments · {stats.hand} by you · {stats.why} with a why{done ? ` · ${done} answered just now` : ''}</p>
+        {/* What the stretch holds, while there are questions; once caught up, the keepsake says it without numbers. */}
+        {q && <p className="lb-stats">{stats.n} moments · {stats.hand} by you · {stats.why} with a why</p>}
       </header>
 
       {!q ? (

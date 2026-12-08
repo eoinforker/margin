@@ -348,6 +348,7 @@ function Stage({ step, name, live, blocks, target, draft, landed, mode, mood }: 
           {!blocks.length && <div className="ob-slot">The first block lands here</div>}
         </div>
       )}
+      {step === 'ready' && blocks.some(hasWhy) && <p className="ob-draft ob-ready-why">{blocks.find(hasWhy)!.rationale.trim()}</p>}
       <div className={`ob-ghost ${mood === 'curious' && step !== 'name' ? 'left' : ''}`}><Ghost size={240} mood={mood} float={step === 'hello'} /></div>
     </aside>
   );

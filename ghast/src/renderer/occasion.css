@@ -302,8 +302,8 @@
 
 /* ——— Caught up: a keepsake card ——— */
 
-.cheer.keepsake-moment { position: relative; display: grid; justify-items: center; text-align: center; margin: 3vh auto 0; max-width: 560px; }
-.keepsake { width: min(380px, 80vw); margin: 0 0 30px; animation: keepsake .9s var(--spring-soft) both; }
+.cheer.keepsake-moment { position: relative; display: grid; justify-items: center; text-align: center; margin: 0 auto; max-width: 560px; }
+.keepsake { width: min(320px, 80vw); margin: 0 0 30px; animation: keepsake .9s var(--spring-soft) both; }
 .keepsake .ks-art { aspect-ratio: 3 / 4; border-radius: 26px; box-shadow: var(--sh-3), inset 0 1px 0 rgba(255, 255, 255, .3); }
 .keepsake .ks-art::after { display: none; }
 .keepsake .cc-stack img { width: 56%; top: 36%; }
@@ -481,3 +481,4 @@
 .lb-stats { font: 400 11.5px var(--mono); color: var(--ink3); }
 .q-ask h2 { font: 500 32px/1.12 var(--display); letter-spacing: -.02em; }
 .evo-stage h2, .tell-main h2 { font-size: 40px; letter-spacing: -.026em; }
+.ob-ready-why { position: relative; z-index: 2; max-width: 30ch; margin: 34px 0 0 4px; text-align: left; font-size: 26px; animation: ob-in .9s var(--ease) .3s backwards; }
