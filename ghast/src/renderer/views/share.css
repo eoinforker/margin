@@ -33,3 +33,6 @@
 .sh-agents { display: grid; gap: 10px; }
 .sh-agents .seg { justify-self: start; }
 .sh-agents .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.sh > * { min-width: 0; }
+.sh-agents .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.sh-agents .seg button { flex: none; }

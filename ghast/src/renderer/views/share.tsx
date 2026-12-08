@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AppState, call } from '../api';
 import { Icon, I } from '../parts';
 import { Sheet } from './sheets';
@@ -41,7 +42,9 @@ export function ShareSheet({ state, what, title, how, url, busy, setHow, team, a
   const mayShare = (useTeams(state) ?? []).some(t => can(t.role, 'share'));
   const pick = (h: How) => { if (h === how || busy) return; if (h !== 'private' && !state.account) { onClose(); return onAccount(); } setHow(h); };
   const bare = url?.replace(/^https?:\/\//, '');
-  return (
+  // Drawn at the window's root, whatever opened it: a sheet inside a page's sticky bar or a view fading in would sit
+  // under the add button and the dock.
+  return createPortal(
     <Sheet title={`Share ${title}`} onClose={onClose}>
       <div className="sh">
         <p className="sh-who" role="status"><Icon d={how === 'public' ? I.globe : how === 'link' ? I.link : teams.length ? I.people : I.lock} size={18} />{whoCanSee(what, how, teams)}</p>
@@ -75,6 +78,5 @@ export function ShareSheet({ state, what, title, how, url, busy, setHow, team, a
           {agents}
         </section>
       </div>
-    </Sheet>
-  );
+    </Sheet>, document.querySelector('.app') ?? document.body);
 }

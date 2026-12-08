@@ -40,10 +40,10 @@
 /* How much Ghast does on its own: three choices side by side, chosen the way a reach is chosen in the sharing sheet
    (a pale fill and the accent dot), not three ruled rows with ink radios. */
 .set-main .modes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 18px; }
-.set-main .modes button { grid-template-columns: minmax(0, 1fr) 16px; grid-template-areas: "b i" "s s"; align-items: start; gap: 6px 10px; padding: 14px 14px 16px; border: 0; border-radius: var(--r); text-align: left; box-shadow: inset 0 0 0 1px var(--line); transition: background-color var(--t-quick) var(--ease), color var(--t-quick) var(--ease), box-shadow var(--t-quick) var(--ease); }
+.set-main .modes button { grid-template-columns: minmax(0, 1fr) 16px; grid-template-rows: auto 1fr; grid-template-areas: "b i" "s s"; align-items: center; align-content: start; gap: 6px 10px; padding: 14px 14px 16px; border: 0; border-radius: var(--r); text-align: left; box-shadow: inset 0 0 0 1px var(--line); transition: background-color var(--t-quick) var(--ease), color var(--t-quick) var(--ease), box-shadow var(--t-quick) var(--ease); }
 .set-main .modes button b { grid-area: b; font-size: 14px; }
 .set-main .modes button i { grid-area: i; align-self: center; width: 16px; height: 16px; box-shadow: inset 0 0 0 1.5px var(--edge); background: none; }
-.set-main .modes button span { grid-area: s; }
+.set-main .modes button span { grid-area: s; align-self: start; }
 @media (hover: hover) and (pointer: fine) { .set-main .modes button:hover { box-shadow: inset 0 0 0 1px var(--ink3); } .set-main .modes button:hover i { box-shadow: inset 0 0 0 1.5px var(--ink3); } }
 .set-main .modes button:active { background: var(--fill2); }
 .set-main .modes button.on { background: var(--fill); box-shadow: none; }

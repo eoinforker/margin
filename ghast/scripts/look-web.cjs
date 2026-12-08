@@ -87,6 +87,15 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   else { await page.locator('.dock .proj').click(); await page.locator('.side-list .side-item', { hasText: 'Umbrella' }).click(); }
   await page.locator('.tools .icon[aria-label="Project"]').click().catch(() => {}); await shot('19-project-sheet'); await page.keyboard.press('Escape');
 
+  // Search as a page, the one sharing sheet, the Standards view, and Settings as a phone has it.
+  await page.keyboard.press('Control+k'); await page.waitForSelector('.palette'); await page.keyboard.type('type'); await page.keyboard.press('Shift+Enter'); await page.waitForSelector('.find'); await shot('20-search'); await page.keyboard.press('Escape');
+  await tab('Standards'); await page.waitForSelector('.std'); await shot('22-standards');
+  await page.locator('.std-publish').click(); await page.waitForSelector('.sh-reach'); await shot('22-standards-share'); await page.keyboard.press('Escape');
+  await page.locator('.dock .lib').click(); await tab('Rooms'); await page.locator('.room-card, [data-drop^="room:"]').first().click().catch(() => {});
+  await page.locator('.room .share-btn').click(); await page.waitForSelector('.sh-reach'); await shot('21-room-share'); await page.keyboard.press('Escape');
+  if (phone) { await page.locator('.dock .me').click(); await page.locator('.me-menu .pop-row', { hasText: 'Settings' }).click(); await page.waitForSelector('.settings'); await shot('23-settings');
+    await page.locator('.set-nav button').nth(1).click(); await shot('23-settings-page'); await page.keyboard.press('Escape'); }
+
   if (errors.length) { console.log('Console errors:\n' + [...new Set(errors)].join('\n')); process.exitCode = 1; }
   console.log(`Screenshots in ${out} at ${W}x${H}${night ? ', dark' : ''}`);
   await browser.close(); server.kill();
