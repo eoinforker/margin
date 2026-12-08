@@ -14,19 +14,15 @@ import { ShareToTeam, TeamSpaces } from './team';
 
 export type LibView = 'projects' | 'rooms' | 'people' | 'blocks' | 'lines' | 'seasons';
 
-const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Good night.' : h < 12 ? 'Good morning.' : h < 18 ? 'Good afternoon.' : 'Good evening.'; };
-
 /** A room as a cover on the shelf. */
 function roomCard(r: Room, entries: Entry[], open: () => void) {
   const list = roomEntries(r, entries), face = roomFace(r, entries);
   return (
     <div className="chan" key={r.id}>
       <button className="chan-card cover-card room-card" data-drop={`room:${r.id}`} onClick={open}>
-        <CoverArt seed={r.title} files={face.map(e => e.imageFile!).filter(Boolean)} theme={r.look}>
-          {r.pub && <span className="pub">{r.pub.how === 'link' ? 'By link' : 'Public'}</span>}
-          <b className="cc-name">{r.title}</b>
-        </CoverArt>
+        <CoverArt seed={r.title} files={face.map(e => e.imageFile!).filter(Boolean)} theme={r.look} />
         <span className="cc-body">
+          <b className="cc-name">{r.title}{r.pub && <span className="pub">{r.pub.how === 'link' ? 'By link' : 'Public'}</span>}</b>
           <span className="cc-meta">{ROOM_KINDS.find(k => k.id === kindOf(r))!.name} · {list.length} block{list.length === 1 ? '' : 's'}</span>
           {!list.length && r.note && <span className="cc-note">{r.note}</span>}
         </span>
@@ -77,17 +73,14 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
   const all = useMemo(() => view === 'blocks' ? applyView(entries, opts, query) : [], [entries, opts, query, view]);
   const plural = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`;
   const looks = useMemo(() => new Map(projects.map(p => [p.name, p.look])), [projects]);
-  // Every project is a cover: its colours drawn from its own latest pictures, the pictures laid on it, its name under it.
-  const chan = (s: typeof stats[number], peek = false) => (
+  // Every project is a cover: its own latest pictures edge to edge on the colour they give, its name under it.
+  const chan = (s: typeof stats[number]) => (
     <div className="chan" key={s.name}>
       <button className={`chan-card cover-card ${examples.has(s.name) ? 'ex' : ''}`} data-drop={`project:${s.name}`} onClick={() => onProject(s.name)}>
-        <CoverArt seed={s.name} files={(recent.get(s.name) ?? []).map(e => e.imageFile!)} theme={looks.get(s.name)} picture={covers.get(s.name)}>
-          {examples.has(s.name) && <span className="ex-tag">Example</span>}
-          {peek && <span className="cc-peek" aria-hidden><Ghost size={34} mood="happy" /></span>}
-          <b className="cc-name">{s.name}</b>
-        </CoverArt>
+        <CoverArt seed={s.name} files={(recent.get(s.name) ?? []).map(e => e.imageFile!)} theme={looks.get(s.name)} picture={covers.get(s.name)} />
         <span className="cc-body">
-          <span className="cc-meta">{s.count ? `${plural(s.count, 'block')} · ${s.whys} with a why` : 'Nothing kept here yet'}</span>
+          <b className="cc-name">{s.name}{examples.has(s.name) && <span className="ex-tag">Example</span>}</b>
+          <span className="cc-meta">{s.count ? `${plural(s.count, 'block')} · ${s.whys} with a why` : 'Empty'}</span>
           {s.count > 0 && <span className="cc-when">{fmtDay(s.from!) === fmtDay(s.to!) ? fmtDay(s.from!) : `${fmtDay(s.from!)} – ${fmtDay(s.to!)}`}</span>}
           {!!s.themes.length && <em>{s.themes.slice(0, 3).join(' · ')}</em>}
         </span>
@@ -98,9 +91,9 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
 
   return (
     <div className="home">
-      {/* A shelf, not a dashboard: a greeting in the serif, and what keeps coming back said once, as a pull-quote, when there is any. */}
+      {/* A shelf, not a dashboard: what it is and how much is on it, and what keeps coming back, said once, when there is any. */}
       {view === 'projects' && <header className="shelf-head">
-        <h2 className="greet">{greeting()}{yours.length || rooms.length ? <> <span>{plural(live.length || yours.length, 'project')}{rooms.length ? `, ${plural(rooms.length, 'room')}` : ''}.</span></> : <> <span>Your library starts here.</span></>}</h2>
+        <h2 className="greet">Library <span>{yours.length || rooms.length ? `${plural(live.length || yours.length, 'project')}${rooms.length ? `, ${plural(rooms.length, 'room')}` : ''}` : 'Nothing of yours yet'}</span></h2>
         {lines.length > 0 && <button className="pull" onClick={() => { setTerm(lines[0].term); setView('lines'); }}>
           <span className="pull-k">Keeps coming back</span>
           <span className="pull-q">“{lines[0].term}”</span>
@@ -110,11 +103,12 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
 
       {view === 'projects' && (
         <section className="chans">
-          {yours.map((s, i) => chan(s, i === 0))}
+          {yours.map(s => chan(s))}
           {onTeam && <TeamSpaces state={state} onOpen={onTeam} />}
           {shipped.length > 0 && <div className="ex-band" role="group" aria-label="Example projects">
             <span className="f-label">Examples</span>
-            <p>To look around in. Not your work, and never counted.</p>            <button className="btn" onClick={onRemoveExamples}>Remove the examples</button>
+            <p>To look around in. Not your work, and never counted.</p>
+            <button className="btn" onClick={onRemoveExamples}>Remove the examples</button>
           </div>}
           {shipped.map(s => chan(s))}
         </section>

@@ -156,30 +156,28 @@ export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onM
 /** An empty project: most of its history already exists somewhere, so offer to bring it. */
 export function Start({ project, onSources, onAdd, gesture }: { project: string; onSources: () => void; onAdd: (what: 'note' | 'link') => void; gesture: string }) {
   const pick = (method: string) => () => call(method, project);
-  // The three doors anyone has, each a small cover of its own; on a computer, the past it can bring in sits under them.
+  // What anyone can do, as plain rows; on a computer, the past it can bring in sits under them.
   const doors = (
     <div className="tiles doors">
-      <button className="door d-garden" onClick={pick('pickFiles')}><span className="door-ic"><Icon d={I.clip} size={20} /></span><b>{onWeb ? 'Pictures and files' : 'Files from your computer'}</b><span>Drop them here, too</span></button>
-      <button className="door d-clay" onClick={() => onAdd('note')}><span className="door-ic"><Icon d={I.note} size={20} /></span><b>Write a note</b><span>A thought, a reason</span></button>
-      <button className="door d-sky" onClick={() => onAdd('link')}><span className="door-ic"><Icon d={I.link} size={20} /></span><b>Paste a link</b><span>A reference, a page</span></button>
+      <button className="door" onClick={pick('pickFiles')}><Icon d={I.clip} size={16} /><b>{onWeb ? 'Add pictures or files' : 'Add files'}</b><span>or drop them anywhere on the page</span></button>
+      <button className="door" onClick={() => onAdd('note')}><Icon d={I.note} size={16} /><b>Write a note</b></button>
+      <button className="door" onClick={() => onAdd('link')}><Icon d={I.link} size={16} /><b>Paste a link</b></button>
     </div>
   );
   // In a browser there is no repository, folder or screen to reach: what can be brought is what the person hands over.
   if (onWeb) return (
     <div className="start">
-      <h2>{project}, ready when you are.</h2>
-      <p>Bring a few pictures in, or write the first thing down.</p>
+      <h2>Nothing in {project} yet</h2>
       {doors}
-      <p className="quiet">Or drop files on the page, or paste a picture, a link or some words.</p>
+      <p className="quiet">A picture, a link or some words can also be pasted.</p>
       <OnComputer>Capturing the screen, a git history, a followed folder and a Figma file’s versions come in through Ghast on a computer, and appear here.</OnComputer>
     </div>
   );
   return (
     <div className="start">
-      <h2>{project}, ready when you are.</h2>
-      <p>Bring its history with you. The cover takes its colours from what it holds.</p>
+      <h2>Nothing in {project} yet</h2>
       {doors}
-      <p className="or">Or bring its past in</p>
+      <p className="or">Or bring in what already exists</p>
       <div className="tiles past">
         <button onClick={() => call('shoot')}><Icon d={I.camera} size={16} /><span>Capture <kbd>{gesture}</kbd></span></button>
         <button onClick={pick('pickRepo')}><Icon d={I.git} size={16} /><span>Git history</span></button>
