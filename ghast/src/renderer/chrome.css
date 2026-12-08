@@ -66,8 +66,8 @@ button:disabled { opacity: .45; } .btn.primary:disabled { opacity: .38; }
 @media (prefers-contrast: more) {
   :root { --ink2: color-mix(in srgb, var(--ink) 86%, transparent); --ink3: color-mix(in srgb, var(--ink) 74%, transparent); --line: color-mix(in srgb, var(--ink) 22%, transparent); --edge: color-mix(in srgb, var(--ink) 40%, transparent); }
 }
-/* An answer that only sits near the question is drawn quieter, but its words stay readable. */
-.ask-cell.near .b-pic:has(.b-words) { opacity: .86; } .ask-cell.near .b-words .k { color: var(--ink2); }
+/* An answer that only sits near the question: a picture is drawn quieter; a card of words is left as it is, so its words read at AA on its own colour. */
+.ask-cell.near .b-pic:has(.b-words) { opacity: 1; }
 
 /* The bar in a small window. The pills and the search share what the caption buttons leave: the search gives way
    first, then the pill that opens the palette (its key still does), then the pills tighten. Nothing is ever pushed
