@@ -140,7 +140,7 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 1px 5px; border
 ::view-transition-new(content) { animation: fade-in var(--t-gentle) var(--ease-swap) both; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition { pointer-events: none; }
-@supports not (view-transition-name: none) { .content { animation: fade-in var(--t-gentle) var(--ease-swap); } }
+.content.view-in { animation: fade-in var(--t-gentle) var(--ease-swap); }
 
 .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: var(--r); background: var(--fill); font-size: 12.5px; white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) { .btn:hover { background: var(--fill2); } } .btn.primary { background: var(--ink); color: var(--paper); font-weight: 500; }

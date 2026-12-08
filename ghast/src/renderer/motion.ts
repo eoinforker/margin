@@ -1,26 +1,35 @@
 import { flushSync } from 'react-dom';
 
 // Changing view is a quick crossfade in place (docs/MOTION.md 3.13): the old view leaves in --t-quick while the new one
-// comes in over --t-gentle. Where the browser has View Transitions it draws the crossfade; where it has not, the new
-// view fades in by itself (styles.css). Several changes made in one go (a project, its tab, closing a block) share one
-// crossfade, and nothing waits on it: the new view is there, and takes the pointer, from its first frame.
+// comes in over --t-gentle. Where the browser has View Transitions it draws the crossfade. While one runs, though, the
+// browser gives every click and every hit test to the page itself, so while something is being carried or banded (a
+// drop must land where it is let go) the new view simply fades in instead, ready under the hand from its first frame;
+// so it does where View Transitions are missing. Several changes made in one go (a project, its tab, closing a block)
+// share one crossfade.
 
 type Doc = Document & { startViewTransition?: (update: () => void) => { skipTransition(): void } };
 let queued: (() => void)[] = [];
 
 const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const busy = () => document.body.classList.contains('carrying') || document.body.classList.contains('banding');
+
+/** The new view fades in by itself, with nothing laid over it. */
+function fadeIn() {
+  const view = document.querySelector<HTMLElement>('.main .content, .content');
+  if (!view) return;
+  view.classList.remove('view-in'); void view.offsetWidth; view.classList.add('view-in');
+  view.addEventListener('animationend', () => view.classList.remove('view-in'), { once: true });
+}
 
 /** Makes a change of view, crossfading from the old view to the new one. */
 export function crossfade(change: () => void) {
   const doc = document as Doc;
-  if (!doc.startViewTransition || still() || document.visibilityState !== 'visible') { change(); return; }
+  if (still() || document.visibilityState !== 'visible') { change(); return; }
   queued.push(change);
   if (queued.length > 1) return;
-  try {
-    doc.startViewTransition(() => flushSync(() => { const now = queued; queued = []; now.forEach(f => f()); }));
-  } catch {
-    const now = queued; queued = []; now.forEach(f => f());
-  }
+  const apply = () => flushSync(() => { const now = queued; queued = []; now.forEach(f => f()); });
+  if (!doc.startViewTransition || busy()) { queueMicrotask(() => { apply(); fadeIn(); }); return; }
+  try { doc.startViewTransition(apply); } catch { apply(); fadeIn(); }
 }
 
 /** A state setter that crossfades when the value it is given is new. */
