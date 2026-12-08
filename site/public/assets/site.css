@@ -332,7 +332,7 @@ code { font-family: var(--mono); font-size: .88em; }
   .mani .say { margin-left: 0; margin-right: 0; margin-top: 72px; margin-bottom: 72px; }
   .hero .object { width: 84vw; }
   .hero .object .chip { right: 0; top: auto; bottom: -2%; }
-  .dream .object .chip { right: 52%; top: 2%; }
+  .dream .object .chip { right: auto; left: -12%; top: 0; }
   .plans { grid-template-columns: 1fr; }
   .foot-top { grid-template-columns: auto 1fr; }
   .foot-word { display: none; }

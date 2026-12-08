@@ -12,4 +12,6 @@ Open `site/lab/index.html` from a local server at the repository root (it reads 
   6. How it works: steps swap the real app picture with a View Transition.
   7. A real number counts up once (the example project's captures).
 
+`more.html` has the rest: the lettered definition with a blank, search that types a real reason and finds the capture, a marquee of real reasons, the Directions accordion that swaps the picture, the film in a lightbox, and the theme picker with the type line. See `site/COOKBOOK.md` for every element taken apart.
+
 Pick a headline face, a statement face and the motions to keep; they then go into `site/` and the app's tokens.
