@@ -221,6 +221,7 @@ export function createMemory(d: MemoryDeps) {
       if (a === 'why' && !b) return read(t, 'why', q('project'), tool('why_was', { project: q('project'), what: q('what') || q('q') }));
       if (a === 'directions' && !b) return read(t, 'directions', q('project'), tool('list_directions', { project: q('project') }));
       if (a === 'decision-log' && !b) return read(t, 'decision-log', q('project'), tool('get_decision_log', { project: q('project') }));
+      if (a === 'standards' && !b) return read(t, 'standards', q('project'), tool('get_standards', { project: q('project') }));
       if (a === 'check' && !b) { const p = await d.body(req); return read(t, 'check', p.project, tool('check_against_memory', { project: p.project, description: p.description })); }
       return fail(404, 'There is nothing at that address.');
     },

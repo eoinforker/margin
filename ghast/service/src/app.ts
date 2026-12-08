@@ -19,6 +19,8 @@ import { createAttest, receiptOf as receiptOfRow } from './attest';
 import { Process, ProcessMarks, VerifyView, WorkItem, badgeSVG, embedPage, processJSON, processPage, verifyPage, workItem } from './process';
 import { VERIFY_SCRIPT } from './verifyscript';
 import { ogPNG } from './og';
+import { standardsPage } from './standards';
+import { Standards, cleanStandards } from '../../src/core/standards';
 import { contentHashes, receiptOut, signerFrom, verifyReceipt, whyText } from '../../src/core/attest';
 import { ProcessBlock, cleanBlockProcess, cleanProjectProcess, trailOf } from '../../src/core/process';
 
@@ -64,8 +66,8 @@ export interface PublicRoom {
   takenDown?: { at: string; reason: string };
   /** A room is public, or reachable only at an address nobody could guess. The address itself is told to its owner alone. */
   visibility?: 'public' | 'link'; linkPath?: string;
-  /** What was shared: a room, or a whole project. */
-  what?: 'room' | 'project';
+  /** What was shared: a room, a whole project, or a person's standards (a room drawn as their standards page). */
+  what?: 'room' | 'project' | 'standards';
   /** A public project whose process its owner chose to show, under Work on their page. */
   work?: boolean;
 }
@@ -467,7 +469,7 @@ export function createApp(env: Env, opts: Options = {}) {
     const last = rows[rows.length - 1];
     return {
       rooms: rows.map(r => ({ handle: r.handle, name: r.name, slug: r.slug, title: r.title, note: r.note, updatedAt: r.updated_at, count: r.count, covers: covers.get(r.id) ?? [],
-        ...(r.what === 'project' ? { what: 'project' as const } : {}),
+        ...(r.what === 'project' || r.what === 'standards' ? { what: r.what as 'project' | 'standards' } : {}),
         ...(own && r.visibility === 'link' ? { visibility: 'link' as const, linkPath: `/s/${r.link}` } : {}),
         ...(r.taken_down_at ? { takenDown: { at: r.taken_down_at, reason: r.taken_down_reason } } : {}) })),
       ids: rows.map(r => r.id), next: more ? cursor(last.updated_at, last.id) : undefined,
@@ -530,6 +532,15 @@ export function createApp(env: Env, opts: Options = {}) {
   async function room(handle: string, slug: string, page?: Page): Promise<PublicRoom | null> {
     const { rooms: [r], ids: [rid] } = await roomsOf(['u.handle = ?', 'r.slug = ?'], [handle, slug], { limit: 1 });
     return r ? withBlocks(r, rid, page) : null;
+  }
+  /** A standards room's document, as this service cleaned and kept it, or null. */
+  async function standardsOf(rid: string): Promise<Standards | null> {
+    const row = await one<{ standards: string }>("SELECT standards FROM rooms WHERE id = ? AND what = 'standards'", rid);
+    return row?.standards ? cleanStandards(parsed(row.standards)) : null;
+  }
+  async function standardsByAddress(handle: string, slug: string): Promise<Standards | null> {
+    const row = await one<{ standards: string }>("SELECT r.standards FROM rooms r JOIN users u ON u.id = r.user_id WHERE u.handle = ? AND r.slug = ? AND r.what = 'standards' AND r.visibility = 'public' AND r.taken_down_at IS NULL", handle, slug);
+    return row?.standards ? cleanStandards(parsed(row.standards)) : null;
   }
   /** A room by the link it was shared with. The link is the whole of the permission: it finds nothing once the room is private, public, or taken down. */
   async function roomByLink(token: string): Promise<{ room: PublicRoom; rid: string } | null> {
@@ -888,7 +899,9 @@ export function createApp(env: Env, opts: Options = {}) {
       const p = await body(req);
       const title = clip(p.title, 120).trim() || fail(400, 'A room needs a name.');
       // Public unless it says otherwise, as it always was. By link: the same room at an address nobody could guess, in no list.
-      const visibility = p.visibility === 'link' ? 'link' : 'public', what = p.what === 'project' ? 'project' : 'room';
+      const visibility = p.visibility === 'link' ? 'link' : 'public', what = p.what === 'project' ? 'project' : p.what === 'standards' ? 'standards' : 'room';
+      // A person's standards: the document, as data this service cleaned. The room's blocks are what it cites.
+      const standards = what === 'standards' ? cleanStandards(p.standards) ?? fail(400, 'Those standards can’t be read.') : null;
       const all: any[] = Array.isArray(p.blocks) ? p.blocks.filter((k: unknown) => k && typeof k === 'object') : [], list = all.slice(0, LIMITS.blocks);
       const hashes = [...new Set<unknown>(list.map(k => k.file).filter(Boolean))];
       const files = hashes.every(h => typeof h === 'string' && HASH.test(h)) ? await filesByHash(hashes as string[]) : new Map();
@@ -910,8 +923,8 @@ export function createApp(env: Env, opts: Options = {}) {
         return { k, bid, file, why, ...(await contentHashes({ block: bid, file: HASH.test(file) ? file : '', why })), process: bp ? JSON.stringify(bp) : '' };
       }));
       await db.batch([
-        db.prepare('INSERT INTO rooms (id, user_id, slug, title, note, created_at, updated_at, visibility, link, what, work, process) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET title = excluded.title, note = excluded.note, updated_at = excluded.updated_at, visibility = excluded.visibility, link = excluded.link, what = excluded.what, work = excluded.work, process = excluded.process')
-          .bind(roomID, user.id, b, title, clip(p.note), existing?.created_at ?? at, at, visibility, link, what, work ? 1 : 0, work ? JSON.stringify(cleanProjectProcess(p.process)) : ''),
+        db.prepare('INSERT INTO rooms (id, user_id, slug, title, note, created_at, updated_at, visibility, link, what, work, process, standards) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET title = excluded.title, note = excluded.note, updated_at = excluded.updated_at, visibility = excluded.visibility, link = excluded.link, what = excluded.what, work = excluded.work, process = excluded.process, standards = excluded.standards')
+          .bind(roomID, user.id, b, title, clip(p.note), existing?.created_at ?? at, at, visibility, link, what, work ? 1 : 0, work ? JSON.stringify(cleanProjectProcess(p.process)) : '', standards ? JSON.stringify(standards) : ''),
         db.prepare('DELETE FROM blocks WHERE room_id = ?').bind(roomID),
         // A public room that becomes link-only leaves its public address saying it is gone; public again, the address is good again.
         visibility === 'public' ? db.prepare('DELETE FROM gone WHERE handle = ? AND slug = ?').bind(user.handle, b)
@@ -928,7 +941,7 @@ export function createApp(env: Env, opts: Options = {}) {
       else await run('DELETE FROM connections WHERE room_id = ? AND seen_at IS NULL', roomID);
       // dropped: blocks past the five hundred a public room holds, so the app can say so.
       return json({ ok: true, handle: user.handle, slug: b, path: link ? `/s/${link}` : `/${user.handle}/${b}`, visibility, count: list.length, ...(all.length > list.length ? { dropped: all.length - list.length } : {}),
-        ...(work ? { work: true, process: `/${user.handle}/${b}/process` } : {}) });
+        ...(work ? { work: true, process: `/${user.handle}/${b}/process` } : {}), ...(standards ? { standards: true } : {}) });
     }
     if (a === 'rooms' && b && m === 'DELETE') {
       const user = await need(req);
@@ -997,6 +1010,7 @@ export function createApp(env: Env, opts: Options = {}) {
     // A room shared by link: read-only, never cached, never indexed, and it sends no referrer, because its address is the permission.
     if (parts[0] === 's' && parts.length === 2 && (m === 'GET' || m === 'HEAD')) {
       const r = await roomByLink(parts[1]);
+      if (r?.room.what === 'standards') { const doc = await standardsOf(r.rid); if (doc) return html(standardsPage(s, r.room, doc, parts[1]), 200, true); }
       return r ? html(linkPage(s, r.room, parts[1]), 200, true) : html(notFoundPage(s), 404);
     }
     if (parts[0] === 'report' && parts[1] === 's' && parts.length === 3 && (m === 'GET' || m === 'POST')) {
@@ -1072,7 +1086,11 @@ export function createApp(env: Env, opts: Options = {}) {
       const p = await profile(parts[0], me, pageOf(url, 60, 100)), kept = p && url.searchParams.get('show') === 'kept' ? await keptBy(p.handle) : null;
       return p ? html(profilePage(mine, p, paged, kept ?? undefined), 200, !!me) : missing(parts[0]);
     }
-    if (parts.length === 2) { const r = await room(parts[0], parts[1]); return r ? html(roomPage(s, r)) : missing(parts[0], parts[1]); }
+    if (parts.length === 2) {
+      const r = await room(parts[0], parts[1]);
+      if (r?.what === 'standards') { const doc = await standardsByAddress(parts[0], parts[1]); if (doc) return html(standardsPage(s, r, doc)); }
+      return r ? html(roomPage(s, r)) : missing(parts[0], parts[1]);
+    }
     // A project's process, and what carries it elsewhere: a card to embed, a badge, the picture its link unfurls as.
     if (parts[2] === 'process' && (parts.length === 3 || parts.length === 4)) {
       const p = await processOf(parts[0], parts[1]);

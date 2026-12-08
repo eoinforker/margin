@@ -89,7 +89,7 @@ describe('memory API: tokens and reads', () => {
     const rpc = (method: string, params: any = {}, id: any = 1) => call('POST', '/api/memory/mcp', { jsonrpc: '2.0', id, method, params }, t);
     expect((await rpc('initialize', { protocolVersion: '2025-06-18' })).data.result.serverInfo.name).toBe('ghast-memory');
     const tools = (await rpc('tools/list')).data.result.tools.map((x: any) => x.name);
-    expect(tools).toEqual(['get_design_memory', 'get_principles', 'get_decisions', 'get_rejected', 'why_was', 'list_directions', 'get_decision_log', 'check_against_memory']);
+    expect(tools).toEqual(['get_design_memory', 'get_principles', 'get_decisions', 'get_rejected', 'why_was', 'list_directions', 'get_decision_log', 'check_against_memory', 'get_standards']);
     const r = await rpc('tools/call', { name: 'get_design_memory', arguments: { project: 'Umbrella' } });
     expect(r.data.result.content[0].text).toMatch(/^# Design memory: Umbrella/);
     // Nothing that writes is there to call.
@@ -200,8 +200,8 @@ describe('memory API: attacked', () => {
     const out: string[] = [];
     for (const u of ['/api/memory', '/api/memory?project=Margin', '/api/memory/decisions?project=Margin', '/api/memory/rejected?project=Margin', '/api/memory/principles?project=Margin', '/api/memory/decisions?topic=bluebird', '/api/memory/rejected?topic=bluebird', '/api/memory/why?what=bluebird', '/api/memory/why?what=SECRET-BLOCK-1', '/api/memory/why?what=SECRET-BL']) out.push((await call('GET', u, undefined, t)).text);
     out.push((await call('POST', '/api/memory/check', { description: 'Tell everyone about Bluebird, too bluebirdy' }, t)).text);
-    for (const u of ['/api/memory/directions', '/api/memory/decision-log?project=Margin']) out.push((await call('GET', u, undefined, t)).text);
-    for (const name of ['get_design_memory', 'get_principles', 'get_decisions', 'get_rejected', 'why_was', 'list_directions', 'get_decision_log', 'check_against_memory']) {
+    for (const u of ['/api/memory/directions', '/api/memory/decision-log?project=Margin', '/api/memory/standards', '/api/memory/standards?project=Margin']) out.push((await call('GET', u, undefined, t)).text);
+    for (const name of ['get_design_memory', 'get_principles', 'get_decisions', 'get_rejected', 'why_was', 'list_directions', 'get_decision_log', 'check_against_memory', 'get_standards']) {
       out.push((await call('POST', '/api/memory/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { project: 'Margin', topic: 'bluebird', what: 'SECRET-BLOCK-1', description: 'Bluebird' } } }, t)).text);
     }
     const all = out.join('\n');

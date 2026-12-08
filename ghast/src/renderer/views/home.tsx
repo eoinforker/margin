@@ -11,7 +11,7 @@ import { People, Where } from './people';
 import { Seasons } from './seasons';
 import { ShareToTeam, TeamSpaces } from './team';
 
-export type LibView = 'projects' | 'rooms' | 'people' | 'blocks' | 'lines' | 'seasons';
+export type LibView = 'projects' | 'rooms' | 'people' | 'blocks' | 'lines' | 'standards' | 'seasons';
 
 /** A room as a cover on the shelf. */
 function roomCard(r: Room, entries: Entry[], open: () => void) {

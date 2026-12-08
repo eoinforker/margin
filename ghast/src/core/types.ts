@@ -206,6 +206,8 @@ export interface ThemeGroup {
   look?: string;
   /** When a room was opened. Rooms from before this was kept have none. */
   at?: string;
+  /** A room that publishes a scope's standards (core/standards.ts): the project's name, or "*" for the whole library. */
+  standards?: string;
 }
 export interface ThemeBoard { groups: ThemeGroup[]; touched?: boolean }
 

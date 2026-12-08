@@ -14,6 +14,7 @@ import { Entry, KIND_LABEL, Shared, byTime, displayTitle, newEntry } from '../co
 import { ProjectProcess, blockProcessOf, projectProcessOf } from '../core/process';
 import { opened, sealed } from './vault';
 import { teamPathOK } from '../core/teams';
+import { Standards, scopeOfRoom, shareableStandards } from '../core/standards';
 
 export interface Account { url: string; handle: string; name: string }
 export interface RemoteBlock { id: string; title: string; why: string; kind: string; body: string; link: string; project: string; madeAt: string; file: string; w?: number; h?: number; via?: { handle: string; slug: string; id: string } }
@@ -196,6 +197,15 @@ export class Online {
   async publish(roomID: string, how?: 'public' | 'link') {
     const room = this.rooms().find(r => r.id === roomID);
     if (!room) throw new Error('That room is gone.');
+    const visibility = how ?? (room.pub?.how === 'link' ? 'link' : 'public');
+    // A room that publishes standards is worked out again as it is sent: the page and its blocks are the standards as they now stand.
+    if (room.standards) {
+      const made = shareableStandards({ entries: this.archive.entries, projects: this.archive.projects, rooms: this.rooms(), edits: this.archive.settings.memory }, scopeOfRoom(room));
+      if ('error' in made) throw trouble(made.error, 'refused');
+      const r = await this.send(room.title, room.note ?? '', made.entries, room.pub?.slug ?? slug(room.title), visibility, 'standards', undefined, made.doc);
+      this.saveRoom(roomID, { pub: r.pub, ids: made.entries.map(e => e.id) });
+      return { ...r, kept: 0 };
+    }
     // A block of a project kept on this computer only stays here, whatever room it sits in.
     const here = new Set(this.archive.projects.filter(p => p.localOnly).map(p => p.name)), all = roomEntries(room, this.archive.entries), list = all.filter(e => !here.has(e.project));
     const r = await this.send(room.title, room.note ?? '', list, room.pub?.slug ?? slug(room.title), how ?? (room.pub?.how === 'link' ? 'link' : 'public'), 'room');
@@ -227,7 +237,7 @@ export class Online {
     if (p) { this.archive.updateProject(name, { pub: undefined }); this.changed(); }
   }
 
-  private async send(title: string, note: string, all: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project', process?: ProjectProcess) {
+  private async send(title: string, note: string, all: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project' | 'standards', process?: ProjectProcess, standards?: Standards) {
     const base = this.base();
     // A block marked never share is never on a shared page.
     const entries = all.filter(e => !e.neverShare);
@@ -257,11 +267,16 @@ export class Online {
       ...(e.via && how === 'public' && e.rationale.trim() ? { said: e.rationale.trim().slice(0, 280) } : {}),
       ...(process ? { process: blockProcessOf(e) } : {}),
     }));
-    const r = await this.req<{ path: string; count: number; dropped?: number; visibility?: string; work?: boolean }>(base, 'PUT', `/api/rooms/${address}`, { title, note, blocks, visibility: how, what, ...(process ? { work: true, process } : {}) });
+    const r = await this.req<{ path: string; count: number; dropped?: number; visibility?: string; work?: boolean; standards?: boolean }>(base, 'PUT', `/api/rooms/${address}`, { title, note, blocks, visibility: how, what, ...(process ? { work: true, process } : {}), ...(standards ? { standards } : {}) });
     // A service from before links existed answers as if it were public, because there it is. Better to say so than to hand over a link that isn't one.
     if (how === 'link' && r.visibility !== 'link') {
       await this.req(base, 'DELETE', `/api/rooms/${address}`).catch(() => {});
       throw trouble('This service can’t share by link yet, so nothing was shared.', 'refused');
+    }
+    // A service from before standards would show only their blocks, as a room. Better to take it down and say so.
+    if (standards && !r.standards) {
+      await this.req(base, 'DELETE', `/api/rooms/${address}`).catch(() => {});
+      throw trouble('This service can’t show standards yet, so nothing was published.', 'refused');
     }
     // A service from before the process record takes the page and leaves its process off. Better to say so than to say it is shown.
     if (process && !r.work) throw trouble('This service can’t show a process yet. The project is shared without it.', 'refused');

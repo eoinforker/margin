@@ -41,6 +41,7 @@ npm run e2e:memory     # design memory: edits, the agent server, a token, the AP
 npm run e2e:directions # version control: two directions, one let go, one chosen, the log and the diff of reasons
 npm run e2e:process    # the verified process: marks written as blocks sync, the public pages, one mark checked by the script
 npm run e2e:teams      # Ghast for teams with three accounts: invite, share, the team's memory, a guest, someone removed
+npm run e2e:standards  # a project as its standards: corrected, exported, read by an agent, published, on a phone
 npm run look           # screenshots of every view into shots/
 npm run look:web       # the same for the browser (node scripts/look-web.cjs <dir> 390x844 dark)
 node scripts/audit.cjs # names, reach and contrast, on every surface (add: dark, 1024x700)
@@ -158,6 +159,9 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 | `test/e2e-web.cjs` | Ghast in Chromium against a local service: sign up, add by note, link, upload, drop and paste, a why, a room made public, the connection lost and found, sign out and in, the desktop app on the same account, Follow and Keep from a public page, and the same archive on a phone. |
 | `test/memory.test.ts` | Design memory as rules: what is learned from the example project and that every claim cites its blocks, the person's edits, never share, checking a proposal, the agent tools, the config to connect an agent, records read as data, and the agent server refusing until allowed. |
 | `test/memory-service.test.ts` | The memory API on the service: tokens, reads, MCP over HTTP, the record of reads, and a section that attacks it (no token, a session, wrong scope, revoked, expired, a new password, another account, never share and struck principles, limits). |
+| `test/standards.test.ts` | Standards as rules: built from the memory with every claim citing its blocks, the person's edits, what is said when thin or empty, what may leave (never share, struck out, a project kept on this computer only, the examples), the room it is published through and never read back as rules, the document as the service keeps it (attacked), Markdown, the printable page, the sheet held to the system, and `get_standards`. |
+| `test/standards-service.test.ts` | A standards room page on the service: kept as data it cleaned, drawn as the standards page with each citation opening its block, by link, a hostile document, and migration 0009. |
+| `test/e2e-standards.cjs` | The example project as its standards: every section, a principle reworded, one pinned, one struck, one written, a capture marked never share, the same on the Memory page, exported, read with `get_standards`, the library's standards, published through the account and read in a browser at a desk and on a phone, light and dark, then made private. |
 | `test/e2e-memory.cjs` | The example project kept as the person's own: its memory built and corrected on the Memory page, the agent server refused then allowed, a token made, the memory read through the HTTP API and MCP over HTTP, the reads shown, the token revoked and refused, and the page in a browser on a phone. |
 | `test/directions.test.ts` | Design version control as rules: a why kept as a commit and several under one, directions opened, switched, merged and abandoned only with a reason, the history and the diff of reasons, the decision log and its pages (escaped), git branches and Figma versions on their directions, an abandoned direction as a dead end in the memory, the two agent tools and what they never give, and directions travelling between two computers with a tampered record read as data. |
 | `test/e2e-directions.cjs` | A project worked in two directions in the built app: captures on each, a why kept on a block's page and on the island, two kept under one why, one let go and one chosen with reasons, the decision log read and exported (Markdown, a page, the studio, Tell), the two compared and the reasons between two versions, a real git branch named for a direction, the agent server's two tools, and the same log on a phone, carried by the private copy. |
@@ -182,7 +186,8 @@ The server is `dist/mcp.js`, run with Electron's own Node. Tools:
 `get_capture`, `how_it_evolved`, `list_rooms`, `get_room` and `add_note`;
 and the design memory, `get_design_memory`, `get_principles`,
 `get_decisions`, `get_rejected`, `why_was` and `check_against_memory`,
-and for version control `list_directions` and `get_decision_log`.
+for version control `list_directions` and `get_decision_log`, and
+`get_standards`, the standards page as one document.
 Every one of them, old and new, answers only while *Agents on this
 computer* is switched on (the Memory page, or Settings, Agents), and every
 call, refused or not, is written down. No tool gives a block marked never
@@ -203,6 +208,15 @@ citing the blocks it came from. The Memory page shows it, per project or
 for everything, to pin, strike out, reword or add to. A cloud agent reads
 it from the account with a memory token (`/api/memory`, or MCP over HTTP
 at `/api/memory/mcp`): see `service/README.md`, "Design memory".
+
+**Standards** (`src/core/standards.ts`) are a project, or the whole
+library, read as its own guidelines: the principles, the palette and type
+in use, the decisions and the dead ends, from the same memory and corrected
+the same way, every line citing its captures. A *Standards* tab beside
+Decisions, and one in the library. It is copied or saved as Markdown,
+opened as a printable page, and published as a room page through the
+account (public or by link), the same look, never with what was struck out
+or marked never share. See ARCHITECTURE.md, "Standards".
 
 To try it by hand:
 

@@ -22,7 +22,7 @@ const SECTIONS = [['principles', 'Principles'], ['decisions', 'Decisions'], ['dr
 type SectionID = typeof SECTIONS[number][0];
 
 /** Reads the colours of kept pictures that have none yet, a few at a time, and keeps them on their blocks (facts about the picture, like what a model saw). */
-function useColours(entries: Entry[]) {
+export function useColours(entries: Entry[]) {
   const busy = useRef(false);
   useEffect(() => {
     if (busy.current || typeof OffscreenCanvas === 'undefined') return;
