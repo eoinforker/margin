@@ -7,8 +7,8 @@
 <meta name="description" content="A plain-language draft of Ghast's privacy policy. What you keep is yours and private by default: on your computer, and privately in your account if you sign in. It is shared only when you choose.">
 
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#fcfbf9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131418" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ghast">
 <meta property="og:title" content="Privacy. What Ghast knows about you.">
@@ -22,29 +22,25 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/newsreader-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="">
 <a class="skip" href="#main">Skip to the page</a>
-<header class="nav">
-  <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="22" height="22" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
-  <nav class="links" aria-label="Site">
-    <a href="/#capture">How it works</a>
-    <a href="/#house">Rooms</a>
-    <a href="/#agents">For agents</a>
-    <a href="/manifesto/">Manifesto</a>
-    <a href="/changelog/">Changelog</a>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="24" height="24" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
+  <nav class="bar-pills" aria-label="Site">
+    <a class="pill" href="/manifesto/">Manifesto</a>
+    <a class="pill go" href="/download/" data-get>Get Ghast</a>
   </nav>
-  <a class="pill ink" href="/download/">Get Ghast</a>
 </header>
 
 <main id="main">
-<div class="page-head room cover-room" style="--mesh: linear-gradient(rgba(12, 13, 16, 0.5), rgba(12, 13, 16, 0.5)), radial-gradient(ellipse 51.3% 71.8% at 90.8% -1.9%, #f5d0b5, #f5d0b500), radial-gradient(ellipse 61% 70.5% at 10.5% 16.8%, #e07a4f, #e07a4f00), radial-gradient(ellipse 62.8% 65.7% at 90.5% 94.4%, #3a1d12, #3a1d1200), linear-gradient(#9a4a2a, #3a1d12); --cover-ink: #ffffff; --glow: #e07a4f; --top: #9a4a2a; --foot: #3a1d12">
-  <span class="label"><i class="dot"></i>Privacy &middot; draft</span>
-  <h1>What Ghast knows. <em>Not much.</em></h1>
-</div>
+<section class="page-hero">
+  <h1>What Ghast knows about you.</h1>
+  <p class="lede">A draft, in plain language, of what is kept, where, and who can see it.</p>
+</section>
 <section class="page">
   <div class="prose">
     <p class="draft"><span class="label">Draft</span><span>This is a plain-language draft, not a finished policy. It has not been reviewed by a lawyer and must be before Ghast is offered to the public. Highlighted gaps are still to be filled in.</span></p>
@@ -102,39 +98,37 @@
 </section>
 </main>
 
-<footer class="foot" data-foot>
+<footer class="foot">
+  <p class="foot-note">Made by a designer who kept losing the why. How it is made is on the <a href="/colophon/">colophon</a>.</p>
   <div class="foot-panel">
     <div class="foot-top">
-      <p class="foot-line">Keep why you designed it that way. <span>Free, open source, yours.</span></p>
-      <span class="foot-btns"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill ink" href="/download/">Get Ghast</a></span>
+      <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="28" height="28" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg></a>
+      <span class="foot-word">Ghast</span>
+      <span class="foot-pills"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill go" href="/download/">Get Ghast</a></span>
     </div>
     <nav class="foot-cols" aria-label="Everything on this site">
-      <div><h2 class="label">Get it</h2><ul>
+      <ul>
         <li><a href="/download/">Mac</a></li>
         <li><a href="/download/">Windows</a></li>
         <li><a href="/download/">Linux</a></li>
-      </ul></div>
-      <div><h2 class="label">The app</h2><ul>
-        <li><a href="/#capture">Capturing</a></li>
-        <li><a href="/#umbrella">An example</a></li>
-        <li><a href="/#project">A project</a></li>
-        <li><a href="/#house">Rooms</a></li>
-        <li><a href="/#agents">For agents</a></li>
-        <li><a href="/#people">Public rooms</a></li>
-      </ul></div>
-      <div><h2 class="label">Ghast</h2><ul>
-        <li><a href="/manifesto/">Manifesto</a></li>
+      </ul>
+      <ul>
+        <li><a href="/pricing/">Pricing</a></li>
         <li><a href="/changelog/">Changelog</a></li>
-        <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
-      </ul></div>
-      <div><h2 class="label">Small print</h2><ul>
         <li><a href="/privacy/">Privacy</a></li>
         <li><a href="/terms/">Terms</a></li>
+      </ul>
+      <ul>
+        <li><a href="/manifesto/">Manifesto</a></li>
         <li><a href="/colophon/">Colophon</a></li>
-      </ul></div>
+        <li><a href="/compare/">How is it different?</a></li>
+      </ul>
+      <ul>
+        <li><a href="https://github.com/eoinforker/margin">GitHub</a></li>
+        <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
+      </ul>
     </nav>
-    <p class="foot-legal"><span>&copy; Ghast 2026</span><span>v0.7.0</span><span>No trackers, no cookies</span><span class="foot-boo">Type &ldquo;boo&rdquo;.</span></p>
-    <div class="foot-giant" aria-hidden="true" data-word><span class="fw-g">G</span><span>h</span><span class="fw-a">a<span class="foot-ghost"><svg class="ghost sleepy" width="120" height="120" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></span></span><span>s</span><span>t</span></div>
+    <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
   </div>
 </footer>
 <script src="/assets/site.js" defer></script>

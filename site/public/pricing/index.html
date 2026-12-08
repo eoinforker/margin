@@ -7,8 +7,8 @@
 <meta name="description" content="Ghast is free, forever, for every individual. Ghast for teams is in free preview: teams can be made and used, nothing is charged and no card is asked for.">
 
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#fcfbf9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131418" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ghast">
 <meta property="og:title" content="Pricing. Free for everyone; teams in preview.">
@@ -22,47 +22,55 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/newsreader-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="">
 <a class="skip" href="#main">Skip to the page</a>
-<header class="nav">
-  <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="22" height="22" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
-  <nav class="links" aria-label="Site">
-    <a href="/#capture">How it works</a>
-    <a href="/#house">Rooms</a>
-    <a href="/#agents">For agents</a>
-    <a href="/manifesto/">Manifesto</a>
-    <a href="/changelog/">Changelog</a>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="24" height="24" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
+  <nav class="bar-pills" aria-label="Site">
+    <a class="pill" href="/manifesto/">Manifesto</a>
+    <a class="pill go" href="/download/" data-get>Get Ghast</a>
   </nav>
-  <a class="pill ink" href="/download/">Get Ghast</a>
 </header>
 
 <main id="main">
-<div class="page-head room cover-room" style="--mesh: linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)), radial-gradient(ellipse 56.2% 66% at 12.7% -3.5%, #c8f169, #c8f16900), radial-gradient(ellipse 70.8% 78.1% at 84.9% 23.1%, #3ddba4, #3ddba400), radial-gradient(ellipse 63.7% 60% at 22.7% 105.6%, #0b3d2e, #0b3d2e00), linear-gradient(#0c7a57, #0b3d2e); --cover-ink: #16171b; --glow: #3ddba4; --top: #0c7a57; --foot: #0b3d2e">
-  <span class="label"><i class="dot"></i>Pricing</span>
-  <h1>Free, for everyone. <em>Teams, in preview.</em></h1>
-  <p class="lede"><span><b>Everything Ghast does for one person is free, and stays free.</b> The only thing Ghast will ever charge for is a team: and while teams are in preview, nothing is charged at all.</span></p>
+<section class="page-hero">
+  <h1>Free, for everyone. Teams are in preview.</h1>
+  <p class="lede">Everything Ghast does for one person is free, and stays free. The only thing Ghast will ever charge for is a team, and while teams are in preview nothing is charged at all.</p>
+</section>
+<div class="plans">
+  <div class="plan">
+    <div><h2>You</h2><span class="price">Free, forever</span></div>
+    <a class="pill go big" href="/download/">Get Ghast</a>
+    <ul>
+      <li>The archive on your computer, and privately in your account</li>
+      <li>The whys, directions and the decision log</li>
+      <li>Design memory for your agents, with tokens you can revoke</li>
+      <li>The verified process</li>
+      <li>Rooms and projects shared by link or publicly</li>
+    </ul>
+  </div>
+  <div class="plan">
+    <div><h2>Teams</h2><span class="price">Free while in preview</span></div>
+    <a class="pill big" href="#preview">What the preview is</a>
+    <ul>
+      <li>A shared space for the projects, rooms and directions its people choose to bring in</li>
+      <li>The team&rsquo;s design memory for its agents</li>
+      <li>Roles and invitations</li>
+      <li>A record of every read, and how long it is kept</li>
+      <li>Single sign-on</li>
+    </ul>
+  </div>
 </div>
 <section class="page">
-  <div class="gets">
-    <div class="get" data-tilt>
-      <div class="get-cover" style="--mesh: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.32) 45%), radial-gradient(ellipse 66.1% 59.2% at 15.5% -15.8%, #c8f169, #c8f16900), radial-gradient(ellipse 60.1% 62.4% at 78.1% 27%, #3ddba4, #3ddba400), radial-gradient(ellipse 73.5% 66.5% at 27.1% 96.7%, #0b3d2e, #0b3d2e00), linear-gradient(#0c7a57, #0b3d2e); --cover-ink: #ffffff; --glow: #3ddba4; --top: #0c7a57; --foot: #0b3d2e"><span class="label">Free, forever</span><h2>You</h2></div>
-      <p>Every individual, with everything: the archive on your computer and privately in your account, the whys, directions and the decision log, design memory for your agents with tokens you can revoke, the verified process, and rooms and projects shared by link or publicly.</p>
-    </div>
-    <div class="get" data-tilt>
-      <div class="get-cover" style="--mesh: linear-gradient(rgba(12, 13, 16, 0) 25%, rgba(12, 13, 16, 0.08) 45%), radial-gradient(ellipse 66.5% 63.2% at 12.4% -16.2%, #e0e7ff, #e0e7ff00), radial-gradient(ellipse 67.3% 72.4% at 72% 15.4%, #60a5fa, #60a5fa00), radial-gradient(ellipse 56% 45.7% at 31.8% 104.8%, #0c1e4a, #0c1e4a00), linear-gradient(#4f46e5, #0c1e4a); --cover-ink: #ffffff; --glow: #60a5fa; --top: #4f46e5; --foot: #0c1e4a"><span class="label">Free while in preview</span><h2>Teams</h2></div>
-      <p>Ghast for teams: a shared space for the projects, rooms and directions its people choose to bring in, the team&rsquo;s design memory for its agents, roles, invitations, a record of every read, how long that record is kept, and single sign-on.</p>
-    </div>
-  </div>
-
   <div class="prose">
     <h2>What being free means</h2>
     <p>Nothing you have as one person is held back to sell to you later: no feature is kept for a paid plan, and there is no trial that ends. The service&rsquo;s limits (how much an account holds, how many pages it shares) are there to stop misuse and are never sold against, and a full account loses nothing.</p>
 
-    <h2>What the teams preview is</h2>
+    <h2 id="preview">What the teams preview is</h2>
     <p>Teams can be made and used now, without paying. No payment provider is connected, so there is no checkout anywhere and no card is asked for. A price has not been set. Before teams cost anything, every team&rsquo;s owner will be told, in words, before anything is charged; individuals stay free either way.</p>
 
     <h2>What a team can see</h2>
@@ -80,39 +88,37 @@
 </section>
 </main>
 
-<footer class="foot" data-foot>
+<footer class="foot">
+  <p class="foot-note">Made by a designer who kept losing the why. How it is made is on the <a href="/colophon/">colophon</a>.</p>
   <div class="foot-panel">
     <div class="foot-top">
-      <p class="foot-line">Keep why you designed it that way. <span>Free, open source, yours.</span></p>
-      <span class="foot-btns"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill ink" href="/download/">Get Ghast</a></span>
+      <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="28" height="28" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg></a>
+      <span class="foot-word">Ghast</span>
+      <span class="foot-pills"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill go" href="/download/">Get Ghast</a></span>
     </div>
     <nav class="foot-cols" aria-label="Everything on this site">
-      <div><h2 class="label">Get it</h2><ul>
+      <ul>
         <li><a href="/download/">Mac</a></li>
         <li><a href="/download/">Windows</a></li>
         <li><a href="/download/">Linux</a></li>
-      </ul></div>
-      <div><h2 class="label">The app</h2><ul>
-        <li><a href="/#capture">Capturing</a></li>
-        <li><a href="/#umbrella">An example</a></li>
-        <li><a href="/#project">A project</a></li>
-        <li><a href="/#house">Rooms</a></li>
-        <li><a href="/#agents">For agents</a></li>
-        <li><a href="/#people">Public rooms</a></li>
-      </ul></div>
-      <div><h2 class="label">Ghast</h2><ul>
-        <li><a href="/manifesto/">Manifesto</a></li>
+      </ul>
+      <ul>
+        <li><a href="/pricing/">Pricing</a></li>
         <li><a href="/changelog/">Changelog</a></li>
-        <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
-      </ul></div>
-      <div><h2 class="label">Small print</h2><ul>
         <li><a href="/privacy/">Privacy</a></li>
         <li><a href="/terms/">Terms</a></li>
+      </ul>
+      <ul>
+        <li><a href="/manifesto/">Manifesto</a></li>
         <li><a href="/colophon/">Colophon</a></li>
-      </ul></div>
+        <li><a href="/compare/">How is it different?</a></li>
+      </ul>
+      <ul>
+        <li><a href="https://github.com/eoinforker/margin">GitHub</a></li>
+        <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
+      </ul>
     </nav>
-    <p class="foot-legal"><span>&copy; Ghast 2026</span><span>v0.7.0</span><span>No trackers, no cookies</span><span class="foot-boo">Type &ldquo;boo&rdquo;.</span></p>
-    <div class="foot-giant" aria-hidden="true" data-word><span class="fw-g">G</span><span>h</span><span class="fw-a">a<span class="foot-ghost"><svg class="ghost sleepy" width="120" height="120" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></span></span><span>s</span><span>t</span></div>
+    <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
   </div>
 </footer>
 <script src="/assets/site.js" defer></script>

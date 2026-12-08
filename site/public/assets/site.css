@@ -75,6 +75,7 @@ code { font-family: var(--mono); font-size: .88em; }
 [hidden] { display: none !important; }
 .skip { position: absolute; left: 8px; top: 8px; z-index: 40; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 14px; transform: translateY(-160%); }
 .skip:focus { transform: none; }
+.label { color: var(--ink-3); font-size: 14px; }
 .serif { font-family: var(--display); font-weight: 500; letter-spacing: -.02em; }
 .why { display: block; font: italic 400 16px/1.35 var(--serif); letter-spacing: 0; color: var(--ink-2); }
 
@@ -277,6 +278,7 @@ code { font-family: var(--mono); font-size: .88em; }
 .get.on { outline: 2px solid var(--go); outline-offset: -2px; }
 .get.on .here { display: block; }
 .notice { max-width: 860px; margin: 40px auto 0; padding: 20px 22px; border-radius: 12px; background: var(--fill); text-align: left; }
+.notice h2 { margin-bottom: 6px; font-size: 18px; letter-spacing: -.02em; }
 .notice p { color: var(--ink-2); }
 .notice-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .notice .pill { background: var(--bg); }
@@ -297,6 +299,8 @@ code { font-family: var(--mono); font-size: .88em; }
 /* The colophon, built from Ghast's own blocks. */
 .made { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 24px; max-width: 1040px; margin: 64px auto 0; padding: 0 20px; }
 .made .blk figcaption { margin-top: 10px; }
+.made .kind { text-align: left; font-size: 14px; }
+.blk img.photo { outline: 0; background: none; }
 
 /* Nothing here: the one empty page, with the ghost. */
 .lost { min-height: 70vh; display: grid; place-items: center; padding: 40px 20px; text-align: center; }

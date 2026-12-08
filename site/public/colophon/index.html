@@ -7,8 +7,8 @@
 <meta name="description" content="The typefaces, tools and services Ghast is made with, how its pictures were made, and how AI was and was not used to build it.">
 
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#fcfbf9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131418" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ghast">
 <meta property="og:title" content="Colophon. How Ghast is made.">
@@ -22,28 +22,29 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/newsreader-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="">
 <a class="skip" href="#main">Skip to the page</a>
-<header class="nav">
-  <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="22" height="22" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
-  <nav class="links" aria-label="Site">
-    <a href="/#capture">How it works</a>
-    <a href="/#house">Rooms</a>
-    <a href="/#agents">For agents</a>
-    <a href="/manifesto/">Manifesto</a>
-    <a href="/changelog/">Changelog</a>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="24" height="24" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
+  <nav class="bar-pills" aria-label="Site">
+    <a class="pill" href="/manifesto/">Manifesto</a>
+    <a class="pill go" href="/download/" data-get>Get Ghast</a>
   </nav>
-  <a class="pill ink" href="/download/">Get Ghast</a>
 </header>
 
 <main id="main">
-<div class="page-head room cover-room" style="--mesh: linear-gradient(rgba(12, 13, 16, 0.38), rgba(12, 13, 16, 0.38)), radial-gradient(ellipse 61.2% 57.7% at 90.3% 7.2%, #a3b1d6, #a3b1d600), radial-gradient(ellipse 58.6% 79.1% at 23.8% 26.1%, #3d4a6e, #3d4a6e00), radial-gradient(ellipse 65.5% 63.3% at 89.7% 104.1%, #0b0c10, #0b0c1000), linear-gradient(#1a1d29, #0b0c10); --cover-ink: #ffffff; --glow: #3d4a6e; --top: #1a1d29; --foot: #0b0c10">
-  <span class="label">Colophon</span>
+<section class="page-hero">
   <h1>How Ghast is made.</h1>
+  <p class="lede">The type, the pictures, the tools, how AI was and was not used, and the money. Shown the way Ghast shows anything: as blocks.</p>
+</section>
+<div class="made" role="list" aria-label="This site's own pictures, as blocks">
+  <figure class="blk" role="listitem"><picture><source srcset="/shots/blocks-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/blocks-light.webp" width="2040" height="1290" loading="lazy" alt="Umbrella, the example project, open in Ghast: its cover in a flat colour from its own pictures, a decision card in green, and blocks with their whys in italic."></picture><figcaption><b>The app, photographed by a script</b><span class="kind">Every picture of the app here is the app, as it is built now.</span></figcaption></figure>
+  <figure class="blk" role="listitem"><img class="photo" src="/photos/malachite.webp" width="1354" height="922" alt="A malachite scholar’s rock on a black wooden stand." fetchpriority="high"><figcaption><b>Scholar&rsquo;s rock, malachite</b><span class="kind">The Met, Open Access, public domain.</span></figcaption></figure>
+  <figure class="blk" role="listitem"><picture><source srcset="/shots/web-room-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/web-room-light.webp" width="2040" height="1360" loading="lazy" alt="A public room on the web: Brand guidelines, its cover a flat colour with four of its pictures, by Mira Okafor, six blocks."></picture><figcaption><b>A public room, read on the web</b><span class="kind">Taken from the service, run on one computer.</span></figcaption></figure>
 </div>
 <section class="page">
   <div class="prose">
@@ -57,6 +58,7 @@
 
     <h2>Pictures</h2>
     <p>Every picture of the app on this site was taken from the app itself, by a script in the source that opens it, drives it and photographs it. The example project in those pictures ships with the app, so you can open the same screens. Nothing here is a mock-up.</p>
+    <p>The two stones are Chinese scholar&rsquo;s rocks, chosen by people for their shape and kept on a desk to think with. The photographs are from <a href="https://www.metmuseum.org/art/collection/search/849481">The Metropolitan Museum of Art</a> (<a href="https://www.metmuseum.org/art/collection/search/53128">and here</a>), public domain under its Open Access programme; only their backgrounds were removed.</p>
 
     <h2>Tools</h2>
     <ul>
@@ -76,39 +78,37 @@
 </section>
 </main>
 
-<footer class="foot" data-foot>
+<footer class="foot">
+  <p class="foot-note">Made by a designer who kept losing the why. How it is made is on the <a href="/colophon/">colophon</a>.</p>
   <div class="foot-panel">
     <div class="foot-top">
-      <p class="foot-line">Keep why you designed it that way. <span>Free, open source, yours.</span></p>
-      <span class="foot-btns"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill ink" href="/download/">Get Ghast</a></span>
+      <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="28" height="28" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg></a>
+      <span class="foot-word">Ghast</span>
+      <span class="foot-pills"><a class="pill" href="https://github.com/eoinforker/margin">Source</a><a class="pill go" href="/download/">Get Ghast</a></span>
     </div>
     <nav class="foot-cols" aria-label="Everything on this site">
-      <div><h2 class="label">Get it</h2><ul>
+      <ul>
         <li><a href="/download/">Mac</a></li>
         <li><a href="/download/">Windows</a></li>
         <li><a href="/download/">Linux</a></li>
-      </ul></div>
-      <div><h2 class="label">The app</h2><ul>
-        <li><a href="/#capture">Capturing</a></li>
-        <li><a href="/#umbrella">An example</a></li>
-        <li><a href="/#project">A project</a></li>
-        <li><a href="/#house">Rooms</a></li>
-        <li><a href="/#agents">For agents</a></li>
-        <li><a href="/#people">Public rooms</a></li>
-      </ul></div>
-      <div><h2 class="label">Ghast</h2><ul>
-        <li><a href="/manifesto/">Manifesto</a></li>
+      </ul>
+      <ul>
+        <li><a href="/pricing/">Pricing</a></li>
         <li><a href="/changelog/">Changelog</a></li>
-        <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
-      </ul></div>
-      <div><h2 class="label">Small print</h2><ul>
         <li><a href="/privacy/">Privacy</a></li>
         <li><a href="/terms/">Terms</a></li>
+      </ul>
+      <ul>
+        <li><a href="/manifesto/">Manifesto</a></li>
         <li><a href="/colophon/">Colophon</a></li>
-      </ul></div>
+        <li><a href="/compare/">How is it different?</a></li>
+      </ul>
+      <ul>
+        <li><a href="https://github.com/eoinforker/margin">GitHub</a></li>
+        <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
+      </ul>
     </nav>
-    <p class="foot-legal"><span>&copy; Ghast 2026</span><span>v0.7.0</span><span>No trackers, no cookies</span><span class="foot-boo">Type &ldquo;boo&rdquo;.</span></p>
-    <div class="foot-giant" aria-hidden="true" data-word><span class="fw-g">G</span><span>h</span><span class="fw-a">a<span class="foot-ghost"><svg class="ghost sleepy" width="120" height="120" viewBox="-4 -8 128 128" aria-hidden="true"><g class="g-all"><path d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z" fill="currentColor"/><g class="g-look"><g class="g-eyes"><g class="eye l"><ellipse class="e-open" cx="46" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M38 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M38 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g><g class="eye r"><ellipse class="e-open" cx="74" cy="54" rx="8" ry="10" fill="var(--eye)"/><path class="e-arc" d="M66 58q8-11 16 0" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/><path class="e-shut" d="M66 55h16" fill="none" stroke="var(--eye)" stroke-width="5.5" stroke-linecap="round"/></g></g></g></g><g class="g-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg></span></span><span>s</span><span>t</span></div>
+    <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
   </div>
 </footer>
 <script src="/assets/site.js" defer></script>
