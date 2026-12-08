@@ -62,6 +62,8 @@ jobs:
         run: xvfb-run -a node test/e2e-directions.cjs
       - name: End to end, the verified process profile
         run: xvfb-run -a node test/e2e-process.cjs
+      - name: End to end, Ghast for teams, with three accounts
+        run: xvfb-run -a node test/e2e-teams.cjs
 
   build:
     needs: test
