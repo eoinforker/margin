@@ -1,18 +1,11 @@
 /* The Ghast skin. Loaded after styles.css, which holds the layout.
    The everyday register is quiet: ink on warm paper, hairlines, tight
    type, one colour used in small amounts. The ghost is a mark, not a
-   cartoon. It gets to play a few times only: it blinks, it winks when
-   it keeps something, it looks sideways when it asks, and it's pleased
-   when you finish. Your captures stay square and untouched. */
+   cartoon. It is still, save one wink when something is kept. Your captures stay square and untouched. */
 
 /* The ghost: one flat colour, eyes the colour of whatever is behind it. */
 .ghost { flex: none; overflow: visible; color: var(--ghost, var(--ink)); --eye: var(--ghost-eye, var(--paper)); }
-.ghost .g-eyes { animation: blink 5.4s infinite; transform-origin: 60px 54px; }
-.ghost .g-spark { animation: twinkle 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-.ghost .g-zzz { opacity: .45; animation: zzz 3.2s ease-in-out infinite; }
-@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.08); } }
-@keyframes twinkle { 50% { opacity: .35; transform: scale(.8); } }
-@keyframes zzz { 0%, 100% { opacity: .15; transform: translateY(2px); } 50% { opacity: .5; transform: translateY(-2px); } }
+.ghost .g-zzz { opacity: .45; }
 @keyframes hop { 0% { transform: translateY(12px) scale(.7); opacity: 0; } }
 .mark { flex: none; }
 

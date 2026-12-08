@@ -15,9 +15,9 @@ const shut = (x: number) => `M${x - 8} 55h16`;
 /**
  * Ghast itself: the same silhouette as the mark, with eyes that can do a
  * little. One flat colour (--ghost) and nothing else: no arms, no props.
- * It blinks, and now and then it says how things are going.
+ * It is still, and now and then it says how things are going.
  */
-export function Ghost({ size = 48, mood = 'happy', spark = false }: { size?: number; mood?: Mood; spark?: boolean }) {
+export function Ghost({ size = 48, mood = 'happy' }: { size?: number; mood?: Mood }) {
   const dx = mood === 'curious' ? 4 : 0, dy = mood === 'curious' ? -3 : 0;
   const line = { fill: 'none', stroke: 'var(--eye)', strokeWidth: 5.5, strokeLinecap: 'round' as const };
   const eye = (x: number, kind: 'open' | 'arc' | 'shut') =>
@@ -31,7 +31,6 @@ export function Ghost({ size = 48, mood = 'happy', spark = false }: { size?: num
         <path d={BODY} fill="currentColor" />
         <g className={left === 'open' && right === 'open' ? 'g-eyes' : ''}>{eye(46, left)}{eye(74, right)}</g>
       </g>
-      {spark && <path className="g-spark" fill="var(--g)" d="M6 2l3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM114 22l2 5.5 5.500 2-5.500 2-2 5.500-2-5.500-5.500-2 5.500-2Z" />}
       {mood === 'sleepy' && <g className="g-zzz" fill="currentColor"><path d="M100 14h9l-9 10h9" fill="none" stroke="currentColor" strokeWidth="2.500" strokeLinecap="round" strokeLinejoin="round" /><path d="M113 0h6l-6 7h6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></g>}
     </svg>
   );

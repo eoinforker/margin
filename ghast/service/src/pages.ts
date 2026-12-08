@@ -242,7 +242,7 @@ ${inner}
     <div class="foot-cols">
       ${cols.join('\n      ')}
     </div>
-    <p class="foot-legal"><span>&copy; Ghast ${new Date().getUTCFullYear()}</span><span>A designer’s process, kept.</span></p>
+    <p class="foot-legal"><span>&copy; Ghast ${new Date().getUTCFullYear()}</span><span>Work, and why it was done that way.</span></p>
     <div class="foot-giant" aria-hidden="true">Ghast</div>
   </div>
 </footer>

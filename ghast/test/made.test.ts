@@ -94,7 +94,7 @@ describe('Brand v6: made by people', () => {
     const found: string[] = [];
     for (const f of [...styled, ...code]) {
       const s = read(f);
-      for (const re of [/perspective\(/, /rotate[XY]\(/, /--(tx|ty|lx|ly)\b/, /@keyframes\s+(drift|gcdrift|shimmer|sheen|bob|fling|float|glow)\b/, /\bConfetti\b|className="confetti"/, /export const tilt\b|\{\.\.\.tilt\}|\{\.\.\.lean\}/])
+      for (const re of [/perspective\(/, /rotate[XY]\(/, /--(tx|ty|lx|ly)\b/, /@keyframes\s+(drift|gcdrift|shimmer|sheen|bob|fling|float|glow|twinkle|blink|zzz)\b/, /\bConfetti\b|className="confetti"/, /export const tilt\b|\{\.\.\.tilt\}|\{\.\.\.lean\}/])
         if (re.test(s)) found.push(`${rel(f)}: ${re}`);
     }
     expect(found).toEqual([]);
