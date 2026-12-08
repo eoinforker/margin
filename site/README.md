@@ -6,11 +6,12 @@ no trackers. The look follows [the brand](../ghast/docs/BRAND.md).
 ```
 src/layout.html     the shell every page shares: head, floating nav, footer
 src/pages/*.html    one file per page: a few "key: value" lines, ---, the body
-src/sprite.svg      the drawn "captures" used in the live scenes (symbols)
 src/og.html         the Open Graph picture, as a page
 build.mjs           puts the pages into the layout and writes public/
-public/             what is deployed. assets/ (site.css, site.js), fonts/ and
-                    shots/ live here; the .html files are written by build.mjs
+scripts/            retakes the stills and the film from the app (see below)
+public/             what is deployed. assets/ (site.css, site.js), fonts/,
+                    shots/ and film/ live here; the .html files are written
+                    by build.mjs
 ```
 
 Pages: home, `/download/`, `/manifesto/`, `/changelog/`, `/privacy/`,
@@ -19,28 +20,35 @@ marked as such on the page, with the gaps a lawyer must fill highlighted.
 
 ## How it is put together
 
-The page is a house. Most of it is ink on paper; a few sections are *rooms*
-(`.room.night`, `.room.green`, `.room.yellow`), one flat colour wall to wall.
-A room redefines the same tokens (`--paper`, `--ink`, ...) so everything in it
-follows. Two supporting colours, ember `#ff6a3d` and sky `#b9d4ff`, appear
-only inside the drawn captures in `sprite.svg`, never in the interface.
+Ink on paper. A few sections are *rooms* (`.room.night`): the night the
+ghost lives in, wall to wall. There is one green and it is small: the dot
+beside a label, the island's label, the ring the keyboard leaves. The
+highlighter is for "yours to write" and the one turning word in the
+headline. Nothing is filled with either. No dot grids, no gradients, no
+shadows. Primary buttons are ink (paper, in the night).
 
-The home page shows the product working rather than describing it:
+Every picture of the app is the app. Nothing on the home page is drawn to
+look like it:
 
-- **Hero.** The ghost looks over the top of the app; its eyes follow the
+- **Hero.** The ghost looks over the top of a film; its eyes follow the
   pointer and glance the way the page scrolls. Poke it. The things floating
-  in the night can be picked up and moved.
-- **Capturing** (`[data-steps]`). The words scroll, the stage stays, and the
-  step nearest the middle of the window sets `data-step` on the stage.
+  in the night (real blocks, the real island) can be picked up and moved.
+- **The film** (`[data-film]`). One capture, start to finish, recorded from
+  the app: fourteen seconds, no sound, a day and a night version. Without the
+  script it is a still with the browser's controls. With it, it plays while
+  it is on screen and has a Pause button. With `prefers-reduced-motion` it
+  waits to be asked.
+- **Capturing.** Three stills from that same capture.
 - **The toy.** Type a why and it becomes a block. Nothing is sent.
-- **Themes** (`[data-map]`). Groups can be dragged (or moved with arrow
-  keys); the script redraws the threads between them.
-- **Rooms** (`[data-scrub="pin"]`). A pinned scene; scrolling sets `--p`
-  from 0 to 1 and the blocks' transforms are computed from it in CSS.
-- **Sharing** (`[data-pub]`). One switch; on, the room has a page.
+- **A project.** The app's views behind the app's own pills, the themes map
+  among them.
+- **Rooms, agents.** A room and the library; Tell's page for agents.
+- **Sharing** (`[data-pub]`). One switch between a public room as the
+  service serves it and what the same address says when the room is private.
 
-Everything reads without the script (scenes rest in their end state), and
-with `prefers-reduced-motion` nothing animates, pins or drifts.
+Everything reads without the script, and with `prefers-reduced-motion`
+nothing animates or drifts. The serif italic is only a person's own words,
+and the second half of a headline.
 
 ## What the words may claim
 
@@ -60,17 +68,44 @@ lives at a web address.
 The built pages are committed, so `public/` can be deployed as it is.
 In a page: `{{ghost:mood:size}}` and `{{mark:size}}` draw the ghost inline
 (the same path as `ghast/src/renderer/ghost.tsx`; every eye is drawn in all
-its states and the mood class picks one). `{{art:name}}` is one of the drawn
-captures, `{{blk:name|Title|why}}` a whole block, `{{sprite}}` the symbols
-they refer to (put it once on a page that uses them). `{{version}}` is read
-from `ghast/package.json`; `{{repo}}` and `{{service}}` (where public rooms
-live, for the footer's Explore link; `SERVICE_URL` overrides it) are set at
-the top of `build.mjs`.
+its states and the mood class picks one). `{{shot:name|alt}}` is a still
+from `public/shots/` in both themes, `{{blk:name|Title|why}}` a block made
+of one of the example project's pictures, `{{asset:Label|pattern}}` a file a
+release carries, and `[[released: this || that]]` chooses words by whether
+there is a release. `{{version}}` is read from `ghast/package.json`.
 
-Screenshots in `public/shots/` are WebP copies of `ghast/docs/*.png`. When
-the app's look changes, re-export them (any tool; they were made with Pillow
-at quality 88) and keep the names. `public/og.png` is a 1200 x 630 screenshot
-of `src/og.html` served from `public/`.
+Options, from the environment:
+
+| | |
+|---|---|
+| `SITE_URL` | Where the site lives: canonical links and the Open Graph picture's address. |
+| `SERVICE_URL` | Where public rooms live (a deployed `ghast/service`). Unset, the footer has no Explore link and the public-room demo shows `ghast.example`. No address is written into the source. |
+| `RELEASED=1` | A release with Ghast's files is published. Unset, every page says there is nothing to download yet. |
+| `REPO` | `owner/name` on GitHub, for the source and releases links. |
+| `OUT` | Write the pages somewhere other than `public/` (the test uses it). |
+
+## Retaking the pictures and the film
+
+When the app's look changes, retake them; nothing here is drawn by hand.
+It needs a display (xvfb will do), Playwright with its ffmpeg, ffmpeg and
+Pillow. From `site/`, after `node build.mjs` in `ghast/`:
+
+    xvfb-run -a -s "-screen 0 2720x1720x24" node scripts/shots.cjs /tmp/shots
+    xvfb-run -a -s "-screen 0 2560x1600x24" node scripts/film.cjs /tmp/film-light
+    xvfb-run -a -s "-screen 0 2560x1600x24" node scripts/film.cjs /tmp/film-dark dark
+    python3 scripts/shots.py /tmp/shots /tmp/film-light /tmp/film-dark
+    python3 scripts/film.py /tmp/film-light light
+    python3 scripts/film.py /tmp/film-dark dark
+    node build.mjs
+
+`shots.cjs` drives the app at twice its size through the example project, a
+room, and a public room on the service run on this machine. `film.cjs` puts
+one of the example project's slides on the screen, captures it with capture
+mode, types the line the example carries for it into the island, and opens
+the project; Playwright records each Ghast window. `film.py` cuts those
+recordings together over the still of the slide and moves in on what
+matters; it draws nothing. `public/og.png` is a 1200 x 630 screenshot of
+`src/og.html` served from `public/`.
 
 ## Deploy to Cloudflare
 
@@ -90,11 +125,16 @@ address is relative (`/og.png`), which most link previews will not follow.
 
 ## Downloads
 
-The download page links to this repository's GitHub releases. Its script
-asks the GitHub API for the recent releases, takes the newest one that carries Ghast files, and points each button at the
-matching file, by the names electron-builder gives them
+Nothing has been released yet, and the site says so: as built, the home page
+and `/download/` say the version is not released and that Ghast runs from
+source, and the files a release will carry are listed as names, not links.
+
+On the download page the script asks the GitHub API for the recent releases
+and takes the newest published one that carries Ghast files (drafts and
+pre-releases do not count). Only then do the names become buttons, each
+pointed at its file by the names electron-builder gives them
 (`Ghast-<version>-mac-arm64.dmg`, `-mac-x64.dmg`, `-win-x64.exe`,
-`-linux-x86_64.AppImage`, `-linux-amd64.deb`). Until a published release
-carries those files, every button opens the releases page and the page says
-that nothing has been released yet (drafts and pre-releases do not count). If the artifact names change,
-change the `data-asset` patterns in `src/pages/download.html`.
+`-linux-x86_64.AppImage`, `-linux-amd64.deb`), and only then does anything
+say "Download". When the first release is out, build with `RELEASED=1` so
+the pages say so without the script too. If the artifact names change,
+change the patterns in `src/pages/download.html`.
