@@ -73,6 +73,7 @@ export function ShareSheet({ state, what, title, how, url, busy, setHow, team, a
           {busy && <p className="sh-note" role="status">Sending…</p>}
           {url && !busy && <div className="sh-link"><span className="sh-url" title={url}>{bare}</span>
             <button className="btn quiet" onClick={() => call('openExternal', url)}>Open</button>
+            <button className="btn quiet sh-update" title="Send what has changed since" onClick={() => setHow(how)}>Update</button>
             <button className="btn" onClick={() => { call('copy', url); toast('Link copied'); }}><Icon d={I.copy} size={13} />Copy link</button></div>}
           {!state.account && !blocked && <p className="sh-note">A page is kept by your account. <button className="sh-inline" onClick={() => { onClose(); onAccount(); }}>Sign in</button> to give it one.</p>}
           {extra}

@@ -193,7 +193,7 @@ function Out({ s, scope, state, rooms, onAccount, onMemory, toast }: { s: Doc; s
     setBusy(true); const r = await call<{ error?: string }>('unpublish', room.id); setBusy(false);
     toast(r?.error ?? 'Private again. The page is down');
   };
-  const how = pub ? (linked ? 'link' : 'public') : 'private';
+  const how: 'private' | 'link' | 'public' = pub ? (linked ? 'link' : 'public') : 'private';
   return (
     <div className="std-out" role="toolbar" aria-label="Your standards">
       <p className="std-out-note"><i className={pub ? 'live' : 'still'} aria-hidden />{whoCanSee('standards', how)}{pub && <> <a href={pub.url} target="_blank" rel="noopener noreferrer">{pub.url.replace(/^https?:\/\//, '')}</a></>}</p>
@@ -205,7 +205,7 @@ function Out({ s, scope, state, rooms, onAccount, onMemory, toast }: { s: Doc; s
       </div>
       {open && <ShareSheet state={state} what="standards" title={titleOf(s)} how={how} url={pub?.url} busy={busy} setHow={h => h === 'private' ? unpublish() : publish(h)}
         team={room ? { what: 'room', refName: room.id } : undefined} onAccount={onAccount} onClose={() => setOpen(false)} toast={toast}
-        extra={<p className="sh-note">One page, read-only, as you see it here. Struck principles and captures marked never share stay off it; it is worked out again each time it is updated.{pub && <> <button className="sh-inline" disabled={busy} onClick={() => publish(how)}>Update it now</button></>}</p>}
+        extra={<p className="sh-note">One page, read-only, as you see it here. Struck principles and captures marked never share stay off it; it is worked out again each time it is updated.</p>}
         agents={<div className="sh-agents"><p className="sh-note">Any agent you connect reads these standards as they stand, with get_standards. What you struck out and what is never shared stays out.</p>
           <div className="row"><button className="btn" onClick={copy}><Icon d={I.copy} size={13} />Copy for an agent</button><button className="btn quiet" onClick={() => { setOpen(false); onMemory(); }}>Connect an agent</button></div></div>} />}
     </div>
