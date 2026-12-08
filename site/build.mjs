@@ -47,11 +47,30 @@ const shot = (name, alt, eager) => {
   const [w, h] = size(`shots/${name}-light.webp`);
   return `<picture><source srcset="/shots/${name}-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/${name}-light.webp" width="${w}" height="${h}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} alt="${alt}"></picture>`;
 };
-// A block: one of the example project's own pictures with square corners, its name, and the designer's line in italic.
+// Covers, drawn by the app's own rules (ghast/src/core/cover.ts) from the example project's
+// pictures: scripts/covers.cjs writes them to src/covers.json, so the build needs nothing but Node.
+const COVERS = JSON.parse(readFileSync(join(src, 'covers.json'), 'utf8'));
+const vivid = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return (Math.max(r, g, b) - Math.min(r, g, b)) / 255; };
+// The colour a picture glows with: its most telling vivid colour, or the project's own when it has none.
+const glowOf = (name) => (COVERS.pictures[name] || []).find((h) => vivid(h) > 0.16) || COVERS.covers.umbrella.glow;
+// A cover as an element's style: its mesh, the colour words are set in on it, and the colour it glows with.
+const coverStyle = (key) => {
+  const c = COVERS.covers[key];
+  if (!c) throw new Error(`No cover called ${key} in src/covers.json`);
+  return ` style="--mesh: ${c.css}; --cover-ink: ${c.ink}; --glow: ${c.glow}; --top: ${c.top}; --foot: ${c.foot}"`;
+};
+// The theme picker on the example's cover: its own pictures first, then every curated theme.
+const themes = () => [['umbrella-band', 'Its own pictures', 'own'], ...COVERS.themes.map((t) => [`${t.id}-band`, t.name, t.id])]
+  .map(([key, name, id], i) => { const c = COVERS.covers[key]; return `<button type="button" role="radio" class="sw${i ? '' : ' own'}" aria-checked="${!i}" aria-label="${name}" title="${name}" data-sw="${id}" data-mesh="${esc(c.css)}" data-ink="${c.ink}" data-glow="${c.glow}" style="--sw: ${c.css}"></button>`; }).join('');
+// A block: one of the example project's own pictures, mounted like a print, its name, and the designer's line in italic.
 const blk = (name, title, why) => {
   const [w, h] = size(`shots/ex-${name}.webp`);
-  return `<figure class="blk"><img src="/shots/ex-${name}.webp" width="${w}" height="${h}" alt="" draggable="false"><figcaption><b>${title}</b>${why ? `<i>${why}</i>` : ''}</figcaption></figure>`;
+  return `<figure class="blk" style="--glow: ${glowOf(name)}"><img src="/shots/ex-${name}.webp" width="${w}" height="${h}" alt="" draggable="false"><figcaption><b>${title}</b>${why ? `<i>${why}</i>` : ''}</figcaption></figure>`;
 };
+// The example project's latest pictures, laid on its cover like prints.
+const prints = () => COVERS.latest.slice(0, 3).map((name, i) => { const [w, h] = size(`shots/ex-${name}.webp`); return `<img class="p${i}" src="/shots/ex-${name}.webp" width="${w}" height="${h}" alt="" loading="lazy" draggable="false">`; }).join('');
+// What each picture in the demo glows with, for the script.
+const glows = () => esc(JSON.stringify(Object.fromEntries(Object.keys(COVERS.pictures).map((n) => [n, glowOf(n)]))));
 // A file a release carries. Until there is a release it is a name, not a link.
 const asset = (label, pattern) => RELEASED
   ? `<a class="pill big" href="https://github.com/${REPO}/releases" data-asset="${pattern}">${label}</a>`
@@ -111,6 +130,10 @@ const timeline = () => {
 
 const fill = (text, vars) => text
   .replace(/\{\{timeline\}\}/g, () => timeline())
+  .replace(/\{\{themes\}\}/g, () => themes())
+  .replace(/\{\{prints\}\}/g, () => prints())
+  .replace(/\{\{glows\}\}/g, () => glows())
+  .replace(/ ?\{\{cover:([\w-]+)\}\}/g, (_, k) => coverStyle(k))
   .replace(/\[\[released: ([^\]]*?) \|\| ([^\]]*?)\]\]/g, (_, yes, no) => RELEASED ? yes : no)
   .replace(/\{\{blk:([\w-]+)\|([^|}]*)\|([^}]*)\}\}/g, (_, n, t, w) => blk(n, t, w))
   .replace(/\{\{shot:([\w-]+)\|([^}]*)\}\}/g, (_, n, a) => shot(n, a))
