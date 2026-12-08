@@ -498,7 +498,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
         <button className={`tile proj ${view === 'project' ? 'on' : ''}`} data-drop={current ? `project:${current}` : undefined} onClick={() => setPop(pop === 'switch' ? null : 'switch')} title="Switch project" aria-haspopup="dialog" aria-expanded={pop === 'switch'}><Icon d={I.folder} size={20} /><span>{current ?? 'Project'}</span></button>
         <i className="gap" />
         <button className={`round team ${teamOpen || pop === 'teams' ? 'on' : ''}`} onClick={() => setPop(pop === 'teams' ? null : 'teams')} title="Teams" aria-label="Teams: just you, or a team" aria-haspopup="dialog" aria-expanded={pop === 'teams'}><Icon d={TEAM_ICON} size={18} /><span className="lab" aria-hidden>Teams</span></button>
-        <button className="round" onClick={() => { setView('project'); setTab('lookback'); setPop(null); }} title="Look back" aria-label={asks > 0 ? `Look back, ${asks} question${asks === 1 ? '' : 's'} waiting` : 'Look back'}><Icon d={I.inbox} size={18} /><span className="lab" aria-hidden>Look back</span>{asks > 0 && <em aria-hidden>{asks}</em>}</button>
+        <button className="round lookback" onClick={() => { setView('project'); setTab('lookback'); setPop(null); }} title="Look back" aria-label={asks > 0 ? `Look back, ${asks} question${asks === 1 ? '' : 's'} waiting` : 'Look back'}><Icon d={I.inbox} size={18} /><span className="lab" aria-hidden>Look back</span>{asks > 0 && <em aria-hidden>{asks}</em>}</button>
         <button className={`round me ${pop === 'me' ? 'on' : ''}`} onClick={() => setPop(pop === 'me' ? null : 'me')} title="Ghast" aria-label="Ghast: documenting, theme, account and settings" aria-haspopup="dialog" aria-expanded={pop === 'me'}><Icon d={I.gear} size={18} /><span className="lab" aria-hidden>Ghast</span>{!web && <i className={`dot ${mode}`} />}</button>
       </nav>
       {pop === 'switch' && (
@@ -608,7 +608,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       {sheet === 'project' && meta && <ProjectSheet project={meta} state={state} count={entries.length} onClose={() => setSheet(null)} toast={toast} onRename={to => rename(meta.name, to)} onDeleted={() => { setSheet(null); setProject(null); setFocus(null); setView('home'); setLib('projects'); toast(`${meta.name} deleted`); }} />}
       {dropping && <div className="dropzone" role="status"><div>Drop to bring into <b>{current}</b></div></div>}
       <GridLayer entries={state.entries} projects={names} rooms={rooms} current={current} onOpen={id => setFocus(id)} />
-      {toastText && <div className={`toast ${toastAct ? 'act' : ''}`} role="status"><span>{toastText}</span>{toastAct && <button onClick={toastAct.run}>{toastAct.label}{toastAct.label === 'Undo' ? <kbd>{state.platform === 'darwin' ? '⌘Z' : 'Ctrl Z'}</kbd> : toastAct.label === 'Redo' ? <kbd>{state.platform === 'darwin' ? '⇧⌘Z' : 'Ctrl Shift Z'}</kbd> : null}</button>}</div>}
+      {toastText && <div className={`toast ${toastAct ? 'act' : ''}`} role="status" tabIndex={-1} title={toastText} onClick={e => e.currentTarget.focus()}><span>{toastText}</span>{toastAct && <button onClick={toastAct.run}>{toastAct.label}{toastAct.label === 'Undo' ? <kbd>{state.platform === 'darwin' ? '⌘Z' : 'Ctrl Z'}</kbd> : toastAct.label === 'Redo' ? <kbd>{state.platform === 'darwin' ? '⇧⌘Z' : 'Ctrl Shift Z'}</kbd> : null}</button>}</div>}
     </div>
   );
 }

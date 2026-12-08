@@ -383,7 +383,7 @@ export interface ToastAction { label: string; run: () => void }
 export function useToast(): [string | null, (t: string, action?: ToastAction) => void, ToastAction | null] {
   const [said, setSaid] = useState<{ text: string; action: ToastAction | null } | null>(null);
   const timer = useRef<number>(0);
-  return [said?.text ?? null, (t, action) => { setSaid({ text: t, action: action ?? null }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setSaid(null), action ? 7000 : Math.max(2600, t.length * 70)); }, said?.action ?? null];
+  return [said?.text ?? null, (t, action) => { setSaid({ text: t, action: action ?? null }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setSaid(null), action ? 7000 : Math.min(4000, Math.max(2600, t.length * 70))); }, said?.action ?? null];
 }
 
 /**

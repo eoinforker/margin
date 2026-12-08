@@ -127,10 +127,11 @@ select, .sheet input.wide { background: var(--paper); box-shadow: inset 0 0 0 1p
 .block .why { font: italic 15px/1.3 var(--serif); color: var(--ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .block.small { width: 100%; } .block.small .b-pic { place-items: center; } .block.small .b-marks { left: 3px; bottom: 3px; } .block.small .b-words { padding: 8px; gap: 3px; } .block.small .b-words p { font-size: 10.5px; line-height: 1.3; } .block.small .b-count, .block.small .b-tag { display: none; }
 .blocks.mood { display: block; columns: 280px; column-gap: 28px; } .blocks.mood > div { break-inside: avoid; margin-bottom: 32px; }
-.blocks.mood .b-pic { aspect-ratio: auto; display: block; } .blocks.mood .b-pic img { width: 100%; border-radius: 0; } .blocks.mood .b-words { height: auto; min-height: 120px; border-radius: var(--r); background: var(--raised); border: 0; } .blocks.mood .b-words::after { display: none; }
+.blocks.mood .b-pic { aspect-ratio: auto; display: block; } .blocks.mood .b-pic img { width: 100%; border-radius: 0; } .blocks.mood .b-words { height: auto; min-height: 120px; border-radius: var(--r); } .blocks.mood .b-words::after { display: none; }
 .blocks.mood figcaption { padding-top: 8px; }
 .rows { display: grid; } .row-block { display: grid; grid-template-columns: 44px minmax(120px, 1.1fr) minmax(0, 2fr) 110px 70px; align-items: center; gap: 16px; padding: 8px 6px; border-top: 1px solid var(--line); border-radius: 0; } .row-block:hover { background: var(--fill); }
 .row-block .t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .row-block .why { font: italic 15px var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .row-block .m { font: 11.5px var(--sans); color: var(--ink3); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums } .row-block.sel { background: var(--fill2); }
+.row-block .row-dot { justify-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); } .row-block .row-kind { font-style: normal; font-weight: 400; color: var(--ink3); }
 
 /* The library: projects as channels, each with its latest blocks beside it. */
 .home .chan-info section { margin-top: 0; }
@@ -179,7 +180,7 @@ select, .sheet input.wide { background: var(--paper); box-shadow: inset 0 0 0 1p
 .f-conns { display: grid; gap: 4px; padding-top: 10px; } .f-conns button { display: flex; align-items: baseline; gap: 8px; padding: 9px 11px; background: var(--raised); font-size: 13.5px; } .f-conns button:hover { background: var(--fill2); } .f-conns span { font-weight: 500; } .f-conns em { font: 11.5px var(--sans); font-style: normal; color: var(--ink3); font-variant-numeric: tabular-nums } .f-conns i { margin-left: auto; font-style: normal; font-size: 12px; color: var(--ink3); }
 .f-actions { margin-top: 22px; padding-top: 0; }
 .related { margin: 0 20px 20px; padding: 26px 44px 150px; border-radius: var(--r) var(--r) 0 0; background: var(--raised); min-height: 60vh; } .related > .seg { display: flex; width: max-content; margin: 0 auto 40px; } .related > .quiet { text-align: center; }
-.related .b-words::after { background: linear-gradient(transparent, var(--raised)); } .related .b-count { background: var(--raised); }
+.related .b-words { --fade: var(--raised); } .related .b-count { background: var(--raised); }
 .f-title { font: 600 16px/1.3 var(--sans); }
 .p-about { font-size: 18px; }
 .source { border-color: var(--edge); border-radius: var(--r); } .source b { font-weight: 500; }
@@ -224,7 +225,7 @@ select, .sheet input.wide { background: var(--paper); box-shadow: inset 0 0 0 1p
 .cheer .figures { width: min(520px, 100%); text-align: left; }
 
 .selbar { left: 50%; background: var(--side); color: #fff; border-radius: var(--r); box-shadow: var(--sh-3); } .selbar b { font-weight: 500; } .selbar .quiet { color: rgba(255,255,255,.5); } .selbar button:hover { background: rgba(255,255,255,.12); }
-.toast { background: var(--side); color: #fff; border-radius: var(--r); font-weight: 500; right: auto; left: 50%; bottom: 30px; translate: -50% 0; padding: 9px 16px; }
+.toast { display: flex; background: var(--side); color: #fff; border-radius: var(--r); font-weight: 500; right: auto; left: 50%; bottom: 30px; translate: -50% 0; padding: 9px 16px; }
 .timeline, .themes, .lookback { padding-left: 64px; padding-right: 64px; padding-bottom: 140px; } .lookback { max-width: none; }
 .evo-list, .lenses { padding-bottom: 110px; padding-left: 54px; width: auto; } .evo, .tell { grid-template-columns: 290px 1fr; }
 .sheet .focus-side { border: 0; }

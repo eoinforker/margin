@@ -86,7 +86,7 @@
 .blocks.mood .block:not(.small) .b-pic img { width: 100%; border-radius: 0; }
 .blocks.mood .block.card:not(.small) .b-words { min-height: 150px; }
 .b-words.k-decision p { font: 400 24px/1.1 var(--argue); letter-spacing: -.005em; }
-.b-words.k-decision::after { display: none; }
+/* A long decision is cut off at the foot of its card by the same fade as words, in its own green, never mid-line at the edge. */
 
 .channel, .home, .timeline, .lookback, .content > .ask, .evo-stage, .tell-main { padding-bottom: 140px; }
 

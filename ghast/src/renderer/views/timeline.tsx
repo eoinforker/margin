@@ -66,11 +66,9 @@ export function Timeline({ entries, zoom, setZoom, query, onOpen, gesture }: Tim
     <div className="timeline">
       <div className="tl-bar">
         <div className="zoom" role="group" aria-label="How close">
-          <span className="zl">Close</span>
           <div className="zoom-track">
             {LEVELS.map(l => <button key={l.zoom} className={zoom === l.zoom ? 'on' : ''} title={l.hint} onClick={() => setZoom(l.zoom)}>{l.name}</button>)}
           </div>
-          <span className="zl">Far</span>
         </div>
         <div className="tl-filters">
           <button className={`chip ${filter === 'fav' ? 'on' : ''}`} onClick={() => setFilter(filter === 'fav' ? 'all' : 'fav')}>★ Favourites</button>

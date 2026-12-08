@@ -122,6 +122,10 @@ a { color: inherit; }
   .app.web .dock .round { display: grid; justify-items: center; align-content: center; gap: 3px; color: var(--ink3); font: 600 10.5px var(--sans); }
   .app.web .dock .round .lab { display: block; font-size: 10px; letter-spacing: -.01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .app.web .dock .round:hover, .app.web .dock .round.on { color: var(--ink); }
+  /* The place open is a soft fill with its picture still on it, the same for every place in the bar. */
+  .app.web .dock .round.on { background: var(--fill2); box-shadow: none; }
+  /* Five places, as Bluesky has: Look back is a tab of the project (its count is on the tab), so it leaves the bar. */
+  .app.web .dock .round.lookback { display: none; }
   .app.web .fab-wrap { right: 14px; bottom: calc(var(--bar) + 14px); } .app.web .fab { width: 52px; height: 52px; }
 
   /* Menus come up from the bar, as wide as the screen allows. */
@@ -132,7 +136,7 @@ a { color: inherit; }
   .app.web .pop-row, .app.web .side-item { min-height: 42px; }
   .app.web .toast { bottom: calc(var(--bar) + 14px); max-width: calc(100vw - 96px); }
   .app.web .selbar, .app.web .askbar { left: 8px; right: 8px; bottom: calc(var(--bar) + 8px); transform: none; translate: none; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
-  .app.web .content .map-tools { left: 10px; right: 76px; translate: none; bottom: calc(var(--bar) + 16px); overflow-x: auto; scrollbar-width: none; justify-content: flex-start; } .app.web .map.has-sel .map-tools { bottom: calc(var(--bar) + 66px); }
+  .app.web .content .map-tools { left: 10px; right: 76px; translate: none; bottom: calc(var(--bar) + 16px); overflow-x: auto; scrollbar-width: none; justify-content: flex-start; } .app.web .map.has-sel .map-tools { bottom: calc(var(--bar) + 70px); }
   .app.web .map-tools button, .app.web .map-tools > * { flex: none; }
   .app.web .map-over { max-width: calc(100vw - 24px); }
   .app.web .dropzone { inset: 10px; }

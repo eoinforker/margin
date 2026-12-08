@@ -30,8 +30,9 @@ function Row({ e, onOpen, onMenu }: { e: Entry; onOpen: (id: string, e: React.Mo
   const mark = useMarks(e.id);
   return (
     <button className={`row-block ${marks(mark)}`} data-id={e.id} onClick={ev => onOpen(e.id, ev)} onContextMenu={ev => { ev.preventDefault(); onMenu?.(e.id, ev); }}>
-      <Block entry={e} small />
-      <span className="t">{e.favorite ? '★ ' : ''}{e.title || e.body.slice(0, 80) || e.label || e.kind}</span>
+      {/* A decision has no picture to show small, and its card cut to a thumbnail only crops its words: a green dot says what it is. */}
+      {e.kind === 'decision' && !e.imageFile ? <span className="row-dot" aria-hidden /> : <Block entry={e} small />}
+      <span className="t">{e.favorite ? '★ ' : ''}{e.kind === 'decision' && !e.imageFile && <em className="row-kind">Decision · </em>}{e.title || e.body.slice(0, 80) || e.label || e.kind}</span>
       <span className="why">{e.rationale.trim()}</span>
       <span className="m">{e.project}</span><span className="m">{fmtDay(e.createdAt)}</span>
     </button>
