@@ -442,7 +442,7 @@ html:not(.js) .who-pane + .who-pane { margin-top: 72px; }
 .art-solo .c-chip { position: absolute; left: 0; top: 14%; z-index: 3; width: clamp(96px, 11vw, 150px); background: var(--paper); padding: 10px 10px 12px; border-radius: 8px; transform: rotate(-4deg) translate3d(0, calc((1 - var(--in, 1)) * -30px), 0); }
 .art-lead .house-room { position: relative; margin: 0; }
 .art-lead .frame { box-shadow: 0 0 0 1px var(--edge), var(--lift); }
-.lens { --z: 2; --w: .36; position: absolute; left: calc(var(--lx, .153) * 100%); top: 80.6%; width: calc(var(--w) * 100%); aspect-ratio: 2.4; transform: translate(-50%, -50%); border-radius: 10px; overflow: hidden; background: var(--paper); box-shadow: 0 0 0 1.5px var(--ink), 0 26px 50px -18px rgba(22, 23, 27, .5); }
+.lens { --z: 1.8; --w: .42; position: absolute; z-index: 3; left: calc(var(--lx, .153) * 100%); top: 80.6%; width: calc(var(--w) * 100%); aspect-ratio: 2.4; transform: translate(-50%, -50%); border-radius: 10px; overflow: hidden; background: var(--paper); box-shadow: 0 0 0 1.5px var(--ink), 0 26px 50px -18px rgba(22, 23, 27, .5); }
 .lens-in { position: absolute; left: 0; top: 0; width: calc(var(--z) / var(--w) * 100%); margin-left: calc(50% - var(--lx, .153) * var(--z) / var(--w) * 100%); margin-top: calc(50% / 2.4 - .806 * var(--z) / var(--w) * 63.24%); }
 .lens-in img { width: 100%; height: auto; max-width: none; }
 html:not(.js) .lens { display: none; }
@@ -655,3 +655,8 @@ html:not(.js) .lens { display: none; }
 @media print { .nav, .foot-panel, .peek, .sky, .screen-bar { display: none; } }
 .raisedroom { background: var(--raised); }
 .ghostbtn { display: block; margin: 0 auto; padding: 0; border: 0; background: none; cursor: pointer; --eye: var(--night); border-radius: 50%; }
+/* The poster, painted under the film too, for a browser that cannot draw a video's poster. */
+.film .by-day { background: var(--raised) url("/film/capture-light.webp") 50% 50% / cover no-repeat; }
+.film .by-night { background: var(--raised) url("/film/capture-dark.webp") 50% 50% / cover no-repeat; }
+/* Without the script every view and every panel is simply shown, one after another, so the pills that would choose between them are not. */
+html:not(.js) [role="tablist"] { display: none; }
