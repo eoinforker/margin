@@ -106,7 +106,7 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     await until('a second block kept', async () => (await win.evaluate(() => window.ghast.call('state'))).entries.length === before + 2);
     await win.locator('.room-head .link').first().click(); await pic('svc-person');
     await win.locator('.room-head .btn', { hasText: 'Follow' }).click();
-    await until('following', async () => (await (await fetch(base + '/api/u/mira')).json()).followers === 1);
+    await until('following', async () => (await win.locator('.room-head .btn', { hasText: /^Following$/ }).count()) === 1); // nobody but mira is told how many follow her
     await win.locator('.room-head .link').first().click(); await win.locator('.people-seg button', { hasText: 'Following' }).click();
     await win.waitForSelector('.people .chan-card'); await pic('svc-following'); step('follow, and see it in Following');
 

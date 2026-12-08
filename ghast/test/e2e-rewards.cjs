@@ -201,7 +201,7 @@ const iso = d => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
     assert.ok(!/follower/i.test(await win.locator('.people').innerText()), 'no count of followers front and centre');
     await win.locator('.content').evaluate(el => el.scrollTo(0, 0)); await pic('rw-page-theirs');
     await win.locator('.room-head .btn', { hasText: 'Follow' }).click();
-    await until('following', async () => (await (await fetch(base + '/api/u/mira')).json()).followers === 1);
+    await until('following', async () => (await win.locator('.room-head .btn', { hasText: /^Following$/ }).count()) === 1); // nobody but mira is told how many follow her
     const theirs = await call('remote', '/api/u/mira/' + pub.pub.slug);
     const wordmark = theirs.blocks.find(b => b.title === 'Wordmark, lowercase');
     await tab('Rooms'); const jonRooms = (await state()).themes['@rooms'].groups;

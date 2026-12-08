@@ -162,8 +162,8 @@ These are true today. They are decisions or unfinished work.
   someone who already has the picture. `POST /api/files/missing` tells a
   signed-in account whether the public store holds a hash, by the same
   reasoning.
-- **A profile's room count includes rooms shared by link.** The number,
-  not the rooms.
+- **A profile counts public rooms only.** A room shared by link is in no
+  one else's count; only its owner's own answer (`/api/me`) includes it.
 - **A link is a secret in a URL.** It is in the browser history of
   whoever opened it, and in whatever they pasted it into. Platform logs
   (Workers Logs) may record it; the service's own log line leaves it out.

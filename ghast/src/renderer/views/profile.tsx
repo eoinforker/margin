@@ -10,7 +10,7 @@ interface Via { handle: string; slug: string; id: string }
 export interface PRoom { handle: string; name: string; slug: string; title: string; note: string; updatedAt: string; count: number; covers: string[] }
 export interface PKept { id: string; title: string; kind: string; body: string; link: string; file: string; via?: Via; slug: string; room: string }
 export interface PProfile {
-  handle: string; name: string; bio: string; joined: string; followers: number; following: number; followed?: boolean; rooms: PRoom[];
+  handle: string; name: string; bio: string; joined: string; followers?: number; following?: number; followed?: boolean; rooms: PRoom[];
   place?: string; link?: string; open?: { blocks: number; whys: number }; roomCount?: number;
   facts?: { kept: number; whys: number; rooms: number; since: string }; keepsakes?: { kind: string; at: string; title?: string }[];
 }

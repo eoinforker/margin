@@ -97,8 +97,9 @@ describe('service: the profile', () => {
     page = (await call('GET', '/mira')).data as string;
     expect(page).toMatch(/Blocks kept<\/span><b>1,204<\/b>.*Whys written<\/span><b>96<\/b>.*Rooms open<\/span><b>4<\/b>.*Since<\/span><b>Feb 2024<\/b>/s);
     expect(page).toContain(avatarSVG('mira', 1204, 112)); // and the ghost has grown with the archive
-    // The number is still told to the app, which keeps it off the front of the page.
-    expect((await call('GET', '/api/u/mira')).data.followers).toBe(1);
+    // The number is told to its owner alone, and to nobody else, app or page.
+    expect('followers' in (await call('GET', '/api/u/mira')).data).toBe(false); expect('followers' in (await call('GET', '/api/u/mira', undefined, jon)).data).toBe(false);
+    expect((await call('GET', '/api/me', undefined, mira)).data.followers).toBe(1);
     // A page of scripts-free HTML, as every page here is.
     expect(page).not.toMatch(/<script|onerror=|javascript:/i);
   });

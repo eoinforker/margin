@@ -70,7 +70,7 @@ export interface ArchiveFacts { kept: number; whys: number; rooms: number; since
 /** A first that happened, as its owner chose to show it: which, when, and the title of the block it came from. */
 export interface ShownKeepsake { kind: string; at: string; title?: string }
 export interface Profile {
-  handle: string; name: string; bio: string; joined: string; followers: number; following: number; rooms: PublicRoom[]; roomCount: number; next?: string; followed?: boolean;
+  handle: string; name: string; bio: string; joined: string; /** Only on the owner's own answer: nobody else is told how many. */ followers?: number; following?: number; rooms: PublicRoom[]; roomCount: number; next?: string; followed?: boolean;
   /** Where they are from, and one web address: theirs to give, empty when they gave none. */
   place: string; link: string;
   /** What anyone can count for themselves: blocks in their public rooms, and how many of those have a why. */
@@ -427,14 +427,14 @@ export function createApp(env: Env, opts: Options = {}) {
     const u = await one<User>('SELECT * FROM users WHERE handle = ?', handle);
     if (!u || (u.suspended_at && !own)) return null;
     const n = (await one<{ followers: number; following: number; rooms: number }>(`SELECT (SELECT COUNT(*) FROM follows WHERE followee = ?) AS followers, (SELECT COUNT(*) FROM follows WHERE follower = ?) AS following,
-      (SELECT COUNT(*) FROM rooms WHERE user_id = ? AND (taken_down_at IS NULL OR ?)) AS rooms`, u.id, u.id, u.id, own ? 1 : 0))!;
+      (SELECT COUNT(*) FROM rooms WHERE user_id = ? AND (? OR (taken_down_at IS NULL AND visibility = 'public'))) AS rooms`, u.id, u.id, u.id, own ? 1 : 0))!;
     const followed = viewer ? !!(await one('SELECT 1 AS x FROM follows WHERE follower = ? AND followee = ?', viewer.id, u.id)) : undefined;
     const list = await roomsOf(['r.user_id = ?'], [u.id], page, own);
     // What anyone could count from the public rooms themselves. A block in two rooms is one block.
     const open = (await one<{ blocks: number; whys: number }>(`SELECT COUNT(DISTINCT b.id) AS blocks, COUNT(DISTINCT CASE WHEN b.why != '' THEN b.id END) AS whys FROM blocks b JOIN rooms r ON r.id = b.room_id
       WHERE r.user_id = ? AND r.visibility = 'public' AND r.taken_down_at IS NULL`, u.id))!;
     const facts = cleanFacts(parsed(u.facts ?? '')), keepsakes = cleanKeepsakes(parsed(u.keepsakes ?? ''));
-    return { handle: u.handle, name: u.name, bio: u.bio, place: u.place ?? '', link: u.link ?? '', joined: u.created_at, followers: n.followers, following: n.following, followed, rooms: list.rooms, roomCount: n.rooms, next: list.next,
+    return { handle: u.handle, name: u.name, bio: u.bio, place: u.place ?? '', link: u.link ?? '', joined: u.created_at, ...(own ? { followers: n.followers, following: n.following } : {}), followed, rooms: list.rooms, roomCount: n.rooms, next: list.next,
       open: { blocks: open.blocks ?? 0, whys: open.whys ?? 0 }, ...(facts ? { facts } : {}), ...(keepsakes ? { keepsakes } : {}) };
   }
   /** What someone kept from other people, as far as it is public: the blocks in their public rooms that came from someone else. Each once, the newest room first. */

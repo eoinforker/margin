@@ -99,7 +99,10 @@ describe('service', () => {
     const feed = (await call('GET', '/api/following', undefined, jon)).data;
     expect(feed.people.map((p: any) => p.handle)).toEqual(['mira']);
     expect(feed.rooms[0]).toMatchObject({ handle: 'mira', slug: 'type' });
-    expect((await call('GET', '/api/u/mira', undefined, jon)).data).toMatchObject({ followers: 1, followed: true });
+    expect((await call('GET', '/api/u/mira', undefined, jon)).data).toMatchObject({ followed: true });
+    // How many follow, and how many are followed, is told to the page's owner alone.
+    for (const t of [undefined, jon]) expect(Object.keys((await call('GET', '/api/u/mira', undefined, t)).data)).not.toEqual(expect.arrayContaining(['followers']));
+    expect((await call('GET', '/api/me', undefined, mira)).data).toMatchObject({ followers: 1, following: 0 });
     await call('PUT', '/api/rooms/refs', { title: 'References', blocks: [{ id: 'x9', title: 'Scale', body: 'Four sizes.', via: { handle: 'mira', slug: 'type', id: 'b1' } }] }, jon);
     expect((await call('GET', '/api/u/mira/type')).data.blocks[0].connections).toBe(1);
     expect((await call('GET', '/jon/refs')).data).toContain('via <a href="/mira/type/b1">@mira</a>');
@@ -122,7 +125,7 @@ describe('service', () => {
     expect((await call('PATCH', '/api/me', { name: 'Mira Okafor', bio: 'Type, mostly.' }, mira)).data).toMatchObject({ handle: 'mira', name: 'Mira Okafor', bio: 'Type, mostly.' });
     expect((await call('GET', '/api/u/mira')).data).toMatchObject({ name: 'Mira Okafor', bio: 'Type, mostly.' });
     await call('DELETE', '/api/follow/mira', undefined, jon);
-    expect((await call('GET', '/api/u/mira')).data.followers).toBe(0);
+    expect((await call('GET', '/api/me', undefined, mira)).data.followers).toBe(0);
     // Deleting an account takes its rooms with it.
     await call('DELETE', '/api/me', undefined, mira);
     expect((await call('GET', '/api/u/mira')).status).toBe(404);

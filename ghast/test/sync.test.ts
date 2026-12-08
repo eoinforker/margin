@@ -292,7 +292,8 @@ describe('shared by link', () => {
     expect(page.data).toContain('name="robots" content="noindex');
     for (const url of ['/mira/brand', '/api/u/mira/brand', '/mira/brand/b1', '/api/u/mira/brand/b1', '/mira/brand/feed.json', '/mira/brand/feed.xml', '/report/mira/brand']) expect([url, (await call('GET', url)).status]).toEqual([url, 404]);
     for (const url of ['/', '/mira', '/api/explore', '/api/u/mira', '/sitemap.xml', '/mira/feed.json']) { const r = await call('GET', url); expect([url, JSON.stringify(r.data).includes('Brand guidelines') || JSON.stringify(r.data).includes(made.data.path.slice(3))]).toEqual([url, false]); }
-    expect((await call('GET', '/api/u/mira')).data.roomCount).toBe(1); // a number only; see SECURITY.md
+    expect((await call('GET', '/api/u/mira')).data.roomCount).toBe(0); // a room shared by link is not counted, either
+    expect((await call('GET', '/api/me', undefined, t)).data.roomCount).toBe(1); // only its owner counts it
     // The service's own log never holds the link.
     expect(world.logs.join('\n')).not.toContain(made.data.path.slice(3)); expect(world.logs.join('\n')).toContain('"/s/…"');
     // Only its owner is told the link again.

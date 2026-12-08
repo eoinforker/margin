@@ -22,7 +22,7 @@ local development and tests.
 | Rooms | `PUT /api/rooms/:slug` shares or updates one, publicly or with `visibility: "link"` at an address nobody could guess (`/s/:link`); `DELETE` makes it private. A project is shared the same way, with `what: "project"`. |
 | Pictures | content-addressed by SHA-256, so a picture is stored once. PNG, JPEG, WebP and GIF only, 10 MB each. What a file is, is read from its bytes, not from what the upload calls it. |
 | Limits | 500 blocks and 500 MB of pictures a room; 200 rooms and 2 GB of pictures an account. Tries at signing up, signing in and uploading are counted. |
-| People | follow and unfollow; `/api/following` is only who you chose. `GET /api/followers` (signed in) is who follows you: `{ people: [{ handle, name, since, followed }] }`, told to you alone; a profile only ever gives the number, and no page shows it. `PATCH /api/me { name?, bio?, place?, link?, facts?, keepsakes? }` changes your own page; see "The profile". `GET /api/kept/:handle` is what someone kept from other people, as far as their public rooms show it. |
+| People | follow and unfollow; `/api/following` is only who you chose. `GET /api/followers` (signed in) is who follows you: `{ people: [{ handle, name, since, followed }] }`, told to you alone; the number is on your own `GET /api/me` only, and no page shows it. `PATCH /api/me { name?, bio?, place?, link?, facts?, keepsakes? }` changes your own page; see "The profile". `GET /api/kept/:handle` is what someone kept from other people, as far as their public rooms show it. |
 | Connections | a block kept from someone else's room carries where it came from, and the original counts it. `GET /api/u/:handle/:slug/:block` is one block as its page shows it: `{ room, block, index, total, prev?, next?, rooms }`, where `rooms` are the public rooms it was connected to. The block's first owner is told once: `GET /api/connections` (signed in) is `{ connections: [{ handle, name, slug, room, block, title, words, at }], until }`, the ones not yet shown, oldest first, twelve at a time; `POST /api/connections/seen { until }` says they were shown, and they are never given again. See "The profile". |
 | Reports | anyone can report a public room; an admin with the secret can take a room down, block its pictures, or suspend an account. |
 | Ghast in a browser | `/app`: the built web app (`dist/web/app`, uploaded with the Worker as static assets), served by `src/web.ts` with its own strict policy. `/api/web/…` signs in and out with a cookie instead of a token. See "Ghast in a browser". |
@@ -139,13 +139,16 @@ room pages link to a form that does the same.
 and `/api/u/:handle/:slug` take `?limit=` and `?cursor=`. When there is more,
 the answer has `next`; pass it back as `cursor`. Without `limit` the first
 three return what they always did (48, 60 and 60 rooms) plus `next`, and a room
-returns all its blocks. A profile also has `roomCount`, the total.
+returns all its blocks. A profile also has `roomCount`: its public rooms, or, on
+its owner's own `/api/me`, every room they have published or shared by link.
 
 ## The profile
 
 `GET /api/u/:handle` is someone's page: `{ handle, name, bio, place, link,
-joined, rooms, roomCount, open: { blocks, whys }, followers, following }`,
-and `facts` and `keepsakes` only while their owner shows them.
+joined, rooms, roomCount, open: { blocks, whys } }`, `followed` when the one
+asking is signed in, and `facts` and `keepsakes` only while their owner shows
+them. How many follow them, and how many they follow, are not on it: those
+two numbers are on the owner's own `GET /api/me` and nowhere else.
 
 - `place` is one line of sixty characters at most. `link` is an `http` or
   `https` address or it is empty.
