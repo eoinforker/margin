@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { frameStyle } from '../src/core/frame';
-import { COVER_AA, THEMES, contrastOf, coverOf, extractColours, leastContrast, mergePalettes, parseHex, sampleCover, stopsFrom, themeFor, vividness } from '../src/core/cover';
+import { COVER_AA, INK, THEMES, WHITE, contrastOf, coverOf, extractColours, fillFrom, mergePalettes, parseHex, readable, themeFor, toHsl, vividness } from '../src/core/cover';
 
 /** A picture as a canvas would hand it over: RGBA, one pixel after another. */
 function picture(parts: [string, number][], alpha = 255): Uint8ClampedArray {
@@ -61,54 +61,46 @@ describe('a cover', () => {
     expect(coverOf({ seed: 'Umbrella', theme: 'nonsense' }).from).toBe(themeFor('Umbrella').id);
   });
 
-  it('makes a whole cover out of a single accent', () => {
-    const s = stopsFrom(['#ff5a1f'])!;
-    expect(s).toHaveLength(4);
-    expect(new Set(s).size).toBe(4);
-    expect(stopsFrom(['#ffffff', '#000000'])).toBeNull();
+  it('takes its colour from the most telling vivid colour of the pictures, and none from white and black', () => {
+    const f = fillFrom(['#ff5a1f', '#1d4ed8'])!;
+    expect(Math.abs(toHsl(parseHex(f))[0] - toHsl(parseHex('#ff5a1f'))[0])).toBeLessThan(4);
+    expect(fillFrom(['#ffffff', '#000000'])).toBeNull();
   });
 
-  it('keeps words on it at AA everywhere, whatever it is drawn from', () => {
+  it('keeps words on it at AA, whatever it is drawn from, by moving the colour and never by veiling it', () => {
     const inputs = [
       ...THEMES.map(t => ({ seed: 'x', theme: t.id })),
       ...seeds.map(seed => ({ seed })),
-      // Hard cases: a pale palette, a mid-grey-ish one, a clash of dark and light.
+      // Hard cases: a pale palette, a mid-grey-ish one, a clash of dark and light, a pure green.
       { seed: 'pale', colours: ['#fde68a', '#fecdd3', '#bae6fd'] },
       { seed: 'mid', colours: ['#3b82f6', '#22c55e', '#ef4444'] },
       { seed: 'clash', colours: ['#facc15', '#1e1b4b', '#f0abfc'] },
       { seed: 'one', colours: ['#00ff00'] },
+      { seed: 'grey-blue', colours: ['#6b7f99'] },
     ];
-    for (const input of inputs) for (const words of [0, .4, .6]) {
-      const c = coverOf({ ...input, words });
-      expect(leastContrast(c, c.ink, 40, words), JSON.stringify({ ...input, words })).toBeGreaterThanOrEqual(COVER_AA - .05);
-      expect(c.veil.a).toBeLessThanOrEqual(.9);
+    for (const input of inputs) {
+      const c = coverOf(input);
+      expect([WHITE, INK]).toContain(c.ink);
+      expect(contrastOf(parseHex(c.fill), parseHex(c.ink)), JSON.stringify(input)).toBeGreaterThanOrEqual(COVER_AA);
     }
+    // A colour that already reads is left exactly as it is.
+    expect(readable('#0c7a57')).toEqual({ fill: '#0c7a57', ink: WHITE });
+    // One that doesn't keeps its hue and moves only as far as it must.
+    const moved = readable('#7a8a9a');
+    expect(contrastOf(parseHex(moved.fill), parseHex(moved.ink))).toBeGreaterThanOrEqual(COVER_AA);
+    expect(contrastOf(parseHex(moved.fill), parseHex(moved.ink))).toBeLessThan(COVER_AA + .5);
   });
 
-  it('only veils a cover when it has to', () => {
-    // A cover that carries no words keeps every colour it has.
-    for (const t of THEMES) expect(coverOf({ seed: 'x', theme: t.id, words: 1 }).veil.a).toBe(0);
-    // Words low on a cover need less help than words anywhere on it, and the veil is laid only where they are.
-    const anywhere = coverOf({ seed: 'Umbrella', theme: 'night' }), low = coverOf({ seed: 'Umbrella', theme: 'night', words: .6 });
-    expect(low.veil.a).toBeLessThanOrEqual(anywhere.veil.a);
-    expect(sampleCover(low, .5, 0)).toEqual(sampleCover({ ...low, veil: undefined }, .5, 0));
+  it('uses every theme’s own colour as it is, so the colours on the chooser are the colours on the cover', () => {
+    for (const t of THEMES) expect(coverOf({ seed: 'x', theme: t.id }).fill, t.id).toBe(t.fill);
   });
 
-  it('is sampled the way it is drawn: the wash runs from its top colour to its foot', () => {
-    const c = { top: '#000000', foot: '#ffffff', blobs: [] };
-    expect(sampleCover(c, .5, 0)).toEqual([0, 0, 0]);
-    expect(sampleCover(c, .5, 1)).toEqual([255, 255, 255]);
-    const blob = { top: '#000000', foot: '#000000', blobs: [{ x: .5, y: .5, rx: .5, ry: .5, c: '#ffffff' }] };
-    expect(sampleCover(blob, .5, .5)).toEqual([255, 255, 255]);
-    expect(sampleCover(blob, 0, 0)).toEqual([0, 0, 0]);
-  });
-
-  it('writes CSS a browser reads: every colour a hex, every layer a gradient', () => {
-    const c = coverOf({ seed: 'Umbrella', colours: ['#f97316'] });
-    expect(c.css).toMatch(/^(linear|radial)-gradient\(/);
-    expect(c.css.match(/radial-gradient/g)).toHaveLength(3);
-    expect(c.css).not.toMatch(/NaN|undefined/);
-    expect(contrastOf(parseHex(c.ink), parseHex(c.ink === '#ffffff' ? '#000000' : '#ffffff'))).toBeGreaterThan(15);
+  it('is one flat colour: its CSS is a hex and never a gradient', () => {
+    for (const input of [{ seed: 'Umbrella', colours: ['#f97316'] }, { seed: 'Umbrella' }, ...THEMES.map(t => ({ seed: 'x', theme: t.id }))]) {
+      const c = coverOf(input);
+      expect(c.css).toMatch(/^#[0-9a-f]{6}$/);
+      expect(c.css).toBe(c.fill);
+    }
   });
 });
 

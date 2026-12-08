@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Cover, coverOf, extractColours, mergePalettes } from '../core/cover';
 import { call, media } from './api';
-import { Ghost, Mood } from './ghost';
 
 // A cover's colours come from its own pictures. Reading a picture's colours means
 // drawing it small and counting; that is done once per picture, remembered here and
@@ -55,45 +54,34 @@ export function usePalette(files: string[]): string[] | undefined {
   return lists.length || !files.length ? mergePalettes(lists) : undefined;
 }
 
-/** The cover for a name, drawn from its pictures unless a theme was chosen. */
-export function useCover(seed: string, files: string[], theme?: string | null, words = 1): Cover {
+/** The cover for a name, its colour drawn from its pictures unless a theme was chosen. */
+export function useCover(seed: string, files: string[], theme?: string | null): Cover {
   const colours = usePalette(theme ? [] : files.slice(0, 4));
-  return useMemo(() => coverOf({ seed, colours, theme, words }), [seed, (colours ?? []).join(), theme, words]);
+  return useMemo(() => coverOf({ seed, colours, theme }), [seed, (colours ?? []).join(), theme]);
 }
 
-/** What a cover puts in a style: its background, and its ink and glow for whatever is laid on it. */
-export const coverStyle = (c: Cover): React.CSSProperties => ({ background: c.css, ['--cover-ink' as any]: c.ink, ['--glow' as any]: c.glow });
+/** What a cover puts in a style: its one colour, and the ink for words set on it. */
+export const coverStyle = (c: Cover): React.CSSProperties => ({ background: c.fill, ['--cover-ink' as any]: c.ink, ['--cover-fill' as any]: c.fill });
 
 /**
- * A cover as it is drawn: the mesh, the grain, and up to three of its pictures
- * laid on it like prints on a table. A picture chosen as the cover fills it
- * instead. With nothing in it yet, the ghost is asleep on it.
+ * A cover as it is drawn: the work itself. Up to four of the latest pictures
+ * laid edge to edge on the cover's colour, cut to the grid and never tilted or
+ * filtered. A picture chosen as the cover fills it instead. With nothing in it
+ * yet it is the colour alone, and whatever is set on it.
  */
-export function CoverArt({ seed, files, theme, picture, mood, bare, src = media, className = '', children }: {
-  seed: string; files: string[]; theme?: string | null; picture?: string | null; mood?: Mood; className?: string; children?: React.ReactNode;
-  /** No ghost when it is empty: for a cover that something else stands on. */
-  bare?: boolean;
+export function CoverArt({ seed, files, theme, picture, src = media, className = '', children }: {
+  seed: string; files: string[]; theme?: string | null; picture?: string | null; className?: string; children?: React.ReactNode;
   /** Where a picture is drawn from: this archive's own, or another person's public room. */
   src?: (file: string) => string;
 }) {
   const cover = useCover(seed, picture ? [picture, ...files] : files, theme);
-  const pics = files.slice(0, 3);
+  const pics = files.slice(0, 4);
   return (
     <span className={`cc-art ${picture ? 'has-picture' : ''} ${pics.length ? `n${pics.length}` : 'none'} ${className}`} style={coverStyle(cover)} data-from={cover.from}>
       {picture ? <span className="chan-cover" title="The cover, framed in the export studio"><img className="cc-picture" src={src(picture)} alt="" loading="lazy" decoding="async" draggable={false} /></span>
         : pics.length ? <span className="cc-stack" aria-hidden>{pics.map((f, i) => <img key={f} className={`p${i}`} data-file={f} src={src(f)} alt="" loading="lazy" decoding="async" draggable={false} />)}</span>
-        : bare ? null : <span className="cc-ghost" aria-hidden><Ghost size={54} mood={mood ?? 'sleepy'} /></span>}
+        : null}
       {children}
     </span>
   );
 }
-
-/** A card leans toward the pointer a little, as a print does when it is picked up. Still when motion is not wanted. */
-export const tilt = {
-  onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== 'mouse') return;
-    const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-    e.currentTarget.style.setProperty('--tx', (x * 2).toFixed(3)); e.currentTarget.style.setProperty('--ty', (y * 2).toFixed(3));
-  },
-  onPointerLeave: (e: React.PointerEvent<HTMLElement>) => { e.currentTarget.style.removeProperty('--tx'); e.currentTarget.style.removeProperty('--ty'); },
-};
