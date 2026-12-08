@@ -13,7 +13,7 @@ Brand-guidelines platforms give a company one living home for its standards. Gha
 4. **Give my agents context.** My standards and reasons, read by Claude, Cursor or any MCP client, with a token I can revoke and a record of every read. (The memory API and MCP tools.)
 
 ## Who it is for
-Designers first; then illustrators, artists, video makers, writers, students, and anyone who wants their work to stay consistent and explained. Teams are the same thing shared among a few people, and individuals are never the afterthought.
+**Designers, clearly and only, at first.** The way Notion, Sublime and Are.na grew: serve one group so well that it spreads, then welcome the people next to it. The site, the app's examples and the copy all speak to designers and use design work. Others who make things (illustrators, artists, video makers, writers, students) are welcome, and can be told so in one quiet line. They are not a list on the front page until they are a real, served audience. Teams are designers working together. Individuals are never the afterthought.
 
 ## What it is not
 - Not a company brand portal: no approval workflows, asset gatekeeping or seats as the point.
@@ -30,6 +30,6 @@ Ghast is inherently social through teams and publishing. It's the kind where peo
 Quiet by default; nothing is counted on a person's page.
 
 ## How this shows up
-- **Website:** the hero says the job ("Keep why you designed it that way."). The four jobs above are the features, in that order. "Standards for one person" is the idea a visitor should leave with. Name the category plainly; never name a competitor in a headline.
+- **Website:** speaks to designers only, with at most one quiet line welcoming anyone who makes things. The hero says the job ("Keep why you designed it that way."). The four jobs above are the features, in that order. "Standards for one person" is the idea a visitor should leave with. Name the category plainly; never name a competitor in a headline.
 - **App:** a project should be able to open as **its standards**: the principles, the palette and type in use, the decisions, and the dead ends, all generated from the person's own captures and cited. That page is publishable as a room and readable by agents. Today that is the Memory page; it should become a first-class view of a project (and of the whole library). It is the clearest single expression of the idea and the next thing to build.
 - **Copy:** "your standards", "how you work", "what you publish", "what your tools know". Plain, specific, never "brand guidelines" jargon.
