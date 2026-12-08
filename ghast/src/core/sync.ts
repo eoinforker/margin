@@ -14,6 +14,7 @@ import { ROOMS_KEY, Room } from './rooms';
 import { Entry, ProjectMeta, Settings, ThemeBoard, filesOf, validProjectName } from './types';
 import { cropOf } from './crop';
 import { voiceOf } from './voice';
+import { themeOf } from './cover';
 
 export type Kind = 'entry' | 'project' | 'board' | 'room' | 'settings';
 export const GONE = '_gone';
@@ -63,7 +64,7 @@ export interface SyncState {
 /** The settings that travel. Keys, the session, the shortcut, what this computer was last doing: those stay. */
 export const TRAVELLING: (keyof Settings)[] = ['mode', 'autoMinutes', 'workApps', 'askWhy', 'weeklyReview', 'reviewDay', 'reviewHour', 'nudgeDailyLimit', 'appearance', 'frame'];
 /** What of a project travels. Its repository and folders are places on one computer, and stay there with what was already pulled. */
-const PROJECT_FIELDS = ['name', 'about', 'archived', 'figmaFile', 'cover', 'pub'] as const;
+const PROJECT_FIELDS = ['name', 'about', 'archived', 'figmaFile', 'cover', 'pub', 'look'] as const;
 const NEVER = new Set(['__proto__', 'constructor', 'prototype', 'id']);
 
 export const keyOf = (kind: Kind, id: string) => `${kind}\n${id}`;
@@ -291,6 +292,7 @@ export function apply(state: SyncState, local: Local, incoming: Wire[], fileOf: 
           const q = p as any;
           for (const k of PROJECT_FIELDS) if (k !== 'name') { if (k in f) q[k] = f[k]; else delete q[k]; }
           if (p.cover && !(typeof p.cover === 'object' && fileName(p.cover.file))) delete p.cover;
+          if (p.look !== undefined && !themeOf(p.look)) delete p.look;
           out.changed = true;
         }
       } else if (gone) { if (name && validProjectName(name) && !here.has(name) && local.themes[name]) { delete local.themes[name]; out.changed = true; } }

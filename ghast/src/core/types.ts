@@ -186,6 +186,8 @@ export type RoomKind = 'guidelines' | 'context' | 'references' | 'collection';
 export interface ThemeGroup {
   id: string; title: string; ids: string[]; note?: string; x?: number; y?: number; pub?: Shared;
   skipped?: string[]; kind?: RoomKind; cover?: string;
+  /** A room's cover theme, as a project's (core/cover.ts). */
+  look?: string;
   /** When a room was opened. Rooms from before this was kept have none. */
   at?: string;
 }
@@ -227,6 +229,8 @@ export interface ProjectMeta {
   localOnly?: boolean;
   /** Shared as a read-only page: by link, or publicly. */
   pub?: Shared;
+  /** The curated theme its cover is drawn in (core/cover.ts). With none, the cover takes its colours from its pictures. */
+  look?: string;
 }
 
 export type DocMode = 'quiet' | 'remind' | 'off';
