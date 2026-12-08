@@ -4,7 +4,7 @@
 // Nothing here needs an AI key.
 
 import { ThemeBoard, ThemeGroup, byTime } from './types';
-import { Entry, displayTitle, hasWhy, isAutomatic, isKeyMoment } from './types';
+import { Entry, displayTitle, hasWhy, isAutomatic, isKeyMoment, own } from './types';
 import { parseFigmaLink } from './detect';
 
 // MARK: Threads — how one thing evolved
@@ -292,10 +292,37 @@ export interface Throughline {
   entries: Entry[];
 }
 
-export const STOP = new Set(('the a an and or but so if then than that this these those it its is are was were be been being to of in on at by for with from as into not no nor too very can will just do does did done have has had i we you they he she my our your their me us them what which who when where why how all any both each few more most other some such only own same s t don now also still one two three get got make made like feel feels felt thing things way lot bit really kinda sort about over under again there here out up down off because while after before between through during it\'s don\'t can\'t isn\'t that\'s i\'m we\'re need needs want wants use used using new old first last next looks look see saw going go went much many maybe pls yet vs w nobody everything nothing something every time keep keeps stays line still back thing kind').split(' '));
+// Words that carry no subject. The first set is grammar: articles, pronouns, auxiliaries, prepositions,
+// conjunctions, contractions. It is used wherever words are compared (related blocks, the map, Ask).
+const GRAMMAR = `a about above across after again against all almost alone along already also although always am among an and
+another any anybody anyone anything anywhere are aren't around as at away back be became because become becomes been before
+behind being below beside besides between beyond both but by can can't cannot could couldn't did didn't do does doesn't doing
+don don't done down during each either else enough even ever every everybody everyone everything everywhere few for from further
+had hadn't has hasn't have haven't having he he'd he'll he's her here here's hers herself him himself his how however i i'd i'll
+i'm i've if in indeed instead into is isn't it it'd it'll it's its itself just least less let let's like many may maybe me might
+mine more most much must mustn't my myself neither never no nobody none nor not nothing now nowhere of off often on once one only
+onto or other others otherwise ought our ours ourselves out over own per perhaps pls quite rather really s same shall shan't she
+she'd she'll she's should shouldn't since so some somebody somehow someone something sometimes somewhere still such t than that
+that's the their theirs them themselves then there there's therefore these they they'd they'll they're they've this those though
+three through throughout thus to together too toward towards two under until unless up upon us very via vs w was wasn't we we'd
+we'll we're we've were weren't what what's whatever when whenever where wherever whether which while who who's whoever whom whose
+why will with within without won't would wouldn't yes yet you you'd you'll you're you've your yours yourself yourselves`;
+// The second set is filler: verbs and nouns so general that sharing them says nothing about the work.
+const GENERAL = `back bit feel feels felt first get go going got keep keeps kind kinda last line look looks lot made make need needs new
+next old saw see sort stays thing things time use used using want wants way went`;
+export const STOP = new Set(`${GRAMMAR} ${GENERAL}`.split(/\s+/).filter(Boolean));
+// The third is only for throughlines, where a word is put forward as something the person keeps coming back to. A word
+// that reports speech or names nothing (said, asked, name, tried, think) is common to all writing, so it is never one.
+// Ask keeps these: "how is pricing told" is a fair thing to ask for.
+export const FILLER = new Set(`actually added adding ask asked asking basically call called calls came come comes coming day days
+ended end ends find finds found gave gets getting give given gives goes gone guess happen happened happens kept know known knows
+later looked looking lots mean means meant name named names needed part parts pretty probably put puts said say saying says second
+seem seemed seems seen set sets show showed shown shows start started starts stay stuff take taken takes tell tells think thinking
+thinks thought times told took tried tries try trying turn turned turns uses wanted ways whole wrote today yesterday tomorrow week
+weeks month months year years okay still done note notes idea ideas version versions change changed changes update updated`.split(/\s+/).filter(Boolean));
 
 export function words(text: string): string[] {
-  return (text.toLowerCase().match(/[a-z][a-z'’-]{2,}/g) ?? []).map(w => w.replace(/[’']s$/, '')).filter(w => !STOP.has(w) && w.length > 3);
+  return (text.toLowerCase().replace(/’/g, "'").match(/[a-z][a-z'-]{2,}/g) ?? []).map(w => w.replace(/'s$/, '')).filter(w => !STOP.has(w) && w.length > 3);
 }
 
 /** The most weeks a lane is drawn for: ten years. */
@@ -330,9 +357,11 @@ export function projectStats(entries: Entry[], names: string[], now = Date.now()
 /**
  * What recurs across projects: themes filed under the same name, and
  * words the designer keeps using in their own reasons. Only the
- * designer's words are read, never what Ghast saw.
+ * designer's words are read, never what Ghast saw, and never the words
+ * that carry no subject (should, said, asked, name: see STOP).
  */
-export function throughlines(entries: Entry[]): Throughline[] {
+export function throughlines(all: Entry[]): Throughline[] {
+  const entries = own(all); // the shipped examples are not the person's work, and say nothing about what they come back to
   const byTerm = new Map<string, { kind: 'theme' | 'word'; entries: Map<string, Entry> }>();
   const add = (term: string, kind: 'theme' | 'word', e: Entry) => {
     const k = `${kind}:${term}`;
@@ -343,8 +372,8 @@ export function throughlines(entries: Entry[]): Throughline[] {
     const th = themeOf(e);
     if (th) add(th.toLowerCase(), 'theme', e);
     for (const tag of e.tags ?? []) add(tag.toLowerCase(), 'theme', e);
-    const own = [e.title, e.rationale, e.alternatives, e.kind === 'text' ? '' : e.body].join(' ');
-    for (const w of new Set(words(own))) add(w, 'word', e);
+    const mine = [e.title, e.rationale, e.alternatives, e.kind === 'text' ? '' : e.body].join(' ');
+    for (const w of new Set(words(mine))) if (!FILLER.has(w)) add(w, 'word', e);
   }
   const out: Throughline[] = [];
   for (const [k, v] of byTerm) {
@@ -356,20 +385,6 @@ export function throughlines(entries: Entry[]): Throughline[] {
   }
   const score = (t: Throughline) => t.projects.length * 100 + (t.kind === 'theme' ? 40 : 0) + Math.min(t.entries.length, 39);
   return out.sort((a, b) => score(b) - score(a)).slice(0, 24);
-}
-
-/** Days with at least one capture, per week, for the last `weeks` weeks. Told plainly, no streaks. */
-export function rhythm(entries: Entry[], now: number, weeks = 8): { weekStart: number; days: number; captures: number; byHand: number }[] {
-  const WEEK = 7 * 86400_000;
-  const d = new Date(now); d.setHours(0, 0, 0, 0);
-  const thisWeek = d.getTime() - ((d.getDay() + 6) % 7) * 86400_000;
-  const out = [];
-  for (let i = weeks - 1; i >= 0; i--) {
-    const from = thisWeek - i * WEEK, to = from + WEEK;
-    const list = entries.filter(e => { const t = Date.parse(e.createdAt); return t >= from && t < to; });
-    out.push({ weekStart: from, days: new Set(list.map(e => localDayKey(e.createdAt))).size, captures: list.length, byHand: list.filter(e => !isAutomatic(e)).length });
-  }
-  return out;
 }
 
 // MARK: Related — what sits near a capture

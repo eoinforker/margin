@@ -2,6 +2,8 @@
 // room, block, view and action. Pure, so it can be tested: what the window
 // does with a chosen item lives in the renderer.
 
+import { Entry, displayTitle } from './types';
+
 export type ItemKind = 'project' | 'room' | 'block' | 'view' | 'action';
 
 export interface PaletteItem {
@@ -175,4 +177,29 @@ export function looksLikeQuestion(query: string): boolean {
   if (q.startsWith('?')) return true;
   if (q.endsWith('?')) return true;
   return /^(where|when|why|how|what|which|who|show|find|did|everything|anything|all)\b.+\s/.test(q) && q.split(/\s+/).length >= 3;
+}
+
+// MARK: Blocks
+
+/**
+ * A block as the matcher reads it: its title to match letters in, the person's why, and every other word it can
+ * be found by. The palette and the search field beside it both read blocks through this, so they agree.
+ */
+export function blockItem(e: Entry): PaletteItem & { entry: Entry } {
+  return {
+    id: 'block:' + e.id, kind: 'block', title: displayTitle(e), why: e.rationale.trim() || undefined, entry: e,
+    words: [e.project, e.tab, e.body.slice(0, 400), e.alternatives, e.label, e.link, e.prompt, e.sourceApp, e.windowTitle, e.ai?.seen, e.ai?.visibleText, ...(e.ai?.tags ?? []), ...(e.tags ?? [])].filter(Boolean).join(' '),
+  };
+}
+
+/**
+ * The search field's answer: the blocks the palette's matcher would find for these words, best first.
+ * Unlike the palette it has the whole page, so nothing is cut off at eight.
+ */
+export function findBlocks(entries: Entry[], query: string): Entry[] {
+  const q = query.trim();
+  if (!q) return entries;
+  const hits: Hit<PaletteItem & { entry: Entry }>[] = [];
+  for (const e of entries) { const h = match(blockItem(e), q); if (h) hits.push(h); }
+  return hits.sort((a, b) => b.score - a.score).map(h => h.item.entry);
 }

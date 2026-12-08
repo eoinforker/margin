@@ -9,7 +9,7 @@ import { difference, fingerprint, nudgeAnswered, nudgeShown, reviewDue, rollDay,
 import { Archive } from '../src/core/store';
 import { layoutMap, nearestCluster, themeLinks } from '../src/core/map';
 import { addRoom, publishPage, roomEntries, roomsWith, toggleInRoom } from '../src/core/rooms';
-import { chapters, days, fileStem, moveCard, projectStats, reconcileBoard, related, rhythm, stem, suggestBoard, threads, throughlines } from '../src/core/sense';
+import { chapters, days, fileStem, moveCard, projectStats, reconcileBoard, related, stem, suggestBoard, threads, throughlines } from '../src/core/sense';
 import { answer, questionsFor } from '../src/core/questions';
 import { LENSES, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../src/core/story';
 import { Entry, displayTitle, isAutomatic, newEntry } from '../src/core/types';
@@ -185,7 +185,6 @@ describe('sense', () => {
     const { stats, weekCount } = projectStats(demo, ['Umbrella', 'Margin']);
     expect(stats[0].weeks.length).toBe(weekCount);
     expect(stats[1].count).toBe(margin.length);
-    expect(rhythm(demo, Date.parse('2026-11-06T00:00:00Z'), 4).length).toBe(4);
   });
 });
 

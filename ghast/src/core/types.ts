@@ -66,6 +66,13 @@ export interface Entry {
   pivot?: boolean;
   /** Picture size in pixels, for laying out and for comparing versions. */
   width?: number; height?: number;
+  /** Shipped with Ghast to look around in. Never the person's own work, and never counted as it. */
+  example?: boolean;
+}
+
+/** The person's own work: everything but the shipped examples. Totals, throughlines and look-backs are built from this. */
+export function own(entries: Entry[]): Entry[] {
+  return entries.some(e => e.example) ? entries.filter(e => !e.example) : entries;
 }
 
 export function newEntry(kind: EntryKind, project: string, at: Date = new Date()): Entry {
@@ -197,6 +204,8 @@ export interface ProjectMeta {
   /** A Figma file whose named versions are pulled in. */
   figmaFile?: string;
   archived?: boolean;
+  /** One of the projects shipped with Ghast to look around in. It becomes the person's own once it holds only their work. */
+  example?: boolean;
   /** A framed picture that stands for the project in the library: the file, and the block it was made from. */
   cover?: { file: string; from: string };
   /** Last commit / file time already pulled, so nothing comes in twice. */
