@@ -276,10 +276,13 @@ async function until(what, fn, ms = 8000) {
   // A box takes two captures; dragging one of them brings the other to the group it is dropped on.
   const from = (await board()).groups.find(g => g.ids.length >= 4), to = (await board()).groups.find(g => g.id !== from.id && g.ids.length >= 2);
   const boxOfPin = id => win.locator(`.pin[data-id="${id}"]`).boundingBox();
-  const p1 = await boxOfPin(from.ids[0]), p2 = await boxOfPin(from.ids[1]);
+  // The map may still be gliding after the offer was taken: read the pictures where they come to rest.
+  const settled = async id => { let a = await boxOfPin(id); for (let i = 0; i < 40; i++) { await sleep(120); const b = await boxOfPin(id); if (a && b && a.x === b.x && a.y === b.y) return b; a = b; } return a; };
+  const p1 = await settled(from.ids[0]), p2 = await settled(from.ids[1]);
   await win.keyboard.press('v');
-  await win.mouse.move(Math.min(p1.x, p2.x) - 8, Math.min(p1.y, p2.y) - 8); await win.mouse.down();
-  await win.mouse.move(Math.max(p1.x, p2.x) + 20, Math.min(p1.y, p2.y) + 16, { steps: 4 });
+  // From the group's own margin beside the first picture: above it is the group's name, which drags the group.
+  await win.mouse.move(Math.min(p1.x, p2.x) - 4, Math.min(p1.y, p2.y) + 4); await win.mouse.down();
+  await win.mouse.move(Math.max(p1.x, p2.x) + 20, Math.min(p1.y, p2.y) + Math.min(p1.height, p2.height) / 2, { steps: 6 });
   assert.equal(await win.locator('.band').count(), 1);
   await win.mouse.up();
   await until('two selected', async () => (await win.locator('.pin.sel').count()) === 2);
