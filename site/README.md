@@ -22,10 +22,11 @@ marked as such on the page, with the gaps a lawyer must fill highlighted.
 
 Ink on paper. A few sections are *rooms* (`.room.night`): the night the
 ghost lives in, wall to wall. There is one green and it is small: the dot
-beside a label, the island's label, the ring the keyboard leaves. The
-highlighter is for "yours to write" and the one turning word in the
-headline. Nothing is filled with either. No dot grids, no gradients, no
-shadows. Primary buttons are ink (paper, in the night).
+beside a label, the island's label, the caret, the ring the keyboard
+leaves. The highlighter is for "yours to write", the one turning word in the
+headline, and the decisions on the timeline. Nothing is filled with either.
+No dot grids, no gradients; the only shadow is the one a real picture casts
+when it is lifted off the page. Primary buttons are ink (paper, in the night).
 
 Every picture of the app is the app, and every other picture is one of the
 example project's own (`Resources/Demo`, the archive Ghast ships with).
