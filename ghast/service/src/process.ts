@@ -75,7 +75,7 @@ const CSS = `
 .st.opened:before,.st.merged:before,.st.abandoned:before{background:var(--ink)}.st.decision:before{background:var(--g-deep)}
 .st .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;font:400 12px/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--ink3)}
 .st .meta b{font-weight:500;color:var(--ink2)}.st .meta .on{color:var(--ink2)}.st .meta .flag{color:var(--ink2)}
-.tick{display:inline-grid;place-items:center;width:18px;height:18px;margin:-3px -3px -3px 0;border-radius:50%;color:var(--g-deep)}.tick:hover{background:var(--pill)}.tick:focus-visible{outline:2px solid var(--g-deep);outline-offset:1px}
+.tick{display:inline-grid;place-items:center;width:18px;height:18px;margin:-3px -3px -3px 0;border-radius:50%;color:var(--g-deep)}@media(hover:hover) and (pointer:fine){.tick:hover{background:var(--pill)}}.tick:focus-visible{outline:2px solid var(--g-deep);outline-offset:1px}
 .vline{margin-top:12px;font-size:14px;color:var(--ink2)}.vline a{text-decoration:underline;text-underline-offset:3px}.vline .tick{vertical-align:-3px;margin-right:4px}
 .st h3{font:600 clamp(18px,1.6vw,21px)/1.2 var(--display);letter-spacing:-.02em;overflow-wrap:anywhere}.st.abandoned h3{text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:var(--ink3)}
 .st .w{margin-top:6px;font-size:clamp(18px,1.7vw,21px);line-height:1.35;overflow-wrap:anywhere;text-wrap:pretty;display:block}.st .alt{margin-top:6px;font-size:13.5px;color:var(--ink2)}.st .none{margin-top:6px;font-size:13.5px;color:var(--ink3)}

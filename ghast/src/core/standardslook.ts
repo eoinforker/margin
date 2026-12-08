@@ -27,7 +27,7 @@ export const STANDARDS_CSS = `
 .std-made b{font-weight:500;color:var(--ink2)}
 .std-toc{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:6px}
 .std-toc a{display:inline-flex;gap:7px;align-items:baseline;font:500 14px/1.6 var(--sans);color:var(--ink2)}
-.std-toc a:hover{color:var(--ink)}
+@media(hover:hover) and (pointer:fine){.std-toc a:hover{color:var(--ink)}}
 .std-toc a span{font:500 13px/1 var(--display);color:var(--ink3)}
 .std-next{display:flex;gap:10px;align-items:baseline;padding:14px 0 0;font:400 14.5px/1.5 var(--sans);color:var(--ink2)}
 .std-next::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);transform:translateY(-1px)}
