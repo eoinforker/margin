@@ -133,12 +133,14 @@ function Principle({ n, p, edits, save, cite }: { n: number; p: StdPrinciple; ed
           ? <textarea className="std-edit" autoFocus rows={2} aria-label="The principle, in your words" value={text} onChange={e => setText(e.target.value)} onBlur={done}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); done(); } if (e.key === 'Escape') { e.stopPropagation(); setText(p.text); setEditing(false); } }} />
           : <p className={`std-pt${p.said ? '' : ' ghast'}`}>{p.text}</p>}
+        <div className="std-meta">
         <span className="std-basis">{p.struck ? 'Struck out' : basisOf(p, 'you')}{p.pinned && !p.struck ? ' · Pinned' : ''}{p.edited && !own && !p.struck && <> · <button className="std-inline" onClick={() => save(reword(edits, p.key, ''))}>Ghast’s words back</button></>}</span>
         <div className="std-acts" role="group" aria-label="Correct this principle">
           {!p.struck && <button className={`btn quiet${p.pinned ? ' on' : ''}`} aria-pressed={!!p.pinned} onClick={() => save(pin(edits, p.key, !p.pinned))}>{p.pinned ? 'Pinned' : 'Pin'}</button>}
           {!p.struck && <button className="btn quiet" onClick={() => { setText(p.text); setEditing(true); }}>{own || p.edited ? 'Edit' : 'In my words'}</button>}
           {own ? <button className="btn quiet danger" onClick={() => save(removeOwn(edits, p.key))}>Remove</button>
             : <button className="btn quiet" onClick={() => save(strike(edits, p.key, !p.struck))}>{p.struck ? 'Put back' : 'Strike out'}</button>}
+        </div>
         </div>
         {p.cites.length > 0 && !p.struck && <ul className="std-cites">{p.cites.map(cite)}</ul>}
       </div>
