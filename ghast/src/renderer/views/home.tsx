@@ -157,7 +157,8 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
       if (!account) return onAccount();
       if (!room.pub && !confirm(`Make “${room.title}” public?\n\nIts ${list.length} block${list.length === 1 ? '' : 's'}, with their titles and your whys, will be uploaded and visible to anyone with the link. Nothing else in Ghast is sent.`)) return;
       setBusy(true); const r = await call('publishOnline', room.id); setBusy(false);
-      toast(r?.error ?? (r.skipped ? `Public. ${r.skipped} picture${r.skipped === 1 ? '' : 's'} couldn’t be sent.` : room.pub ? 'Public room updated' : 'This room is public'));
+      // What didn't go is said: a picture too large or not a picture, and anything past the most blocks a public room holds.
+      toast(r?.error ?? (r.dropped ? `Public, with its first ${r.count} blocks. A public room holds no more; ${r.dropped} were left out.` : r.skipped ? `Public. ${r.skipped} picture${r.skipped === 1 ? '' : 's'} couldn’t be sent.` : room.pub ? 'Public room updated' : 'This room is public'));
     };
     // Closing a public room takes its page down with it: otherwise the page would stay up with nothing here left to take it down from.
     const close = async () => {

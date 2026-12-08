@@ -21,6 +21,7 @@ import { Updates } from './update';
 import { linkInArgs, linkRoute, parseLink, updateRow } from '../core/update';
 
 const isMac = process.platform === 'darwin';
+const PICTURES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const testing = !!process.env.GHAST_TEST;
 /** Under test, one system can look at another's first run: GHAST_AS=darwin is a Mac that has granted nothing yet. */
 const pretend = testing ? process.env.GHAST_AS : undefined;
@@ -35,6 +36,9 @@ protocol.registerSchemesAsPrivileged([
 
 const dist = __dirname;
 const rendererFile = path.join(dist, 'index.html');
+/** The one page every Ghast window shows. Nothing else is navigated to, and nothing else may ask main for anything. */
+const home = pathToFileURL(rendererFile).toString();
+const isHome = (url: string | undefined) => !!url && url.split(/[?#]/)[0] === home;
 const preload = path.join(dist, 'preload.js');
 const resources = app.isPackaged ? process.resourcesPath : path.join(dist, '..');
 const demoDir = app.isPackaged ? path.join(process.resourcesPath, 'Demo') : path.join(dist, '..', '..', 'Resources', 'Demo');
@@ -72,8 +76,11 @@ app.whenReady().then(() => {
   online = new Online(archive, () => broadcast());
   archive.mediaFallbacks.push(file => {
     if (!file.startsWith('demo-')) return null;
-    const p = path.join(demoDir, 'images', file.slice(5));
-    return fs.existsSync(p) ? p : null;
+    // Only a picture inside the examples' folder: "demo-.." is not a way to the folder above it.
+    const name = path.basename(file.slice(5));
+    if (!name || name === '.' || name === '..') return null;
+    const p = path.join(demoDir, 'images', name);
+    try { return fs.statSync(p).isFile() ? p : null; } catch { return null; }
   });
   seedExamples();
   archive.watch();
@@ -88,8 +95,14 @@ app.whenReady().then(() => {
     }
     if (url.hostname === 'r') {
       // A picture from the service, fetched here so pages never load anything from the network themselves.
+      // Whatever the service calls it, it is handed on only as one of the four kinds of picture, never as a page or a script.
       const remote = online.fileURL(name);
-      return remote ? net.fetch(remote) : new Response('', { status: 404 });
+      if (!remote) return new Response('', { status: 404 });
+      return net.fetch(remote).then(res => {
+        const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+        if (!res.ok || !PICTURES.includes(type)) return new Response('', { status: 404 });
+        return new Response(res.body, { headers: { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': 'max-age=86400' } });
+      }).catch(() => new Response('', { status: 404 }));
     }
     const file = archive.mediaPath(name);
     if (!file) return new Response('', { status: 404 });
@@ -156,7 +169,8 @@ function showMain(route?: string) {
   main.loadFile(rendererFile, { hash: route ?? '' });
   main.once('ready-to-show', () => main?.show());
   main.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  main.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
+  // The window stays on Ghast's own page. A link to the web opens in the browser; a link to any other file goes nowhere.
+  main.webContents.on('will-navigate', (e, url) => { if (!isHome(url)) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
   main.on('close', e => {
     // Closing the window leaves Ghast capturing from the tray.
     if (!quitting && !testing && tray) { e.preventDefault(); main?.hide(); }
@@ -190,9 +204,23 @@ function broadcast() {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('state', snapshot());
 }
 
+/** What a window is shown in place of a key that is set. Sent back unchanged, it means "leave it as it is". */
+const HELD = '••••••••••••';
+/** Settings as a window may change them. The account's address and session are main's alone, and a held key stays held. */
+function settingsFromWindow(patch: Partial<Settings>): Partial<Settings> {
+  if (!patch || typeof patch !== 'object') return {};
+  const next: Partial<Settings> = { ...patch };
+  delete next.service;
+  if (next.ai) next.ai = { ...next.ai, key: next.ai.key === HELD ? archive.settings.ai.key : next.ai.key };
+  if (next.figmaToken === HELD) delete next.figmaToken;
+  return next;
+}
+
 function snapshot() {
   return {
-    entries: archive.entries, projects: archive.projects, themes: archive.themes, settings: { ...archive.settings, service: undefined },
+    // The window is told that a key is held, never the key: it has no use for it, and a page that can't read it can't leak it.
+    entries: archive.entries, projects: archive.projects, themes: archive.themes,
+    settings: { ...archive.settings, service: undefined, ai: { ...archive.settings.ai, key: archive.settings.ai.key ? HELD : '' }, figmaToken: archive.settings.figmaToken ? HELD : undefined },
     account: online.account, serviceURL: online.defaultURL, update: updates?.state,
     platform: pretend ?? process.platform, gesture: doubleTapOn ? gestureLabel(process.platform) : shortcutLabel(archive.settings.shortcut),
     doubleTap: doubleTapOn, shortcut: shortcutLabel(archive.settings.shortcut), version: app.getVersion(),
@@ -398,7 +426,7 @@ function wireIPC() {
     updateProject: (name: string, patch: Partial<ProjectMeta>) => { archive.updateProject(name, patch); sources.rewatch(); },
     removeProject: (name: string) => archive.removeProject(name),
     saveThemes: (project: string, board: ThemeBoard) => { archive.themes[project] = board; archive.saveThemes(); archive.emit('change'); },
-    saveSettings: (patch: Partial<Settings>) => archive.saveSettings(patch),
+    saveSettings: (patch: Partial<Settings>) => archive.saveSettings(settingsFromWindow(patch)),
 
     // Capturing
     shoot: () => { captureFromWindow('shot'); },
@@ -466,6 +494,15 @@ function wireIPC() {
     remote: (pathname: string) => Promise.resolve().then(() => online.get(pathname)).catch(fault),
     follow: (handle: string, on: boolean) => online.follow(handle, on).catch(fault),
     saveProfile: (name: string, bio: string) => online.saveProfile(name, bio).catch(fault),
+    // What the service can do, and the account's own upkeep. None of it runs until the person asks.
+    serviceStatus: (url?: string) => Promise.resolve().then(() => online.status(url)).catch(fault),
+    forgotPassword: (url: string, email: string) => Promise.resolve().then(() => online.forgot(url, email)).catch(fault),
+    myAccount: () => Promise.resolve().then(() => online.mine()).catch(fault),
+    sendVerify: () => Promise.resolve().then(() => online.sendVerify()).catch(fault),
+    changePassword: (current: string, password: string) => Promise.resolve().then(() => online.changePassword(current, password)).catch(fault),
+    signOutEverywhere: () => Promise.resolve().then(() => online.signOutEverywhere()).catch(fault),
+    deleteAccount: () => Promise.resolve().then(() => online.deleteAccount()).catch(fault),
+    reportRoom: (handle: string, slug: string, reason: string, details: string, block?: string) => Promise.resolve().then(() => online.report(handle, slug, reason, details, block)).catch(fault),
     keepRemote: (block: RemoteBlock, from: { handle: string; slug: string; title: string }, roomID?: string) => online.keep(block, from, archive.settings.currentProject, roomID).then(e => ({ id: e.id })).catch(fault),
     askPlan: (question: string, scope: string | null) => askPlan(question, scope),
     copy: (text: string) => writeText(text),
@@ -486,9 +523,10 @@ function wireIPC() {
 
     // Opening things
     openExternal: (url: string) => { if (/^(https?|figma|claude|cursor|vscode):/.test(url)) shell.openExternal(url); },
-    openPath: (p: string) => shell.openPath(p),
+    // Opening a path runs whatever is there, so a window may only ask for folders Ghast itself made: the archive, and what it wrote into Documents.
+    openPath: (p: string) => { const dir = ownFolder(p); if (dir) return shell.openPath(dir); },
     reveal: (file: string) => { const p = archive.mediaPath(file); if (p) shell.showItemInFolder(p); },
-    revealPath: (p: string) => shell.showItemInFolder(p),
+    revealPath: (p: string) => { if (typeof p === 'string' && path.isAbsolute(p) && fs.existsSync(p)) shell.showItemInFolder(p); },
     showMain: (route?: string) => showMain(route),
 
     // The island
@@ -515,21 +553,36 @@ function wireIPC() {
 
   // Dragging a picture out of the window, onto the desktop or into another app. It has to start inside the drag event, so it is sent, not asked.
   ipcMain.on('ghast:drag', (e, file: string) => {
-    const p = typeof file === 'string' ? archive.mediaPath(file) : null;
+    const p = ours(e) && typeof file === 'string' ? archive.mediaPath(file) : null;
     if (!p) return;
     let icon = nativeImage.createFromPath(p);
     if (icon.isEmpty()) icon = nativeImage.createFromPath(asset('icon.png')); else { const s = icon.getSize(), k = Math.min(1, 160 / Math.max(s.width, s.height, 1)); icon = icon.resize({ width: Math.max(1, Math.round(s.width * k)), height: Math.max(1, Math.round(s.height * k)) }); }
     try { e.sender.startDrag({ file: p, icon }); } catch { /* nothing to carry */ }
   });
 
-  ipcMain.handle('ghast', async (_e, method: string, ...args: unknown[]) => {
-    const fn = api[method];
+  ipcMain.handle('ghast', async (e, method: string, ...args: unknown[]) => {
+    // Only Ghast's own page, in the top frame of one of its windows, may ask. A frame showing someone else's HTML may not.
+    if (!ours(e)) throw new Error('Not from Ghast.');
+    const fn = Object.prototype.hasOwnProperty.call(api, method) ? api[method] : undefined;
     if (!fn) throw new Error(`Unknown request: ${method}`);
     return fn(...args);
   });
 
   // For end-to-end tests: drive what a gesture would.
   if (testing) (globalThis as any).__ghast = { archive, capture, island, sources, front, showMain, gesture, openLink, toPage, get updates() { return updates; } };
+}
+
+function ours(e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean {
+  try { const f = e.senderFrame; return !!f && !f.parent && isHome(f.url); } catch { return false; }
+}
+
+/** A folder Ghast made, or null: the archive, or somewhere under what it writes in Documents. */
+function ownFolder(p: unknown): string | null {
+  if (typeof p !== 'string' || !p) return null;
+  const want = path.resolve(p);
+  const roots = [archive.root, ...['Ghast', 'Ghast Handoff', 'Ghast Shared'].map(n => path.join(docs(), n))];
+  if (!roots.some(r => want === r || want.startsWith(r + path.sep))) return null;
+  try { return fs.statSync(want).isDirectory() ? want : null; } catch { return null; }
 }
 
 /** Deleted captures that can still be put back, oldest first. Their files are let go when they leave this list. */
@@ -648,8 +701,10 @@ async function importMargin(): Promise<{ added: number } | { error: string } | n
   for (const e of theirs) {
     if (!e?.id || have.has(e.id)) continue;
     for (const f of [e.imageFile, e.mediaFile, ...(e.frames ?? []).flatMap(x => [x.imageFile, x.mediaFile])]) {
-      if (!f) continue;
-      const from = path.join(dir, 'images', f), to = path.join(archive.imagesDir, f);
+      // A name from someone's entries.json is only ever a file inside the two images folders.
+      const name = typeof f === 'string' ? path.basename(f) : '';
+      if (!name || name === '.' || name === '..') continue;
+      const from = path.join(dir, 'images', name), to = path.join(archive.imagesDir, name);
       try { if (!fs.existsSync(to)) fs.copyFileSync(from, to); } catch { /* a picture still in iCloud is skipped */ }
     }
     archive.add({ ...e, origin: e.origin ?? 'import' }); added++;
@@ -668,7 +723,7 @@ async function handoff(project: string, opts: { since?: number; agent?: string }
   let copied = 0;
   for (const f of plan.files) {
     const from = archive.mediaPath(f);
-    const to = path.join(captures, f);
+    const to = path.join(captures, path.basename(f));
     if (from && !fs.existsSync(to)) { try { fs.copyFileSync(from, to); } catch { continue; } }
     if (from) copied++;
   }
@@ -688,7 +743,8 @@ async function tell(project: string, lens: LensID, format: 'md' | 'html', since?
   fs.mkdirSync(captures, { recursive: true });
   for (const f of filesIn(s)) {
     const from = archive.mediaPath(f);
-    if (from && !fs.existsSync(path.join(captures, f))) try { fs.copyFileSync(from, path.join(captures, f)); } catch { /* skip */ }
+    const to = path.join(captures, path.basename(f));
+    if (from && !fs.existsSync(to)) try { fs.copyFileSync(from, to); } catch { /* skip */ }
   }
   const name = format === 'html' ? 'index.html' : `${safe(project)} ${s.lens.name.toLowerCase()}.md`;
   const file = path.join(folder, name);
@@ -715,7 +771,8 @@ function publish(title: string, note: string, ids: string[]) {
 
 /** Where tellings and handoffs are written. */
 const docs = () => process.env.GHAST_DOCS || app.getPath('documents');
-const safe = (name: string) => name.replace(/[/:\\?%*|"<>]/g, '-').trim() || 'Project';
+// A name becomes one folder: no separators, and never "." or "..", which would be this folder or the one above.
+const safe = (name: string) => String(name ?? '').replace(/[/:\\?%*|"<>\x00-\x1f]/g, '-').replace(/^\.+$/, '').trim() || 'Project';
 
 /** How an agent reaches the archive itself: a small MCP server, started by the agent's app. */
 function mcpConfig() {

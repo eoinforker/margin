@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { updateRow } from '../../core/update';
 import { ProjectMeta, Settings, validProjectName } from '../../core/types';
 import { AppState, call } from '../api';
 import { useLayer, useScrim } from '../dialog';
 import { Icon, I, Mark, Seg } from '../parts';
 
-function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   useLayer(box, onClose);
   useScrim(.46);
@@ -150,7 +151,7 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
           {Section({ id: 'account', note: 'An account is only for the rooms made public, and for following other people’s. Everything else stays on this computer.', children: state.account
             ? <>
               <Row label={`@${state.account.handle}`} hint={`Signed in to ${host}.`}><button className="btn" onClick={onProfile}>Open your page</button></Row>
-              <Row label="Sign out" hint="Public rooms stay public. Nothing on this computer changes."><button className="btn" onClick={async () => { await call('signOut'); toast('Signed out'); }}>Sign out</button></Row>
+              <AccountRows key={state.account.handle} host={host ?? ''} handle={state.account.handle} toast={toast} />
             </>
             : <Row label="Not signed in" hint="Nothing has left this computer."><button className="btn" onClick={onAccount}>Sign in or create an account</button></Row> })}
 
@@ -210,9 +211,125 @@ export function ProjectSheet({ project, state, onClose, toast, count, onRename, 
   );
 }
 
+/** The reasons a service takes a report under, in words. One it names that isn't here is shown as it is. */
+const REASONS: Record<string, string> = { spam: 'Spam', harassment: 'Harassment', copyright: 'Someone else’s work, without permission', sexual: 'Sexual content', violence: 'Violence', illegal: 'Something illegal', other: 'Something else' };
+
+/** Telling whoever runs the service about a public room. It says what happens next, and promises nothing more. */
+export function ReportSheet({ handle, slug, title, block, onClose, toast }: { handle: string; slug: string; title: string; block?: string; onClose: () => void; toast: (t: string) => void }) {
+  const [reasons, setReasons] = useState<string[] | null>(null);
+  const [reason, setReason] = useState(''); const [details, setDetails] = useState('');
+  const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  useEffect(() => { call('serviceStatus').then(r => setReasons(r?.error || !r?.reportReasons?.length ? Object.keys(REASONS) : r.reportReasons)); }, []);
+  const send = async () => {
+    setBusy(true); setError('');
+    const r = await call('reportRoom', handle, slug, reason, details.trim(), block);
+    setBusy(false);
+    if (r?.error) return setError(r.error);
+    toast('Reported. Thank you.'); onClose();
+  };
+  return (
+    <Sheet title="Report this room" onClose={onClose}>
+      <p className="set-note">“{title}” by @{handle}. The report goes to whoever runs this service, who can take a room down. The owner isn’t told who reported it.</p>
+      <form className="acct" onSubmit={e => { e.preventDefault(); if (reason && !busy) send(); }}>
+        <div className="report-why" role="radiogroup" aria-label="What is wrong with it">
+          {(reasons ?? []).map(id => <button type="button" key={id} role="radio" aria-checked={reason === id} className={reason === id ? 'on' : ''} onClick={() => setReason(id)}><i />{REASONS[id] ?? id}</button>)}
+        </div>
+        <label>Anything that helps <textarea className="wide" rows={3} maxLength={2000} value={details} placeholder="Optional. Which block, and what is wrong with it." onChange={e => setDetails(e.target.value)} /></label>
+        {error && <p className="acct-error" role="alert">{error}</p>}
+        <div className="row"><button className="btn primary" disabled={!reason || busy}>{busy ? 'One moment…' : 'Send report'}</button><button type="button" className="btn quiet" onClick={onClose}>Cancel</button></div>
+      </form>
+    </Sheet>
+  );
+}
+
+/**
+ * The upkeep of an account, as rows in Settings: the address and whether it is confirmed, the password,
+ * signing out, and deleting it. What a service can't do (one with no way to send email) is said, not offered.
+ */
+function AccountRows({ host, handle, toast }: { host: string; handle: string; toast: (t: string) => void }) {
+  const [mine, setMine] = useState<{ email: string; emailVerified: boolean } | null>(null);
+  const [mail, setMail] = useState<boolean | null>(null);
+  const [sheet, setSheet] = useState<'password' | 'delete' | null>(null);
+  const [sent, setSent] = useState(false);
+  const load = () => { call('myAccount').then(r => { if (r && !r.error) setMine(r); }); };
+  useEffect(() => { load(); call('serviceStatus').then(r => setMail(r?.error ? null : !!r.email)); }, []);
+  // The link is opened in a browser; coming back to the window is the moment to look again.
+  useEffect(() => { if (!mine || mine.emailVerified) return; window.addEventListener('focus', load); return () => window.removeEventListener('focus', load); }, [mine?.emailVerified]);
+  const again = async () => {
+    const r = await call('sendVerify');
+    if (r?.error) return toast(r.error);
+    if (r?.emailVerified) { load(); return toast('Already confirmed'); }
+    setSent(true); toast(`A link is on its way to ${mine?.email}`);
+  };
+  return <>
+    {mine && <Row label="Email" hint={`${mine.email}. ${mine.emailVerified ? 'Confirmed.' : mail === false ? `${host} doesn’t send email, so addresses aren’t confirmed there.` : sent ? 'Not confirmed yet. Open the link in the email.' : 'Not confirmed yet.'}`}>
+      {!mine.emailVerified && mail && <button className="btn" disabled={sent} onClick={again}>{sent ? 'Sent' : 'Send the link again'}</button>}
+    </Row>}
+    <Row label="Password" hint="Changing it signs out every other computer."><button className="btn" onClick={() => setSheet('password')}>Change…</button></Row>
+    <Row label="Sign out" hint="Public rooms stay public. Nothing on this computer changes.">
+      <button className="btn quiet" onClick={async () => { const r = await call('signOutEverywhere'); toast(r?.error ?? 'Signed out everywhere'); }}>Everywhere</button>
+      <button className="btn" onClick={async () => { await call('signOut'); toast('Signed out'); }}>Sign out</button>
+    </Row>
+    <Row label="Delete account" hint={`Takes @${handle}, its public rooms and their pictures off ${host}. Nothing on this computer is deleted.`}><button className="btn danger" onClick={() => setSheet('delete')}>Delete…</button></Row>
+    {/* Drawn at the top of the page, not inside the row that opened them, so they look like every other sheet. */}
+    {sheet === 'password' && createPortal(<PasswordSheet onClose={() => setSheet(null)} toast={toast} />, document.body)}
+    {sheet === 'delete' && createPortal(<DeleteAccountSheet handle={handle} host={host} onClose={() => setSheet(null)} toast={toast} />, document.body)}
+  </>;
+}
+
+function PasswordSheet({ onClose, toast }: { onClose: () => void; toast: (t: string) => void }) {
+  const [current, setCurrent] = useState(''); const [next, setNext] = useState('');
+  const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const go = async () => {
+    setBusy(true); setError('');
+    const r = await call('changePassword', current, next);
+    setBusy(false);
+    if (r?.error) return setError(r.error);
+    toast('Password changed'); onClose();
+  };
+  const ready = current.length > 0 && next.length >= 8;
+  return (
+    <Sheet title="Change password" onClose={onClose}>
+      <p className="set-note">Every other computer signed in to this account is signed out. This one stays.</p>
+      <form className="acct" onSubmit={e => { e.preventDefault(); if (ready && !busy) go(); }}>
+        <label>Current password<input className="wide" data-autofocus="" type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></label>
+        <label>New password<input className="wide" type="password" autoComplete="new-password" value={next} placeholder="At least 8 characters" onChange={e => setNext(e.target.value)} /></label>
+        {error && <p className="acct-error" role="alert">{error}</p>}
+        <div className="row"><button className="btn primary" disabled={!ready || busy}>{busy ? 'One moment…' : 'Change password'}</button></div>
+      </form>
+    </Sheet>
+  );
+}
+
+/** Deleting an account can't be taken back, so it is asked for by name. */
+function DeleteAccountSheet({ handle, host, onClose, toast }: { handle: string; host: string; onClose: () => void; toast: (t: string) => void }) {
+  const [typed, setTyped] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const ready = typed.trim().replace(/^@/, '').toLowerCase() === handle.toLowerCase();
+  const go = async () => {
+    setBusy(true); setError('');
+    const r = await call('deleteAccount');
+    setBusy(false);
+    if (r?.error) return setError(r.error);
+    toast('Account deleted. Everything on this computer is as it was.'); onClose();
+  };
+  return (
+    <Sheet title="Delete account" onClose={onClose}>
+      <p className="set-note">This takes @{handle} off {host}: the page, every public room and the pictures in them, and who follows whom. It can’t be undone. Your archive, your rooms and everything in them stay on this computer; the rooms just stop being public.</p>
+      <form className="acct" onSubmit={e => { e.preventDefault(); if (ready && !busy) go(); }}>
+        <label>Type your handle to go ahead<input className="wide" data-autofocus="" value={typed} placeholder={handle} spellCheck={false} autoCapitalize="off" onChange={e => setTyped(e.target.value)} /></label>
+        {error && <p className="acct-error" role="alert">{error}</p>}
+        <div className="row"><button className="btn danger" disabled={!ready || busy}>{busy ? 'One moment…' : 'Delete account'}</button><button type="button" className="btn quiet" onClick={onClose}>Keep it</button></div>
+      </form>
+    </Sheet>
+  );
+}
+
 /** Signing in to a Ghast service. Until you do, nothing leaves this computer. */
 export function AccountSheet({ state, onClose, toast }: { state: AppState; onClose: () => void; toast: (t: string) => void }) {
   const [mode, setMode] = useState<'in' | 'new'>('in');
+  // Asking for a new password is a step aside from signing in, not a third kind of account.
+  const [forgot, setForgot] = useState<null | 'ask' | 'off' | 'sent'>(null);
+  const [said, setSaid] = useState('');
   const [url, setUrl] = useState(state.serviceURL);
   const [handle, setHandle] = useState(''); const [email, setEmail] = useState(''); const [name, setName] = useState(''); const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
@@ -221,9 +338,40 @@ export function AccountSheet({ state, onClose, toast }: { state: AppState; onClo
     const r = mode === 'new' ? await call('signUp', url, handle, email, password, name) : await call('signIn', url, handle || email, password);
     setBusy(false);
     if (r?.error) { setError(r.error); return; }
-    toast(`Signed in as @${r.handle}`); onClose();
+    toast(r.mail === 'sent' ? `Signed in as @${r.handle}. A link to confirm your email is on its way.` : `Signed in as @${r.handle}`); onClose();
+  };
+  // Only a service with a way to send email can reset a password; ask it before offering.
+  const startForgot = async () => {
+    setBusy(true); setError('');
+    const r = await call('serviceStatus', url);
+    setBusy(false);
+    if (r?.error) return setError(r.error);
+    if (handle.includes('@') && !email) setEmail(handle.trim());
+    setForgot(r.email ? 'ask' : 'off');
+  };
+  const send = async () => {
+    setBusy(true); setError('');
+    const r = await call('forgotPassword', url, email.trim());
+    setBusy(false);
+    if (r?.error) return setError(r.error);
+    setSaid(r.message); setForgot('sent');
   };
   const ready = url.trim() && password.length >= 8 && (mode === 'new' ? handle.trim() && email.trim() : (handle.trim() || email.trim()));
+  const back = <button type="button" className="btn quiet" onClick={() => { setForgot(null); setError(''); }}>Back to signing in</button>;
+  if (forgot) return (
+    <Sheet title="Forgotten password" onClose={onClose}>
+      {forgot === 'off' && <><p className="set-note">{url.replace(/^https?:\/\//, '')} has no way to send email, so a password can’t be reset there. Whoever runs it can help.</p><div className="acct"><div className="row">{back}</div></div></>}
+      {forgot === 'sent' && <><p className="set-note">{said} It opens a page in your browser where you choose a new password; then sign in here with it. The link works once, for a short while.</p><div className="acct"><div className="row">{back}</div></div></>}
+      {forgot === 'ask' && <>
+        <p className="set-note">Ghast will email a link to choose a new password. Every computer signed in to the account is signed out when it is used.</p>
+        <form className="acct" onSubmit={e => { e.preventDefault(); if (email.trim() && !busy) send(); }}>
+          <label>The email on the account<input className="wide" data-autofocus="" type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+          {error && <p className="acct-error" role="alert">{error}</p>}
+          <div className="row"><button className="btn primary" disabled={!email.trim() || busy}>{busy ? 'One moment…' : 'Send the link'}</button>{back}</div>
+        </form>
+      </>}
+    </Sheet>
+  );
   return (
     <Sheet title="Ghast account" onClose={onClose}>
       <Seg wide label="Sign in or create an account" value={mode} options={[['in', 'Sign in'], ['new', 'Create an account']] as const} set={setMode} />
@@ -235,7 +383,8 @@ export function AccountSheet({ state, onClose, toast }: { state: AppState; onClo
         {mode === 'new' && <label>Email<input className="wide" type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>}
         <label>Password<input className="wide" type="password" value={password} placeholder={mode === 'new' ? 'At least 8 characters' : ''} onChange={e => setPassword(e.target.value)} /></label>
         {error && <p className="acct-error" role="alert">{error}</p>}
-        <div className="row"><button className="btn primary" disabled={!ready || busy}>{busy ? 'One moment…' : mode === 'new' ? 'Create account' : 'Sign in'}</button></div>
+        <div className="row"><button className="btn primary" disabled={!ready || busy}>{busy ? 'One moment…' : mode === 'new' ? 'Create account' : 'Sign in'}</button>
+          {mode === 'in' && <button type="button" className="link acct-forgot" disabled={busy || !url.trim()} onClick={startForgot}>Forgot your password?</button>}</div>
       </form>
     </Sheet>
   );

@@ -3,6 +3,7 @@ import { Room } from '../../core/rooms';
 import { AppState, call, fmtDay } from '../api';
 import { layered } from '../dialog';
 import { ContextMenu, Empty, Icon, I, MenuItem } from '../parts';
+import { ReportSheet } from './sheets';
 
 interface Via { handle: string; slug: string; id: string }
 interface RBlock { id: string; title: string; why: string; kind: string; body: string; link: string; project: string; madeAt: string; file: string; w?: number; h?: number; via?: Via; connections?: number }
@@ -63,6 +64,7 @@ const Chan = ({ r, owner, go }: { r: RRoom; owner: boolean; go: (w: Where) => vo
 export function People({ state, where, go, rooms, onAccount, toast }: { state: AppState; where: Where; go: (w: Where) => void; rooms: Room[]; onAccount: () => void; toast: (t: string) => void }) {
   const [tick, setTick] = useState(0);
   const [menu, setMenu] = useState<{ block: RBlock; x: number; y: number } | null>(null);
+  const [reporting, setReporting] = useState(false);
   const signedIn = !!state.account, base = state.account?.url || state.serviceURL;
   const online = useOnline(), offline = !online && !isLocal(base);
   const enc = encodeURIComponent;
@@ -145,6 +147,7 @@ export function People({ state, where, go, rooms, onAccount, toast }: { state: A
       <div className="row">
         <button className="btn" onClick={() => call('openExternal', `${base}/${r.handle}/${r.slug}`)}><Icon d={I.out} size={14} />Open on the web</button>
         <span className="quiet small">{count(r.count, 'block')}{mine ? ' · your public room, as others see it' : ' · open a block to keep it'}</span>
+        {!mine && <button className="link room-report" onClick={() => setReporting(true)}>Report</button>}
       </div>
     </header>
     <div className="blocks">
@@ -159,6 +162,7 @@ export function People({ state, where, go, rooms, onAccount, toast }: { state: A
       ))}
     </div>
     {menu && <ContextMenu at={menu} items={items(menu.block)} onClose={() => setMenu(null)} />}
+    {reporting && <ReportSheet handle={r.handle} slug={r.slug} title={r.title} onClose={() => setReporting(false)} toast={toast} />}
   </>;
 }
 

@@ -76,3 +76,15 @@ textarea.c-note.editing { display: block; z-index: 6; min-height: 46px; field-si
 .rb-keep .pop-row:disabled { opacity: 1; cursor: default; } .rb-mine { margin-top: 16px; padding: 12px; border: 1px solid var(--line); }
 @media (max-width: 900px) { .rb-sheet { grid-template-columns: 1fr; } .focus-side.rb-side { border-left: 0; padding-left: 0; } .rb-stage { padding-right: 0; } }
 .empty .btn + .btn { margin-left: 8px; }
+
+/* Reporting a room, and the upkeep of an account: quiet, and out of the way until wanted. */
+.room-head .row .room-report { margin-left: auto; }
+.report-why { display: grid; gap: 0; margin: 2px 0 6px; border-top: 1px solid var(--line); }
+.report-why button { display: flex; align-items: center; gap: 10px; padding: 9px 2px; text-align: left; font-size: 13.5px; color: var(--ink2); border-bottom: 1px solid var(--line); }
+.report-why button:hover, .report-why button.on { color: var(--ink); }
+.report-why button i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--edge); flex: none; }
+.report-why button.on i { background: var(--ink); box-shadow: none; }
+.acct textarea.wide { width: 100%; padding: 9px 11px; font-size: 14px; border: 0; outline: none; resize: vertical; background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border-radius: 7px; font-family: inherit; }
+.acct textarea.wide:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.acct .row { display: flex; align-items: center; gap: 10px; }
+.acct .acct-forgot { margin-left: auto; font-size: 12.5px; } .acct .acct-forgot:disabled { opacity: .5; }

@@ -549,6 +549,23 @@ async function until(what, fn, ms = 8000) {
     errors.length = quiet; }
   step('handled roughly: capture asked for twice, an unsent why, a recording interrupted, bad names, a project renamed and deleted under the window, stray dates');
 
+  // A copy under test never updates itself; when one can, it is one row in Ghast's menu with a button, and nothing restarts on its own.
+  { assert.deepEqual(await app.evaluate(() => globalThis.__ghast.updates.state), { mode: 'off', phase: 'idle' });
+    assert.ok(!(await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.map(i => i.role))).includes('help'), 'no Check for Updates in a copy that can’t');
+    await win.locator('.dock .me').click(); await win.waitForSelector('.pop.me-menu'); assert.equal(await win.locator('.pop-line.update').count(), 0); await win.keyboard.press('Escape');
+    await app.evaluate(() => globalThis.__ghast.updates.pretend({ mode: 'auto', phase: 'ready', version: '0.8.0' }));
+    await win.locator('.dock .me').click(); await win.waitForSelector('.pop-line.update');
+    assert.match(await win.locator('.pop-line.update').innerText(), /Ghast 0\.8\.0 is ready[\s\S]*Restart/); await pic(win, 'update');
+    await win.keyboard.press('Escape'); await app.evaluate(() => globalThis.__ghast.updates.pretend({ mode: 'off', phase: 'idle', version: undefined }));
+    // A ghast:// link opens a public room or a person and nothing else; a window stays on its own page, and only Ghast's folders are opened for it.
+    assert.equal(await app.evaluate(() => globalThis.__ghast.openLink('ghast://settings')), false); assert.equal(await app.evaluate(() => globalThis.__ghast.openLink('https://example.com/room/a/b')), false);
+    assert.equal(await app.evaluate(() => globalThis.__ghast.openLink('ghast://room/mira/brand-guidelines')), true);
+    await until('the link lands on People', async () => (await win.locator('.people').count()) === 1);
+    const here = win.url().split('#')[0]; await win.evaluate(() => { location.href = 'file:///etc/hostname'; }); await sleep(300); assert.equal(win.url().split('#')[0], here, 'the window can’t be sent to another file');
+    assert.equal(await call('openPath', '/'), undefined); assert.equal(await call('readMedia', 'demo-..'), null);
+    errors.length = 0; }
+  step('updates stay off under test and show as one row; links from outside; what a window may not ask for');
+
   // The MCP server reads the same archive.
   const mcp = path.join(__dirname, '..', 'dist', 'mcp.js');
   const req = [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } } },

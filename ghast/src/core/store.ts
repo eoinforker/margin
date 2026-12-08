@@ -206,7 +206,8 @@ export class Archive extends EventEmitter {
 
   /** The file on disk for a name stored in an entry, wherever it lives. */
   mediaPath(file: string): string | null {
-    const safe = path.basename(file);
+    const safe = path.basename(String(file ?? ''));
+    if (!safe || safe === '.' || safe === '..') return null;
     const own = path.join(this.imagesDir, safe);
     if (fs.existsSync(own)) return own;
     for (const f of this.mediaFallbacks) {

@@ -14,7 +14,7 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
   const shots = process.argv[2]; if (shots) fs.mkdirSync(shots, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ghast-svc-')), port = 8700 + Math.floor(Math.random() * 200), base = `http://localhost:${port}`;
   const root = path.join(__dirname, '..');
-  const server = spawn(process.execPath, ['--no-warnings', path.join(root, 'dist', 'service-dev.js'), String(port), path.join(tmp, 'service')], { stdio: 'inherit' });
+  const server = spawn(process.execPath, ['--no-warnings', path.join(root, 'dist', 'service-dev.js'), String(port), path.join(tmp, 'service')], { stdio: 'inherit', env: { ...process.env, ADMIN_SECRET: 'e2e-admin' } });
   const step = s => console.log('ok  ' + s);
   let app;
   try {
@@ -84,13 +84,21 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     assert.ok(state.themes['@rooms'].groups[0].ids.includes(kept.id));
     assert.equal(state.settings.service, undefined, 'the token never reaches the window'); step('keep someone else’s block, with where it came from');
     await win.keyboard.press('Escape'); await until('back in the room', async () => (await win.locator('.people .blocks .block').count()) === 3);
+    // Something wrong with a room is told to whoever runs the service, from the room itself.
+    await win.locator('.room-head .room-report').click(); await win.waitForSelector('.report-why');
+    assert.ok(await win.locator('.acct .btn.primary').isDisabled(), 'nothing is sent without a reason');
+    await win.locator('.report-why button', { hasText: 'Spam' }).click(); await win.locator('.acct textarea').fill('Only a test.'); await pic('svc-report');
+    await win.locator('.acct .btn.primary').click(); await until('report sent', async () => !(await win.locator('.sheet').count()));
+    { const r = await (await fetch(base + '/api/admin/reports', { headers: { authorization: 'Bearer e2e-admin' } })).json();
+      assert.equal(r.reports.length, 1); assert.equal(r.reports[0].reason, 'spam'); assert.equal(r.reports[0].path, '/mira/brand-guidelines'); assert.equal(r.reports[0].reporter, 'jon'); }
+    step('report a room');
     // The same from the menu, without opening it.
     await win.locator('.people .block').nth(1).click({ button: 'right' }); await win.locator('.pop.menu .pop-row', { hasText: 'Keep in' }).click();
     await until('a second block kept', async () => (await win.evaluate(() => window.ghast.call('state'))).entries.length === before + 2);
-    await win.locator('.room-head .link').click(); await pic('svc-person');
+    await win.locator('.room-head .link').first().click(); await pic('svc-person');
     await win.locator('.room-head .btn', { hasText: 'Follow' }).click();
     await until('following', async () => (await (await fetch(base + '/api/u/mira')).json()).followers === 1);
-    await win.locator('.room-head .link').click(); await win.locator('.people-seg button', { hasText: 'Following' }).click();
+    await win.locator('.room-head .link').first().click(); await win.locator('.people-seg button', { hasText: 'Following' }).click();
     await win.waitForSelector('.people .chan-card'); await pic('svc-following'); step('follow, and see it in Following');
 
     // Jon makes the room he kept things in public, so Mira's block shows where it was connected.
@@ -111,6 +119,10 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
 
     // Mira comes back, sees who follows her, and changes what her page says.
     await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to share rooms' }).click();
+    // A forgotten password is only offered where it can work: this service has no way to send email, and the sheet says so.
+    await win.locator('.acct-forgot').click(); await win.waitForSelector('.sheet[aria-label="Forgotten password"]');
+    assert.match(await win.locator('.sheet .set-note').innerText(), /no way to send email/); await pic('svc-forgot');
+    await win.locator('.sheet .btn', { hasText: 'Back to signing in' }).click(); await win.waitForSelector('.acct-forgot'); step('a forgotten password, on a service that can’t send email');
     { const f = win.locator('.acct input'); await f.nth(1).fill('mira'); await f.nth(2).fill('correct horse battery'); await win.locator('.acct .btn.primary').click(); await until('signed in again', async () => !(await win.locator('.sheet').count())); }
     await win.locator('.people-bar button.people-state').click();
     await win.waitForSelector('.fans .chip'); assert.match(await win.locator('.fans').innerText(), /Jon Bell/);
@@ -142,6 +154,41 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     await until('says signed out', async () => /Signed out/.test(await win.locator('.empty').innerText()));
     assert.equal((await win.evaluate(() => window.ghast.call('state'))).account, null); await pic('svc-session-over'); step('a session ended elsewhere is said plainly');
     errors.splice(0, errors.length, ...errors.filter(e => !/401/.test(e)));
+    assert.deepEqual(errors, []);
+
+    // A password is not sent in the open to anywhere but this computer.
+    assert.match((await win.evaluate(() => window.ghast.call('signIn', 'http://ghast.example.com', 'jon', 'correct horse battery'))).error, /in the open/);
+    // A window can't hand main another service or session, and is never shown a key it saved.
+    await win.evaluate(() => window.ghast.call('saveSettings', { service: { url: 'https://elsewhere.example', handle: 'x', token: 'x' }, ai: { provider: 'anthropic', key: 'sk-secret' } }));
+    { const st = await win.evaluate(() => window.ghast.call('state')); assert.equal(st.serviceURL, base); assert.equal(st.account, null); assert.ok(st.settings.ai.key && st.settings.ai.key !== 'sk-secret', 'a key is held, not shown'); }
+    await win.evaluate(s => window.ghast.call('saveSettings', { ai: { provider: 'anthropic', key: s } }), (await win.evaluate(() => window.ghast.call('state'))).settings.ai.key);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, 'data', 'Archive', 'settings.json'), 'utf8')).ai.key, 'sk-secret', 'and sending the placeholder back leaves the key as it was');
+    await win.evaluate(() => window.ghast.call('saveSettings', { ai: { provider: 'none', key: '' } }));
+    assert.equal(await win.evaluate(() => window.ghast.call('openPath', '/')), undefined, 'only Ghast’s own folders are opened'); step('what a window may not ask for');
+
+    // Jon looks after his account from Settings: the address, the password, and in the end deleting it.
+    await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to share rooms' }).click();
+    { const f = win.locator('.acct input'); await f.nth(1).fill('jon'); await f.nth(2).fill('correct horse battery'); await win.locator('.acct .btn.primary').click(); await until('jon signed in', async () => !(await win.locator('.sheet').count())); }
+    await win.keyboard.press('Control+,'); await win.waitForSelector('.settings'); await win.locator('.set-nav button', { hasText: 'Account' }).click();
+    const acct = win.locator('#set-account');
+    await until('his address is shown', async () => /jon@example\.com/.test(await acct.innerText()));
+    assert.match(await acct.innerText(), /doesn’t send email/); assert.equal(await acct.locator('.btn', { hasText: 'Send the link again' }).count(), 0); await sleep(500); await pic('svc-account');
+    await acct.locator('.btn', { hasText: 'Change…' }).click(); await win.waitForSelector('.sheet[aria-label="Change password"]');
+    { const f = win.locator('.sheet .acct input'); await f.nth(0).fill('not the password'); await f.nth(1).fill('staple battery horse'); await win.locator('.sheet .btn.primary').click();
+      await until('a wrong current password is said', async () => /isn’t your current password/.test(await win.locator('.acct-error').innerText()));
+      await f.nth(0).fill('correct horse battery'); await pic('svc-password'); await win.locator('.sheet .btn.primary').click(); await until('password changed', async () => !(await win.locator('.sheet').count())); }
+    const login = pass => fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'jon', password: pass }) });
+    assert.equal((await login('correct horse battery')).status, 401); assert.equal((await login('staple battery horse')).status, 200);
+    assert.equal((await win.evaluate(() => window.ghast.call('myAccount'))).email, 'jon@example.com', 'and this computer is still signed in'); step('change a password from Settings');
+    assert.equal((await fetch(base + '/api/u/jon')).status, 200);
+    await acct.locator('.btn.danger', { hasText: 'Delete…' }).click(); await win.waitForSelector('.sheet[aria-label="Delete account"]');
+    assert.ok(await win.locator('.sheet .btn.danger').isDisabled(), 'not until the handle is typed');
+    await win.locator('.sheet .acct input').fill('jon'); await pic('svc-delete'); await win.locator('.sheet .btn.danger').click();
+    await until('account deleted', async () => (await win.evaluate(() => window.ghast.call('state'))).account === null);
+    assert.equal((await fetch(base + '/api/u/jon')).status, 404); assert.equal((await login('staple battery horse')).status, 401);
+    await until('settings says not signed in', async () => /Not signed in/.test(await acct.innerText())); step('delete an account; what is on the computer stays');
+    await win.keyboard.press('Escape');
+    errors.splice(0, errors.length, ...errors.filter(e => !/401|403/.test(e)));
     assert.deepEqual(errors, []);
     console.log('\nAll service checks passed.');
   } finally { if (app) await app.close().catch(() => {}); server.kill(); }
