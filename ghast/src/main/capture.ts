@@ -8,6 +8,7 @@ import { aiErrorMessage, describeCapture } from './ai';
 import { clearClipboard, readClip, readImage, readText, restoreClipboard, snapshotClipboard } from './clip';
 import { Island } from './island';
 import { Front, FrontTracker, canSendKeys, pressWithCommand } from './platform';
+import { aiOf } from './vault';
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const isMac = process.platform === 'darwin';
@@ -248,7 +249,7 @@ export class Capture {
 
   /** With an AI key: a factual line about what the capture shows. Never a reason. */
   private describe(e: Entry) {
-    const ai = this.archive.settings.ai;
+    const ai = aiOf(this.archive.settings);
     if (ai.provider === 'none' || !ai.key || !e.imageFile) return;
     const file = this.archive.mediaPath(e.imageFile);
     if (!file) return;

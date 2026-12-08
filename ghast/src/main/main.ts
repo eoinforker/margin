@@ -16,8 +16,10 @@ import { Capture } from './capture';
 import { writeImage, writeText } from './clip';
 import { Island } from './island';
 import { FrontTracker, startDoubleTap, stopDoubleTap } from './platform';
+import { FrontWhy } from '../core/front';
 import { Sources } from './sources';
 import { Updates } from './update';
+import { aiOf, keeping, sealStored, sealed } from './vault';
 import { linkInArgs, linkRoute, parseLink, updateRow } from '../core/update';
 
 const isMac = process.platform === 'darwin';
@@ -83,6 +85,7 @@ app.whenReady().then(() => {
     try { return fs.statSync(p).isFile() ? p : null; } catch { return null; }
   });
   seedExamples();
+  sealStored(archive);
   archive.watch();
 
   protocol.handle('ghast-media', request => {
@@ -111,6 +114,9 @@ app.whenReady().then(() => {
   });
 
   front = new FrontTracker();
+  // Under test nothing is tracked, so the app in front "can" be known unless GHAST_FRONT says why not (wayland, tools, desktop).
+  if (testing) front.support = /^(wayland|tools|desktop)$/.test(process.env.GHAST_FRONT ?? '') ? { ok: false, why: process.env.GHAST_FRONT as FrontWhy } : { ok: true };
+  front.onSupport = () => { broadcast(); refreshTray(); };
   island = new Island();
   island.preload = preload;
   island.target = () => ({ file: rendererFile, hash: 'island' });
@@ -211,8 +217,9 @@ function settingsFromWindow(patch: Partial<Settings>): Partial<Settings> {
   if (!patch || typeof patch !== 'object') return {};
   const next: Partial<Settings> = { ...patch };
   delete next.service;
-  if (next.ai) next.ai = { ...next.ai, key: next.ai.key === HELD ? archive.settings.ai.key : next.ai.key };
-  if (next.figmaToken === HELD) delete next.figmaToken;
+  // A key goes to disk sealed by the system's keychain, as the session token does.
+  if (next.ai) next.ai = { ...next.ai, key: next.ai.key === HELD ? archive.settings.ai.key : sealed(next.ai.key) };
+  if (next.figmaToken === HELD) delete next.figmaToken; else if (next.figmaToken) next.figmaToken = sealed(next.figmaToken);
   return next;
 }
 
@@ -225,6 +232,8 @@ function snapshot() {
     platform: pretend ?? process.platform, gesture: doubleTapOn ? gestureLabel(process.platform) : shortcutLabel(archive.settings.shortcut),
     doubleTap: doubleTapOn, shortcut: shortcutLabel(archive.settings.shortcut), version: app.getVersion(),
     fullscreen: !!main && !main.isDestroyed() && main.isFullScreen(),
+    // Whether Ghast can know which app is in front here (quiet mode and reminders stand on it), and how well a key is kept.
+    front: front.support, keeping: keeping(),
     archivePath: archive.root, screenAccess: !pretend && capture.hasScreenAccess(), accessibility: !pretend && hasAccessibility(),
   };
 }
@@ -284,7 +293,9 @@ function refreshTray() {
     { label: 'Record an area', click: () => capture.openOverlay('record') },
     { type: 'separator' },
     { label: 'Project', submenu: archive.projects.filter(p => !p.archived).map(p => ({ label: p.name, type: 'radio' as const, checked: p.name === s.currentProject, click: () => archive.saveSettings({ currentProject: p.name }) })) },
-    { label: 'Documenting', submenu: [mode('quiet', 'Quiet: capture for me, never ask'), mode('remind', 'Remind: also ask, rarely'), mode('off', 'Off: only my own captures')] },
+    // Where the app in front can't be known, quiet and remind can't run, and the menu doesn't offer them.
+    front.support.ok ? { label: 'Documenting', submenu: [mode('quiet', 'Quiet: capture for me, never ask'), mode('remind', 'Remind: also ask, rarely'), mode('off', 'Off: only my own captures')] }
+      : { label: 'Documenting: only my own captures', enabled: false },
     { type: 'separator' },
     { label: 'Open Ghast', click: () => showMain() },
     { label: 'This week’s look-back', click: () => showMain('review') },
@@ -334,7 +345,7 @@ function buildMenu() {
  * Null with no key: Ask then matches on the computer alone.
  */
 async function askPlan(question: string, scope: string | null) {
-  const ai = archive.settings.ai;
+  const ai = aiOf(archive.settings);
   if (ai.provider === 'none' || !ai.key || !question.trim()) return null;
   const { lines, keys, count } = linesFor(archive.entries, scope);
   if (!count) return null;
@@ -350,18 +361,71 @@ async function askPlan(question: string, scope: string | null) {
 
 // MARK: Examples
 
-/** A first launch starts with the two shipped projects to explore. Their pictures stay in the app. */
+const EXAMPLES: ProjectMeta[] = [
+  { name: 'Umbrella', example: true, about: 'An example project: a browser extension that helps teens use AI safely.' },
+  { name: 'Margin', example: true, about: 'An example project: how Ghast’s predecessor, Margin, was designed, captured with itself.' },
+];
+const shipped = (): Entry[] => { try { return JSON.parse(fs.readFileSync(path.join(demoDir, 'entries.json'), 'utf8')); } catch { return []; } };
+
+/**
+ * A first launch starts with the two shipped projects to explore. Their pictures stay in the app. Every block and
+ * both projects are marked as examples, so nothing counts them as the person's own work and one action removes them.
+ */
 function seedExamples() {
-  if (archive.entries.length || !archive.settings.examples || fs.existsSync(path.join(archive.root, '.seeded'))) return;
-  try {
-    const demo: Entry[] = JSON.parse(fs.readFileSync(path.join(demoDir, 'entries.json'), 'utf8'));
-    archive.entries.push(...demo);
-    archive.projects = [{ name: 'Umbrella', about: 'An example project: a browser extension that helps teens use AI safely.' }, { name: 'Margin', about: 'An example project: how Ghast’s predecessor, Margin, was designed, captured with itself.' }];
-    archive.settings.currentProject = 'Inbox';
-    archive.projects.push({ name: 'Inbox' });
-    archive.flush(); archive.saveProjects(); archive.saveSettings();
-    fs.writeFileSync(path.join(archive.root, '.seeded'), '');
-  } catch { /* no examples in this build */ }
+  const marker = path.join(archive.root, '.seeded');
+  if (fs.existsSync(marker)) return markExamples();
+  if (archive.entries.length || !archive.settings.examples) return;
+  if (!putExamples()) return;
+  archive.settings.currentProject = 'Inbox';
+  if (!archive.projects.some(p => p.name === 'Inbox')) archive.projects.push({ name: 'Inbox' });
+  archive.flush(); archive.saveProjects(); archive.saveSettings();
+  fs.writeFileSync(marker, '');
+}
+
+/** Adds the shipped blocks that are not here, under their two projects. False when this build ships none. */
+function putExamples(): boolean {
+  const demo = shipped();
+  if (!demo.length) return false;
+  const have = new Set(archive.entries.map(e => e.id));
+  archive.entries.push(...demo.filter(e => !have.has(e.id)).map(e => ({ ...e, example: true })));
+  for (const x of EXAMPLES) { const p = archive.projects.find(p => p.name === x.name); if (!p) archive.projects.unshift({ ...x }); else if (!archive.entries.some(e => e.project === x.name && !e.example)) p.example = true; }
+  return true;
+}
+
+/** An archive seeded before examples were marked: the shipped blocks are found by their ids and marked now. */
+function markExamples() {
+  if (archive.entries.some(e => e.example) || archive.projects.some(p => p.example) || archive.settings.examples === false) return;
+  const ids = new Set(shipped().map(e => e.id));
+  let found = false;
+  for (const e of archive.entries) if (ids.has(e.id)) { e.example = true; found = true; }
+  if (!found) return;
+  for (const p of archive.projects) if (archive.entries.some(e => e.project === p.name && e.example) && !archive.entries.some(e => e.project === p.name && !e.example)) p.example = true;
+  archive.flush(); archive.saveProjects();
+}
+
+/**
+ * Takes the examples out in one go: every shipped block, and each example project that then holds nothing. A
+ * project the person has put their own work in stays, as theirs. Returns how many blocks went.
+ */
+function removeExamples(): number {
+  const gone = archive.entries.filter(e => e.example).map(e => e.id);
+  archive.remove(gone, true); // their pictures are the app's own, not files in the archive
+  for (const p of [...archive.projects]) {
+    if (!p.example) continue;
+    if (archive.entries.some(e => e.project === p.name)) archive.updateProject(p.name, { example: undefined, about: /^An example project:/.test(p.about ?? '') ? undefined : p.about });
+    else archive.removeProject(p.name);
+  }
+  archive.saveSettings({ examples: false });
+  return gone.length;
+}
+
+/** Puts the examples back, for the Undo on removing them. */
+function restoreExamples(): number {
+  const before = archive.entries.length;
+  if (!putExamples()) return 0;
+  archive.flush(); archive.saveProjects(); archive.saveSettings({ examples: true });
+  archive.emit('change');
+  return archive.entries.length - before;
 }
 
 /**
@@ -425,6 +489,8 @@ function wireIPC() {
     createProject: (name: string) => { const n = String(name ?? '').trim(); if (!validProjectName(n)) return false; archive.project(n); archive.saveSettings({ currentProject: n }); archive.emit('change'); return true; },
     updateProject: (name: string, patch: Partial<ProjectMeta>) => { archive.updateProject(name, patch); sources.rewatch(); },
     removeProject: (name: string) => archive.removeProject(name),
+    removeExamples: () => removeExamples(),
+    restoreExamples: () => restoreExamples(),
     saveThemes: (project: string, board: ThemeBoard) => { archive.themes[project] = board; archive.saveThemes(); archive.emit('change'); },
     saveSettings: (patch: Partial<Settings>) => archive.saveSettings(settingsFromWindow(patch)),
 

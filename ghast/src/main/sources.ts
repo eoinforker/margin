@@ -7,10 +7,11 @@ import { GIT_FORMAT, commitsToEntries, parseGitLog } from '../core/gitlog';
 import { questionsFor } from '../core/questions';
 import { AutoState, difference, fingerprint, nudgeAnswered, nudgeShown, reviewDue, rollDay, shouldAttempt, shouldKeep, shouldNudge } from '../core/quiet';
 import { Archive } from '../core/store';
-import { isAutomatic, isImageFile, isVideoFile, newEntry } from '../core/types';
+import { isAutomatic, isImageFile, isVideoFile, newEntry, own } from '../core/types';
 import { Capture } from './capture';
 import { Island } from './island';
 import { FrontTracker, looksLikeScreenshot, systemScreenshotFolders } from './platform';
+import { figmaTokenOf } from './vault';
 
 /**
  * Documentation that happens without the designer doing anything.
@@ -78,7 +79,7 @@ export class Sources {
 
     if (reviewDue({ now, day: s.reviewDay, hour: s.reviewHour, lastReviewAt: s.lastReviewAt, enabled: s.weeklyReview && s.mode !== 'off' }) && !this.capture.isBusy && idle < 120) {
       const since = now - 7 * 86400_000;
-      const week = this.archive.entries.filter(e => Date.parse(e.createdAt) >= since);
+      const week = own(this.archive.entries).filter(e => Date.parse(e.createdAt) >= since);
       this.archive.saveSettings({ lastReviewAt: new Date(now).toISOString() });
       // Nothing captured this week: say nothing.
       if (week.length >= 3) this.island.review(week.length, questionsFor(week, { limit: 5 }).length);
@@ -177,7 +178,7 @@ export class Sources {
     for (const p of this.archive.projects) {
       if (p.archived) continue;
       if (p.repo) await this.pullGit(p.name).catch(() => 0);
-      if (p.figmaFile && this.archive.settings.figmaToken) await this.pullFigma(p.name).catch(() => 0);
+      if (p.figmaFile && figmaTokenOf(this.archive.settings)) await this.pullFigma(p.name).catch(() => 0);
     }
   }
 
@@ -199,7 +200,7 @@ export class Sources {
   /** A Figma file's named versions: the points its designer chose to mark. */
   async pullFigma(project: string): Promise<number> {
     const p = this.archive.project(project);
-    const token = this.archive.settings.figmaToken;
+    const token = figmaTokenOf(this.archive.settings);
     if (!p.figmaFile || !token) return 0;
     const key = (p.figmaFile.match(/figma\.com\/(?:design|file)\/([A-Za-z0-9]+)/) ?? [])[1] ?? p.figmaFile.trim();
     const res = await net.fetch(`https://api.figma.com/v1/files/${encodeURIComponent(key)}/versions`, { headers: { 'X-Figma-Token': token } });

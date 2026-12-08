@@ -62,7 +62,8 @@ export class GhastMCP {
         const lines = this.archive.projects.filter(p => !p.archived).map(p => {
           const list = this.archive.entriesOf(p.name);
           const last = list[list.length - 1];
-          return `- ${p.name}: ${list.length} moments, ${list.filter(hasWhy).length} with a reason${last ? `, last ${last.createdAt.slice(0, 10)}` : ''}${p.about ? `. ${p.about}` : ''}`;
+          // An agent is told which projects came with Ghast, so it doesn't take them for the designer's own work.
+          return `- ${p.name}${p.example ? ' (an example that came with Ghast, not the designer’s own work)' : ''}: ${list.length} moments, ${list.filter(hasWhy).length} with a reason${last ? `, last ${last.createdAt.slice(0, 10)}` : ''}${p.about ? `. ${p.about}` : ''}`;
         });
         return text(lines.join('\n') || 'The archive is empty.');
       }

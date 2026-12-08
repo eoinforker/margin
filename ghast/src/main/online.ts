@@ -5,10 +5,11 @@
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { net, safeStorage } from 'electron';
+import { net } from 'electron';
 import { ROOMS_KEY, Room, roomEntries } from '../core/rooms';
 import { Archive } from '../core/store';
 import { Entry, KIND_LABEL, displayTitle, newEntry } from '../core/types';
+import { opened, sealed } from './vault';
 
 export interface Account { url: string; handle: string; name: string }
 export interface RemoteBlock { id: string; title: string; why: string; kind: string; body: string; link: string; project: string; madeAt: string; file: string; w?: number; h?: number; via?: { handle: string; slug: string; id: string } }
@@ -54,16 +55,8 @@ export class Online {
   }
   get defaultURL(): string { return process.env.GHAST_SERVICE || this.archive.settings.service?.url || (process.env.GHAST_TEST ? '' : SERVICE); }
 
-  private token(): string | null {
-    const t = this.archive.settings.service?.token;
-    if (!t) return null;
-    if (!t.startsWith('enc:')) return t;
-    try { return safeStorage.decryptString(Buffer.from(t.slice(4), 'base64')); } catch { return null; }
-  }
-  private seal(token: string): string {
-    try { if (safeStorage.isEncryptionAvailable()) return 'enc:' + safeStorage.encryptString(token).toString('base64'); } catch { /* fall through */ }
-    return token;
-  }
+  private token(): string | null { return opened(this.archive.settings.service?.token); }
+  private seal(token: string): string { return sealed(token)!; }
 
   private async req<T = any>(base: string, method: string, pathname: string, body?: unknown, raw?: { bytes: Buffer; type: string }): Promise<T> {
     const token = this.token();

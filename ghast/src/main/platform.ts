@@ -4,8 +4,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { DoubleTap, KEYS, gestureKeys } from '../core/gesture';
 import { cleanWindowTitle } from '../core/detect';
+import { FrontSupport, activeWindowID, appFromClass, barAddress, frontSupport, noActiveWindow, parseXprop } from '../core/front';
 
-// Everything that differs between a Mac and a Windows PC lives here:
+// Everything that differs between a Mac, a Windows PC and a Linux desktop lives here:
 // which app is in front, pressing copy for the designer, the double tap,
 // and where the system puts its own screenshots.
 
@@ -21,7 +22,12 @@ const isWin = process.platform === 'win32';
  * and automatic capture only runs in design tools.
  * - Mac: `lsappinfo` (no permission needed) for the app; the window title
  *   and a browser's address are asked for only at capture time.
- * - Windows: one long-lived PowerShell that reports the foreground window.
+ * - Windows: one long-lived PowerShell that reports the foreground window,
+ *   and for a browser what its address bar holds (through UI Automation).
+ * - Linux on X11: `xprop` asked for the active window and its class, or
+ *   `xdotool` for its process when xprop is not installed. On
+ *   Wayland, or with neither tool installed, it can't be known: `support`
+ *   says so, and the interface says it rather than offer Quiet as if it worked.
  */
 export class FrontTracker {
   current: Front = { at: 0 };
@@ -30,6 +36,11 @@ export class FrontTracker {
   /** Our own windows don't count as "the app in front". */
   ownName = 'Ghast';
   private lastOther: Front = { at: 0 };
+
+  /** Whether the app in front can be known here at all, and if not, why. */
+  support: FrontSupport = frontSupport({ platform: process.platform, env: process.env, tools: { xprop: has('xprop'), xdotool: has('xdotool') } });
+  /** Called when `support` changes after starting (a desktop that turns out not to say). */
+  onSupport?: () => void;
 
   start() {
     if (isMac) {
@@ -42,7 +53,45 @@ export class FrontTracker {
       this.timer = setInterval(tick, 3000);
     } else if (isWin) {
       this.startWindows();
+    } else if (this.support.ok) {
+      this.startX11();
     }
+  }
+
+  /**
+   * X11: the window manager keeps the active window's id on the root window (_NET_ACTIVE_WINDOW); the window's
+   * class names its app. xprop reads both; xdotool does when xprop is missing. Nothing is installed or loaded.
+   */
+  private startX11() {
+    const xprop = has('xprop');
+    let misses = 0, busy = false;
+    const tick = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        let found: { app?: string; title?: string } | null = null, never = false;
+        if (xprop) {
+          const root = await run('xprop', ['-root', '_NET_ACTIVE_WINDOW'], 1500, true);
+          const id = activeWindowID(root);
+          never = !id && noActiveWindow(root);
+          if (id) found = parseXprop(await run('xprop', ['-id', id, 'WM_CLASS', '_NET_WM_NAME', 'WM_NAME'], 1500));
+        } else {
+          // xdotool alone: the window's process and its title in one call. The process's name stands for the app
+          // (older xdotools can't give the window's class, and every version can give this).
+          const [pid, ...title] = (await run('xdotool', ['getactivewindow', 'getwindowpid', 'getwindowname'], 1500)).split('\n');
+          never = !pid;
+          const comm = /^\d+$/.test(pid ?? '') ? await new Promise<string>(done => fs.readFile(`/proc/${pid}/comm`, 'utf8', (e, t) => done(e ? '' : t.trim()))) : '';
+          if (comm) found = { app: appFromClass(comm), title: title.join(' ').trim() || undefined };
+        }
+        if (found?.app) this.set({ app: found.app, title: found.title ? cleanWindowTitle(found.title, found.app) : undefined, at: Date.now() });
+        // A desktop that has never once said which window is in front is one that doesn't: say so, and keep listening in case it starts to.
+        misses = found?.app ? 0 : never ? misses + 1 : misses;
+        const ok = misses < 4;
+        if (ok !== this.support.ok) { this.support = ok ? { ok: true } : { ok: false, why: 'desktop' }; this.onSupport?.(); }
+      } finally { busy = false; }
+    };
+    tick();
+    this.timer = setInterval(tick, 2500);
   }
 
   stop() { clearInterval(this.timer); this.shell?.kill(); }
@@ -64,15 +113,29 @@ $sig = @'
 '@
 Add-Type -MemberDefinition $sig -Name W -Namespace G
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+# A browser's address is read from its address bar through UI Automation, which ships with Windows. If it can't be loaded, there is simply no address.
+$uia = $false
+try { Add-Type -AssemblyName UIAutomationClient; Add-Type -AssemblyName UIAutomationTypes; $uia = $true } catch {}
+$browsers = @('chrome', 'msedge', 'firefox', 'brave', 'vivaldi', 'opera', 'arc')
 while ($true) {
   $h = [G.W]::GetForegroundWindow()
   $sb = New-Object System.Text.StringBuilder 512
   [void][G.W]::GetWindowText($h, $sb, 512)
   $procId = 0
   [void][G.W]::GetWindowThreadProcessId($h, [ref]$procId)
-  $name = ''
+  $name = ''; $p = $null
   try { $p = Get-Process -Id $procId -ErrorAction Stop; $name = $p.ProcessName; try { $d = $p.MainModule.FileVersionInfo.FileDescription; if ($d) { $name = $d } } catch {} } catch {}
-  [Console]::Out.WriteLine((@{ app = $name; title = $sb.ToString() } | ConvertTo-Json -Compress))
+  $bar = ''
+  if ($uia -and $p -and ($browsers -contains $p.ProcessName.ToLower())) {
+    try {
+      $win = [System.Windows.Automation.AutomationElement]::FromHandle($h)
+      $isEdit = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+      $edit = $win.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $isEdit)
+      # While the bar is being typed in it holds what is being typed, not where the page is.
+      if ($edit -and -not $edit.Current.HasKeyboardFocus) { $bar = $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value }
+    } catch {}
+  }
+  [Console]::Out.WriteLine((@{ app = $name; title = $sb.ToString(); bar = $bar } | ConvertTo-Json -Compress))
   Start-Sleep -Milliseconds 2500
 }`;
     try {
@@ -85,7 +148,7 @@ while ($true) {
           const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
           try {
             const j = JSON.parse(line);
-            this.set({ app: friendlyWin(j.app), title: cleanWindowTitle(j.title ?? '', friendlyWin(j.app)), at: Date.now() });
+            this.set({ app: friendlyWin(j.app), title: cleanWindowTitle(j.title ?? '', friendlyWin(j.app)), url: barAddress(j.bar) ?? undefined, at: Date.now() });
           } catch { /* a partial line */ }
         }
       });
@@ -96,6 +159,9 @@ while ($true) {
   /**
    * The window title, and for a browser the page's address, at capture
    * time. Best effort and quick: a capture never waits long for it.
+   * A Mac asks the browser; Windows already has what its address bar held
+   * a moment ago; Linux has no address (nothing there reads one without
+   * an accessibility bridge Ghast doesn't ship).
    */
   async detail(): Promise<Front> {
     const base = { ...this.work };
@@ -125,8 +191,15 @@ function friendlyWin(name: string): string {
   return map[name] ?? name;
 }
 
-function run(cmd: string, args: string[], timeout: number): Promise<string> {
-  return new Promise(resolve => execFile(cmd, args, { timeout }, (e, out) => resolve(e ? '' : String(out).trim())));
+/** What a command printed, or nothing if it failed. With `both`, what it printed to either stream: xprop says "no such atom" on the second. */
+function run(cmd: string, args: string[], timeout: number, both = false): Promise<string> {
+  return new Promise(resolve => execFile(cmd, args, { timeout }, (e, out, err) => resolve(e ? '' : `${String(out)}${both ? String(err ?? '') : ''}`.trim())));
+}
+
+/** Is this command installed? Looked for on the PATH, never run. */
+function has(cmd: string): boolean {
+  if (isMac || isWin) return false;
+  return (process.env.PATH ?? '').split(path.delimiter).some(dir => { try { fs.accessSync(path.join(dir, cmd), fs.constants.X_OK); return true; } catch { return false; } });
 }
 
 // MARK: Keys
