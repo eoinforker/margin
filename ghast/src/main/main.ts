@@ -16,6 +16,8 @@ import { writeImage, writeText } from './clip';
 import { Island } from './island';
 import { FrontTracker, startDoubleTap, stopDoubleTap } from './platform';
 import { Sources } from './sources';
+import { Updates } from './update';
+import { linkInArgs, linkRoute, parseLink, updateRow } from '../core/update';
 
 const isMac = process.platform === 'darwin';
 const testing = !!process.env.GHAST_TEST;
@@ -42,13 +44,24 @@ let capture: Capture;
 let island: Island;
 let sources: Sources;
 let online: Online;
+let updates: Updates | undefined;
 const fault = (e: unknown) => ({ error: e instanceof Error ? e.message : 'Something went wrong.' });
 let front: FrontTracker;
 let doubleTapOn = false;
 let quitting = false;
 
 if (!testing && !app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', () => showMain());
+// Windows and Linux hand a ghast:// link to a second launch; macOS sends open-url, sometimes before Ghast is ready.
+app.on('second-instance', (_e, argv) => { const link = linkInArgs(argv); showMain(link ? linkRoute(link) : undefined); });
+let pendingRoute: string | undefined = (l => l ? linkRoute(l) : undefined)(linkInArgs(process.argv));
+app.on('open-url', (e, url) => { e.preventDefault(); openLink(url); });
+/** A public room or person, opened from outside. Anything that isn't exactly that is ignored. */
+function openLink(url: string) {
+  const link = parseLink(url);
+  if (!link) return false;
+  if (app.isReady() && archive) showMain(linkRoute(link)); else pendingRoute = linkRoute(link);
+  return true;
+}
 
 app.whenReady().then(() => {
   archive = new Archive(path.join(app.getPath('userData'), 'Archive'));
@@ -96,11 +109,15 @@ app.whenReady().then(() => {
   if (!testing) buildTray();
   registerShortcuts();
   if (!testing) { front.start(); sources.start(); island.warm(); }
+  // ghast:// links open here. Only an installed copy claims them, so a copy run from source never takes them over.
+  if (app.isPackaged && !testing) app.setAsDefaultProtocolClient('ghast');
+  updates = new Updates({ testing, setting: () => archive.settings.updates, changed: () => { broadcast(); refreshTray(); buildMenu(); }, beforeRestart: () => { quitting = true; } });
+  updates.sync();
 
   archive.on('change', () => { broadcast(); refreshTray(); });
-  archive.on('settings', () => { applyAppearance(); registerShortcuts(); refreshTray(); broadcast(); sources.rewatch(); });
+  archive.on('settings', () => { applyAppearance(); registerShortcuts(); refreshTray(); broadcast(); sources.rewatch(); updates?.sync(); });
 
-  showMain();
+  showMain(pendingRoute); pendingRoute = undefined;
   app.on('activate', () => showMain());
 });
 
@@ -156,7 +173,7 @@ function broadcast() {
 function snapshot() {
   return {
     entries: archive.entries, projects: archive.projects, themes: archive.themes, settings: { ...archive.settings, service: undefined },
-    account: online.account, serviceURL: online.defaultURL,
+    account: online.account, serviceURL: online.defaultURL, update: updates?.state,
     platform: pretend ?? process.platform, gesture: doubleTapOn ? gestureLabel(process.platform) : shortcutLabel(archive.settings.shortcut),
     doubleTap: doubleTapOn, shortcut: shortcutLabel(archive.settings.shortcut), version: app.getVersion(),
     archivePath: archive.root, screenAccess: !pretend && capture.hasScreenAccess(), accessibility: !pretend && hasAccessibility(),
@@ -212,7 +229,9 @@ function refreshTray() {
   if (!tray) return;
   const s = archive.settings;
   const mode = (id: Settings['mode'], label: string): Electron.MenuItemConstructorOptions => ({ label, type: 'radio', checked: s.mode === id, click: () => archive.saveSettings({ mode: id }) });
+  const row = updateRow(updates?.state);
   tray.setContextMenu(Menu.buildFromTemplate([
+    ...(row ? [{ label: row.action === 'restart' ? `${row.text}: restart to update` : `${row.text}: get it`, click: () => row.action === 'restart' ? updates?.restart() : updates?.download() }, { type: 'separator' as const }] : []),
     { label: `Capture   ${snapshot().gesture}`, click: () => capture.shoot() },
     { label: 'Capture an area', click: () => capture.openOverlay('shot') },
     { label: 'Record an area', click: () => capture.openOverlay('record') },
@@ -239,6 +258,8 @@ function buildMenu() {
     { role: 'editMenu' },
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
     { role: 'windowMenu' },
+    // Only a copy that can update offers to look.
+    ...(updates && updates.state.mode !== 'off' ? [{ role: 'help' as const, submenu: [{ label: 'Check for Updates…', click: () => { updates?.check(true); } }] }] : []),
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -376,6 +397,10 @@ function wireIPC() {
     copyImage: (file: string) => { const p = archive.mediaPath(file); if (p) return writeImage(nativeImage.createFromPath(p)); },
     mcpConfig: () => mcpConfig(),
 
+    // Updates. Restarting only ever happens from here: a button the person pressed.
+    updateRestart: () => updates?.restart(),
+    updateDownload: () => updates?.download(),
+
     // Opening things
     openExternal: (url: string) => { if (/^(https?|figma|claude|cursor|vscode):/.test(url)) shell.openExternal(url); },
     openPath: (p: string) => shell.openPath(p),
@@ -410,7 +435,7 @@ function wireIPC() {
   });
 
   // For end-to-end tests: drive what a gesture would.
-  if (testing) (globalThis as any).__ghast = { archive, capture, island, sources, front, showMain, gesture };
+  if (testing) (globalThis as any).__ghast = { archive, capture, island, sources, front, showMain, gesture, openLink, get updates() { return updates; } };
 }
 
 async function pickFolder(title: string): Promise<string | null> {

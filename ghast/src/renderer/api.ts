@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { Entry, ProjectMeta, Settings, ThemeBoard } from '../core/types';
+import type { UpdateState } from '../core/update';
 
 export interface AppState {
   entries: Entry[]; projects: ProjectMeta[]; themes: Record<string, ThemeBoard>; settings: Settings;
   platform: string; gesture: string; doubleTap: boolean; shortcut: string; version: string;
   archivePath: string; screenAccess: boolean; accessibility: boolean;
   account: { url: string; handle: string; name: string } | null; serviceURL: string;
+  /** Absent or mode "off" in any copy that doesn't update itself. */
+  update?: UpdateState;
 }
 
 interface Bridge {

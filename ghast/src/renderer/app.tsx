@@ -13,6 +13,7 @@ import { Evolution } from './views/evolution';
 import { Home, LibView } from './views/home';
 import { LookBack } from './views/lookback';
 import { Where } from './views/people';
+import { routeLink, updateRow } from '../core/update';
 import { Onboarding } from './views/onboarding';
 import { Cmd, Palette, rememberAsked } from './views/palette';
 import { AccountSheet, ProjectSheet, SettingsSheet } from './views/sheets';
@@ -31,8 +32,10 @@ type Pop = null | 'switch' | 'me' | 'add' | 'note' | 'link' | 'view';
 
 export function App({ initialRoute }: { initialRoute: string }) {
   const state = useAppState();
-  const [view, setView] = useState<'home' | 'project'>('project');
-  const [lib, setLib] = useState<LibView>('projects');
+  // A ghast:// link that started Ghast opens on the room or person it names.
+  const linked = useMemo(() => routeLink(initialRoute), [initialRoute]);
+  const [view, setView] = useState<'home' | 'project'>(linked ? 'home' : 'project');
+  const [lib, setLib] = useState<LibView>(linked ? 'people' : 'projects');
   const [room, setRoom] = useState<string | null>(null);
   const [project, setProject] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(initialRoute === 'review' ? 'lookback' : 'blocks');
@@ -43,7 +46,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const [thread, setThread] = useState<string | null>(null);
   const [lens, setLens] = useState<LensID>('agent');
   const [sheet, setSheet] = useState<'settings' | 'project' | 'account' | null>(null);
-  const [where, setWhere] = useState<Where>({ at: 'explore' });
+  const [where, setWhere] = useState<Where>(linked ?? { at: 'explore' });
   const [pop, setPop] = useState<Pop>(null);
   const [draft, setDraft] = useState('');
   const [opts, setOpts] = useState<ViewOptions>(DEFAULT_VIEW);
@@ -70,7 +73,11 @@ export function App({ initialRoute }: { initialRoute: string }) {
     if (!state.entries.some(e => e.project === state.settings.currentProject) && state.entries.length) setView('home');
   }, [!!state]);
 
-  useEffect(() => ghast.on('route', (r: string) => { if (r === 'review') { setView('project'); setTab('lookback'); } }), []);
+  useEffect(() => ghast.on('route', (r: string) => {
+    if (r === 'review') { setView('project'); setTab('lookback'); }
+    const link = routeLink(r);
+    if (link) { setAsked(null); setPalette(null); setSheet(null); setPop(null); setFocus(null); setRoom(null); setWhere(link); setLib('people'); setView('home'); }
+  }), []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (!onboarded) return; // the first run has its own keys
@@ -111,6 +118,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const focusThread = focused ? threadOf(focused.project === current ? threads : findThreads(focusEntries), focused.id) : null;
   const whys = entries.filter(hasWhy).length;
   const mode = state.settings.mode;
+  const update = updateRow(state.update);
   const set = (patch: Partial<ViewOptions>) => setOpts({ ...opts, ...patch });
 
   const onDrop = async (e: React.DragEvent) => {
@@ -274,6 +282,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       {pop === 'me' && (
         <div className="pop me-menu">
           <div className="me-card"><Ghost size={40} mood={mode === 'off' ? 'sleepy' : 'happy'} /><div><b>Ghast</b><span>{mode === 'quiet' ? 'Documenting quietly' : mode === 'remind' ? 'Documenting, with reminders' : 'Automatic capture is off'}</span></div></div>
+          {update && <div className="pop-line update"><span>{update.text}</span><button className="btn" onClick={() => call(update.action === 'restart' ? 'updateRestart' : 'updateDownload')}>{update.button}</button></div>}
           <div className="pop-line"><span>Documenting</span><div className="seg">{MODES.map(m => <button key={m.id} className={mode === m.id ? 'on' : ''} onClick={() => call('saveSettings', { mode: m.id })}>{m.name}</button>)}</div></div>
           <div className="pop-line"><span>Theme</span><div className="seg">{(['light', 'dark', 'system'] as const).map(a => <button key={a} className={state.settings.appearance === a ? 'on' : ''} onClick={() => call('saveSettings', { appearance: a })}>{a[0].toUpperCase() + a.slice(1)}</button>)}</div></div>
           <hr />

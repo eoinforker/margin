@@ -79,6 +79,7 @@ export function SettingsSheet({ state, onClose, toast }: { state: AppState; onCl
       <Row label="Where it lives" hint={state.archivePath}><button className="btn" onClick={() => call('openPath', state.archivePath)}>Open folder</button></Row>
       <Row label="Coming from Margin?" hint="Bring a Margin archive over as it is. Nothing in the original is changed."><button className="btn" onClick={async () => { const r = await call('importMargin'); if (r?.error) toast(r.error); else if (r) toast(`${r.added} moments brought over`); }}>Bring it in…</button></Row>
       <Row label="Figma token" hint="Only for pulling a file’s named versions into a project. A personal access token with file read access."><input className="wide" type="password" value={figma} onChange={e => setFigma(e.target.value)} onBlur={() => save({ figmaToken: figma.trim() || undefined })} /></Row>
+      {state.update && (state.update.mode !== 'off' || s.updates === false) && <Row label="Look for new versions" hint="Now and then Ghast asks GitHub whether a newer version exists. Nothing about you or your work is sent, and nothing restarts without asking."><Toggle on={s.updates !== false} set={v => save({ updates: v })} /></Row>}
       <p className="set-foot"><Mark size={12} /> Ghast {state.version} · your archive never leaves this computer unless you hand it off.</p>
     </Sheet>
   );

@@ -208,6 +208,8 @@ export interface Settings {
   /** Where the first run was left, until it's finished. */
   firstRun?: import('./firstrun').FirstRun;
   examples: boolean;
+  /** Look for new versions of Ghast. Only an explicit false stops it; builds that can't update never look. */
+  updates?: boolean;
   nudge?: { day: string; shown: number; ignored: number; lastAt?: string };
 }
 
