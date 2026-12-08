@@ -1,5 +1,4 @@
 import { flushSync } from 'react-dom';
-import { onWeb } from './api';
 
 // Changing view is a quick crossfade in place (docs/MOTION.md 3.13): the old view leaves in --t-quick while the new one
 // comes in over --t-gentle. Where the browser has View Transitions it draws the crossfade. While one runs, though, the
@@ -29,7 +28,7 @@ export function crossfade(change: () => void) {
   queued.push(change);
   if (queued.length > 1) return;
   const apply = () => flushSync(() => { const now = queued; queued = []; now.forEach(f => f()); });
-  if (!doc.startViewTransition || !onWeb || busy()) { queueMicrotask(() => { apply(); fadeIn(); }); return; }
+  if (!doc.startViewTransition || busy()) { const now = queued; queued = []; now.forEach(f => f()); requestAnimationFrame(fadeIn); return; }
   // Begun once whatever else the same moment changed (a menu or the palette closing) is on the page, so the crossfade
   // starts from what the person sees now.
   setTimeout(() => { try { doc.startViewTransition!(apply); } catch { apply(); fadeIn(); } }, 0);

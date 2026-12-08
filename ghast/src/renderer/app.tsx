@@ -615,7 +615,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       {sheet === 'project' && meta && <ProjectSheet project={meta} state={state} count={entries.length} onClose={() => setSheet(null)} toast={toast} onRename={to => rename(meta.name, to)} onDeleted={() => { setSheet(null); setProject(null); setFocus(null); setView('home'); setLib('projects'); toast(`${meta.name} deleted`); }} />}
       {dropping && <div className="dropzone" role="status"><div>Drop to bring into <b>{current}</b></div></div>}
       <GridLayer entries={state.entries} projects={names} rooms={rooms} current={current} onOpen={id => setFocus(id)} />
-      {toastText && <div key={toastIs.n} className={`toast ${toastAct ? 'act' : ''} ${toastIs.leaving ? 'leaving' : ''}`} role="status" tabIndex={-1} title={toastText} onClick={e => e.currentTarget.focus()}
+      {toastText && <div key={`toast-${toastIs.n}`} className={`toast ${toastAct ? 'act' : ''} ${toastIs.leaving ? 'leaving' : ''}`} role="status" tabIndex={-1} title={toastText} onClick={e => e.currentTarget.focus()}
         onPointerEnter={() => toastIs.hold(true)} onPointerLeave={() => toastIs.hold(false)} onFocus={() => toastIs.hold(true)} onBlur={() => toastIs.hold(false)}><span>{toastText}</span>{toastAct && <button onClick={toastAct.run}>{toastAct.label}{toastAct.label === 'Undo' ? <kbd>{state.platform === 'darwin' ? '⌘Z' : 'Ctrl Z'}</kbd> : toastAct.label === 'Redo' ? <kbd>{state.platform === 'darwin' ? '⇧⌘Z' : 'Ctrl Shift Z'}</kbd> : null}</button>}</div>}
     </div>
   );
