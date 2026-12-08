@@ -14,6 +14,11 @@ import { ROOMS_KEY, ROOM_KINDS, kindOf, roomContext } from '../core/rooms';
 import { threads } from '../core/sense';
 import { contextBlock, entryMarkdown, renderMarkdown, skeleton } from '../core/story';
 import { Entry, KIND_LABEL, byTime, displayTitle, hasWhy, isAutomatic, isKeyMoment, newEntry, searchText } from '../core/types';
+import { MEMORY_TOOLS, MEMORY_TOOL_NAMES, callMemoryTool, narrow } from '../core/memorytools';
+
+/** Where the agent server writes down what agents read, beside the archive's own files. The app shows it on the Memory page. */
+export const READS_FILE = 'agent-reads.json';
+export interface AgentRead { at: string; tool: string; project: string | null; ids: string[]; via: 'local'; client?: string; refused?: string }
 
 export function defaultArchive(): string {
   if (process.env.GHAST_ARCHIVE) return process.env.GHAST_ARCHIVE;
@@ -38,6 +43,8 @@ const TOOLS = [
 
 export class GhastMCP {
   private archive: Archive;
+  /** The agent that started this server, as it named itself. Only for the record of what was read. */
+  private client = '';
   constructor(root: string) {
     this.archive = new Archive(root);
     const demo = process.env.GHAST_DEMO;
@@ -49,18 +56,42 @@ export class GhastMCP {
     const wanted = String(name ?? '').trim().toLowerCase();
     const real = this.archive.projects.find(p => p.name.toLowerCase() === wanted) ?? this.archive.projects.find(p => p.name.toLowerCase().includes(wanted));
     if (!real) throw new Error(`No project called "${name}". Projects: ${this.archive.projects.map(p => p.name).join(', ') || 'none yet'}.`);
-    return this.archive.entriesOf(real.name);
+    return this.archive.entriesOf(real.name).filter(e => !e.neverShare);
+  }
+  /** Every block an agent may be shown: none the person marked never share. */
+  private shareable(): Entry[] { return this.archive.entries.filter(e => !e.neverShare); }
+
+  /** Writes down what was read, by which tool, and when: the last 500 reads. Never the words, only the blocks' ids. */
+  private record(r: Omit<AgentRead, 'at' | 'via'>) {
+    const file = path.join(this.archive.root, READS_FILE);
+    let list: AgentRead[] = [];
+    try { const v = JSON.parse(fs.readFileSync(file, 'utf8')); if (Array.isArray(v)) list = v; } catch { /* none yet */ }
+    list.push({ at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), via: 'local', ...(this.client ? { client: this.client } : {}), ...r, ids: r.ids.slice(0, 200) });
+    try { const tmp = `${file}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(list.slice(-500))); fs.renameSync(tmp, file); } catch { /* a read is still answered */ }
   }
 
   private pathOf = (f: string) => this.archive.mediaPath(f);
 
   call(name: string, args: any): { content: any[] } {
     const text = (t: string) => ({ content: [{ type: 'text', text: t }] });
+    if (MEMORY_TOOL_NAMES.has(name)) {
+      this.archive.load();
+      // The design memory is read only once the person has let agents on this computer read it, in Ghast. They can take that back there.
+      if (!this.archive.settings.agents?.local) {
+        this.record({ tool: name, project: null, ids: [], refused: 'not allowed' });
+        throw new Error('The designer hasn’t let agents on this computer read their design memory. They can, in Ghast: Memory, then Connect an agent.');
+      }
+      const rooms = this.archive.themes[ROOMS_KEY]?.groups ?? [];
+      const src = { ...narrow({ entries: this.archive.entries, projects: this.archive.projects, rooms }, null), edits: this.archive.settings.memory, allowed: null };
+      const a = callMemoryTool(name, args, src);
+      this.record({ tool: name, project: a.project, ids: a.cited });
+      return text(a.text);
+    }
     switch (name) {
       case 'list_projects': {
         this.archive.load();
         const lines = this.archive.projects.filter(p => !p.archived).map(p => {
-          const list = this.archive.entriesOf(p.name);
+          const list = this.archive.entriesOf(p.name).filter(e => !e.neverShare);
           const last = list[list.length - 1];
           // An agent is told which projects came with Ghast, so it doesn't take them for the designer's own work.
           return `- ${p.name}${p.example ? ' (an example that came with Ghast, not the designer’s own work)' : ''}: ${list.length} moments, ${list.filter(hasWhy).length} with a reason${last ? `, last ${last.createdAt.slice(0, 10)}` : ''}${p.about ? `. ${p.about}` : ''}`;
@@ -83,7 +114,7 @@ export class GhastMCP {
       case 'search_captures': {
         this.archive.load();
         const words = String(args.query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-        let list = args.project ? this.project(args.project) : [...this.archive.entries].sort(byTime);
+        let list = args.project ? this.project(args.project) : this.shareable().sort(byTime);
         list = list.filter(e => { const t = searchText(e); return words.every(w => t.includes(w)); });
         const picked = list.slice(-(Math.min(Number(args.limit) || 12, 40)));
         if (!picked.length) return text('Nothing matches.');
@@ -92,9 +123,9 @@ export class GhastMCP {
       case 'get_capture': {
         this.archive.load();
         const e = this.archive.get(String(args.id));
-        if (!e) throw new Error('No capture with that id.');
+        if (!e || e.neverShare) throw new Error('No capture with that id.');
         const content: any[] = [{ type: 'text', text: entryMarkdown(e, { bare: true, media: f => this.pathOf(f) ?? f }) + (e.pivot ? 'Marked by the designer as a turning point.\n' : '') }];
-        const t = threads(this.archive.entriesOf(e.project)).find(t => t.entries.some(x => x.id === e.id));
+        const t = threads(this.project(e.project)).find(t => t.entries.some(x => x.id === e.id));
         if (t) content.push({ type: 'text', text: `One of ${t.entries.length} versions of "${t.title}" (${t.basis.toLowerCase()}): ${t.entries.map(x => `${x.id === e.id ? '→ ' : ''}${x.createdAt.slice(0, 10)} [${x.id}]`).join(', ')}` });
         const file = e.imageFile ? this.pathOf(e.imageFile) : null;
         if (file && /\.(png|jpe?g|webp|gif)$/i.test(file) && fs.statSync(file).size < 4_500_000) {
@@ -124,7 +155,7 @@ export class GhastMCP {
         const wanted = String(args.room ?? '').trim().toLowerCase();
         const room = rooms.find(r => r.title.toLowerCase() === wanted) ?? rooms.find(r => r.title.toLowerCase().includes(wanted));
         if (!room) throw new Error(`No room called "${args.room}". Rooms: ${rooms.map(r => r.title).join(', ') || 'none yet'}.`);
-        return text(roomContext(room, this.archive.entries, f => this.pathOf(f)));
+        return text(roomContext(room, this.shareable(), f => this.pathOf(f)));
       }
       case 'add_note': {
         this.archive.load();
@@ -147,11 +178,12 @@ export class GhastMCP {
     if (msg.id === undefined) return null; // a notification
     switch (msg.method) {
       case 'initialize':
-        return reply({ protocolVersion: msg.params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'ghast', version: '0.7.0' }, instructions: 'Ghast holds a designer\'s process: captures, decisions and their reasons. Call get_context for a project before building from it. Reasons come only from the designer\'s own words.' });
+        this.client = typeof msg.params?.clientInfo?.name === 'string' ? msg.params.clientInfo.name.replace(/[^\w .\-]/g, '').slice(0, 60) : '';
+        return reply({ protocolVersion: msg.params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'ghast', version: '0.7.0' }, instructions: 'Ghast holds a designer\'s process: captures, decisions and their reasons. Call get_context for a project before building from it, and get_design_memory (or check_against_memory) before designing anything, so the work is in the designer\'s taste. Reasons come only from the designer\'s own words.' });
       case 'ping': return reply({});
-      case 'tools/list': return reply({ tools: TOOLS });
+      case 'tools/list': return reply({ tools: [...TOOLS, ...MEMORY_TOOLS] });
       case 'tools/call':
-        try { return reply(this.call(msg.params?.name, msg.params?.arguments ?? {})); }
+        try { const out = this.call(msg.params?.name, msg.params?.arguments ?? {}); if (!MEMORY_TOOL_NAMES.has(msg.params?.name)) this.record({ tool: String(msg.params?.name ?? '').slice(0, 60), project: typeof msg.params?.arguments?.project === 'string' ? msg.params.arguments.project.slice(0, 200) : null, ids: typeof msg.params?.arguments?.id === 'string' ? [msg.params.arguments.id.slice(0, 60)] : [] }); return reply(out); }
         catch (e) { return reply({ content: [{ type: 'text', text: (e as Error).message }], isError: true }); }
       default: return fail(-32601, `Method not found: ${msg.method}`);
     }

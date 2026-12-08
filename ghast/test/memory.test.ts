@@ -2,6 +2,7 @@
 // cites the blocks it stands on, the person's edits, what an agent may never
 // see, checking a proposal, and reading the private copy's records as data.
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -9,6 +10,7 @@ import {
 } from '../src/core/memory';
 import { MEMORY_TOOLS, callMemoryTool, narrow } from '../src/core/memorytools';
 import { Entry, newEntry } from '../src/core/types';
+import { GhastMCP, READS_FILE } from '../src/mcp/server';
 
 const demo: Entry[] = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'Resources', 'Demo', 'entries.json'), 'utf8'));
 const NOW = Date.parse('2026-12-08T12:00:00Z');
@@ -213,5 +215,55 @@ describe('design memory: from the private copy', () => {
     expect(got.rooms).toEqual([{ id: 'r1', title: 'Rules', ids: ['e1'], kind: 'guidelines' }]);
     expect(got.edits.pinned).toEqual(['r:e1']);
     expect(got.edits.struck).toEqual([]);
+  });
+});
+
+describe('design memory: the agent server on this computer', () => {
+  const make = (agents?: { local?: boolean }) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ghast-mem-'));
+    const own = demo.filter(e => e.project === 'Margin').map(e => ({ ...e }));
+    const secret = { ...own[0], id: 'SECRET-1', title: 'Codename Bluebird', rationale: 'Never say Bluebird outside the studio.', kind: 'decision' as const, tags: ['principle'], neverShare: true };
+    fs.writeFileSync(path.join(root, 'entries.json'), JSON.stringify([...own, secret]));
+    fs.writeFileSync(path.join(root, 'settings.json'), JSON.stringify({ agents, memory: { pinned: ['p:too'] } }));
+    return { root, mcp: new GhastMCP(root) };
+  };
+  const rpc = (mcp: any, method: string, params: any = {}) => mcp.handle({ jsonrpc: '2.0', id: 1, method, params });
+
+  it('lists the memory tools beside the others', () => {
+    const { mcp, root } = make();
+    const names = rpc(mcp, 'tools/list').result.tools.map((t: any) => t.name);
+    expect(names).toEqual(expect.arrayContaining(['get_context', 'get_design_memory', 'get_principles', 'get_decisions', 'get_rejected', 'why_was', 'check_against_memory']));
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('refuses the memory until the person lets agents on this computer read it, and writes the refusal down', () => {
+    const { mcp, root } = make();
+    const out = rpc(mcp, 'tools/call', { name: 'get_design_memory', arguments: {} }).result;
+    expect(out.isError).toBe(true);
+    expect(out.content[0].text).toMatch(/hasn’t let agents on this computer/);
+    const reads = JSON.parse(fs.readFileSync(path.join(root, READS_FILE), 'utf8'));
+    expect(reads[0]).toMatchObject({ tool: 'get_design_memory', refused: 'not allowed', ids: [] });
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('once allowed, answers with citations, honours pins, never gives a block marked never share by any tool, and records what was read', () => {
+    const { mcp, root } = make({ local: true });
+    rpc(mcp, 'initialize', { clientInfo: { name: 'claude-code<script>' } });
+    const mem = rpc(mcp, 'tools/call', { name: 'get_design_memory', arguments: { project: 'Margin' } }).result.content[0].text;
+    expect(mem).toMatch(/\(pinned\) Turns work down for being too/);
+    expect(mem).toMatch(/\[[0-9A-F]{8} · 2026-10-\d\d · “/);
+    const all = ['get_design_memory', 'get_principles', 'get_decisions', 'get_rejected', 'list_projects', 'recent_captures', 'get_context'].map(t => JSON.stringify(rpc(mcp, 'tools/call', { name: t, arguments: { project: 'Margin' } }))).join('')
+      + JSON.stringify(rpc(mcp, 'tools/call', { name: 'search_captures', arguments: { query: 'bluebird' } }))
+      + JSON.stringify(rpc(mcp, 'tools/call', { name: 'why_was', arguments: { what: 'bluebird' } }))
+      + JSON.stringify(rpc(mcp, 'tools/call', { name: 'why_was', arguments: { what: 'SECRET-1' } }))
+      + JSON.stringify(rpc(mcp, 'tools/call', { name: 'check_against_memory', arguments: { description: 'Bluebird codename' } }));
+    expect(all).not.toMatch(/Bluebird outside|Codename Bluebird/);
+    expect(rpc(mcp, 'tools/call', { name: 'get_capture', arguments: { id: 'SECRET-1' } }).result.isError).toBe(true);
+    const reads = JSON.parse(fs.readFileSync(path.join(root, READS_FILE), 'utf8'));
+    const first = reads.find((r: any) => r.tool === 'get_design_memory');
+    expect(first).toMatchObject({ via: 'local', project: 'Margin', client: 'claude-codescript' });
+    expect(first.ids.length).toBeGreaterThan(5);
+    expect(JSON.stringify(reads)).not.toContain('SECRET-1');
+    fs.rmSync(root, { recursive: true, force: true });
   });
 });
