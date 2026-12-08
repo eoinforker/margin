@@ -130,6 +130,12 @@ const PASSWORD = 'correct horse battery';
     await mira.page.locator('.pop.compose .cp-why textarea').fill('Capitals shout, and the brand never does.');
     await mira.page.locator('.pop.compose .btn.primary').click();
     await mira.toast('Kept in Inbox, with its why');
+    // A toast belongs to its screen: it sits at the foot, and changing screen clears it.
+    const toastBox = await mira.page.locator('.toast').boundingBox();
+    assert.ok(toastBox.y + toastBox.height > 900 * 0.8, 'the toast is at the foot of the window');
+    await mira.page.locator('.tabs button', { hasText: 'Timeline' }).click();
+    await until('the toast is gone with the screen it was about', async () => (await mira.page.locator('.toast').count()) === 0);
+    await mira.page.locator('.tabs button', { hasText: 'Blocks' }).click();
     await until('the note is kept with its why', async () => (await mira.state()).entries.some(e => e.body === 'Lowercase wordmark, always.' && e.rationale === 'Capitals shout, and the brand never does.' && e.keptAt));
     await mira.page.locator('.fab').click(); await mira.page.locator('.pop.add .pop-row', { hasText: 'Paste a link' }).click();
     assert.equal(await mira.page.locator('.pop.compose .cp-why textarea').inputValue(), '', 'a new card starts with no why');

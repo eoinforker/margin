@@ -158,6 +158,8 @@ async function forget() {
   await saving?.catch(() => {});
   await store.wipe();
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('ghast.')) localStorage.removeItem(k); } catch { /* none kept */ }
+  // The worker goes first, so nothing it would keep on the way out comes back: it is registered again on signing in.
+  try { for (const r of await navigator.serviceWorker?.getRegistrations() ?? []) await r.unregister(); } catch { /* no worker here */ }
   try { for (const k of await caches.keys()) await caches.delete(k); } catch { /* no caches here */ }
   for (const u of urls.values()) URL.revokeObjectURL(u);
 }

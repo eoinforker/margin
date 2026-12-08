@@ -438,19 +438,20 @@ const ORIGIN: Record<string, string> = {
 
 export interface ToastAction { label: string; run: () => void }
 /** How long a toast stays (MOTION.md 3.11): a line, or a line with something to take back. */
-export const HOLD_TOAST = 4000, HOLD_UNDO = 6000, LEAVE_MS = 120;
+export const HOLD_TOAST = 4000, HOLD_UNDO = 6000, LEAVE_MS = 120, TOAST_OWN_MS = 400;
 /**
  * A line said at the bottom of the window. It fades in, stays its time (longer with something to take back, and not
  * while the pointer or the keyboard is on it), and fades out quickly. One at a time: a new line takes its place.
  */
-export function useToast(): [string | null, (t: string, action?: ToastAction) => void, ToastAction | null, { leaving: boolean; n: number; hold: (on: boolean) => void }] {
+export function useToast(): [string | null, (t: string, action?: ToastAction) => void, ToastAction | null, { leaving: boolean; n: number; hold: (on: boolean) => void; clear: (now?: boolean) => void }] {
   const [said, setSaid] = useState<{ text: string; action: ToastAction | null; leaving: boolean; n: number } | null>(null);
+  const at = useRef(0);
   const timer = useRef<number>(0), gone = useRef<number>(0), left = useRef(0), since = useRef(0), held = useRef(false), count = useRef(0);
   const leave = () => { setSaid(s => s && { ...s, leaving: true }); gone.current = window.setTimeout(() => setSaid(null), LEAVE_MS); };
   const run = (ms: number) => { clearTimeout(timer.current); left.current = ms; since.current = Date.now(); if (!held.current) timer.current = window.setTimeout(leave, ms); };
   const say = (t: string, action?: ToastAction) => {
     clearTimeout(gone.current); held.current = false;
-    setSaid({ text: t, action: action ?? null, leaving: false, n: ++count.current });
+    setSaid({ text: t, action: action ?? null, leaving: false, n: ++count.current }); at.current = Date.now();
     run(action ? HOLD_UNDO : HOLD_TOAST);
   };
   const hold = (on: boolean) => {
@@ -458,7 +459,10 @@ export function useToast(): [string | null, (t: string, action?: ToastAction) =>
     if (on) { clearTimeout(timer.current); left.current = Math.max(0, left.current - (Date.now() - since.current)); }
     else run(Math.max(left.current, 1200));
   };
-  return [said?.text ?? null, say, said?.action ?? null, { leaving: !!said?.leaving, n: said?.n ?? 0, hold }];
+  // A change of screen lets what was said about the last one go (Bluesky): at once, unless it was said by the very
+  // step that changed the screen ("Started Posters" as Posters opens), which belongs to the new one.
+  const clear = (now = false) => { if (!now && Date.now() - at.current < TOAST_OWN_MS) return; clearTimeout(timer.current); clearTimeout(gone.current); held.current = false; setSaid(null); };
+  return [said?.text ?? null, say, said?.action ?? null, { leaving: !!said?.leaving, n: said?.n ?? 0, hold, clear }];
 }
 
 /**

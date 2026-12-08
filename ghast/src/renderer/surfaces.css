@@ -275,3 +275,11 @@ img[data-wait][data-tiny] { background-image: var(--tiny); }
 .ob-grid.one .block .b-pic { aspect-ratio: auto; display: block; } .ob-grid.one .block .b-pic img { width: 100%; height: auto; max-height: 52vh; object-fit: contain; }
 .ob-grid .block .b-pic img { box-shadow: 0 0 0 1px var(--line); }
 
+/* ——— Toasts (GAPS-APP gap 13) ——— */
+/* One with an action can also be closed: a quiet X after the action. */
+.toast.act .toast-x { background: none; padding: 5px; color: rgba(255, 255, 255, .6); } .toast.act .toast-x svg { display: block; }
+@media (hover: hover) and (pointer: fine) { .toast.act .toast-x:hover { background: rgba(255, 255, 255, .14); color: #fff; } }
+/* On a phone the toast sits at the foot over the bar, in the row of the add button and clear of it. */
+@media (max-width: 640px) {
+  .app.web .toast, .app.web:has(.askbar) .toast, .app.web:has(.selbar) .toast { left: 12px; right: 84px; translate: none; bottom: calc(var(--bar) + 20px); max-width: none; width: auto; }
+}

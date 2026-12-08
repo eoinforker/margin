@@ -196,6 +196,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
     return () => { document.removeEventListener('scroll', scroll, true); window.removeEventListener('mousemove', near); };
   }, []);
   useEffect(() => { setAway(false); }, [view, tab, lib, room, project, focus]);
+  // A toast belongs to the screen it was said on: changing screen clears it.
+  useEffect(() => { toastIs.clear(); }, [view, tab, lib, room, project, !!focus, settings, !!memory, teamOpen, where]);
 
   // A phone has its own bar: four places with their names, and the add button floating over the page (MOBILE-REFERENCE.md).
   const phone = usePhone(onWeb);
@@ -655,7 +657,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
       {dropping && <div className="dropzone" role="status"><div>Drop to bring into <b>{current}</b></div></div>}
       <GridLayer entries={state.entries} projects={names} rooms={rooms} current={current} onOpen={id => setFocus(id)} />
       {toastText && <div key={`toast-${toastIs.n}`} className={`toast ${toastAct ? 'act' : ''} ${toastIs.leaving ? 'leaving' : ''}`} role="status" tabIndex={-1} title={toastText} onClick={e => e.currentTarget.focus()}
-        onPointerEnter={() => toastIs.hold(true)} onPointerLeave={() => toastIs.hold(false)} onFocus={() => toastIs.hold(true)} onBlur={() => toastIs.hold(false)}><span>{toastText}</span>{toastAct && <button onClick={toastAct.run}>{toastAct.label}{toastAct.label === 'Undo' ? <kbd>{state.platform === 'darwin' ? '⌘Z' : 'Ctrl Z'}</kbd> : toastAct.label === 'Redo' ? <kbd>{state.platform === 'darwin' ? '⇧⌘Z' : 'Ctrl Shift Z'}</kbd> : null}</button>}</div>}
+        onPointerEnter={() => toastIs.hold(true)} onPointerLeave={() => toastIs.hold(false)} onFocus={() => toastIs.hold(true)} onBlur={() => toastIs.hold(false)}><span>{toastText}</span>{toastAct && <button onClick={toastAct.run}>{toastAct.label}{toastAct.label === 'Undo' ? <kbd>{state.platform === 'darwin' ? '⌘Z' : 'Ctrl Z'}</kbd> : toastAct.label === 'Redo' ? <kbd>{state.platform === 'darwin' ? '⇧⌘Z' : 'Ctrl Shift Z'}</kbd> : null}</button>}
+        {toastAct && <button className="toast-x" onClick={() => toastIs.clear(true)} aria-label="Close" title="Close"><Icon d={I.close} size={11} /></button>}</div>}
     </div>
   );
 }

@@ -76,3 +76,13 @@ describe('waiting', () => {
     expect(read('src/renderer/parts.tsx')).toMatch(/<img src=\{media\(entry\.imageFile\)\} loading="lazy" decoding="async" alt=\{title\} draggable=\{false\} \{\.\.\.shaped\(entry, small \? 1 : 4 \/ 3\)\} \/>/);
   });
 });
+
+describe('toasts', () => {
+  it('clear when the screen changes, keep what the change itself said, and can be closed when they carry an action', () => {
+    expect(app).toMatch(/useEffect\(\(\) => \{ toastIs\.clear\(\); \}, \[view, tab, lib, room, project, !!focus, settings, !!memory, teamOpen, where\]\);/);
+    const parts = read('src/renderer/parts.tsx');
+    expect(parts).toMatch(/const clear = \(now = false\) => \{ if \(!now && Date\.now\(\) - at\.current < TOAST_OWN_MS\) return;/);
+    expect(app).toMatch(/\{toastAct && <button className="toast-x" onClick=\{\(\) => toastIs\.clear\(true\)\} aria-label="Close"/);
+    expect(css).toMatch(/\.app \.toast \{ top: auto; bottom: 30px;/);
+  });
+});

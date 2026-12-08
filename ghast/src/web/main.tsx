@@ -72,5 +72,9 @@ function Root() {
 createRoot(document.getElementById('root')!).render(<Root />);
 start();
 
-// The worker keeps the app's own files (never anything of the archive) so the page opens with no connection.
-if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => { navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' }).catch(() => {}); });
+// The worker keeps the app's own files (never anything of the archive) so the page opens with no connection. Only
+// once someone is signed in: a browser that was only shown the sign-in page, or was signed out, keeps nothing.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const register = () => { if (web.phase === 'app') navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' }).catch(() => {}); };
+  web.watch(register); window.addEventListener('load', register);
+}
