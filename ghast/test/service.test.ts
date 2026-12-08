@@ -138,7 +138,7 @@ describe('service: rate limits', () => {
   });
 
   it('limits sign-in tries per account and per address', async () => {
-    const { call, join, world } = make({}, { rates: { loginID: [3, 900], loginIP: [6, 900] } });
+    const { call, join, world } = make({}, { rates: { loginID: [3, 900], loginIP: [8, 900] } });
     await join('mira'); await join('jon');
     const tryIn = (id: string, password: string, ip = '203.0.113.7') => call('POST', '/api/login', { id, password }, undefined, 'application/json', { 'cf-connecting-ip': ip });
     for (let i = 0; i < 3; i++) expect((await tryIn('mira', 'wrong horse')).status).toBe(401);
@@ -154,7 +154,7 @@ describe('service: rate limits', () => {
     expect((await tryIn('mira', 'correct horse')).status).toBe(200);
     // One address trying many accounts runs out too.
     world.t += 15 * 60_000;
-    for (let i = 0; i < 6; i++) await tryIn(`nobody${i}`, 'wrong horse', '203.0.113.50');
+    for (let i = 0; i < 8; i++) await tryIn(`nobody${i}`, 'wrong horse', '203.0.113.50');
     expect((await tryIn('jon', 'correct horse', '203.0.113.50')).status).toBe(429);
   });
 
@@ -475,7 +475,7 @@ describe('service: reports, takedowns and limits', () => {
   });
 
   it('holds an account and a room to their sizes', async () => {
-    const one = png(1), two = png(2), three = png(3);
+    const one = png(1), two = png(2), three = png(3), four = png(4);
     const { call, join, world } = make({ MAX_ACCOUNT_BYTES: String(one.bytes.length * 2), MAX_ROOM_BYTES: String(one.bytes.length), MAX_ROOMS: '2' });
     const mira = await join('mira');
     const up = (p: { bytes: Uint8Array; hash: string }, token = mira) => call('PUT', `/api/files/${p.hash}`, p.bytes, token, 'image/png');
@@ -499,9 +499,9 @@ describe('service: reports, takedowns and limits', () => {
     expect((await call('PUT', '/api/rooms/b', { title: 'B again', blocks: [{ id: '2', file: two.hash }] }, mira)).status).toBe(200);
     // Taking a room down frees its pictures once they are an hour old, and then there is space again.
     await call('DELETE', '/api/rooms/b', undefined, mira);
-    expect((await up(three)).status).toBe(413);
+    expect((await up(four)).status).toBe(413);
     world.t += 2 * HOUR;
-    expect((await up(three)).status).toBe(200);
+    expect((await up(four)).status).toBe(200);
     expect((await call('GET', `/files/${two.hash}`)).status).toBe(404);
     expect((await call('GET', `/files/${one.hash}`)).status).toBe(200);
   });
@@ -601,7 +601,9 @@ describe('service: pages of results', () => {
   it('lists many rooms with their first pictures in few queries', async () => {
     const env = localEnv(schema);
     let queries = 0;
-    const db = env.DB, counted = { prepare: (sql: string) => { queries++; return db.prepare(sql); }, batch: (s: any) => { queries++; return db.batch(s); } };
+    // Counts calls to the database as D1 would: each first, all or run, and a batch as one.
+    const count = (st: any): any => ({ bind: (...v: unknown[]) => count(st.bind(...v)), first: () => { queries++; return st.first(); }, all: () => { queries++; return st.all(); }, run: () => { queries++; return st.run(); }, exec: () => st.exec() });
+    const db = env.DB, counted = { prepare: (sql: string) => count(db.prepare(sql)), batch: (s: any) => { queries++; return db.batch(s); } };
     const app = createApp({ ...env, DB: counted }, { log: () => {} });
     const send = (method: string, url: string, body?: any, token?: string, type = 'application/json') => app(new Request('https://ghast.test' + url, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), 'content-type': type }, body: body instanceof Uint8Array ? body as any : body && JSON.stringify(body) }));
     const { token } = await (await send('POST', '/api/signup', { handle: 'mira', email: 'mira@example.com', password: 'correct horse' })).json() as any;

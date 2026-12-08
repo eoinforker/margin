@@ -597,7 +597,7 @@ export function createApp(env: Env, opts: Options = {}) {
       const f = await form();
       try { await report(req, { handle: parts[1], slug: parts[2], reason: f.reason, details: f.details }, null); }
       catch (e) { if (e instanceof Fail && e.status === 400) return html(reportPage(r, REPORT_REASONS, 'Choose a reason first.'), 400, true); throw e; }
-      return html(messagePage('Report sent', 'Thank you. Someone will look at this room. Reports aren’t shown to the person who made it.'), 200, true);
+      return html(messagePage('Report sent', 'Thank you. Someone will look at this room. Its owner isn’t told who sent the report.'), 200, true);
     }
     if (m !== 'GET' && m !== 'HEAD') return fail(405, 'Not here.');
     if (parts[0] === 'files' && parts[1] && HASH.test(parts[1])) {
