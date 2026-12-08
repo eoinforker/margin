@@ -42,6 +42,20 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.locator('.tools .icon[title="View"]').click(); await win.locator('.pop .seg button', { hasText: 'List' }).click(); await win.keyboard.press('Escape'); await shot('05-list');
   await win.locator('.tools .icon[title="View"]').click(); await win.locator('.pop .seg button', { hasText: 'Grid' }).click(); await win.keyboard.press('Escape');
   await win.locator('.channel .block').nth(1).click({ button: 'right' }); await shot('05-contextmenu'); await win.keyboard.press('Escape'); await win.mouse.click(700, 300);
+  // The grid under the hand: a range, a band, the keyboard, quick look, a carried stack, undo.
+  const cellAt = async n => { const b = await win.locator('.channel .block').nth(n).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const look = async name => { await shot(name); await win.emulateMedia({ colorScheme: 'dark' }); await shot(name + '-dark'); await win.emulateMedia({ colorScheme: null }); };
+  await win.locator('.content').evaluate(el => el.scrollTo(0, 330)); await win.waitForTimeout(200);
+  await win.locator('.channel .block').nth(0).click({ modifiers: ['Control'] }); await win.locator('.channel .block').nth(2).click({ modifiers: ['Shift'] }); await win.keyboard.press('ArrowRight'); await look('10-selection');
+  await win.keyboard.press('Escape');
+  await win.mouse.move(30, 260); await win.mouse.down(); await win.mouse.move(420, 420, { steps: 4 }); await win.mouse.move(700, 560, { steps: 4 }); await look('10-band'); await win.mouse.up();
+  { const from = await cellAt(1), dock = await win.locator('.dock .proj').boundingBox();
+    await win.mouse.move(from.x, from.y); await win.mouse.down(); await win.mouse.move(from.x + 30, from.y + 60, { steps: 3 }); await win.mouse.move(dock.x + 30, dock.y + 20, { steps: 6 });
+    const row = await win.locator('.shelf [data-drop^="project:"]').nth(1).boundingBox(); await win.mouse.move(row.x + 150, row.y + 14, { steps: 4 }); await look('10-carry');
+    await win.mouse.up(); await look('10-undo'); await win.keyboard.press('Control+z'); await win.waitForTimeout(300); }
+  await win.keyboard.press('Escape'); await win.keyboard.press('ArrowRight'); await win.keyboard.press('ArrowRight'); await win.keyboard.press('Space'); await win.waitForSelector('.quick'); await look('10-quicklook'); await win.keyboard.press('Space');
+  await win.keyboard.press('Enter'); await win.waitForSelector('.zoomer img'); await win.locator('.zoomer img').click({ position: { x: 200, y: 120 } }); await win.waitForTimeout(400); await look('10-zoom'); await win.keyboard.press('Escape'); await win.keyboard.press('Escape');
+  await win.keyboard.press('Escape'); await win.locator('.content').evaluate(el => el.scrollTo(0, 0));
   await win.locator('.fab').click(); await shot('05-add'); await win.keyboard.press('Escape');
   await win.locator('.dock .me').click(); await shot('05-me'); await win.keyboard.press('Escape');
   // The palette and Ask, by keyboard alone.

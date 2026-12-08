@@ -183,6 +183,47 @@ person's own blocks.
 - Ask never writes a sentence about the work. No summary, no reply in
   prose, no reasons. Counts and the person's own words only.
 
+## Under the hand
+
+![A selection carried to another project](carry.png)
+
+The grids behave like a desk, not a web page (`src/renderer/grid.tsx`,
+rules in `src/core/select.ts` and `src/core/undo.ts`). The manner is the
+original app's and the pinboards': Are.na, Raindrop, a file browser.
+
+- **Ink is what's selected; green is where the keyboard is.** A selected
+  block gets the ink outline. The block the arrows are on gets the green
+  ring, the same green as every focus ring.
+- **Selecting.** Drag over empty space for a band. Shift-click takes a
+  range, Ctrl/⌘-click adds or removes one, Ctrl/⌘A takes everything in the
+  view, drawn or not. A click on empty space, or Escape, lets go.
+- **Carrying.** Drag a block, or a selection, and it follows the pointer
+  as a small fanned stack with a count, as it did in Margin. Over the
+  dock's project button a shelf opens: projects to move to, rooms to
+  connect to. The label under the stack says what letting go will do.
+  Project and room cards in the library take a drop too.
+- **A room keeps the order it is given.** Inside a room, a carried block
+  shows a line where it will land.
+- **Nothing is asked, everything can be taken back.** Deleting, moving,
+  connecting and rearranging happen at once. The toast says what happened
+  and carries Undo; Ctrl/⌘Z does the same. A deleted capture's picture
+  stays on disk until the delete can no longer be undone, or Ghast quits.
+- **The keyboard is enough.** Arrows walk the blocks (Shift extends),
+  Space is a quick look that the arrows keep walking under, Enter opens,
+  Delete deletes.
+- **One menu for a block**, wherever it is met: a grid, the timeline, the
+  map, what's related. With several selected it speaks for all of them.
+- **On a block's page** the picture zooms about the pointer to eight
+  times (pinch, or scroll with Ctrl/⌘), pans by dragging or scrolling,
+  and comes back with Escape or 0. Ctrl/⌘S saves a copy, Ctrl/⌘C copies
+  it, and at rest it can be dragged out of the window as a file.
+- **Long views stay light.** Past a few hundred blocks a grid or list
+  keeps every row the same height and draws only the rows near the
+  screen; a moodboard and the timeline draw in runs as they come near.
+  `scripts/big.cjs` writes a 5,000-entry archive to try it against.
+
+![Quick look](quick-look.png)
+
 ## References
 
 Patterns studied, not copied. No assets from these are used.

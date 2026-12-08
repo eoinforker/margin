@@ -33,6 +33,9 @@ export const quickLook = setQuick;
 
 const TYPING = /INPUT|TEXTAREA|SELECT/;
 const STILL = 'input, textarea, select, a, [contenteditable], .map, .th-canvas, .pop, .askbar';
+// The views whose blocks can be selected and carried: a project's blocks and timeline, and the library.
+const GRIDS = ':scope > .channel, :scope > .timeline, :scope > .home';
+const gridHere = () => !!document.querySelector('.content')?.querySelector(GRIDS);
 
 /**
  * Everything the pointer and the keys do to blocks in a grid: a band
@@ -47,8 +50,9 @@ export function useGrid(opts: React.RefObject<GridOpts | null>) {
     const o = opts.current, at = e.target as HTMLElement;
     if (!o || e.button !== 0 || live.current) return;
     const content = at.closest<HTMLElement>('.content');
-    if (!content || at.closest(STILL)) return;
+    if (!content || !content.querySelector(GRIDS) || at.closest(STILL)) return;
     const cell = at.closest<HTMLElement>('[data-id]');
+    if (cell && !o.entries.some(en => en.id === cell.dataset.id)) return; // someone else's block, seen on their page
     if (!cell && (at.closest('button, header, .chan-info, .tl-bar, .th-bar') || !content.querySelector('[data-id]'))) return;
     if (!cell && e.clientX > content.getBoundingClientRect().left + content.clientWidth) return; // the scrollbar
     const sx = e.clientX, sy = e.clientY, top0 = content.scrollTop, add = e.shiftKey || e.metaKey || e.ctrlKey;
@@ -158,7 +162,7 @@ export function useGrid(opts: React.RefObject<GridOpts | null>) {
       if (e.key === 'Escape' && live.current) { e.preventDefault(); e.stopPropagation(); live.current.cancel(); return; }
       if (typing) return;
       if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); o.undo(); return; }
-      if (!o.on) return;
+      if (!o.on || !gridHere()) return;
       const sel = selection.get(), cur = selection.cursor();
       if (ui.quick) {
         if (e.key === ' ' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setQuick(false); return; }
