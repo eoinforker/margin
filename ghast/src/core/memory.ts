@@ -718,3 +718,54 @@ export function fromRecords(records: { kind: string; id: string; project?: strin
   rooms.sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0));
   return { entries, projects, rooms: rooms.map(({ pos: _p, ...r }) => r), edits };
 }
+
+// MARK: Read again, with a model
+
+/**
+ * Only when the person asks, with their own key: a model reads their whys again and proposes principles. It is sent
+ * one line per block in scope that has the person's words (date, title, why, what was not chosen) and nothing else:
+ * never a block marked never share, never a picture. What comes back is checked here and kept as suggested, citing
+ * the blocks it names, until the person accepts each one.
+ */
+export const READ_AGAIN_SYSTEM = `You help a designer see the principles in their own design reasons. Each line is one block of their work: an id in brackets, the date, its title, the designer's own reason (WHY) and, for a decision, what they did not choose (NOT CHOSEN).
+Propose at most six principles the designer already holds, each one that at least two lines show (or one line that states it outright). Write each as one plain sentence of under 20 words, in the designer's own vocabulary, saying how they design: not what happened, not praise, not a title. Never invent a reason that is not in the lines.
+Reply with one JSON object and nothing else:
+{"principles": [{"text": "one sentence", "ids": ["b3", "b12"]}]}
+ids: the lines that show it, only ids from the list.`;
+
+export interface ReadAgainLines { lines: string[]; keys: Map<string, string>; count: number }
+export function readAgainLines(entries: Entry[], scope: string | null, limit = 300): ReadAgainLines {
+  const pool = scoped({ entries, scope, audience: 'agent' }).list.filter(e => !e.neverShare && !!wordsOf(e)).slice(-limit);
+  const keys = new Map<string, string>();
+  const one = (s: string, most: number) => clip(s, most).replace(/[\r\n|]+/g, ' ');
+  const lines = pool.map((e, i) => {
+    const key = `b${i + 1}`;
+    keys.set(key, e.id);
+    const parts = [e.createdAt.slice(0, 10)];
+    if (e.title?.trim()) parts.push(`TITLE: ${one(e.title, 90)}`);
+    parts.push(`WHY: ${one(wordsOf(e), 300)}`);
+    if (e.alternatives?.trim()) parts.push(`NOT CHOSEN: ${one(e.alternatives, 160)}`);
+    return `[${key}] ${parts.join(' | ')}`;
+  });
+  return { lines, keys, count: lines.length };
+}
+export const readAgainPrompt = (lines: string[]) => `Blocks:\n${lines.join('\n')}`;
+
+/** What a model sent back, as suggestions: only sentences, only ids that were sent, each citing at least one block. */
+export function readSuggestions(reply: string, keys: Map<string, string>, at: string, project?: string | null): Omit<Suggestion, 'key' | 'accepted'>[] {
+  const start = reply.indexOf('{'), end = reply.lastIndexOf('}');
+  if (start < 0 || end <= start) return [];
+  let j: any;
+  try { j = JSON.parse(reply.slice(start, end + 1)); } catch { return []; }
+  const list = Array.isArray(j?.principles) ? j.principles : [];
+  const out: Omit<Suggestion, 'key' | 'accepted'>[] = [];
+  for (const p of list.slice(0, 12)) {
+    const text = asSentence(str(p?.text, 200).replace(/[<>{}[\]`]/g, ''));
+    const sent: string[] = (Array.isArray(p?.ids) ? p.ids : []).filter((k: unknown): k is string => typeof k === 'string' && keys.has(k));
+    const ids = [...new Set(sent.map(k => keys.get(k)!))].slice(0, 12);
+    const n = (text.match(/[A-Za-z][A-Za-z'’-]*/g) ?? []).length;
+    if (!ids.length || n < 3 || n > 30 || out.some(o => o.text === text)) continue;
+    out.push({ text, ids, at, ...(project ? { project } : {}) });
+  }
+  return out.slice(0, 6);
+}

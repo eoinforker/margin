@@ -6,7 +6,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  NO_EDITS, addOwn, buildMemory, checkAgainst, checkMarkdown, citedIn, cleanEdits, fromRecords, memoryMarkdown, pin, removeOwn, reword, strike,
+  NO_EDITS, READ_AGAIN_SYSTEM, accept, addOwn, buildMemory, checkAgainst, checkMarkdown, citedIn, cleanEdits, dismiss, fromRecords, memoryMarkdown, pin, readAgainLines, readSuggestions, removeOwn, reword, strike, suggest,
 } from '../src/core/memory';
 import { MEMORY_TOOLS, agentConfigs, callMemoryTool, narrow } from '../src/core/memorytools';
 import { Entry, displayTitle, newEntry } from '../src/core/types';
@@ -152,6 +152,105 @@ describe('design memory: principles read like the person wrote them', () => {
     const orange = m.palette.find(s => s.cites.length === 2)!;
     expect(orange.cites.map(x => x.id).sort()).toEqual([a.id, b.id].sort());
     expect(m.palette.some(s => s.hex === '#00ff00')).toBe(false);
+  });
+});
+
+describe('design memory: thin, odd and hostile archives', () => {
+  const build = (entries: Entry[], rooms: any[] = [], edits?: unknown) => buildMemory({ entries, rooms, edits, scope: 'Studio', audience: 'agent', now: NOW });
+
+  it('never makes a rule of a title: a frame called “ref type” in a guidelines room, a block called “how might we” tagged principle', () => {
+    const ref = block({ kind: 'figma', label: 'ref type' });
+    const hmw = block({ kind: 'decision', title: 'how might we', tags: ['principle'] });
+    const thin = block({ kind: 'figma', label: 'HMW', tags: ['principle'], rationale: 'hmw' });
+    const m = build([ref, hmw, thin], [{ id: 'g', title: 'Rules', kind: 'guidelines', ids: [ref.id] }]);
+    expect(m.principles).toEqual([]);
+    // With a sentence of their own, the rule is that sentence, about its title.
+    const said = block({ kind: 'figma', label: 'ref type', rationale: 'One family for everything. Weights do the work, never sizes.' });
+    const r = build([said], [{ id: 'g', title: 'Rules', kind: 'guidelines', ids: [said.id] }]).principles[0];
+    expect(r).toMatchObject({ from: 'rule', text: 'Weights do the work, never sizes.', basis: 'A rule in “Rules”' });
+  });
+
+  it('makes no principle of a word that recurs, only of an idea said the same way twice', () => {
+    const words = ['capture the moment', 'another capture of the work', 'capture from the margin', 'work on capture', 'margin capture'].map(r => block({ rationale: r }));
+    expect(build(words).principles).toEqual([]);
+    const once = build([block({ rationale: 'no spinners pls' })]);
+    expect(once.principles).toEqual([]);
+    expect(checkAgainst(once, 'a spinner while it loads').breaks[0]).toMatchObject({ kind: 'said', confidence: 'medium' });
+    const twice = build([block({ rationale: 'no spinners pls' }), block({ rationale: 'killed the loader, it never helped' })]);
+    expect(twice.principles.map(p => p.key)).toEqual(['c:spinner:no']);
+    expect(twice.principles[0].text).toMatch(/^(No spinners pls|Killed the loader, it never helped)\.$/);
+  });
+
+  it('says nothing where the whys disagree, or where the newest says otherwise', () => {
+    const torn = build([block({ rationale: 'too loud' }), block({ rationale: 'way calmer' }), block({ rationale: 'make it louder, it is too quiet' })]);
+    expect(torn.principles.some(p => p.key.startsWith('c:quiet'))).toBe(false);
+    const changed = build([block({ rationale: 'groups not folders' }), block({ rationale: 'clusters emerge, folders are imposed' }), block({ rationale: 'back to folders: nested folders work better' })]);
+    expect(changed.principles).toEqual([]);
+  });
+
+  it('reads a range as no judgement: “between lightweight and heavy-handed”', () => {
+    const m = build([block({ rationale: 'Every idea sits between lightweight and heavy-handed.' }), block({ rationale: 'From light to heavy, start light.' })]);
+    expect(m.principles).toEqual([]);
+  });
+
+  it('takes the person’s words as they are: markup, a template’s braces, a flood of text, other scripts', () => {
+    const odd = [
+      block({ rationale: '<img src=x onerror=alert(1)> too loud. no extra styling.' }),
+      block({ rationale: '${process.env.KEY} {{title}} %s too loud, way too loud' }),
+      block({ rationale: 'calm '.repeat(5000) }),
+      block({ rationale: 'زیادی شلوغ. 太吵了. too busy' }),
+      block({ rationale: '' }), block({ title: '   ', rationale: '\n\n' }),
+    ];
+    const m = build(odd);
+    for (const p of m.principles) {
+      expect(odd.some(e => norm(e.rationale ?? '').includes(norm(p.text)))).toBe(true);
+      expect(p.text.length).toBeLessThan(400);
+    }
+    expect(build([]).principles).toEqual([]);
+    expect(memoryMarkdown(build([]))).toMatch(/None yet/);
+  });
+});
+
+describe('design memory: read again with a model, only when asked', () => {
+  const a = block({ rationale: 'too loud next to the work' }), b = block({ rationale: 'the border was too heavy' });
+  const secret = block({ rationale: 'Bluebird hates loud things', neverShare: true });
+  const bare = block({ kind: 'figma', label: 'Frame 12' });
+
+  it('sends one line per block with the person’s words, and never a block marked never share', () => {
+    const r = readAgainLines([a, b, secret, bare], 'Studio');
+    expect(r.count).toBe(2);
+    expect(r.lines.join('\n')).not.toMatch(/Bluebird|Frame 12/);
+    expect(r.lines[0]).toMatch(/^\[b1\] 2026-\d\d-\d\d \| WHY: too loud next to the work$/);
+    expect(READ_AGAIN_SYSTEM).toMatch(/Never invent a reason/);
+  });
+
+  it('keeps only sentences that cite blocks it was sent, as suggested, and an agent sees none until the person accepts one', () => {
+    const r = readAgainLines([a, b, secret], 'Studio');
+    const reply = 'Sure! {"principles": [{"text": "keeps the interface quieter than the work", "ids": ["b1", "b2", "b99"]}, {"text": "No citation at all", "ids": []}, {"text": "Bluebird is secret", "ids": ["' + secret.id + '"]}, {"text": "ok", "ids": ["b1"]}, {"text": 7}]}';
+    const got = readSuggestions(reply, r.keys, '2026-12-08T10:00:00Z', 'Studio');
+    expect(got).toEqual([{ text: 'Keeps the interface quieter than the work.', ids: [a.id, b.id], at: '2026-12-08T10:00:00Z', project: 'Studio' }]);
+    expect(readSuggestions('not json at all', r.keys, '2026-12-08T10:00:00Z')).toEqual([]);
+    let e = suggest(NO_EDITS, got);
+    e = suggest(e, got); // the same twice is kept once
+    expect(e.suggested).toHaveLength(1);
+    const key = e.suggested![0].key;
+    // Kept through settings, whatever arrives.
+    expect(cleanEdits(JSON.parse(JSON.stringify(e))).suggested).toEqual(e.suggested);
+    expect(cleanEdits({ suggested: [{ key: 'ai:x', text: 'no ids', ids: [], at: '2026-12-08T10:00:00Z' }, { key: 'own:x', text: 'wrong key', ids: ['a'], at: '2026-12-08T10:00:00Z' }] }).suggested).toBeUndefined();
+    const self = buildMemory({ entries: [a, b, secret], scope: 'Studio', audience: 'self', edits: e, now: NOW });
+    expect(self.principles.find(p => p.key === key)).toMatchObject({ from: 'suggested', suggested: true, said: false, cites: [expect.objectContaining({ id: a.id }), expect.objectContaining({ id: b.id })] });
+    // Suggested ones come after what Ghast found in the person's own words.
+    expect(self.principles[self.principles.length - 1].key).toBe(key);
+    expect(buildMemory({ entries: [a, b], scope: 'Studio', audience: 'agent', edits: e, now: NOW }).principles.some(p => p.key === key)).toBe(false);
+    const yes = accept(e, key);
+    const agent = buildMemory({ entries: [a, b], scope: 'Studio', audience: 'agent', edits: yes, now: NOW });
+    expect(agent.principles.find(p => p.key === key)).toMatchObject({ from: 'suggested', said: false, text: 'Keeps the interface quieter than the work.' });
+    expect(agent.principles.find(p => p.key === key)!.suggested).toBeUndefined();
+    expect(memoryMarkdown(agent)).toMatch(/Keeps the interface quieter than the work\. \(suggested by a model, accepted by the designer\)/);
+    expect(memoryMarkdown(agent)).toMatch(/except the principles marked as suggested by a model/);
+    // A suggestion whose every block is held back is not given; dismissed, it is gone.
+    expect(buildMemory({ entries: [{ ...a, neverShare: true }, { ...b, neverShare: true }], scope: 'Studio', audience: 'agent', edits: yes, now: NOW }).principles.some(p => p.key === key)).toBe(false);
+    expect(dismiss(yes, key).suggested).toEqual([]);
   });
 });
 
