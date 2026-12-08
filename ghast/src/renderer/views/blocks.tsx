@@ -7,7 +7,6 @@ import { ago, call, fmtDay, onWeb } from '../api';
 import { OnComputer } from '../web';
 import { Block, Empty, Icon, I, press } from '../parts';
 import { Near, chunks } from '../near';
-import { coverOf } from '../../core/cover';
 import { marks, useMarks, useShown } from '../selection';
 import { DirectionBar } from './decisions';
 
@@ -136,14 +135,12 @@ export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onM
         <p className="deck-facts">Started {fmtDay(first.createdAt)} · Modified {ago(last.createdAt)}</p>
         <div className="deck-chips">
           {sorted
-            ? <>{groups.map(g => <button key={g.id} className="chip theme-chip" onClick={onThemes}><i style={{ background: coverOf({ seed: g.title }).css }} aria-hidden />{g.title}<em>{g.ids.length}</em></button>)}
+            ? <>{groups.map(g => <button key={g.id} className="chip theme-chip" onClick={onThemes}>{g.title}<em>{g.ids.length}</em></button>)}
                 {board.groups.length > groups.length && <button className="chip" onClick={onThemes}>{board.groups.length - groups.length} more</button>}</>
-            : <button className="chip theme-chip" onClick={onThemes}><i style={{ background: coverOf({ seed: meta.name, theme: meta.look }).css }} aria-hidden />Groups form on the map</button>}
-          {sources.length > 0
-            ? sources.map(([k, v]) => <button key={k} className="chip src-chip" onClick={onWeb ? undefined : onSources} title={v}><Icon d={k === 'Git' ? I.git : k === 'Folders' ? I.folder : I.out} size={13} />{k}<em>{v}</em></button>)
-            : onWeb ? <span className="chip quiet-chip" title="In Ghast on a computer, a git history, a folder of exports or a Figma file can bring this project’s past in.">Sources come in from Ghast on a computer</span>
-            : <button className="chip src-chip" onClick={onSources}><Icon d={I.plus} size={13} />Connect a source</button>}
-          {onDecisions && toast && <DirectionBar meta={meta} entries={entries} onDecisions={onDecisions} toast={toast} />}
+            : <button className="chip theme-chip" onClick={onThemes}>Groups form on the map</button>}
+          {sources.map(([k, v]) => <button key={k} className="chip src-chip" onClick={onWeb ? undefined : onSources} title={v}><Icon d={k === 'Git' ? I.git : k === 'Folders' ? I.folder : I.out} size={13} />{k}<em>{v}</em></button>)}
+          {onDecisions && toast ? <DirectionBar meta={meta} entries={entries} onDecisions={onDecisions} toast={toast} onSources={!onWeb && !sources.length ? onSources : undefined} />
+            : !onWeb && !sources.length && <button className="chip src-chip" onClick={onSources}><Icon d={I.plus} size={13} />Connect a source</button>}
         </div>
       </section>
       {query.trim() && <p className="tl-count">{list.length} of {entries.length} match “{query.trim()}”</p>}

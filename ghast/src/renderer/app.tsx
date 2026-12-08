@@ -443,10 +443,11 @@ export function App({ initialRoute }: { initialRoute: string }) {
       look={!asked && view === 'project' && meta ? { open: pop === 'look', toggle: () => setPop(pop === 'look' ? null : 'look') } : undefined}>
       <h1>
         {/* The trail names the place, not the app or the tab (the rail already says that): the way back to the library. */}
-        {(asked || view !== 'home') && <span className="trail"><button onClick={() => { setAsked(null); setView('home'); }}>Library</button><i>/</i>
+        {/* One pattern on every page: "Library / where you are", small and above (or before, on one line, when the head is compact). */}
+        {(asked || view !== 'home' || lib !== 'projects') && <span className="trail"><button onClick={() => { setAsked(null); setView('home'); setLib('projects'); setRoom(null); }}>Library</button><i>/</i>
           {asked && <span>Ask</span>}</span>}
         <span className="title">
-          {asked ? <button onClick={() => setAsked(null)}>{asked.answer.scope ?? 'Library'}</button> : view === 'home' ? <span>Library</span>
+          {asked ? <button onClick={() => setAsked(null)}>{asked.answer.scope ?? 'Library'}</button> : view === 'home' ? <span>{lib === 'projects' ? 'Library' : LIB.find(t => t.id === lib)?.name ?? 'Library'}</span>
             : tab === 'blocks' ? <span>{current}</span> : <button onClick={() => setTab('blocks')}>{current}</button>}
           {!asked && view === 'project' && meta?.example && <em className="ex-tag" title="This project came with Ghast, to look around in. It is not counted as your work.">Example</em>}
         </span>

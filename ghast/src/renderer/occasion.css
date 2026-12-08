@@ -43,8 +43,7 @@
 .deck-about:hover { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .deck-facts { font: 400 13px/1.4 var(--sans); color: var(--ink3); }
 .deck-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 6px; }
-@media (min-width: 900px) { .deck-chips { flex-wrap: nowrap; width: max-content; max-width: calc(100vw - 190px); overflow-x: auto; scrollbar-width: none; } }
-/* Facts as a row of words, not buttons (Linear's project header): a theme is a dot and its name, the rest grey words. */
+/* Facts as a row of words, not buttons: a theme is its name and its count, the rest grey words; what can be done is in one menu at the end. */
 .deck-chips .chip { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 2px; border-radius: var(--r); background: none; color: var(--ink); font: 400 13.5px var(--sans); box-shadow: none; white-space: nowrap; max-width: 100%; transform: none; }
 .deck-chips .chip:hover { background: none; color: var(--ink); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; transform: none; }
 .deck-chips .chip i { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: none; }
@@ -54,7 +53,7 @@
 .deck-chips .chip.quiet-chip { color: var(--ink3); padding: 0 2px; }
 /* The directions line sits in that row as words too. */
 .deck-chips .dir-bar { margin: 0; padding: 0; height: 30px; gap: 6px; flex-wrap: nowrap; border-radius: 0; background: none; box-shadow: none; }
-.deck-chips .dir-bar .dir-branch { width: 18px; height: 18px; }
+.deck-chips .dir-bar .deck-more { width: 30px; height: 30px; }
 .deck-chips .dir-now { font-size: 13.5px; color: var(--ink3); white-space: nowrap; } .deck-chips .dir-now em { display: none; }
 .deck-chips .dir-now b { font: 500 13.5px var(--sans); letter-spacing: 0; color: var(--ink); }
 .deck-chips .dir-bar .btn { height: 26px; padding: 0 8px; border-radius: var(--r); font-size: 13px; background: none; box-shadow: none; color: var(--ink3); }
@@ -191,6 +190,7 @@
 .room-cover .room-art .cc-stack { position: relative; inset: auto; grid-column: 2; grid-row: 1; min-height: 0; margin-bottom: 22px; padding: 0; gap: 2px; border-radius: 0; background: none; }
 .room-cover .room-art .cc-stack img { box-shadow: 0 0 0 1px var(--line); }
 .room-words { grid-column: 1; grid-row: 1; display: grid; align-content: end; gap: 8px; padding: 0 0 22px; color: var(--ink); min-width: 0; min-height: 0; }
+.room-words .room-trail { justify-self: start; display: flex; gap: 6px; color: var(--ink3); font-size: 13px; } .room-words .room-trail i { font-style: normal; }
 .room-words .link { justify-self: start; color: var(--ink3); font-size: 13px; text-decoration: none; }
 .room-words .link:hover { color: var(--ink); }
 .room .room-words .p-title { font: 700 clamp(48px, 5vw, 76px)/.96 var(--display); letter-spacing: -.045em; color: var(--ink); background: none; padding: 0; border: 0; outline: none; border-radius: var(--r); width: 100%; }

@@ -318,7 +318,12 @@ async function launch(data, env = {}) {
     await go(); await win.waitForSelector('.topbar');
     // A brand-new project with one block: composed, not columns of dashes.
     const head = (await win.locator('.channel .deck').innerText()).replace(/\s+/g, ' ');
-    assert.doesNotMatch(head, /—/); assert.match(head, /Connect a source/); assert.match(head, /Groups form on the map/);
+    assert.doesNotMatch(head, /—/); assert.match(head, /Groups form on the map/);
+    // Facts are the row; what can be done from here (connect a source, try a direction) is in one menu at its end.
+    assert.doesNotMatch(head, /Connect a source|Try a direction|own line/);
+    await win.locator('.channel .deck .deck-more').click();
+    assert.match(await win.locator('.dir-pop').innerText(), /Connect a source[\s\S]*Work goes on/);
+    await win.keyboard.press('Escape');
     assert.match(await win.locator('.crumb .sub').innerText(), /^1 block · /);
     await pic('gaps-new-project');
     await app.close();

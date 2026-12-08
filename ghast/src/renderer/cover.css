@@ -103,7 +103,7 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 /* Over the other views: the same cover, one line high, with a strip of the pictures. */
 .crumb.cover-band.compact { min-height: 0; padding: 14px 24px; margin-bottom: 18px; border-radius: var(--r); gap: 2px; }
 .crumb.cover-band.compact h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-.crumb.cover-band.compact .title { font-size: 28px; order: 1; } .crumb.cover-band.compact .trail { order: 2; }
+.crumb.cover-band.compact .title { font-size: 28px; } .crumb.cover-band.compact h1 { gap: 4px 8px; }
 .crumb.cover-band.compact .sub { display: none; }
 .crumb.cover-band.compact .band-pics { width: auto; aspect-ratio: auto; grid-template-rows: 1fr; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 96px; }
 .crumb.cover-band.compact .band-pics img { grid-area: auto; }

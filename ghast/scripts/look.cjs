@@ -104,7 +104,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
     await win.evaluate(ids => window.ghast.call('state').then(s => window.ghast.call('saveThemes', '@rooms', { groups: s.themes['@rooms'].groups.map(r => ({ ...r, ids })), touched: true })), ids);
     await win.waitForSelector('.room .block'); await look('12-room');
     await win.locator('.room .room-acts .btn', { hasText: 'Agents' }).click(); await look('12-room-agents'); await win.locator('.room .btn', { hasText: 'See what’s sent' }).click(); await win.waitForSelector('.ctx .n'); await look('12-room-context'); await win.keyboard.press('Escape');
-    await win.locator('.room .link', { hasText: 'All rooms' }).click(); await shot('12-rooms');
+    await win.locator('.room .room-trail .link', { hasText: 'Rooms' }).click(); await shot('12-rooms');
     await win.locator('.dock .proj').click(); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click(); }
   // The look-back asks only about work that is the person's own. For the picture of being caught up, the example project is taken as theirs.
   await app.evaluate(() => { const a = globalThis.__ghast.archive; for (const e of a.entries) delete e.example; for (const p of a.projects) delete p.example; a.flush(); a.saveProjects(); a.emit('change'); }); await tab('Look back'); await win.waitForSelector('.q-ask textarea');
