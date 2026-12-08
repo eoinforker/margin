@@ -65,6 +65,10 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.keyboard.press('Escape'); await win.locator('.content').evaluate(el => el.scrollTo(0, 0));
   await win.locator('.fab').click(); await shot('05-add'); await win.keyboard.press('Escape');
   await win.locator('.dock .me').click(); await shot('05-me'); await win.keyboard.press('Escape');
+  // Design memory, and what connecting an agent gives; the teams switcher, which says a team needs an account.
+  await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Design memory' }).click(); await win.waitForSelector('.settings.memory'); await look('17-memory');
+  await win.locator('.settings.memory .btn.primary', { hasText: 'Connect an agent' }).click(); await win.waitForSelector('.sheet'); await look('17-memory-connect'); await win.keyboard.press('Escape'); await win.keyboard.press('Escape');
+  await win.locator('.dock .round.team').click(); await shot('17-teams'); await win.keyboard.press('Escape');
   // Settings: a page of ruled rows, with a sheet (signing in) able to open over it.
   await win.keyboard.press('Control+,'); await win.waitForSelector('.settings'); await look('16-settings');
   await win.locator('.set-nav button', { hasText: 'Intelligence' }).click(); await win.waitForTimeout(500); await look('16-settings-end');
@@ -86,7 +90,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.locator('.focus').evaluate(el => el.scrollTo(0, 700)); await shot('07-related'); await win.keyboard.press('Escape');
   await tab('Timeline'); await shot('06-timeline');
   await win.locator('.zoom-track button').nth(2).click(); await shot('06-chapters');
-  for (const t of ['Evolution', 'Themes', 'Look back', 'Tell']) { await tab(t); await shot('08-' + t.toLowerCase().replace(' ', '')); }
+  for (const t of ['Evolution', 'Decisions', 'Themes', 'Look back', 'Tell']) { await tab(t); await shot('08-' + t.toLowerCase().replace(' ', '')); }
   // The themes map: what a group offers, a box drawn round captures, a note written on the map, every group by name.
   await tab('Themes'); await win.locator('.pin').nth(1).hover(); await win.waitForTimeout(500); await shot('11-map-hover'); await win.mouse.move(700, 130);
   await win.locator('.c-offer-line').first().hover(); await win.waitForSelector('.c-offer-look'); await look('11-map-offer'); await win.mouse.move(700, 130);
@@ -99,7 +103,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
     await win.locator('.dock .lib').click(); await tab('Rooms'); await win.locator('.start .tiles button', { hasText: 'Brand guidelines' }).click();
     await win.evaluate(ids => window.ghast.call('state').then(s => window.ghast.call('saveThemes', '@rooms', { groups: s.themes['@rooms'].groups.map(r => ({ ...r, ids })), touched: true })), ids);
     await win.waitForSelector('.room .block'); await look('12-room');
-    await win.locator('.room .btn', { hasText: 'See what’s sent' }).click(); await win.waitForSelector('.ctx .n'); await look('12-room-context'); await win.keyboard.press('Escape');
+    await win.locator('.room .room-acts .btn', { hasText: 'Agents' }).click(); await look('12-room-agents'); await win.locator('.room .btn', { hasText: 'See what’s sent' }).click(); await win.waitForSelector('.ctx .n'); await look('12-room-context'); await win.keyboard.press('Escape');
     await win.locator('.room .link', { hasText: 'All rooms' }).click(); await shot('12-rooms');
     await win.locator('.dock .proj').click(); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click(); }
   // The look-back asks only about work that is the person's own. For the picture of being caught up, the example project is taken as theirs.

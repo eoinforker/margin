@@ -14,6 +14,7 @@ import './rewards.css';
 import './media.css';
 import './cover.css';
 import './directions.css';
+import './occasion.css';
 import { App } from './app';
 import { IslandView } from './island';
 import { OverlayView } from './overlay';

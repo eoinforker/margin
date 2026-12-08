@@ -223,8 +223,8 @@ function Agents({ state, onConnect }: { state: AppState; onConnect: () => void }
   return (
     <>
       <div className="mem-agents">
-        {!onWeb && <div className="mem-switch"><div><b>Agents on this computer</b><p>{local ? 'May read the memory through Ghast’s agent server. Turn off to stop them at once.' : 'Can’t read the memory until this is on. Other tools on the agent server work as before.'}</p></div>
-          <button className={`toggle ${local ? 'on' : ''}`} role="switch" aria-checked={local} aria-label="Agents on this computer may read the memory" onClick={() => call('saveSettings', { agents: { local: !local } })}><i /></button></div>}
+        {!onWeb && <div className="mem-switch"><div><b>Agents on this computer</b><p>{local ? 'May read your archive and its memory through Ghast’s agent server. Turn off to stop them at once.' : 'Can’t read anything through Ghast’s agent server until this is on.'}</p></div>
+          <button className={`toggle ${local ? 'on' : ''}`} role="switch" aria-checked={local} aria-label="Agents on this computer may read the archive" onClick={() => call('saveSettings', { agents: { local: !local } })}><i /></button></div>}
         <div className="mem-switch"><div><b>From anywhere</b><p>{state.account ? 'Agents in the cloud read the copy in your account with a token: the projects you choose, read-only, until it expires or you revoke it.' : 'Sign in to give a cloud agent a token. Without an account nothing leaves this computer.'}</p></div>
           <button className="btn" onClick={onConnect}>Connect an agent</button></div>
       </div>
@@ -342,8 +342,8 @@ export function AgentAccess({ state, toast }: { state: AppState; toast: (t: stri
   const local = state.settings.agents?.local === true;
   return (
     <>
-      {!onWeb && <div className="set-row" role="group" aria-label="Agents on this computer"><div><b>Agents on this computer</b><p>{local ? 'May read your design memory through Ghast’s agent server.' : 'Can’t read your design memory until this is on.'}</p></div>
-        <div className="ctl"><button className={`toggle ${local ? 'on' : ''}`} role="switch" aria-checked={local} aria-label="Agents on this computer may read the design memory" onClick={() => call('saveSettings', { agents: { local: !local } })}><i /></button></div></div>}
+      {!onWeb && <div className="set-row" role="group" aria-label="Agents on this computer"><div><b>Agents on this computer</b><p>{local ? 'May read your archive and its design memory through Ghast’s agent server.' : 'Can’t read anything through Ghast’s agent server until this is on.'}</p></div>
+        <div className="ctl"><button className={`toggle ${local ? 'on' : ''}`} role="switch" aria-checked={local} aria-label="Agents on this computer may read the archive" onClick={() => call('saveSettings', { agents: { local: !local } })}><i /></button></div></div>}
       <div className="set-row" role="group" aria-label="Memory tokens"><div><b>Memory tokens</b><p>{state.account ? 'For agents in the cloud: read-only, for the projects you chose, until they expire or are revoked.' : 'Sign in to make one. Without an account nothing leaves this computer.'}</p></div>
         <div className="ctl"><button className="btn" onClick={() => setConnect(true)}>Connect an agent</button></div></div>
       {state.account && <div className="mem-settings-tokens">{error ? <p className="mem-none">{error}</p> : tokens ? <TokenList tokens={tokens} onRevoke={async t => { const r = await call<{ error?: string }>('memoryTokenRevoke', t.id); if (r?.error) toast(r.error); else { toast(`Revoked: ${t.name}`); reload(); } }} /> : null}</div>}

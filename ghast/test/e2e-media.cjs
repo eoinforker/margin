@@ -179,13 +179,13 @@ async function until(what, fn, ms = 10000) {
   step(`cropped to ${cw} × ${ch} of ${W} × ${H}; the original is kept`);
 
   // Changed: the old cut is let go.
-  await win.locator('.f-actions .f-crop').click(); await win.waitForSelector('.cropper-keep');
+  await win.locator('.f-actions .f-more').click(); await win.locator('.f-actions .f-crop').click(); await win.waitForSelector('.cropper-keep');
   assert.match(await win.locator('.cropper-bar .mono').innerText(), new RegExp(`^${cw} × ${ch}`), 'the crop opens where it was');
   await win.keyboard.press('Alt+ArrowUp'); await win.keyboard.press('Enter');
   const cut2 = await until('changed', async () => { const e = await get(shot.id); return e.crop && e.crop.h === ch - 1 && e; });
   assert.ok(!fs.existsSync(path.join(images, cut.imageFile)), 'the cut it replaces is let go');
   // Taken off, and back with Undo.
-  await win.locator('.f-actions .f-uncrop').click();
+  await win.locator('.f-actions .f-more').click(); await win.locator('.f-actions .f-uncrop').click();
   await until('whole again', async () => { const e = await get(shot.id); return !e.crop && e.imageFile === shot.imageFile; });
   assert.ok(!fs.existsSync(path.join(images, cut2.imageFile)));
   assert.deepEqual([(await get(shot.id)).width, (await get(shot.id)).height], [W, H]);

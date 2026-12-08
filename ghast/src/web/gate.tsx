@@ -38,12 +38,21 @@ export function Gate() {
   const back = <button type="button" className="btn quiet" onClick={() => { setForgot(null); setError(''); }}>Back to signing in</button>;
   const host = location.host;
   return (
-    <div className="gate">
-      <header className="gate-top"><span className="gate-brand"><Mark size={20} />Ghast</span>{web.site && <a className="btn" href={`${web.site}/download/`}>Get Ghast for a computer</a>}</header>
+    <div className="gate split">
+      {/* A living cover, as the site's: the garden by day, a moonlit night by night, a sample project's prints drifting on it, the ghost at its foot. */}
+      <aside className="gate-cover" aria-hidden={false}>
+        <header className="gate-top"><span className="gate-brand"><Mark size={20} />Ghast</span>{web.site && <a className="btn" href={`${web.site}/download/`}>Get Ghast for a computer</a>}</header>
+        <div className="gc-prints" aria-hidden>
+          <span className="gc-print gp-decision"><i>Decision</i><b>Keep the middle plan.</b></span>
+          <span className="gc-print gp-swatch"><i /><i /><i /><i /><em>Checkout, v3</em></span>
+          <span className="gc-print gp-note"><i>Note</i><b>Fewer steps, the price said once, up front.</b></span>
+        </div>
+        <h1>{forgot ? 'A new password.' : 'Open your archive.'}</h1>
+        <span className="gc-ghost" aria-hidden><Ghost size={72} mood={forgot === 'sent' ? 'proud' : 'happy'} /></span>
+      </aside>
       <main className="gate-main">
-        <div className="gate-ghost"><Ghost size={64} mood={forgot === 'sent' ? 'proud' : 'happy'} float /></div>
+        <div className="gate-card">
         {forgot ? <>
-          <h1>A new password.</h1>
           {forgot === 'off' && <><p className="gate-say">{host} has no way to send email, so a password can’t be reset here. Whoever runs it can help.</p><div className="acct"><div className="row">{back}</div></div></>}
           {forgot === 'sent' && <><p className="gate-say">{said} It opens a page where you choose a new password; then sign in here with it. The link works once, for a short while.</p><div className="acct"><div className="row">{back}</div></div></>}
           {forgot === 'ask' && <>
@@ -55,8 +64,7 @@ export function Gate() {
             </form>
           </>}
         </> : <>
-          <h1>Open your archive.</h1>
-          <p className="gate-say">{web.note || 'Signing in opens the private copy of your archive in this browser, as it is on every computer signed in to it. Only the account can read it. Nothing is public unless it is shared.'}</p>
+          <p className="gate-say">{web.note || 'This opens the private copy of your archive in this browser, readable by your account alone; nothing is public unless it is shared.'}</p>
           <Seg wide label="Sign in or create an account" value={mode} options={[['in', 'Sign in'], ['new', 'Create an account']] as const} set={m => { setMode(m); setError(''); }} />
           <form className="acct" onSubmit={e => { e.preventDefault(); if (ready && !busy) go(); }}>
             {mode === 'new' && <label>Name<input className="wide" autoComplete="name" value={name} placeholder="How you want to appear" onChange={e => setName(e.target.value)} /></label>}
@@ -69,6 +77,7 @@ export function Gate() {
           </form>
           <p className="gate-foot">Capturing the screen, recording, and following a repository, a folder or a Figma file happen in Ghast on a computer. {web.site ? <a href={`${web.site}/download/`}>Get it for Mac, Windows or Linux.</a> : 'Here the archive can be read, added to by hand, arranged and shared.'}</p>
         </>}
+        </div>
       </main>
     </div>
   );

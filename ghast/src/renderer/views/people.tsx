@@ -3,7 +3,7 @@ import { Room } from '../../core/rooms';
 import { Connected } from '../../core/rewards';
 import { AppState, call, picture } from '../api';
 import { layered } from '../dialog';
-import { ContextMenu, Empty, Icon, I, MenuItem } from '../parts';
+import { BlankCovers, ContextMenu, Empty, Icon, I, MenuItem } from '../parts';
 import { CoverArt, tilt } from '../cover';
 import { ConnectedLines, Profile } from './profile';
 import { ReportSheet } from './sheets';
@@ -159,7 +159,7 @@ export function People({ state, where, go, rooms, onAccount, onOpen, toast }: { 
       {lines}
       {where.at === 'following' && (data.people ?? []).length > 0 && <div className="line-chips people-chips">{data.people.map((p: any) => <button key={p.handle} className="chip" onClick={() => go({ at: 'person', handle: p.handle })}>{p.name}<span>@{p.handle}</span></button>)}</div>}
       {list.length ? <section className="chans">{list.map(r => <Chan key={r.handle + r.slug} r={r} owner go={go} />)}</section>
-        : <Empty title={where.at === 'following' ? 'This is empty on purpose' : 'No public rooms yet'} mood="sleepy">
+        : <Empty title={where.at === 'following' ? 'This is empty on purpose' : 'No public rooms yet'} mood="sleepy" art={where.at === 'following' ? undefined : <BlankCovers />}>
             <p className="quiet">{where.at === 'following' ? 'Ghast won’t suggest people to fill it. Follow someone from their room and what they publish shows up here.' : 'Make one of your rooms public and it’s the first.'}</p>
           </Empty>}
     </>;

@@ -236,7 +236,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     // Sharing: a room by link. The link opens as a read-only page; nothing about it is public.
     await a.win.locator('.dock .lib').click(); await a.win.locator('.tabs button', { hasText: 'Rooms' }).first().click();
     await a.win.locator('.chan-card.room-card', { hasText: 'Brand guidelines' }).click();
-    await a.win.locator('.room .btn', { hasText: 'Share by link' }).click();
+    await a.win.locator('.room .share-btn').click(); await a.win.locator('.room .btn', { hasText: 'Share by link' }).click();
     await a.win.waitForSelector('.pub-line');
     assert.match(await a.win.locator('.pub-line').innerText(), /Anyone with the link, and nobody else/);
     await a.pic('sync-share-link');

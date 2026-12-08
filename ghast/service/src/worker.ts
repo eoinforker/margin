@@ -18,6 +18,7 @@ import geist400 from '../../../site/public/fonts/geist-400.woff2';
 import geist500 from '../../../site/public/fonts/geist-500.woff2';
 import geistMono from '../../../site/public/fonts/geist-mono-400.woff2';
 import newsreader from '../../../site/public/fonts/newsreader-400-italic.woff2';
+import newsreader500 from '../../../site/public/fonts/newsreader-500.woff2';
 import card from '../../../site/public/og.png';
 import icon from '../../../site/public/favicon.svg';
 
@@ -25,7 +26,7 @@ import icon from '../../../site/public/favicon.svg';
 const MIGRATIONS: Migration[] = [{ id: '0001_init', sql: m0001 }, { id: '0002_hardening', sql: m0002 }, { id: '0003_gone', sql: m0003 }, { id: '0004_sync', sql: m0004 }, { id: '0005_profiles', sql: m0005 }, { id: '0006_memory', sql: m0006 }, { id: '0007_process', sql: m0007 }, { id: '0008_teams', sql: m0008 }];
 const font = (body: ArrayBuffer): Asset => ({ body, type: 'font/woff2' });
 const ASSETS: Record<string, Asset> = {
-  '/fonts/geist-400.woff2': font(geist400), '/fonts/geist-500.woff2': font(geist500), '/fonts/geist-mono-400.woff2': font(geistMono), '/fonts/newsreader-400-italic.woff2': font(newsreader),
+  '/fonts/geist-400.woff2': font(geist400), '/fonts/geist-500.woff2': font(geist500), '/fonts/geist-mono-400.woff2': font(geistMono), '/fonts/newsreader-400-italic.woff2': font(newsreader), '/fonts/newsreader-500.woff2': font(newsreader500),
   '/og.png': { body: card, type: 'image/png' }, '/favicon.svg': { body: icon, type: 'image/svg+xml' },
 };
 

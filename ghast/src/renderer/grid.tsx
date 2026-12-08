@@ -145,8 +145,12 @@ export function useGrid(opts: React.RefObject<GridOpts | null>) {
       light(null);
       if (moved) {
         // The click that ends a drag is not a click on whatever is under it.
+        // A carry let go with Escape still has the button down: the click when it comes up is eaten too, and a fresh press ends that.
         const eat = (ev: MouseEvent) => { ev.stopPropagation(); ev.preventDefault(); };
-        window.addEventListener('click', eat, true); setTimeout(() => window.removeEventListener('click', eat, true), 0);
+        const stop = () => { window.removeEventListener('click', eat, true); window.removeEventListener('pointerdown', stop, true); };
+        window.addEventListener('click', eat, true);
+        if (drop) setTimeout(stop, 0);
+        else { window.addEventListener('pointerup', () => setTimeout(stop, 0), { capture: true, once: true }); window.addEventListener('pointerdown', stop, true); }
       }
       const now = opts.current;
       if (id && moved && drop && now) {

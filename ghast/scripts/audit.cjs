@@ -66,7 +66,7 @@ function inspect() {
   await win.locator('.dock .lib').click();
   for (const t of ['Projects', 'Rooms', 'People', 'Everything', 'Throughlines']) { await tab(t); await at('library: ' + t); }
   await win.locator('.dock .proj').click(); await at('switcher'); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click();
-  for (const t of ['Blocks', 'Timeline', 'Evolution', 'Themes', 'Look back', 'Tell']) { await tab(t); await at('project: ' + t); }
+  for (const t of ['Blocks', 'Timeline', 'Evolution', 'Decisions', 'Themes', 'Look back', 'Tell']) { await tab(t); await at('project: ' + t); }
   await tab('Timeline'); for (const i of [0, 2, 3]) { await win.locator('.zoom-track button').nth(i).click(); await at('timeline at zoom ' + i); }
   await tab('Evolution'); for (const m of ['Side by side', 'Follow a detail']) { await win.locator('.evo-stage .seg button', { hasText: m }).click(); await at('evolution: ' + m); }
   await tab('Themes'); await win.locator('.map-tools button', { hasText: 'Groups' }).click(); await at('map: groups'); await esc(); await win.locator('.th-bar .seg button', { hasText: 'Board' }).click(); await at('themes: board'); await win.locator('.th-bar .seg button', { hasText: 'Map' }).click();
@@ -74,6 +74,10 @@ function inspect() {
   await tab('Blocks');
   await win.locator('.tools .icon[aria-label="View options"]').click(); await at('view menu'); await esc();
   await win.locator('.dock .me').click(); await at('ghast menu'); await esc();
+  // The design memory and connecting an agent need no account; the teams switcher says a team does.
+  await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Design memory' }).click(); await win.waitForSelector('.settings.memory'); await at('memory');
+  await win.locator('.settings.memory .btn.primary', { hasText: 'Connect an agent' }).click(); await win.waitForSelector('.sheet'); await at('memory: connect an agent'); await esc(); await esc();
+  await win.locator('.dock .round.team').click(); await at('teams, with no account'); await esc();
   await win.locator('.fab').click(); await at('add menu'); await esc();
   await win.locator('.channel .block').nth(1).click({ button: 'right' }); await at('block menu');
   await win.locator('.pop.menu .pop-row', { hasText: 'Move to…' }).click(); await at('block menu: move to'); await esc(); await esc();
@@ -91,11 +95,11 @@ function inspect() {
   await win.locator('.tools .icon[aria-label="Project"]').click(); await win.waitForSelector('.sheet'); await at('project sheet'); await esc();
   await win.locator('.dock .me').click(); await win.locator('.me-menu .pop-row', { hasText: 'Sign in' }).click(); await win.waitForSelector('.sheet'); await at('account sheet'); await esc();
   await win.locator('.dock .proj').click(); await win.locator('.side-new').fill('Fresh'); await win.keyboard.press('Enter'); await at('empty project');
-  for (const t of ['Timeline', 'Evolution', 'Themes', 'Look back', 'Tell']) { await tab(t); await at('empty project: ' + t); }
+  for (const t of ['Timeline', 'Evolution', 'Decisions', 'Themes', 'Look back', 'Tell']) { await tab(t); await at('empty project: ' + t); }
   await win.locator('.dock .lib').click(); await tab('Rooms'); await at('no rooms'); await win.locator('.start .tiles button', { hasText: 'Brand guidelines' }).click(); await at('an empty room');
   { const st = await win.evaluate(() => window.ghast.call('state')), ids = st.entries.filter(e => e.project === 'Umbrella' && e.rationale.trim()).slice(0, 5).map(e => e.id);
     await win.evaluate(ids => window.ghast.call('state').then(s => window.ghast.call('saveThemes', '@rooms', { groups: s.themes['@rooms'].groups.map(r => ({ ...r, ids })), touched: true })), ids);
-    await win.waitForSelector('.room .block'); await at('a room'); await win.locator('.room .btn', { hasText: 'See what’s sent' }).click(); await win.waitForSelector('.ctx .n'); await at('what an agent receives'); await esc(); }
+    await win.waitForSelector('.room .block'); await at('a room'); await win.locator('.room .room-acts .btn', { hasText: 'Agents' }).click(); await win.locator('.room .btn', { hasText: 'See what’s sent' }).click(); await win.waitForSelector('.ctx .n'); await at('what an agent receives'); await esc(); }
   await tab('People'); await at('people, with no service'); await tab('Everything'); await win.locator('.search input').fill('zzqxv'); await at('nothing matches');
   console.log(JSON.stringify({ scheme: night ? 'dark' : 'light', size, total, found }, null, 1));
   await app.close();

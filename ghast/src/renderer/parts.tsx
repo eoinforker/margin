@@ -116,10 +116,11 @@ export function Block({ entry, onClick, selected, why, count, small }: {
   const video = !entry.imageFile && isVideoFile(entry.mediaFile);
   const text = entry.kind === 'iteration' ? (entry.prompt || entry.title) : entry.kind === 'link' ? (entry.label || entry.link) : (entry.body || entry.title);
   return (
-    <figure className={`block ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''}`} onClick={onClick} {...reach(entry, title, onClick)} data-id={entry.id}>
+    <figure className={`block ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''} ${entry.imageFile || video ? 'print' : 'card'}`} onClick={onClick} {...reach(entry, title, onClick)} {...(small ? {} : lean)} data-id={entry.id}>
       <div className="b-pic">
         {entry.imageFile ? <img src={media(entry.imageFile)} loading="lazy" decoding="async" alt={title} draggable={false} />
           : video ? <video src={media(entry.mediaFile) + '#t=0.1'} preload="metadata" muted />
+          : entry.kind === 'link' ? <LinkCard entry={entry} />
           : <div className={`b-words k-${entry.kind}`}><span className="k">{entry.kind === 'iteration' ? (entry.diffStat ?? 'Iteration') : KIND_LABEL[entry.kind]}</span><p>{entry.kind === 'text' ? `“${(text ?? '').slice(0, 260)}”` : (text ?? '').slice(0, 260)}</p></div>}
         {/* What marks a block sits in one row at the foot of its picture, which is where the picture always is. */}
         {((count ?? 0) > 1 || entry.pivot || entry.kind === 'recording' || isVideoFile(entry.mediaFile)) && <span className="b-marks">
@@ -130,6 +131,36 @@ export function Block({ entry, onClick, selected, why, count, small }: {
       </div>
       {!small && <figcaption><span className="t">{entry.favorite ? '★ ' : ''}{title}</span>{why && entry.rationale.trim() && <span className="why">{entry.rationale.trim()}</span>}</figcaption>}
     </figure>
+  );
+}
+
+/** A print leans toward the pointer a degree or two, as one does when it is picked up. Still when motion is not wanted (in CSS). */
+const lean = {
+  onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--lx', ((e.clientX - r.left) / r.width - .5).toFixed(3)); e.currentTarget.style.setProperty('--ly', ((e.clientY - r.top) / r.height - .5).toFixed(3));
+  },
+  onPointerLeave: (e: React.PointerEvent<HTMLElement>) => { e.currentTarget.style.removeProperty('--lx'); e.currentTarget.style.removeProperty('--ly'); },
+};
+
+/** The site a link goes to, without its scheme or www. */
+export const domainOf = (url?: string) => { try { return new URL(url ?? '').hostname.replace(/^www\./, ''); } catch { return (url ?? '').replace(/^\w+:\/\//, '').split('/')[0]; } };
+
+/**
+ * A link, as a card worth sharing: a cover meshed from the Sky theme (the same for the same site, so a site
+ * keeps its look), the site's mark in a white tile, its title in the serif, and the address in a pill.
+ */
+export function LinkCard({ entry }: { entry: Entry }) {
+  const domain = domainOf(entry.link) || 'link';
+  const title = (entry.label && entry.label !== entry.link ? entry.label : '') || entry.title || domain;
+  const cover = useMemo(() => coverOf({ seed: domain, theme: 'sky', words: .7 }), [domain]);
+  return (
+    <div className="b-words k-link b-linkcard" style={coverStyle(cover)}>
+      <span className="lc-mark" aria-hidden>{domain.replace(/^[^a-z0-9]+/i, '').charAt(0).toUpperCase() || '↗'}</span>
+      <p className="lc-title">{title.slice(0, 120)}</p>
+      <span className="lc-domain">{domain}</span>
+    </div>
   );
 }
 
@@ -156,9 +187,10 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
   const [alt, setAlt] = useState(entry.alternatives);
   const [frame, setFrame] = useState(0);
   const [connecting, setConnecting] = useState(false);
+  const [more, setMore] = useState(false);
   const [below, setBelow] = useState<'related' | 'connections'>('related');
   const page = useRef<HTMLDivElement>(null), canFrame = useRef(false), canCrop = useRef(false);
-  useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); setConnecting(false); setFraming(frameFirst === entry.id); setCropping(false); setDuration(entry.duration ?? 0); page.current?.scrollTo(0, 0); }, [entry.id]);
+  useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); setConnecting(false); setMore(false); setFraming(frameFirst === entry.id); setCropping(false); setDuration(entry.duration ?? 0); page.current?.scrollTo(0, 0); }, [entry.id]);
   // The cut as it was last sent. What comes back from the archive is taken only once it has caught up with that, so
   // keys pressed quickly are never undone by a slower reply; a change from elsewhere (an undo) is taken at once.
   const sent = useRef<Trim | null>(null);
@@ -188,14 +220,14 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
       if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'c' && canCrop.current) { e.preventDefault(); setCropping(true); return; }
       // The film's handles walk with the arrows; the page doesn't turn under them.
       if ((e.target as HTMLElement).closest?.('.film-strip')) return;
-      if (e.key === 'Escape') { if (typing) (e.target as HTMLElement).blur(); else if (connecting) setConnecting(false); else onClose(); }
+      if (e.key === 'Escape') { if (typing) (e.target as HTMLElement).blur(); else if (more) setMore(false); else if (connecting) setConnecting(false); else onClose(); }
       if (typing) return;
       if (e.key === 'ArrowLeft' && prev) onGo(prev.id);
       if (e.key === 'ArrowRight' && next) onGo(next.id);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [prev?.id, next?.id, connecting, framing, cropping]);
+  }, [prev?.id, next?.id, connecting, framing, cropping, more]);
 
   const frames = entry.frames?.length ? entry.frames : null;
   const image = frames ? frames[frame]?.imageFile : entry.imageFile;
@@ -260,7 +292,8 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
             : live && onWeb ? (image ? <Zoomable key={image} file={image} title={displayTitle(entry)} toast={toast} /> : <div className="focus-words"><OnComputer>This is a page that was kept whole. It opens in Ghast on a computer.</OnComputer></div>)
             : live ? <iframe key={live} src={media(live)} sandbox="allow-scripts" title={displayTitle(entry)} />
             : image ? <Zoomable key={image} file={image} title={displayTitle(entry)} toast={toast} />
-            : <div className="focus-words">
+            : <div className={`focus-words fw-${entry.kind}`}>
+                {entry.kind !== 'text' && entry.kind !== 'iteration' && <span className="fw-k">{KIND_LABEL[entry.kind]}</span>}
                 {entry.kind === 'iteration' && entry.prompt ? <p className="quote">“{entry.prompt}”</p> : null}
                 {entry.body.trim() ? <p className={entry.kind === 'text' ? 'quote' : ''}>{entry.kind === 'text' ? `“${entry.body.trim()}”` : entry.body.trim()}</p> : null}
                 {!entry.body.trim() && !entry.prompt && <p className="quiet">{displayTitle(entry)}</p>}
@@ -331,15 +364,24 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
 
           {film && <FilmExport key={film} entry={entry} file={film} trim={trim} duration={duration} toast={toast} onWhole={wholeFilm} onFrame={framable ? () => setFraming(true) : undefined} />}
 
+          {/* One thing to do with it, lit; everything else in one menu, the app's own glass. */}
           <div className="f-actions">
-            <button onClick={async () => { await call('copyContext', entry.project, [entry.id]); toast('Copied for your agent'); }}><Icon d={I.agent} />Copy for agent</button>
-            {framable && !film && <button className="f-frame" onClick={() => setFraming(true)} title="Frame this picture for sharing (E)"><Icon d={I.frame} />Frame for sharing</button>}
-            {croppable && <button className="f-crop" onClick={() => setCropping(true)} title="Crop this picture (C). The original is kept."><Icon d={I.crop} />{entry.crop ? 'Change the crop' : 'Crop'}</button>}
-            {croppable && entry.crop && <button className="f-uncrop" onClick={uncrop} title="Show the whole picture again">Take the crop off</button>}
-            {image && <button onClick={() => { call('copyImage', image); toast('Picture copied'); }}><Icon d={I.copy} />Copy picture</button>}
-            {image && <button onClick={async () => { if (await call('saveImage', image, displayTitle(entry))) toast('Picture saved'); }}><Icon d={I.out} />Save picture</button>}
-            {!onWeb && (entry.imageFile || entry.mediaFile) && <button onClick={() => call('reveal', entry.mediaFile ?? entry.imageFile)}><Icon d={I.folder} />Show file</button>}
-            <button className="danger" onClick={() => onDelete(entry.id)}><Icon d={I.trash} />Delete</button>
+            {framable && !film ? <button className="f-frame primary" onClick={() => setFraming(true)} title="Frame this picture for sharing (E)"><Icon d={I.frame} />Frame for sharing</button>
+              : <button className="primary" onClick={async () => { await call('copyContext', entry.project, [entry.id]); toast('Copied for your agent'); }}><Icon d={I.agent} />Copy for agent</button>}
+            <button className={`f-more ${more ? 'on' : ''}`} onClick={() => setMore(!more)} aria-haspopup="menu" aria-expanded={more} aria-label="More" title="More"><Icon d={I.more} /></button>
+            {more && <>
+              <div className="pop-scrim" onMouseDown={() => setMore(false)} />
+              <div className="pop f-menu" role="menu" aria-label="More" onClick={e => { if ((e.target as HTMLElement).closest('button')) setMore(false); }}>
+                {framable && !film && <button className="pop-row" role="menuitem" onClick={async () => { await call('copyContext', entry.project, [entry.id]); toast('Copied for your agent'); }}><Icon d={I.agent} size={14} /><span>Copy for agent</span></button>}
+                {croppable && <button className="pop-row f-crop" role="menuitem" onClick={() => setCropping(true)} title="Crop this picture (C). The original is kept."><Icon d={I.crop} size={14} /><span>{entry.crop ? 'Change the crop' : 'Crop'}</span><kbd>C</kbd></button>}
+                {croppable && entry.crop && <button className="pop-row f-uncrop" role="menuitem" onClick={uncrop} title="Show the whole picture again"><Icon d={I.crop} size={14} /><span>Take the crop off</span></button>}
+                {image && <button className="pop-row" role="menuitem" onClick={() => { call('copyImage', image); toast('Picture copied'); }}><Icon d={I.copy} size={14} /><span>Copy picture</span></button>}
+                {image && <button className="pop-row" role="menuitem" onClick={async () => { if (await call('saveImage', image, displayTitle(entry))) toast('Picture saved'); }}><Icon d={I.out} size={14} /><span>Save picture</span></button>}
+                {!onWeb && (entry.imageFile || entry.mediaFile) && <button className="pop-row" role="menuitem" onClick={() => call('reveal', entry.mediaFile ?? entry.imageFile)}><Icon d={I.folder} size={14} /><span>Show file</span></button>}
+                <hr />
+                <button className="pop-row danger" role="menuitem" onClick={() => onDelete(entry.id)}><Icon d={I.trash} size={14} /><span>Delete</span></button>
+              </div>
+            </>}
           </div>
         </aside>
       </div>
@@ -365,17 +407,39 @@ export function useToast(): [string | null, (t: string, action?: ToastAction) =>
   return [said?.text ?? null, (t, action) => { setSaid({ text: t, action: action ?? null }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setSaid(null), action ? 7000 : Math.max(2600, t.length * 70)); }, said?.action ?? null];
 }
 
-export function Empty({ title, children, mood = 'sleepy', seed }: { title: string; children?: React.ReactNode; mood?: Mood; seed?: string }) {
-  return <div className="empty"><Scene seed={seed ?? title} mood={mood} /><h2>{title}</h2><div>{children}</div></div>;
+/**
+ * An empty page. Each kind is its own scene: by default the ghost in a soft light of the page's own theme (no tile,
+ * no panes), the title in the serif; `art` puts something else there; `plain` is a single line with no scene at all.
+ */
+export function Empty({ title, children, mood = 'sleepy', seed, theme, art, plain }: { title: string; children?: React.ReactNode; mood?: Mood; seed?: string; theme?: string; art?: React.ReactNode; plain?: boolean }) {
+  if (plain) return <div className="empty plain"><h2>{title}</h2><div>{children}</div></div>;
+  return <div className="empty">{art ?? <Glow seed={seed ?? title} theme={theme} mood={mood} />}<h2>{title}</h2><div>{children}</div></div>;
+}
+
+/** Three public rooms that are not there yet: blank covers in three themes, fading out. */
+export function BlankCovers({ themes = ['dusk', 'tide', 'citrus'] }: { themes?: string[] }) {
+  return <div className="blank-covers" aria-hidden>{themes.map((t, i) => <span key={t} className={`bc bc${i}`} style={coverStyle(coverOf({ seed: t, theme: t }))}><i /><i /></span>)}</div>;
+}
+
+/** The ghost in a pool of light the colour of a theme. */
+export function Glow({ seed, theme, mood = 'sleepy' }: { seed: string; theme?: string; mood?: Mood }) {
+  const c = useMemo(() => coverOf({ seed, theme, words: 0 }), [seed, theme]);
+  return <div className="glow" aria-hidden><span className="gl-light" style={coverStyle(c)} /><Ghost size={64} mood={mood} float /></div>;
 }
 
 /**
- * A small scene for a page with nothing on it yet: a cover in one of the
- * themes, a few panes of glass drifting on it, and the ghost.
+ * The scene for a project with nothing in it: a print's frame waiting on the project's own cover, a dashed mat
+ * where the first block goes, and the ghost looking in from its corner.
  */
-export function Scene({ seed, mood = 'sleepy', theme, size = 58 }: { seed: string; mood?: Mood; theme?: string; size?: number }) {
+export function Scene({ seed, mood = 'sleepy', theme, size = 46, caption }: { seed: string; mood?: Mood; theme?: string; size?: number; caption?: string }) {
   const c = useMemo(() => coverOf({ seed, theme, words: 1 }), [seed, theme]);
-  return <div className="scene" aria-hidden><span className="sc-mesh" style={coverStyle(c)} /><span className="sc-card a" /><span className="sc-card b" /><span className="sc-card c" /><Ghost size={size} mood={mood} float /></div>;
+  return (
+    <div className="scene" aria-hidden>
+      <span className="sc-mesh" style={coverStyle(c)} />
+      <span className="sc-print"><span className="sc-mat">{caption && <span>{caption}</span>}</span></span>
+      <span className="sc-ghost"><Ghost size={size} mood={mood} float /></span>
+    </div>
+  );
 }
 
 /** One of a few, side by side. Arrow keys move between them, as radio buttons do. */

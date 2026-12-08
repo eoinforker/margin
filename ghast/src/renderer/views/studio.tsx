@@ -35,7 +35,7 @@ function cover(ctx: Ctx, img: ImageBitmap, W: number, H: number, over = 1) {
 }
 
 /** A cover, drawn on a canvas exactly as the CSS of the same cover draws it: the wash, then each ellipse fading to nothing. */
-function paintMesh(ctx: Ctx, c: Cover, W: number, H: number) {
+export function paintMesh(ctx: Ctx, c: Cover, W: number, H: number) {
   const wash = ctx.createLinearGradient(0, 0, 0, H); wash.addColorStop(0, c.top); wash.addColorStop(1, c.foot);
   ctx.fillStyle = wash; ctx.fillRect(0, 0, W, H);
   for (const b of c.blobs) {

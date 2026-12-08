@@ -4,7 +4,7 @@ import { Room } from '../../core/rooms';
 import { Entry, byTime } from '../../core/types';
 import { AppState, call, fmtDay, picture } from '../api';
 import { Avatar, KeepsakeArt } from '../avatar';
-import { Block, Empty, Icon, I } from '../parts';
+import { BlankCovers, Block, Empty, Icon, I } from '../parts';
 import { CoverArt, tilt } from '../cover';
 import { PWork, WorkCards } from './process';
 
@@ -166,7 +166,7 @@ export function Profile({ p, mine, state, rooms, go, onAccount, onOpen, toast, a
             <span className="cc-body"><b>{r.title}</b><span className="cc-meta">{r.count} block{r.count === 1 ? '' : 's'}</span></span>
           </button>
         </div>))}</section>
-      : <Empty title="No public rooms yet" mood="sleepy">{mine && <p className="quiet">{signedIn ? 'Open one of your rooms and choose Make public. Only that room is sent.' : 'A room is made public from its own page, with an account. Until then every room stays here.'}</p>}</Empty>)}
+      : <Empty title="No public rooms yet" mood="sleepy" art={<BlankCovers />}>{mine && <p className="quiet">{signedIn ? 'Open one of your rooms and choose Make public. Only that room is sent.' : 'A room is made public from its own page, with an account. Until then every room stays here.'}</p>}</Empty>)}
 
     {tab === 'kept' && (mine
       ? (localKept.length ? <><p className="quiet small pf-note">What you kept from other people, marked with whose it was. Only what sits in a public room of yours is on your page.</p><div className="blocks">{localKept.map(e => <Block key={e.id} entry={e} onClick={() => onOpen(e.id)} />)}</div></>

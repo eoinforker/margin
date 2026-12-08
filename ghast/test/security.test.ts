@@ -49,6 +49,7 @@ describe('links from outside', () => {
 describe('the agent server', () => {
   it('keeps only web addresses as the link of a note an agent files', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ghast-mcp-'));
+    fs.writeFileSync(path.join(root, 'settings.json'), JSON.stringify({ agents: { local: true } }));
     const mcp = new GhastMCP(root);
     const file = (link: string) => { mcp.call('add_note', { project: 'Brand', title: link, link }); return JSON.parse(fs.readFileSync(path.join(root, 'entries.json'), 'utf8')).find((e: any) => e.title === link); };
     expect(file('https://example.com/pr/1').link).toBe('https://example.com/pr/1');

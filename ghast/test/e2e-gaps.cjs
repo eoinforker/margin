@@ -57,10 +57,11 @@ async function launch(data, env = {}) {
       await call('createProject', p); await call('addNote', p, { kind: 'note', title: `A note in ${p}`, body: 'Kept.', rationale: why });
     }
     await win.locator('.dock .lib').click(); await tab('Projects');
-    const info = (await win.locator('.chan-info').innerText()).replace(/\s+/g, ' ');
-    assert.match(info, /Blocks 4 With your why 4 Projects 2/, 'the library counts the person’s own work, and only that: ' + info);
-    assert.doesNotMatch(info, /%|17\d|research|story|nudge/, 'no score, and nothing drawn from the examples');
-    assert.match(info, /contrast 2 projects/); assert.doesNotMatch(info, /\b(should|said|asked|name)\b \d projects/, 'filler is never a throughline');
+    assert.equal(await win.locator('.home .chan-info').count(), 0, 'no boxes of figures on the shelf');
+    const info = (await win.locator('.shelf-head').innerText()).replace(/\s+/g, ' ');
+    assert.match(info, /^Good (morning|afternoon|evening|night)\. 2 projects/, 'the greeting counts the person’s own projects, and only those: ' + info);
+    assert.doesNotMatch(info, /%|17\d|research|story|nudge|blocks|with your why/i, 'no score, and nothing drawn from the examples');
+    assert.match(info, /“contrast” in 2 of your projects/); assert.doesNotMatch(info, /“(should|said|asked|name)”/, 'filler is never a throughline');
     assert.equal(await win.locator('.chan-card.ex .ex-tag').count(), 2, 'both example projects are marked');
     assert.match(await win.locator('.ex-band').innerText(), /not your work/);
     // Own projects come first; the examples sit under their own rule.
@@ -80,19 +81,21 @@ async function launch(data, env = {}) {
     assert.equal(await win.locator('.dock .round em').count(), 0, 'no questions waiting about work that isn’t the person’s');
     await tab('Look back'); await win.waitForSelector('.empty'); assert.match(await win.locator('.empty').innerText(), /example project/);
     await tab('Blocks'); await win.waitForSelector('.channel .block');
-    // A project's header: three ruled columns across the page, and a sentence where there is nothing to list.
-    const cols = await win.locator('.channel .chan-info > section').evaluateAll(els => els.map(el => el.getBoundingClientRect()).map(r => [Math.round(r.left), Math.round(r.right)]));
-    const edge = await win.locator('.channel .chan-info').evaluate(el => Math.round(el.getBoundingClientRect().right));
-    assert.equal(cols.length, 3); assert.ok(edge - cols[2][1] <= 1, 'the last column reaches the edge: no empty fourth');
-    assert.doesNotMatch(await win.locator('.channel .chan-info').innerText(), /—/, 'no dashes standing in for nothing');
-    // Captions: left, and right under the picture.
+    // A project's header: one editorial line under the cover (words, a quiet line of facts, chips), never columns of a database.
+    assert.equal(await win.locator('.channel .chan-info').count(), 0, 'no columns of key and value');
+    const deck = (await win.locator('.channel .deck').innerText()).replace(/\s+/g, ' ');
+    assert.doesNotMatch(deck, /—/, 'no dashes standing in for nothing'); assert.match(deck, /Started .+ · Modified .+ · \d+ blocks/);
+    assert.ok(await win.locator('.channel .deck .chip').count() >= 2, 'themes and sources are chips');
+    // Every capture is mounted like a print: captions start at the mat's left edge, right under it, and a row's captions share one top.
     const cells = await win.locator('.channel .block').evaluateAll(els => els.filter(el => el.querySelector('.b-pic > img')?.complete && el.querySelector('figcaption')).slice(0, 8).map(el => {
-      const pic = el.querySelector('.b-pic').getBoundingClientRect(), img = el.querySelector('.b-pic > img').getBoundingClientRect(), cap = el.querySelector('figcaption').getBoundingClientRect();
-      return { gap: Math.round(cap.top - img.bottom), left: Math.round(img.left - pic.left), foot: Math.round(pic.bottom - img.bottom), align: getComputedStyle(el.querySelector('figcaption')).textAlign, capLeft: Math.round(el.querySelector('figcaption .t').getBoundingClientRect().left - img.left) };
+      const pic = el.querySelector('.b-pic').getBoundingClientRect(), img = el.querySelector('.b-pic > img').getBoundingClientRect(), cap = el.querySelector('figcaption').getBoundingClientRect(), s = getComputedStyle(el.querySelector('.b-pic'));
+      return { gap: Math.round(cap.top - pic.bottom), inside: img.left >= pic.left && img.right <= pic.right + 1 && img.bottom <= pic.bottom + 1, align: getComputedStyle(el.querySelector('figcaption')).textAlign, capLeft: Math.round(el.querySelector('figcaption .t').getBoundingClientRect().left - pic.left), mat: parseFloat(s.paddingLeft), outline: s.outlineStyle };
     }));
     assert.ok(cells.length >= 3, 'some pictures to measure');
-    for (const c of cells) { assert.ok(c.gap >= 0 && c.gap <= 14, 'no dead band between a picture and its caption: ' + JSON.stringify(c)); assert.equal(c.left, 0); assert.equal(c.foot, 0); assert.match(c.align, /left|start/); assert.equal(c.capLeft, 0); }
-    step('an example project says so; a project’s header fills its width; captions sit under their pictures, at the left');
+    for (const c of cells) { assert.ok(c.gap >= 0 && c.gap <= 18, 'no dead band between a print and its caption: ' + JSON.stringify(c)); assert.ok(c.inside, 'the picture sits on its mat'); assert.ok(c.mat >= 10 && c.mat <= 12, 'a mat of 10 to 12px'); assert.match(c.align, /left|start/); assert.equal(c.capLeft, 0); }
+    const rowsLine = await win.locator('.channel .blocks > div').evaluateAll(els => { const byTop = new Map(); for (const el of els) { const b = el.getBoundingClientRect(), cap = el.querySelector('figcaption')?.getBoundingClientRect(); if (!cap) continue; const k = Math.round(b.top); byTop.set(k, [...(byTop.get(k) ?? []), Math.round(cap.top)]); } return [...byTop.values()].every(tops => Math.max(...tops) - Math.min(...tops) <= 1); });
+    assert.ok(rowsLine, 'captions in a row share one top, whatever the kind of block');
+    step('an example project says so; a project’s header is one editorial line; captures are prints in rows that line up');
 
     // The block's menu moves and connects.
     const first = win.locator('.channel .block').nth(1), id = await first.getAttribute('data-id');
@@ -314,8 +317,8 @@ async function launch(data, env = {}) {
     assert.match(facts, /Documenting Only what is captured by hand/i); assert.match(facts, /marked as examples, never counted/);
     await go(); await win.waitForSelector('.topbar');
     // A brand-new project with one block: composed, not columns of dashes.
-    const head = (await win.locator('.channel .chan-info').innerText()).replace(/\s+/g, ' ');
-    assert.doesNotMatch(head, /—/); assert.match(head, /Length 1/); assert.match(head, /Nothing yet\. A git history/); assert.match(head, /Groups form on the map/);
+    const head = (await win.locator('.channel .deck').innerText()).replace(/\s+/g, ' ');
+    assert.doesNotMatch(head, /—/); assert.match(head, /· 1 block ·/); assert.match(head, /Connect a source/); assert.match(head, /Groups form on the map/);
     assert.match(await win.locator('.crumb .sub').innerText(), /^1 block · /);
     await pic('gaps-new-project');
     await app.close();

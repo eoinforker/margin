@@ -155,7 +155,7 @@ async function until(what, fn, ms = 8000) {
   await win.locator('.focus').evaluate(el => el.scrollTo(0, 0));
   const before = (await state()).entries.length;
   const opened = await win.locator('.focus .f-title').getAttribute('placeholder');
-  await win.locator('.f-actions .danger').click();
+  await win.locator('.f-actions .f-more').click(); await win.locator('.f-actions .danger').click();
   await until('deleted without asking', async () => (await state()).entries.length === before - 1 && !(await win.locator('.focus').count()));
   assert.equal(await toast(), '1 block deleted');
   await win.locator('.toast button', { hasText: 'Undo' }).click();

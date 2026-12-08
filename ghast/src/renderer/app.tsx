@@ -88,6 +88,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const gridOpts = useRef<GridOpts | null>(null);
   const gridDown = useGrid(gridOpts);
   const search = useRef<HTMLInputElement>(null);
+  // On a narrow screen the rail scrolls: the view in use is always brought into it.
+  const rail = useRef<HTMLElement>(null);
+  useEffect(() => { const on = rail.current?.querySelector<HTMLElement>('button.on'), r = rail.current; if (on && r && r.scrollWidth > r.clientWidth) r.scrollTo({ left: on.offsetLeft - (r.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' }); }, [view, tab, lib]);
   // The palette: open or not, and what its field starts with. `n` remounts it so a reopen starts clean.
   const [palette, setPalette] = useState<{ start: string; n: number } | null>(null);
   const [asked, setAsked] = useState<AskState | null>(null);
@@ -420,7 +423,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
 
   // The cover band heads every page and scrolls away with it, so the work has the whole window once it is being read.
   const band = (
-    <Band slim={!asked && view === 'home' && lib === 'rooms' && !!room} compact={!!asked || (view === 'home' ? lib !== 'projects' : tab !== 'blocks')} ghost={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
+    <Band slim={!asked && view === 'home' && ((lib === 'rooms' && !!room) || lib === 'projects')} compact={!!asked || (view === 'home' ? lib !== 'projects' : tab !== 'blocks')} ghost={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
       look={!asked && view === 'project' && meta ? { open: pop === 'look', toggle: () => setPop(pop === 'look' ? null : 'look') } : undefined}>
       <h1>
         <span className="trail"><button onClick={() => { setAsked(null); setView('home'); }}>Ghast</button><i>/</i>
@@ -438,14 +441,15 @@ export function App({ initialRoute }: { initialRoute: string }) {
   return (
     <div className={`app ${state.platform} ${state.fullscreen ? 'fs' : ''}`} onContextMenu={blockMenu} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={e => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={onDrop}>
       <header className="topbar">
-        <nav className="tabs" aria-label={view === 'home' ? 'Library' : 'Project views'}>
+        <nav className="tabs" ref={rail} aria-label={view === 'home' ? 'Library' : 'Project views'}>
           {view === 'home'
             ? LIB.map(t => <button key={t.id} data-spring={t.id === 'projects' || t.id === 'rooms' ? '' : undefined} className={lib === t.id && !asked ? 'on' : ''} aria-current={lib === t.id && !asked ? 'page' : undefined} onClick={() => { setAsked(null); setLib(t.id); setRoom(null); if (t.id === 'people') setWhere({ at: 'explore' }); }}>{t.name}</button>)
             : TABS.map(t => <button key={t.id} className={tab === t.id && !asked ? 'on' : ''} aria-current={tab === t.id && !asked ? 'page' : undefined} onClick={() => { setTab(t.id); setAsked(null); }}>{t.name}{t.id === 'lookback' && asks > 0 && <em aria-label={`${asks} question${asks === 1 ? '' : 's'} waiting`}>{asks}</em>}</button>)}
         </nav>
         <div className="tools">
           <button className="jump" onClick={() => openPalette()} title="Go to, do, or ask" aria-label="Go to, do, or ask"><span>Go to or ask</span><kbd>{state.platform === 'darwin' ? '⌘K' : 'Ctrl K'}</kbd></button>
-          <label className="search"><Icon d={I.search} size={15} /><input ref={search} value={query} aria-label={view === 'home' ? 'Search everything' : `Search ${current}`} placeholder={view === 'home' ? 'Search everything' : `Search ${current}`} onChange={e => onSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); if (query) setQuery(''); else e.currentTarget.blur(); } }} />{query && <button className="icon" onClick={() => { setQuery(''); search.current?.focus(); }} aria-label="Clear the search" title="Clear"><Icon d={I.close} size={11} /></button>}</label>
+          <label className="search"><Icon d={I.search} size={15} /><input ref={search} value={query} aria-label={view === 'home' ? 'Search everything' : `Search ${current}`} placeholder={view === 'home' ? 'Search or ask everything' : `Search or ask ${current}`} onChange={e => onSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); if (query) setQuery(''); else e.currentTarget.blur(); } else if (e.key === 'Enter' && query.trim()) { e.preventDefault(); const q = query.trim(); setQuery(''); openPalette(/\?$|^(how|what|why|when|where|who|which|did|does|is|are)\b/i.test(q) ? '? ' + q : q); } }} />{query ? <button className="icon" onClick={() => { setQuery(''); search.current?.focus(); }} aria-label="Clear the search" title="Clear"><Icon d={I.close} size={11} /></button>
+            : <kbd className="ask-k" role="button" tabIndex={-1} title="Go to, do, or ask" onClick={e => { e.preventDefault(); openPalette(); }}>{state.platform === 'darwin' ? '⌘K' : 'Ctrl K'}</kbd>}</label>
           <button className="icon" onClick={shuffle} title="Open something at random" aria-label="Random"><Icon d={I.shuffle} /></button>
           <button className={`icon ${pop === 'view' ? 'on' : ''}`} onClick={() => setPop(pop === 'view' ? null : 'view')} title="View" aria-label="View options" aria-haspopup="dialog" aria-expanded={pop === 'view'}><Icon d="M2 4.500h12M4.500 8h7M6.500 11.500h3" /></button>
           {view === 'project' && <button className="icon" onClick={() => setSheet('project')} title="Project settings and sources" aria-label="Project"><Icon d={I.more} /></button>}
@@ -463,7 +467,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
             {tab === 'evolution' && <Evolution threads={threads} active={thread} setActive={setThread} onOpen={id => setFocus(id)} meta={meta} entries={entries} />}
             {tab === 'decisions' && <Decisions state={state} meta={meta} entries={entries} frame={state.settings.frame} onOpen={id => setFocus(id)} onCompare={(a, b) => { setThread(`dirs:${a}:${b}`); setTab('evolution'); }} toast={toast} />}
             {tab === 'themes' && <Themes project={current} entries={entries} saved={state.themes[current]} onOpen={openEntry} did={did} onRemove={removeIDs} />}
-            {tab === 'lookback' && <LookBack entries={entries} all={state.entries} example={!!meta.example} onOpen={id => setFocus(id)} toast={toast} />}
+            {tab === 'lookback' && <LookBack entries={entries} all={state.entries} example={!!meta.example} onOpen={id => setFocus(id)} toast={toast} onBack={() => setTab('blocks')} />}
             {tab === 'tell' && <Tell project={current} entries={entries} onOpen={id => setFocus(id)} toast={toast} lens={lens} setLens={setLens} />}
           </div>
         )}
@@ -621,6 +625,8 @@ function SelBar({ current, projects, rooms, room, toast, onMove, onConnect, onTa
 function Band({ seed, theme, files, look, slim, compact, ghost, children }: { seed: string; theme?: string; files: string[]; look?: { open: boolean; toggle: () => void }; slim?: boolean; compact?: boolean; ghost?: boolean; children: React.ReactNode }) {
   // Full on a project's front page and the library's; a slimmer band of the same cover over the other views.
   const cover = useCover(seed, files, theme, compact ? .18 : .42);
+  // The chrome takes the cover's light: the rail's current view and the dock glow in it.
+  useEffect(() => { document.documentElement.style.setProperty('--cover-glow', cover.glow); }, [cover.glow]);
   return (
     <div className={`crumb cover-band ${slim ? 'slim' : ''} ${compact ? 'compact' : ''}`} style={coverStyle(cover)} data-from={cover.from}>
       {files.length ? <span className="band-pics" aria-hidden>{files.slice(0, 3).map((f, i) => <img key={f} className={`p${i}`} src={media(f)} alt="" draggable={false} />)}</span>

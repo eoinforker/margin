@@ -60,9 +60,14 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await tab('Themes'); await page.waitForTimeout(700); await shot('07-map');
   await tab('Look back'); await shot('08-lookback');
   await tab('Tell'); await shot('09-tell');
+  await tab('Decisions'); await shot('09-decisions');
   await tab('Blocks');
   await page.locator('.fab').click(); await shot('10-add'); await page.keyboard.press('Escape');
   await page.locator('.dock .me').click(); await shot('11-me'); await page.keyboard.press('Escape');
+  // Design memory, and a team: made from the dock's switcher, its page opened.
+  await page.locator('.dock .me').click(); await page.locator('.me-menu .pop-row', { hasText: 'Design memory' }).click(); await page.waitForSelector('.settings.memory'); await shot('11-memory'); await page.keyboard.press('Escape');
+  await page.locator('.dock .round.team').click(); await shot('11-teams');
+  await page.locator('.teams-pop .side-new').fill('Studio'); await page.keyboard.press('Enter'); await page.waitForSelector('.team-page'); await shot('11-team'); await page.keyboard.press('Escape');
   await page.locator('.dock .lib').click(); await shot('12-library');
   await tab('Rooms'); await shot('13-rooms');
   await page.locator('.room-card, .rooms .card, [data-drop^="room:"]').first().click().catch(() => {}); await shot('14-room');

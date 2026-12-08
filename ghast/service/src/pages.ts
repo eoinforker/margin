@@ -61,12 +61,13 @@ export const FONTS = `
 @font-face{font-family:"Geist";src:url("/fonts/geist-400.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Geist";src:url("/fonts/geist-500.woff2") format("woff2");font-weight:500 600;font-display:swap}
 @font-face{font-family:"Geist Mono";src:url("/fonts/geist-mono-400.woff2") format("woff2");font-weight:400 500;font-display:swap}
-@font-face{font-family:"Newsreader";src:url("/fonts/newsreader-400-italic.woff2") format("woff2");font-style:italic;font-weight:400 500;font-display:swap}`;
+@font-face{font-family:"Newsreader";src:url("/fonts/newsreader-400-italic.woff2") format("woff2");font-style:italic;font-weight:400 500;font-display:swap}
+@font-face{font-family:"Newsreader Display";src:url("/fonts/newsreader-500.woff2") format("woff2");font-style:normal;font-weight:400 600;font-display:swap}`;
 
 const CSS = `
 :root{color-scheme:light dark;--paper:#fcfbf9;--raised:#f5f3ee;--ink:#16171b;--pill:#ecebe7;--pill-hover:#e3e2dd;--g-deep:#0c7a57;--mark:#ffe270;--mark-ink:#3d3000;--bad:#c8442f;
 --ink2:color-mix(in srgb,var(--ink) 70%,transparent);--ink3:color-mix(in srgb,var(--ink) 46%,transparent);--line:color-mix(in srgb,var(--ink) 9%,transparent);--edge:color-mix(in srgb,var(--ink) 16%,transparent);
---sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,"SF Mono",Consolas,monospace;--serif:"Newsreader","Iowan Old Style",Georgia,serif;
+--sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,"SF Mono",Consolas,monospace;--serif:"Newsreader","Iowan Old Style",Georgia,serif;--display:"Newsreader Display","Iowan Old Style",Georgia,serif;--garden:radial-gradient(ellipse 70% 90% at 82% 18%,#c8f169,#c8f16900),radial-gradient(ellipse 80% 80% at 12% 90%,#3ddba4,#3ddba400),linear-gradient(#0b3d2e,#0c7a57);--sh-3:0 0 0 1px rgba(28,24,18,.07),0 4px 10px rgba(28,24,18,.05),0 30px 70px -22px rgba(28,24,18,.34);
 --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.4,.5,1);--soft:cubic-bezier(.25,1.25,.45,1);--card:#fff;--sh-1:0 0 0 1px rgba(28,24,18,.06),0 1px 2px rgba(28,24,18,.05),0 6px 16px -10px rgba(28,24,18,.14);--sh-2:0 0 0 1px rgba(28,24,18,.06),0 2px 4px rgba(28,24,18,.04),0 18px 38px -16px rgba(28,24,18,.24);--gutter:clamp(16px,2.6vw,40px);--inset:clamp(8px,.9vw,14px);--r-room:clamp(22px,2.6vw,40px);--page:1480px}
 @media(prefers-color-scheme:dark){:root{--card:#1b1c21;--sh-1:0 0 0 1px rgba(255,255,255,.06),0 8px 18px -10px rgba(0,0,0,.6);--sh-2:0 0 0 1px rgba(255,255,255,.07),0 20px 44px -16px rgba(0,0,0,.7);--paper:#131418;--raised:#191a1f;--ink:#f0efeb;--pill:#24252b;--pill-hover:#2d2e35;--g-deep:#57e2b0;--bad:#ff8a73}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
@@ -164,6 +165,29 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--g-deep);outline-
 @media(max-width:820px){.foot-panel{grid-template-columns:1fr}.foot-top{grid-template-columns:auto 1fr auto;gap:12px}.foot-word,.foot-btns,.foot-cols{grid-column:auto;grid-row:auto}.foot-cols{grid-template-columns:1fr 1fr;justify-content:start}.foot-btns .pill:not(.ink){display:none}}
 @media(max-width:620px){.facts{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr;gap:34px 14px}.cap i{font-size:15.5px}.chans{grid-template-columns:1fr;gap:22px}.prints{display:none}
 .bar{flex-wrap:wrap}.step{margin-left:auto}.turn{grid-template-columns:1fr}}
+/* Occasions: these are the pages people share, so they open on covers, set their big words in the upright serif, and mount every picture as a print. */
+.hero{min-height:clamp(300px,34vw,440px);padding:clamp(24px,3.4vw,48px)}.hero::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(transparent 45%,rgba(6,8,10,.5));pointer-events:none}.hero>div{z-index:3}
+.hero h1,.hero .by,.hero .by a{color:#fff}.hero h1{font:500 clamp(44px,6.4vw,96px)/.96 var(--display);letter-spacing:-.032em;text-shadow:0 2px 24px rgba(0,0,0,.2)}
+.prints{top:6%;bottom:auto;height:76%}.prints img{width:48%;padding:7px;box-shadow:0 30px 60px -24px rgba(0,0,0,.6)}
+.hero+.words{margin-top:26px}
+.top h1{font-family:var(--display);letter-spacing:-.03em}.cover-card b{font:500 22px/1.12 var(--display);letter-spacing:-.02em}.cover-card:hover{transform:translateY(-5px) rotate(-.4deg)}
+.grid .pic{aspect-ratio:4/3;padding:11px;border-radius:6px;background:var(--card);box-shadow:var(--sh-1);transition:box-shadow .3s var(--ease),transform .5s var(--soft)}.grid .pic img{position:static;max-width:100%;max-height:100%;margin:auto;border-radius:2px;box-shadow:0 0 0 1px var(--line)}.grid .pic{display:grid;place-items:center}.grid .pic .text{position:static;border:0;border-radius:4px;background:var(--raised)}
+.blk .pic:hover{box-shadow:var(--sh-2);transform:translateY(-4px)}.blk .pic:hover img{box-shadow:0 0 0 1px var(--line)}.cap{text-align:left;padding-top:14px}
+.stage{position:relative;isolation:isolate}.stage::before{content:"";position:absolute;inset:6% 4%;z-index:-1;background:radial-gradient(closest-side at 35% 45%,var(--ha,#3ddba4),transparent),radial-gradient(closest-side at 68% 60%,var(--hb,#c8f169),transparent);filter:blur(80px);opacity:.35}
+.show img{padding:12px;border-radius:8px;background:var(--card);box-shadow:var(--sh-3)}.show .text{border:0;border-radius:22px;background:var(--card);box-shadow:var(--sh-3)}
+.show .text.k-decision{background:var(--garden);color:#fff;font:500 clamp(30px,3.6vw,52px)/1.06 var(--display);letter-spacing:-.025em}.show .text.k-decision .label{color:#c8f169}
+.side h1{font:500 30px/1.1 var(--display);letter-spacing:-.02em}
+.pill.keep{background:var(--garden);color:#fff;box-shadow:0 12px 26px -12px rgba(12,122,87,.7),inset 0 1px 0 rgba(255,255,255,.3);font-weight:600}.pill.keep:hover{color:#fff;filter:brightness(1.06)}
+.pf{position:relative;overflow:hidden;isolation:isolate;min-height:clamp(280px,30vw,380px);display:flex;align-items:flex-end;padding:clamp(24px,3.4vw,48px);border-radius:clamp(22px,2.4vw,32px);box-shadow:var(--sh-2);color:#fff}.pf::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 35%,rgba(6,8,10,.55))}
+.pf .who{align-items:flex-end}.pf .avatar{box-shadow:0 0 0 5px rgba(255,255,255,.9),0 14px 30px -10px rgba(0,0,0,.4)!important;background:var(--paper);border-radius:50%}
+.pf h1{font:500 clamp(44px,5.6vw,64px)/1 var(--display);letter-spacing:-.03em;color:#fff}.pf .handle{display:block;margin-bottom:10px;font:500 13px/1 var(--mono);color:#fff;opacity:.92}.pf .words{color:rgba(255,255,255,.94)}.pf .from,.pf .from a{color:rgba(255,255,255,.92)}
+.pf .acts .pill{background:rgba(255,255,255,.88);color:#16171b}.pf .acts .pill.ink{background:#fff;color:#16171b}
+.quietfacts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:18px}.quietfacts>div{border:0;padding:0;display:flex;gap:8px;align-items:baseline}.quietfacts .label{margin:0}.quietfacts b{font:400 13px/1.3 var(--mono)}
+.pf .prints{opacity:.95}
+.none{background:none;box-shadow:none}.none .scene{display:none}.none p{font:500 clamp(24px,2.6vw,34px)/1.15 var(--display);letter-spacing:-.02em;color:var(--ink)}
+.blanks{display:flex;justify-content:center;gap:16px;margin-bottom:26px;-webkit-mask-image:linear-gradient(90deg,#000 30%,transparent);mask-image:linear-gradient(90deg,#000 30%,transparent)}.blanks span{width:150px;aspect-ratio:4/3;border-radius:16px;box-shadow:var(--sh-2)}.blanks span:nth-child(2){opacity:.8;transform:translateY(10px)}.blanks span:nth-child(3){opacity:.5;transform:translateY(20px)}
+@media(prefers-color-scheme:dark){.stage::before{opacity:.25}}
+@media(max-width:620px){.hero{min-height:260px}.pf{min-height:300px}.pf .who{flex-direction:column;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.nav,.foot-panel,.step,.turn{display:none}}
 `;
@@ -255,7 +279,7 @@ export const coverFor = (r: { handle: string; slug: string }, words = 1) => cove
 export const coverAttr = (c: ReturnType<typeof coverOf>) => `style="${esc(`background:${c.css};--on:${c.ink}`)}"`;
 export const prints = (files: string[]) => files.slice(0, 3).map((f, i) => `<img class="p${i}" src="/files/${esc(f)}" alt="" loading="lazy" decoding="async">`).join('');
 const chan = (r: PublicRoom, withOwner: boolean) => `<a class="cover-card" href="${roomPath(r)}"><span class="art n${Math.min(3, r.covers.length)}" ${coverAttr(coverFor(r))} aria-hidden="true">${prints(r.covers)}</span><span class="body"><b>${esc(r.title)}</b><span>${withOwner ? `${esc(r.name)} · ` : ''}${count(r.count, 'block')}</span></span></a>`;
-export const empty = (text: string) => `<div class="none"><span class="scene" aria-hidden="true">${SLEEPY}</span><p>${text}</p></div>`;
+export const empty = (text: string) => `<div class="none"><span class="blanks" aria-hidden="true">${['dusk', 'tide', 'citrus'].map(t => `<span style="background:${esc(coverOf({ seed: t, theme: t }).css)}"></span>`).join('')}</span><p>${text}</p></div>`;
 // Lists come a page at a time; the link carries the marker for the next one.
 const older = (next?: string) => next ? `<p class="older"><a class="pill" href="?cursor=${esc(enc(next))}">Older rooms</a></p>` : '';
 
@@ -274,8 +298,8 @@ const month = (iso: string) => { const d = new Date(iso); return isNaN(d.getTime
 export function profilePage(s: Site, p: Profile, paged = false, kept?: KeptBlock[]): string {
   const path = `/${enc(p.handle)}`, cover = p.rooms.find(r => r.covers.length), f = p.facts;
   const fact = (k: string, v: string) => `<div><span class="label">${k}</span><b>${v}</b></div>`;
-  const facts = f ? [fact('Blocks kept', f.kept.toLocaleString('en')), fact('Whys written', f.whys.toLocaleString('en')), fact('Rooms open', f.rooms.toLocaleString('en')), fact('Since', esc(month(f.since) || month(p.joined)))]
-    : [fact('Public blocks', p.open.blocks.toLocaleString('en')), fact('With a why', p.open.whys.toLocaleString('en')), fact('Public rooms', String(p.roomCount)), fact('Here since', esc(month(p.joined)))];
+  // The archive's facts only if its owner chose to show them, and then as one quiet line. Otherwise the page keeps no score: its rooms say what there is.
+  const facts = f ? [fact('Blocks kept', f.kept.toLocaleString('en')), fact('Whys written', f.whys.toLocaleString('en')), fact('Rooms open', f.rooms.toLocaleString('en')), fact('Since', esc(month(f.since) || month(p.joined)))] : [];
   const from = [p.place ? `<span>${esc(p.place)}</span>` : '', outside(p.link) ? `<a href="${esc(p.link)}" rel="nofollow noopener me">${esc(cut(host(p.link), 40))}</a>` : ''].filter(Boolean).join('');
   const shelf = p.keepsakes?.length ? `<section class="shelf" aria-label="Keepsakes"><span class="label">Keepsakes</span><ul>${p.keepsakes.map(k => {
     const what = KEEPSAKES[k.kind as KeepsakeKind];
@@ -288,8 +312,8 @@ export function profilePage(s: Site, p: Profile, paged = false, kept?: KeptBlock
   const tabs = `<nav class="tabs" aria-label="${esc(p.name)}"><a href="${path}"${kept ? '' : ' aria-current="page"'}>Rooms</a><a href="${path}?show=kept"${kept ? ' aria-current="page"' : ''} rel="nofollow">Kept</a></nav>`;
   return page(s, { title: `${p.name} (@${p.handle}) · Ghast`, desc: p.bio || `${count(p.roomCount, 'public room')} kept by ${p.name} with Ghast.`, path, type: 'profile', noindex: paged || !!kept, feed: { base: `${path}/feed`, title: `${p.name} on Ghast` },
     image: cover ? { src: `/files/${cover.covers[0]}`, alt: `${cover.title}, a room by ${p.name}` } : undefined, open: `person/${p.handle}`, ...(p.work?.length ? { css: WORK_CSS } : {}) },
-    `<div class="top"><div class="pcover" ${coverAttr(coverOf({ seed: `@${p.handle}`, words: 1 }))} aria-hidden="true"></div><div class="who">${avatarSVG(p.handle, f ? f.kept : p.open.blocks, 112)}<div><span class="label">@${esc(p.handle)}</span><h1>${esc(p.name)}</h1>${p.bio ? `<p class="words">${esc(p.bio)}</p>` : ''}${from ? `<p class="from">${from}</p>` : ''}${followForm(s, p, kept ? `${path}?show=kept` : path)}</div></div>
-<div class="facts">${facts.join('')}</div>${shelf}</div>
+    `<div class="top"><header class="pf" ${coverAttr(coverOf({ seed: `@${p.handle}`, words: .5 }))}>${cover ? `<span class="prints" aria-hidden="true">${prints(cover.covers)}</span>` : ''}<div class="who">${avatarSVG(p.handle, f ? f.kept : p.open.blocks, 112)}<div><span class="handle">@${esc(p.handle)}</span><h1>${esc(p.name)}</h1>${p.bio ? `<p class="words">${esc(p.bio)}</p>` : ''}${from ? `<p class="from">${from}</p>` : ''}${followForm(s, p, kept ? `${path}?show=kept` : path)}</div></div></header>
+${facts.length ? `<div class="facts quietfacts">${facts.join('')}</div>` : ''}${shelf}</div>
 ${kept ? '' : workSection(p.handle, p.work ?? [])}
 ${tabs}
 ${kept ? (kept.length ? `<div class="grid">${blocks}</div>` : empty('Nothing kept from anyone else is public here.')) : p.rooms.length ? `<div class="chans">${p.rooms.map(r => chan(r, false)).join('\n')}</div>${older(p.next)}` : empty('No public rooms yet.')}`);
@@ -297,6 +321,9 @@ ${kept ? (kept.length ? `<div class="grid">${blocks}</div>` : empty('Nothing kep
 
 /** Follow, for someone signed in on the web who is looking at somebody else. One plain form: the page stays without scripts. */
 const followForm = (s: Site, p: Profile, back: string) => !s.me || s.me.handle === p.handle ? '' : `<div class="acts"><form method="post" action="/web/follow"><input type="hidden" name="csrf" value="${esc(s.me.csrf)}"><input type="hidden" name="handle" value="${esc(p.handle)}"><input type="hidden" name="on" value="${p.followed ? '0' : '1'}"><input type="hidden" name="back" value="${esc(back)}"><button class="pill${p.followed ? '' : ' ink'}">${p.followed ? 'Following' : 'Follow'}</button></form></div>`;
+
+/** The light behind a block on its own page: the two most vivid colours of its room's cover. */
+const haloAttr = (r: { handle: string; slug: string }) => { const c = coverFor(r); return `style="${esc(`--ha:${c.glow};--hb:${c.blobs[2]?.c ?? c.glow}`)}"`; };
 
 /** A room's cover across the top of its page, its name set large on it and its latest pictures laid to one side. */
 export const hero = (r: { handle: string; slug: string }, words: string, files: string[]) => `<header class="hero" ${coverAttr(coverFor(r, .4))}>${files.length ? `<span class="prints" aria-hidden="true">${prints(files)}</span>` : ''}<div>${words}</div></header>`;
@@ -340,14 +367,14 @@ export function blockPage(s: Site, v: BlockView, kept = false): string {
   const row = (k: string, val: string) => val ? `<div><dt>${k}</dt><dd>${val}</dd></div>` : '';
   const step = (n: BlockView['prev'], d: 'l' | 'r') => n ? `<a class="pill round" href="${blockPath(r, n.id)}" rel="${d === 'l' ? 'prev' : 'next'}" aria-label="${d === 'l' ? 'Previous' : 'Next'}: ${esc(n.title)}">${ARROW(d)}</a>` : `<span class="pill round off">${ARROW(d)}</span>`;
   // Keep, for someone signed in on the web: a copy in their own archive, marked with where it came from. Not offered on one's own block.
-  const keep = s.me && s.me.handle !== r.handle ? `<form method="post" action="/web/keep"><input type="hidden" name="csrf" value="${esc(s.me.csrf)}"><input type="hidden" name="handle" value="${esc(r.handle)}"><input type="hidden" name="slug" value="${esc(r.slug)}"><input type="hidden" name="block" value="${esc(b.id)}"><input type="hidden" name="back" value="${esc(path)}"><button class="pill ink">Keep</button></form>` : '';
+  const keep = s.me && s.me.handle !== r.handle ? `<form method="post" action="/web/keep"><input type="hidden" name="csrf" value="${esc(s.me.csrf)}"><input type="hidden" name="handle" value="${esc(r.handle)}"><input type="hidden" name="slug" value="${esc(r.slug)}"><input type="hidden" name="block" value="${esc(b.id)}"><input type="hidden" name="back" value="${esc(path)}"><button class="pill keep">Keep</button></form>` : '';
   const turn = (n: BlockView['prev'], d: 'l' | 'r') => n ? `<a class="${d === 'l' ? 'prev' : 'next'}" href="${blockPath(r, n.id)}"><div class="pic">${thumb({ ...n, link: '' }, true, 60)}</div><div><span class="label">${d === 'l' ? 'Previous' : 'Next'}</span><b>${esc(n.title || 'Untitled')}</b></div></a>` : '<span></span>';
   return page(s, { title: `${b.title || 'A block'} · ${r.title} · ${r.name}`, desc: why || cut(text, 200) || `A block in ${r.title}, a room kept by ${r.name} with Ghast.`, path, type: 'article',
     image: b.file ? { src: `/files/${b.file}`, w: b.w, h: b.h, alt: b.title || r.title } : undefined,
     foot: `<li><a href="/report${roomPath(r)}" rel="nofollow">Report this room</a></li>`, open: `room/${r.handle}/${r.slug}` },
     `<div class="bar"><p class="crumb"><a href="/${enc(r.handle)}">${esc(r.name)}</a><span>/</span><a href="${roomPath(r)}#${esc(enc(b.id))}">${esc(r.title)}</a></p>
 <div class="step"><span class="label">${v.index} of ${v.total}</span>${step(v.prev, 'l')}${step(v.next, 'r')}</div></div>
-<article class="one"><div class="show">${b.file ? `<a href="/files/${esc(b.file)}">${thumb(b, false)}</a>` : `<div class="text"><span class="label">${esc(b.kind)}</span>${esc(text || b.link || b.title)}</div>`}</div>
+<article class="one"><div class="show stage" ${haloAttr(r)}>${b.file ? `<a href="/files/${esc(b.file)}">${thumb(b, false)}</a>` : `<div class="text k-${esc(b.kind)}"><span class="label">${esc(b.kind)}</span>${esc(text || b.link || b.title)}</div>`}</div>
 <div class="side"><h1>${esc(b.title || 'Untitled')}</h1>${why ? `<p class="why">${esc(why)}</p>` : ''}${b.file && text ? `<p class="body">${esc(cut(text, 1200))}</p>` : ''}
 <dl class="rows">${row('Added', esc(day(b.madeAt)))}${row('Kind', esc(b.kind.charAt(0).toUpperCase() + b.kind.slice(1)))}${row('Project', esc(b.project))}${row('Kept by', `<a href="/${enc(r.handle)}">${esc(r.name)}</a>`)}${b.via ? row('First kept by', `<a href="${blockPath(b.via, b.via.id)}">@${esc(b.via.handle)}</a>`) : ''}${outside(b.link) ? row('Source', `<a href="${esc(b.link)}" rel="nofollow noopener">${esc(cut(host(b.link), 34))}</a>`) : ''}</dl>
 ${outside(b.link) || b.file || keep ? `<div class="acts">${keep}${outside(b.link) ? `<a class="pill" href="${esc(b.link)}" rel="nofollow noopener">Open the real thing</a>` : ''}${b.file ? `<a class="pill" href="/files/${esc(b.file)}">Full size</a>` : ''}</div>` : ''}${kept && s.me ? '<p class="kept" role="status">Kept in your Inbox. It is in Ghast wherever you are signed in.</p>' : ''}

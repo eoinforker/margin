@@ -70,7 +70,7 @@ export function Tell({ project, entries, onOpen, toast, lens, setLens }: { proje
         {onWeb && <OnComputer className="tell-web">{lens === 'agent' ? 'Handing a folder to a coding agent, and letting it ask Ghast directly, need the files on a computer.' : 'Saving this as a page or a file with its pictures needs the files on a computer.'} Copy works here.</OnComputer>}
         {lens === 'agent' && !onWeb && (
           <div className="agent-box">
-            <p><b>Skip the handoff: let your agent ask Ghast directly.</b> Ghast ships a small MCP server, so Claude Code, Cursor or Codex can pull this context, look at a capture, or see how something evolved, without you dragging screenshots in.</p>
+            <p><b>Skip the handoff: let your agent ask Ghast directly.</b> Ghast ships a small MCP server, so Claude Code, Cursor or Codex can pull this context, look at a capture, or see how something evolved, without you dragging screenshots in. It answers only while the <b>Agents on this computer</b> switch is on (Settings, Agents), and turning it off stops it at once.</p>
             {!mcp ? <button className="btn" onClick={async () => setMcp(await call('mcpConfig'))}>Show setup</button> : <>
               <label>Claude Code</label>
               <pre {...press(() => { call('copy', mcp.claudeCode); toast('Command copied'); }, 'Copy the command')}>{mcp.claudeCode}</pre>

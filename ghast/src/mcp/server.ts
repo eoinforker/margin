@@ -2,6 +2,8 @@
 // ghast-mcp: gives a coding agent the design context directly, so nobody
 // has to drag screenshots into a chat and forget one. It reads the same
 // archive the app does (plain files), and can file a note back into it.
+// Every tool answers only while the person has switched Agents on this
+// computer on in Ghast (settings.agents.local), and every call is written down.
 //
 // Speaks MCP over stdio (JSON-RPC 2.0, one message per line). No dependencies.
 
@@ -71,13 +73,13 @@ export class GhastMCP {
 
   call(name: string, args: any): { content: any[] } {
     const text = (t: string) => ({ content: [{ type: 'text', text: t }] });
+    // Nothing is read, and nothing filed, until the person has let agents on this computer in, in Ghast. They can take that back there, at once.
+    this.archive.load();
+    if (!this.archive.settings.agents?.local) {
+      this.record({ tool: String(name ?? '').slice(0, 60), project: null, ids: [], refused: 'not allowed' });
+      throw new Error('The designer hasn’t let agents on this computer read their Ghast archive or its design memory. They can, in Ghast: Memory, then Connect an agent (or Settings, Agents).');
+    }
     if (MEMORY_TOOL_NAMES.has(name)) {
-      this.archive.load();
-      // The design memory is read only once the person has let agents on this computer read it, in Ghast. They can take that back there.
-      if (!this.archive.settings.agents?.local) {
-        this.record({ tool: name, project: null, ids: [], refused: 'not allowed' });
-        throw new Error('The designer hasn’t let agents on this computer read their design memory. They can, in Ghast: Memory, then Connect an agent.');
-      }
       const rooms = this.archive.themes[ROOMS_KEY]?.groups ?? [];
       const src = { ...narrow({ entries: this.archive.entries, projects: this.archive.projects, rooms }, null), edits: this.archive.settings.memory, allowed: null };
       const a = callMemoryTool(name, args, src);

@@ -310,6 +310,7 @@ async function until(what, fn, ms = 8000) {
   // Rooms: what a room is for changes how an agent is handed it, and the window shows those words.
   await win.locator('.dock .lib').click(); await win.locator('.tabs button', { hasText: 'Rooms' }).click();
   await win.locator('.chan-card.room-card', { hasText: 'Keepers' }).click();
+  await win.locator('.room .room-acts .btn', { hasText: 'Agents' }).click();
   assert.equal(await win.locator('.room-kind .seg button.on').innerText(), 'Collection');
   const rooms = async () => (await state()).themes['@rooms'].groups;
   const keepers = (await rooms()).find(r => r.title === 'Keepers');
@@ -582,7 +583,12 @@ async function until(what, fn, ms = 8000) {
     { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_rooms', arguments: {} } },
     { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'get_room', arguments: { room: 'keepers' } } }].map(x => JSON.stringify(x)).join('\n') + '\n';
   await app.close();
-  const out = execFileSync(process.execPath, [mcp], { input: req, env: { ...process.env, GHAST_ARCHIVE: home } }).toString().trim().split('\n').map(l => JSON.parse(l));
+  const ask = () => execFileSync(process.execPath, [mcp], { input: req, env: { ...process.env, GHAST_ARCHIVE: home } }).toString().trim().split('\n').map(l => JSON.parse(l));
+  // Nothing is read until the person lets agents on this computer in.
+  assert.equal(ask()[1].result.isError, true, 'refused until allowed');
+  const settingsFile = path.join(home, 'settings.json');
+  fs.writeFileSync(settingsFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(settingsFile, 'utf8')), agents: { local: true } }));
+  const out = ask();
   assert.match(out[1].result.content[0].text, /tighter crop/);
   // An agent that reads a room by name gets the words the window showed.
   assert.match(out[2].result.content[0].text, /- Keepers \(references\): 3 blocks/);

@@ -6,12 +6,34 @@ import { AppState, call, fmtDay, media, onWeb } from '../api';
 import { useLayer, useLeave, useScrim } from '../dialog';
 import { Block, Empty, Icon, I, Scene, Thumb, press } from '../parts';
 import { CoverArt, tilt } from '../cover';
+import { Ghost } from '../ghost';
 import { BlockList, ViewOptions, applyView } from './blocks';
 import { People, Where } from './people';
 import { Seasons } from './seasons';
 import { ShareToTeam, TeamSpaces } from './team';
 
 export type LibView = 'projects' | 'rooms' | 'people' | 'blocks' | 'lines' | 'seasons';
+
+const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Good night.' : h < 12 ? 'Good morning.' : h < 18 ? 'Good afternoon.' : 'Good evening.'; };
+
+/** A room as a cover on the shelf. */
+function roomCard(r: Room, entries: Entry[], open: () => void) {
+  const list = roomEntries(r, entries), face = roomFace(r, entries);
+  return (
+    <div className="chan" key={r.id}>
+      <button className="chan-card cover-card room-card" data-drop={`room:${r.id}`} onClick={open} {...tilt}>
+        <CoverArt seed={r.title} files={face.map(e => e.imageFile!).filter(Boolean)} theme={r.look} mood={list.length ? 'happy' : 'sleepy'}>
+          {r.pub && <span className="pub">{r.pub.how === 'link' ? 'By link' : 'Public'}</span>}
+          <b className="cc-name">{r.title}</b>
+        </CoverArt>
+        <span className="cc-body">
+          <span className="cc-meta">{ROOM_KINDS.find(k => k.id === kindOf(r))!.name} · {list.length} block{list.length === 1 ? '' : 's'}</span>
+          {!list.length && r.note && <span className="cc-note">{r.note}</span>}
+        </span>
+      </button>
+    </div>
+  );
+}
 
 /**
  * The library: every project at once. Projects read as channels, each
@@ -56,14 +78,15 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
   const plural = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`;
   const looks = useMemo(() => new Map(projects.map(p => [p.name, p.look])), [projects]);
   // Every project is a cover: its colours drawn from its own latest pictures, the pictures laid on it, its name under it.
-  const chan = (s: typeof stats[number]) => (
+  const chan = (s: typeof stats[number], peek = false) => (
     <div className="chan" key={s.name}>
       <button className={`chan-card cover-card ${examples.has(s.name) ? 'ex' : ''}`} data-drop={`project:${s.name}`} onClick={() => onProject(s.name)} {...tilt}>
         <CoverArt seed={s.name} files={(recent.get(s.name) ?? []).map(e => e.imageFile!)} theme={looks.get(s.name)} picture={covers.get(s.name)} mood={s.count ? 'happy' : 'sleepy'}>
           {examples.has(s.name) && <span className="ex-tag">Example</span>}
+          {peek && <span className="cc-peek" aria-hidden><Ghost size={34} mood="happy" /></span>}
+          <b className="cc-name">{s.name}</b>
         </CoverArt>
         <span className="cc-body">
-          <b>{s.name}</b>
           <span className="cc-meta">{s.count ? `${plural(s.count, 'block')} · ${s.whys} with a why` : 'Nothing kept here yet'}</span>
           {s.count > 0 && <span className="cc-when">{fmtDay(s.from!) === fmtDay(s.to!) ? fmtDay(s.from!) : `${fmtDay(s.from!)} – ${fmtDay(s.to!)}`}</span>}
           {!!s.themes.length && <em>{s.themes.slice(0, 3).join(' · ')}</em>}
@@ -75,38 +98,32 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
 
   return (
     <div className="home">
-      {view === 'projects' && <div className="chan-info three">
-        <section>
-          <h4>Yours</h4>
-          {mine.length
-            ? <dl><dt>Blocks</dt><dd>{mine.length.toLocaleString()}</dd><dt>With your why</dt><dd>{whys.toLocaleString()}</dd><dt>Projects</dt><dd>{live.length}</dd></dl>
-            : <p className="about none">Nothing of your own yet. What is captured or brought in is counted here{shippedCount ? '; the examples never are' : ''}.</p>}
-        </section>
-        <section>
-          <h4>Keeps coming back</h4>
-          <dl className="links">{lines.slice(0, 4).map(l => <button key={l.kind + l.term} onClick={() => { setTerm(l.term); setView('lines'); }}><dt>{l.term}</dt><dd>{l.projects.length} projects</dd></button>)}</dl>
-          {!lines.length && <p className="about none">Once two of your projects share a theme or a turn of phrase, it shows up here.</p>}
-        </section>
-        <section>
-          <h4>Rooms</h4>
-          <dl className="links">{rooms.slice(0, 4).map(r => <button key={r.id} onClick={() => { setRoom(r.id); setView('rooms'); }}><dt>{r.title}</dt><dd>{roomEntries(r, entries).length}</dd></button>)}</dl>
-          {rooms.length > 4 && <button className="link" onClick={() => setView('rooms')}>{rooms.length - 4} more</button>}
-          {!rooms.length && <p className="about none">What is kept for good, whatever project it came from: guidelines, references, context for agents. <button className="link" onClick={() => setView('rooms')}>Open a room</button></p>}
-        </section>
-      </div>}
+      {/* A shelf, not a dashboard: a greeting in the serif, and what keeps coming back said once, as a pull-quote, when there is any. */}
+      {view === 'projects' && <header className="shelf-head">
+        <h2 className="greet">{greeting()}{yours.length || rooms.length ? <> <span>{plural(live.length || yours.length, 'project')}{rooms.length ? `, ${plural(rooms.length, 'room')}` : ''}.</span></> : <> <span>Your library starts here.</span></>}</h2>
+        {lines.length > 0 && <button className="pull" onClick={() => { setTerm(lines[0].term); setView('lines'); }}>
+          <span className="pull-k">Keeps coming back</span>
+          <span className="pull-q">“{lines[0].term}”</span>
+          <span className="pull-m">in {lines[0].projects.length} of your projects{lines.length > 1 ? `, with ${lines.slice(1, 3).map(l => l.term).join(' and ')}` : ''}</span>
+        </button>}
+      </header>}
 
       {view === 'projects' && (
         <section className="chans">
-          {yours.map(chan)}
+          {yours.map((s, i) => chan(s, i === 0))}
           {onTeam && <TeamSpaces state={state} onOpen={onTeam} />}
           {shipped.length > 0 && <div className="ex-band" role="group" aria-label="Example projects">
             <span className="f-label">Examples</span>
             <p>{shipped.length === 1 ? 'A project that comes' : `${shipped.length === 2 ? 'Two' : shipped.length} projects that come`} with Ghast, to look around in. {shipped.length === 1 ? 'It is' : 'They are'} not your work, and nothing above counts {shipped.length === 1 ? 'it' : 'them'}.</p>
             <button className="btn" onClick={onRemoveExamples}>Remove the examples</button>
           </div>}
-          {shipped.map(chan)}
+          {shipped.map(s => chan(s))}
         </section>
       )}
+      {view === 'projects' && rooms.length > 0 && <>
+        <h3 className="shelf-h">Rooms <button className="link" onClick={() => setView('rooms')}>All rooms</button></h3>
+        <section className="chans rooms-row">{rooms.slice(0, 6).map(r => roomCard(r, entries, () => { setRoom(r.id); setView('rooms'); }))}</section>
+      </>}
 
       {view === 'people' && <section className="people"><People state={state} where={where} go={go} rooms={rooms} onAccount={onAccount} onOpen={id => onOpen(id)} toast={toast} /></section>}
       {view === 'rooms' && <Rooms state={state} account={state.account} onAccount={onAccount} rooms={rooms} save={saveRooms} open={room} setOpen={setRoom} entries={entries} opts={opts} onOpen={onOpen} onMenu={onMenu} toast={toast} />}
@@ -167,6 +184,9 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
 }) {
   const [busy, setBusy] = useState(false);
   const [showing, setShowing] = useState(false);
+  const [roomPop, setRoomPop] = useState<'share' | 'agents' | 'more' | null>(null);
+  useEffect(() => { setRoomPop(null); }, [open]);
+  useEffect(() => { if (!roomPop) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setRoomPop(null); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [roomPop]);
   // The sheet belongs to the room it was opened on; a room closed or gone from under it takes the sheet with it.
   useEffect(() => { if (showing && !rooms.some(r => r.id === open)) setShowing(false); }, [open, rooms]);
   const make = (title: string, note = '', kind?: RoomKind) => { const made = addRoom(rooms, title, note, kind); save(made.rooms); setOpen(made.room.id); };
@@ -201,31 +221,54 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
     const kind = kindOf(room);
     return (
       <section className="room" key={room.id}>
+        {/* The room's head is its cover, with its name and its note set on it. Sharing is the one thing lit; what agents
+            are handed and the rest are each one glass menu beside it. */}
         <header>
-          <div className="room-band"><CoverArt seed={room.title} files={roomFace(room, entries).map(e => e.imageFile!).filter(Boolean)} theme={room.look} mood="happy" /></div>
-          <button className="link" onClick={() => setOpen(null)}>All rooms</button>
-          <input className="p-title" defaultValue={room.title} aria-label="Room name" onBlur={e => e.target.value.trim() && e.target.value !== room.title && patch({ title: e.target.value.trim() })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
-          <textarea className="g-note" rows={1} placeholder="What is this room for?" defaultValue={room.note ?? ''} onBlur={e => e.target.value !== (room.note ?? '') && patch({ note: e.target.value })} />
-          <div className="room-kind">
-            <label className="f-label">Handed to agents as</label>
-            <div className="seg" role="radiogroup" aria-label="What this room is for">{ROOM_KINDS.map(k => <button key={k.id} role="radio" aria-checked={kind === k.id} className={kind === k.id ? 'on' : ''} onClick={() => kind !== k.id && patch({ kind: k.id })}>{k.name}</button>)}</div>
-            <p className="quiet small">{ROOM_KINDS.find(k => k.id === kind)!.says}</p>
+          <div className="room-cover">
+            <CoverArt seed={room.title} files={roomFace(room, entries).map(e => e.imageFile!).filter(Boolean)} theme={room.look} mood="happy" className="room-art" />
+            <div className="room-words">
+              <button className="link" onClick={() => setOpen(null)}>All rooms</button>
+              <input className="p-title" defaultValue={room.title} aria-label="Room name" onBlur={e => e.target.value.trim() && e.target.value !== room.title && patch({ title: e.target.value.trim() })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+              <textarea className="g-note" rows={1} placeholder="What is this room for?" defaultValue={room.note ?? ''} onBlur={e => e.target.value !== (room.note ?? '') && patch({ note: e.target.value })} />
+            </div>
+            {room.pub && <span className="pub-pill"><i className="live" />{linked ? 'By link' : 'Public'} · {room.pub.url.replace(/^https?:\/\//, '')}</span>}
           </div>
-          <div className="row">
-            <button className="btn primary" disabled={!list.length} onClick={async () => { await call('roomContext', room.id, true); toast(`${list.length} copied as ${kindWord(kind)}`); }}><Icon d={I.agent} size={14} />Copy as context</button>
-            <button className="btn" disabled={!list.length} onClick={() => setShowing(true)}>See what’s sent</button>
-            <button className="btn" disabled={!list.length || busy} onClick={() => publish()}>{busy ? 'Sending…' : room.pub ? (linked ? 'Update shared page' : 'Update public room') : 'Make public'}</button>
-            {!room.pub && <button className="btn" disabled={!list.length || busy} onClick={() => publish('link')}>Share by link</button>}
-            {!onWeb && <button className="btn quiet" disabled={!list.length} onClick={async () => { const r = await call('publish', room.title, room.note ?? '', room.ids); if (r) toast('Saved as a page in your documents'); }}>Save as a page</button>}
-            <button className="btn quiet danger" disabled={busy} onClick={close}>Close room</button>
+          <div className="row room-acts">
+            <button className={`btn primary share-btn ${roomPop === 'share' ? 'on' : ''}`} aria-haspopup="dialog" aria-expanded={roomPop === 'share'} onClick={() => setRoomPop(roomPop === 'share' ? null : 'share')}><Icon d={I.out} size={14} />Share</button>
+            <button className={`btn glass ${roomPop === 'agents' ? 'on' : ''}`} aria-haspopup="dialog" aria-expanded={roomPop === 'agents'} onClick={() => setRoomPop(roomPop === 'agents' ? null : 'agents')}><Icon d={I.agent} size={14} />Agents<em>{ROOM_KINDS.find(k => k.id === kind)!.name}</em></button>
             {state && <ShareToTeam compact state={state} what="room" refName={room.id} title={room.title} toast={toast} />}
+            <button className={`btn glass icon-btn ${roomPop === 'more' ? 'on' : ''}`} aria-haspopup="dialog" aria-expanded={roomPop === 'more'} aria-label="More for this room" title="More" onClick={() => setRoomPop(roomPop === 'more' ? null : 'more')}><Icon d={I.more} size={14} /></button>
+            <p className="quiet small room-count">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</p>
+            {roomPop && <div className="pop-scrim" onMouseDown={() => setRoomPop(null)} />}
+            {roomPop === 'share' && <div className="pop room-pop share-pop" role="dialog" aria-label="Share this room">
+              <span className="f-label">Share</span>
+              {room.pub && <div className="pub-line"><i className="live" /><span>{linked ? 'Anyone with the link, and nobody else:' : 'Public at'} <b>{room.pub.url.replace(/^https?:\/\//, '')}</b></span>
+                <button className="link" onClick={() => { call('copy', room.pub!.url); toast('Link copied'); }}>Copy link</button>
+                <button className="link" onClick={() => call('openExternal', room.pub!.url)}>Open</button>
+                <button className="link" disabled={busy} onClick={() => publish(linked ? 'public' : 'link')}>{linked ? 'Make public' : 'Link only'}</button>
+                <button className="link" onClick={async () => { if (confirm(`Take this room down? The ${linked ? 'shared' : 'public'} page stops working; the room stays here.`)) { const r = await call('unpublish', room.id); toast(r?.error ?? 'Room is private again'); } }}>Make private</button></div>}
+              <div className="row">
+                <button className="btn primary" disabled={!list.length || busy} onClick={() => publish()}>{busy ? 'Sending…' : room.pub ? (linked ? 'Update shared page' : 'Update public room') : 'Make public'}</button>
+                {!room.pub && <button className="btn" disabled={!list.length || busy} onClick={() => publish('link')}>Share by link</button>}
+              </div>
+              <p className="quiet small">{room.pub ? 'What changes here is sent when you update.' : 'Only this room is sent, with its titles and your whys. Nothing else.'}</p>
+            </div>}
+            {roomPop === 'agents' && <div className="pop room-pop agents-pop" role="dialog" aria-label="What agents are handed">
+              <div className="room-kind">
+                <label className="f-label">Handed to agents as</label>
+                <div className="seg" role="radiogroup" aria-label="What this room is for">{ROOM_KINDS.map(k => <button key={k.id} role="radio" aria-checked={kind === k.id} className={kind === k.id ? 'on' : ''} onClick={() => kind !== k.id && patch({ kind: k.id })}>{k.name}</button>)}</div>
+                <p className="quiet small">{ROOM_KINDS.find(k => k.id === kind)!.says}</p>
+              </div>
+              <div className="row">
+                <button className="btn primary" disabled={!list.length} onClick={async () => { await call('roomContext', room.id, true); toast(`${list.length} copied as ${kindWord(kind)}`); }}><Icon d={I.agent} size={14} />Copy as context</button>
+                <button className="btn" disabled={!list.length} onClick={() => { setRoomPop(null); setShowing(true); }}>See what’s sent</button>
+              </div>
+            </div>}
+            {roomPop === 'more' && <div className="pop room-pop more-pop" role="dialog" aria-label="More for this room">
+              {!onWeb && <button className="btn quiet" disabled={!list.length} onClick={async () => { const r = await call('publish', room.title, room.note ?? '', room.ids); if (r) toast('Saved as a page in your documents'); }}>Save as a page</button>}
+              <button className="btn quiet danger" disabled={busy} onClick={close}>Close room</button>
+            </div>}
           </div>
-          <p className="quiet small room-count">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</p>
-          {room.pub && <div className="pub-line"><i className="live" /><span>{linked ? 'Anyone with the link, and nobody else:' : 'Public at'} <b>{room.pub.url.replace(/^https?:\/\//, '')}</b></span>
-            <button className="link" onClick={() => { call('copy', room.pub!.url); toast('Link copied'); }}>Copy link</button>
-            <button className="link" onClick={() => call('openExternal', room.pub!.url)}>Open</button>
-            <button className="link" disabled={busy} onClick={() => publish(linked ? 'public' : 'link')}>{linked ? 'Make public' : 'Link only'}</button>
-            <button className="link" onClick={async () => { if (confirm(`Take this room down? The ${linked ? 'shared' : 'public'} page stops working; the room stays here.`)) { const r = await call('unpublish', room.id); toast(r?.error ?? 'Room is private again'); } }}>Make private</button></div>}
         </header>
         {list.length ? <BlockList list={list} view={opts} onOpen={onOpen} onMenu={onMenu} />
           : <Empty title="An empty room" mood="curious"><p className="quiet">Drag blocks onto the project button in the dock and let go on this room, or open a block, choose Connect, and tick it. A block can sit in as many rooms as you like.</p></Empty>}
@@ -243,23 +286,7 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
   );
   return (
     <section className="chans">
-      {rooms.map(r => {
-        const list = roomEntries(r, entries), face = roomFace(r, entries);
-        return (
-          <div className="chan" key={r.id}>
-            <button className="chan-card cover-card room-card" data-drop={`room:${r.id}`} onClick={() => setOpen(r.id)} {...tilt}>
-              <CoverArt seed={r.title} files={face.map(e => e.imageFile!).filter(Boolean)} theme={r.look} mood={list.length ? 'happy' : 'sleepy'}>
-                {r.pub && <span className="pub">{r.pub.how === 'link' ? 'By link' : 'Public'}</span>}
-              </CoverArt>
-              <span className="cc-body">
-                <b>{r.title}</b>
-                <span className="cc-meta">{ROOM_KINDS.find(k => k.id === kindOf(r))!.name} · {list.length} block{list.length === 1 ? '' : 's'}</span>
-                {!list.length && r.note && <span className="cc-note">{r.note}</span>}
-              </span>
-            </button>
-          </div>
-        );
-      })}
+      {rooms.map(r => roomCard(r, entries, () => setOpen(r.id)))}
       <div className="chan"><button className="chan-card cover-card new" onClick={() => make('New room')}><span className="cc-art new-art"><span className="cc-plus"><Icon d={I.plus} size={22} /></span></span><span className="cc-body"><b>New room</b><span className="cc-meta">Keep things for good</span></span></button></div>
     </section>
   );

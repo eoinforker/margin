@@ -247,6 +247,19 @@ describe('design memory: the agent server on this computer', () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 
+  it('refuses every other tool too until allowed, reading nothing and filing nothing, and writes each refusal down', () => {
+    const { mcp, root } = make();
+    for (const [name, args] of [['list_projects', {}], ['get_context', { project: 'Margin' }], ['search_captures', { query: 'the' }], ['list_rooms', {}], ['add_note', { project: 'Margin', title: 'Filed by an agent' }]] as const) {
+      const out = rpc(mcp, 'tools/call', { name, arguments: args }).result;
+      expect(out.isError, name).toBe(true);
+      expect(out.content[0].text).toMatch(/hasn’t let agents on this computer/);
+    }
+    expect(JSON.parse(fs.readFileSync(path.join(root, 'entries.json'), 'utf8')).some((e: any) => e.title === 'Filed by an agent')).toBe(false);
+    const reads = JSON.parse(fs.readFileSync(path.join(root, READS_FILE), 'utf8'));
+    expect(reads.map((r: any) => [r.tool, r.refused])).toEqual([['list_projects', 'not allowed'], ['get_context', 'not allowed'], ['search_captures', 'not allowed'], ['list_rooms', 'not allowed'], ['add_note', 'not allowed']]);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
   it('once allowed, answers with citations, honours pins, never gives a block marked never share by any tool, and records what was read', () => {
     const { mcp, root } = make({ local: true });
     rpc(mcp, 'initialize', { clientInfo: { name: 'claude-code<script>' } });
