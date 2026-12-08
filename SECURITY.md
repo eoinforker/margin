@@ -53,9 +53,13 @@ list of channels it may listen to, and two helpers for dragging files.
   from the app only; pictures come through the app's own `ghast-media:`
   scheme, never straight from the network.
 - New windows are refused; `http(s)` links open in the system browser.
-- **The window is trusted.** The handler table can read and write the
-  archive, open files and folders, and save settings. That is by design:
-  the defence is that nothing from outside can run script in the window.
+- **The window is trusted, within limits.** The handler table can read and
+  write the archive and save settings. It answers only the top frame of
+  Ghast's own page. It will not hand over or replace the account's session,
+  show a saved key, open a path that isn't one of Ghast's own folders, or
+  accept a service address that would send a password unencrypted (plain
+  `http://` is allowed only to this computer). The main defence is still
+  that nothing from outside can run script in the window.
   Text from outside (a public room's titles and reasons, a page title, a
   commit message) is rendered as text by React and is never HTML.
 
@@ -78,6 +82,12 @@ address can be changed).
   dialog; nothing from a remote room or a link reaches a command line.
 - Pictures are named by Ghast, and read back by file name only from the
   archive's own `images/` folder (`Archive.mediaPath`).
+- A block kept from someone else's room is read as data: text is cut to
+  length, a link must be a web address, the picture must be named by its
+  hash, be one of the four picture types and weigh no more than a picture
+  does. Pictures from the service are passed to a window only as pictures.
+- Bringing in a Margin archive, a handoff and a telling use only the file
+  name of each picture, never a path from the data.
 - Pages Ghast writes to disk (a shared room, a telling) escape all text and
   make links only of `http(s)` addresses.
 
@@ -173,21 +183,22 @@ These are decisions or unfinished work, not surprises.
   `Host`. Set `PUBLIC_URL` and put a trusted proxy in front.
 - A picture already in someone's browser stays cached after a takedown.
 
-**The app** (found in review and not yet changed)
+**The app**
 
-- The windows run with `sandbox: false`, and the handler table does not
-  check which frame is asking. Both are safe only while no outside script
-  can run in a window.
-- `openPath` and `revealPath` take any path from the window; `openExternal`
-  also allows `figma:`, `claude:`, `cursor:` and `vscode:` addresses.
+- The windows run with `sandbox: false`. The handler table answers only
+  the top frame of Ghast's own page, and a window cannot be navigated
+  anywhere else, but the preload script still has Node's reach.
+- `openExternal` also allows `figma:`, `claude:`, `cursor:` and `vscode:`
+  addresses, for links back to the real thing. A block kept from someone
+  else's room keeps only `http(s)` links.
 - The AI key and the Figma token are stored in `settings.json` as plain
   text (the service token is encrypted with the system keychain where there
-  is one), and the AI key is part of the state sent to the windows.
-- A service address typed as `http://` is accepted, which would send a
-  password unencrypted.
+  is one). Neither is sent to the windows: they are told only that one is
+  held.
 - An imported HTML file can load anything from the network when shown,
   because the `ghast-media:` scheme is exempt from the window's policy.
-- Bringing in a Margin archive trusts the file names inside it.
+- Deleting an account from the app asks for the handle to be typed, not
+  the password.
 
 **Builds**
 

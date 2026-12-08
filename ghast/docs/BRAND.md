@@ -287,6 +287,20 @@ agent, by Copy as context or over MCP.
   no connection, a session that ended, or a room that is no longer public,
   the ghost is asleep, the sentence says which it is, and it always says
   what still works: everything that is on this computer.
+- **Looking after an account** is rows in Settings, not a place of its
+  own: the address and whether it is confirmed, the password, signing out
+  (here, or everywhere), deleting it. Each opens a small sheet with one
+  thing to do. What the service can't do is said in a sentence and not
+  offered: a service with no way to send email shows no *Send the link
+  again* and answers *Forgot your password?* plainly. Deleting is asked
+  for by typing the handle, in the delete red, and always says what stays:
+  everything on this computer.
+- **Reporting a room** is one quiet underlined word at the end of the
+  room's line. The sheet is ruled rows of reasons with a dot for the one
+  chosen, says who reads it and that the owner isn't told who sent it, and
+  promises nothing more.
+
+![The account's rows in Settings](account-settings.png)
 
 ## The export studio
 

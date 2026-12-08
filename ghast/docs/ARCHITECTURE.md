@@ -235,6 +235,7 @@ Nothing, until one of these. Each row is a decision the person makes.
 | Signing up or in | Handle, email, password, display name. Nothing from the archive. | The service |
 | A room is made public, or updated | That room's blocks: title, the why, kind, words, link, project name, date, and the pictures. Blocks kept from someone else go without the person's own why, link or project. Nothing outside the room. | The service, then anyone |
 | Follow, keep, report | Who is followed; the report. Keeping a block downloads it. | The service |
+| An account is looked after (Settings, or "Forgot your password?") | The email address for a reset link; the old and new password; a request to confirm the address, sign out everywhere or delete the account. Nothing from the archive. | The service |
 | Hand off with "Open in Claude" | The prompt and the handoff folder's path, as a `claude://` link. | The Claude app on the same computer |
 
 Things that never leave: the archive as a whole, rooms that aren't public,

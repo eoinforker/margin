@@ -42,7 +42,8 @@ The end-to-end runs, `look` and `audit` need a display. On Linux without
 one: `node build.mjs && xvfb-run -a node test/e2e.cjs`. `look` and `audit`
 resize the real window, so give xvfb a screen larger than the window:
 `xvfb-run -a -s "-screen 0 2000x1400x24" node scripts/look.cjs shots 1920x1200 dark`.
-There are two more runs with no npm script: `test/e2e-grid.cjs` (selection,
+`e2e:service` also covers the account's upkeep (password, deleting, a report) and
+what a window may not ask main for. There are two more runs with no npm script: `test/e2e-grid.cjs` (selection,
 carrying, undo, a 5,000-entry archive) and `test/e2e-studio.cjs` (the
 export studio).
 

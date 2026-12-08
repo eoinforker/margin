@@ -24,6 +24,24 @@ in it. An archive made with Margin opens as it is.
 - One view menu (grid, moodboard or list) and a right-click menu on every
   block.
 
+### Under the hand
+
+- Select blocks with a band, Shift or Ctrl/⌘, and carry them to a project
+  or a room. Delete, move and connect happen at once and can be undone.
+- Arrow keys walk a grid, Space is a quick look, and a picture zooms and
+  pans on its page.
+- Ctrl/⌘K opens a palette that goes to any project, room, block or view
+  and runs any action.
+- Ask a question and the answer is your own blocks, each with the reason it
+  was found. Without a key of your own it is worked out on the computer and
+  nothing is sent.
+- Frame a picture for sharing: a quiet backdrop, padding, corners, a
+  shape, and your own why as a caption if you want it. Export, copy, keep
+  it beside the original or use it as the project's cover.
+- A first run you do rather than read: name a project, capture something,
+  write one why, choose how quiet Ghast should be.
+- Settings is a page of ruled rows, kept as they are changed.
+
 ### The house
 
 - Rooms: collections that cut across projects, for guidelines, references
@@ -31,7 +49,10 @@ in it. An archive made with Margin opens as it is.
 - The library: every project, every room, and the throughlines that keep
   coming back.
 - The themes map is back: one surface to pan and zoom, groups as framed
-  piles, threads between groups that share meaning.
+  piles, threads between groups that share meaning. A group can carry a
+  note, and quietly offers captures that might fit it.
+- A room says what it is for (guidelines, standing context, references or
+  a collection), and shows exactly the words an agent is given.
 
 ### People
 
@@ -39,6 +60,11 @@ in it. An archive made with Margin opens as it is.
   address. Everything else stays on the computer.
 - Follow people, and keep one of their blocks in a room of your own, marked
   with where it came from.
+- Open someone's block as a page of its own, and report a public room that
+  shouldn't be there.
+- Look after an account from Settings: change the password, sign out
+  everywhere, or delete it. Where the service sends email, confirm your
+  address and reset a forgotten password.
 - A `ghast://` link opens a public room or a person straight in the app:
   `ghast://room/<handle>/<room>` and `ghast://person/<handle>`.
 
@@ -60,5 +86,5 @@ in it. An archive made with Margin opens as it is.
 
 ### Not carried over from Margin yet
 
-The export studio (backgrounds, trims, zooms, GIF), the Figma plugin
-bridge, coding-session hooks, the phone inbox and voice input.
+Trimming and exporting recordings (GIF, MP4), the Figma plugin bridge,
+coding-session hooks, the phone inbox and voice input.

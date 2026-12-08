@@ -64,7 +64,16 @@ with `npx wrangler secret put NAME` and never written down.
 
 Everything the app already calls answers as before, with a few fields added.
 Errors are still `{ "error": "a sentence to show" }`, sometimes with more
-beside it. What the app can now use:
+beside it.
+
+The app uses these (`ghast/src/main/online.ts`): `/api/status` before
+offering a password reset or a confirmation link; `mail` after sign-up;
+`/api/me` for the address and whether it is confirmed; `/api/verify/send`;
+`/api/password/forgot`; `/api/me/password`; `/api/logout/all`;
+`DELETE /api/me`; `/api/report`; and on publishing, `dropped` and a 415
+with `notAPicture`, which it counts as a picture skipped. It does not yet
+page through results (`limit`, `cursor`), show `usage` against `limits`, or
+show the reason a room of yours was taken down. In full:
 
 **What this service can do.** `GET /api/status` →
 `{ email, requireVerifiedEmail, reportReasons, limits }`. Ask before offering
@@ -244,7 +253,6 @@ keyed by the same kind of hash, not by address.
 - Changing the email address on an account.
 - The admin side is an API only; there is no screen for it, and nobody is
   notified when a report arrives. Someone has to look.
-- The app doesn't use any of the above yet (see "For the app").
 - Rate limits count in D1, a write per counted request. Fine at this size;
   Cloudflare's own rate limiting in front is still worth having before a
   launch, and nothing here stops a flood of reads.
