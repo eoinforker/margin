@@ -28,7 +28,7 @@
 .f-film-out button { position: relative; display: flex; align-items: baseline; gap: 10px; text-align: left; padding: 9px 2px; border-bottom: 1px solid var(--line); background: none; transition: background .12s; }
 .f-film-out button:hover:not(:disabled) { background: var(--fill); } .f-film-out button:disabled { opacity: .45; cursor: default; }
 .f-film-out em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--ink2); }
-.f-film-out button.busy { opacity: 1; } .f-film-out button.busy em { font: 11px var(--mono); }
+.f-film-out button.busy { opacity: 1; } .f-film-out button.busy em { font: 12px var(--sans); font-variant-numeric: tabular-nums }
 .f-film-out button.busy::before { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: calc(var(--p, 0) * 100%); background: var(--ink); }
 .f-film-out b { font: 600 12.5px var(--sans); min-width: 44px; } .f-film-out span { font-size: 12px; color: var(--ink3); }
 .f-frame-poster { justify-self: start; }
@@ -68,8 +68,8 @@
 .island .wave rect { fill: rgba(255,255,255,.4); } .island .wave.live rect { fill: #fff; }
 .island .say { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 12px; border-radius: var(--r); background: rgba(255,255,255,.09); }
 .island .say .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); flex: none; animation: breathe 1.2s infinite; }
-.island .say .time { flex: none; font: 12px var(--mono); } .island .say .hint { font: 10.5px var(--mono); color: rgba(255,255,255,.55); flex: none; }
-.island .said { display: flex; align-items: center; gap: 10px; min-height: 18px; margin-top: -4px; padding: 0 2px; font: 10.5px var(--mono); color: rgba(255,255,255,.75); }
+.island .say .time { flex: none; font: 12px var(--mono); } .island .say .hint { font: 11.5px var(--sans); color: rgba(255,255,255,.55); flex: none; font-variant-numeric: tabular-nums }
+.island .said { display: flex; align-items: center; gap: 10px; min-height: 18px; margin-top: -4px; padding: 0 2px; font: 11.5px var(--sans); color: rgba(255,255,255,.75); font-variant-numeric: tabular-nums }
 .island .said .wave { flex: 0 0 64px; height: 14px; } .island .said.quiet { color: rgba(255,255,255,.45); }
 .island .mic { width: 26px; height: 26px; margin-right: -4px; border-radius: var(--r); color: rgba(255,255,255,.6); display: grid; place-items: center; flex: none; touch-action: none; }
 .island .mic:hover { color: #fff; background: rgba(255,255,255,.1); }

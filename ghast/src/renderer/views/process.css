@@ -14,7 +14,7 @@
 .pr-dir { display: grid; align-content: start; gap: 8px; padding: 16px 18px; border-radius: var(--r); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
 .pr-dir b { font: 500 17px/1.25 var(--sans); letter-spacing: -.015em; }
 .pr-dir.is-abandoned b { text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: var(--ink3); }
-.pr-dir small { font: 10.5px/1.5 var(--mono); color: var(--ink3); text-transform: none; letter-spacing: 0; }
+.pr-dir small { font: 11.5px/1.5 var(--sans); color: var(--ink3); text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums }
 .pr-chip { justify-self: start; font: 500 11.5px/1 var(--sans); padding: 5px 9px; border-radius: 999px; background: var(--fill); color: var(--ink2); }
 .pr-chip.is-merged { background: color-mix(in srgb, var(--g-deep) 15%, transparent); color: var(--g-deep); }
 .pr-chip.is-abandoned { background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger); }
@@ -32,7 +32,7 @@
 .pr-step-body { display: grid; gap: 5px; min-width: 0; align-content: start; }
 .pr-step h4 { font: 500 16px/1.3 var(--sans); letter-spacing: -.01em; margin: 0; }
 .pr-step.is-abandoned h4 { text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: var(--ink3); }
-.pr-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; font: 10.5px/1.5 var(--mono); text-transform: none; letter-spacing: 0; color: var(--ink3); }
+.pr-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; font: 11.5px/1.5 var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); font-variant-numeric: tabular-nums }
 .pr-meta b { font-weight: 500; color: var(--ink2); }
 .pr-flag { font-style: normal; color: #3d3000; background: #ffe270; padding: 0 7px; border-radius: 999px; }
 .pr-shot { width: 168px; height: auto; align-self: start; border-radius: var(--r); box-shadow: var(--sh-1); }
@@ -40,8 +40,8 @@
 .pr-seals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .pr-seal { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; padding: 4px 11px 4px 8px; border-radius: var(--r); background: color-mix(in srgb, var(--g-deep) 11%, transparent); color: var(--g-deep); font: 500 12px/1.3 var(--sans); }
 .pr-seal:hover { background: color-mix(in srgb, var(--g-deep) 19%, transparent); }
-.pr-seal small { font: 10.5px/1.3 var(--mono); color: var(--ink2); }
-.pr-unseen { font: 10.5px/1.5 var(--mono); color: var(--ink3); }
+.pr-seal small { font: 11.5px/1.3 var(--sans); color: var(--ink2); font-variant-numeric: tabular-nums }
+.pr-unseen { font: 11.5px/1.5 var(--sans); color: var(--ink3); font-variant-numeric: tabular-nums }
 .pr-honest { margin-top: 26px; max-width: 70ch; }
 
 .pf-work { margin: 34px 0 8px; }

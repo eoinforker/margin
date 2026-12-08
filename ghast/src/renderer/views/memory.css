@@ -15,7 +15,7 @@
 .mem-none { color: var(--ink2); margin-top: 12px; font-size: 13.5px; }
 .said { font: italic 16px/1.4 var(--serif); color: var(--ink); }
 .said.quiet { color: var(--ink2); font-size: 15px; }
-.mem-date { font: 10.5px/1.6 var(--mono); color: var(--ink3); white-space: nowrap; }
+.mem-date { font: 11.5px/1.6 var(--sans); color: var(--ink3); white-space: nowrap; font-variant-numeric: tabular-nums }
 
 /* Principles: cards on the paper, the pinned ones marked in the garden's colour. */
 .mem-principles { list-style: none; display: grid; gap: 12px; margin-top: 16px; padding: 0; }
@@ -31,7 +31,7 @@
 .mem-p-acts { display: flex; gap: 2px; flex: none; }
 .mem-p-acts .btn { padding: 4px 9px; font-size: 12px; }
 .mem-p-acts .btn.on { color: var(--g-deep); font-weight: 500; }
-.mem-basis { font: 10.5px/1.5 var(--mono); color: var(--ink3); text-transform: none; letter-spacing: 0; }
+.mem-basis { font: 11.5px/1.5 var(--sans); color: var(--ink3); text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums }
 .mem-link { font: inherit; color: var(--ink2); text-decoration: underline; text-underline-offset: 2px; text-transform: none; letter-spacing: 0; }
 .mem-link:hover { color: var(--ink); }
 
@@ -60,16 +60,16 @@
 .mem-rows > li > div { display: grid; gap: 4px; min-width: 0; }
 .mem-rows.type > li { grid-template-columns: 160px minmax(0, 1fr); }
 .mem-title { text-align: left; font-weight: 500; font-size: 14px; } .mem-title:hover { text-decoration: underline; text-underline-offset: 2px; }
-.mem-kind { font: 10.5px var(--mono); color: var(--ink3); text-transform: none; letter-spacing: 0; }
+.mem-kind { font: 11.5px var(--sans); color: var(--ink3); text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums }
 .mem-alt { display: flex; gap: 8px; align-items: baseline; } .mem-alt b { font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); flex: none; }
-.mem-tag.pivot { font: normal 500 10px var(--mono); text-transform: none; letter-spacing: 0; background: var(--mark); color: var(--mark-ink); padding: 2px 6px; border-radius: var(--r); justify-self: start; }
+.mem-tag.pivot { font: normal 500 11px var(--sans); text-transform: none; letter-spacing: 0; background: var(--mark); color: var(--mark-ink); padding: 2px 6px; border-radius: var(--r); justify-self: start; font-variant-numeric: tabular-nums }
 .mem-host { font: 11px var(--mono); color: var(--ink3); }
 .mem-face { font-weight: 500; }
 .mem-rows .mem-cites { border-top: 0; padding-top: 0; }
 
 .mem-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .mem-chip { display: inline-flex; gap: 8px; align-items: baseline; padding: 7px 12px; border-radius: 999px; background: var(--card); box-shadow: var(--sh-1); }
-.mem-chip b { font-weight: 500; } .mem-chip em { font: normal 11px var(--mono); color: var(--ink3); }
+.mem-chip b { font-weight: 500; } .mem-chip em { font: normal 12px var(--sans); color: var(--ink3); font-variant-numeric: tabular-nums }
 
 .mem-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
 .mem-swatch { margin: 0; background: var(--card); border-radius: var(--r); overflow: hidden; box-shadow: var(--sh-1), var(--rim); }
@@ -91,11 +91,11 @@
 .mem-log td small { display: block; color: var(--ink3); font-size: 11.5px; }
 .mem-log td small.no { color: var(--danger); }
 .mem-log td:first-child { font: 11px var(--mono); color: var(--ink2); white-space: nowrap; }
-.mem-log td:last-child { font: 11px var(--mono); text-align: right; }
+.mem-log td:last-child { font: 12px var(--sans); text-align: right; font-variant-numeric: tabular-nums }
 
 .mem-tokens { list-style: none; padding: 0; margin: 8px 0 0; border-top: 1px solid var(--edge); }
 .mem-tokens li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.mem-tokens li > div { flex: 1; min-width: 0; display: grid; gap: 2px; } .mem-tokens b { font-weight: 500; } .mem-tokens span { font: 11px var(--mono); color: var(--ink3); }
+.mem-tokens li > div { flex: 1; min-width: 0; display: grid; gap: 2px; } .mem-tokens b { font-weight: 500; } .mem-tokens span { font: 12px var(--sans); color: var(--ink3); font-variant-numeric: tabular-nums }
 .mem-tokens li.dead { opacity: .55; }
 .mem-settings-tokens { padding: 0 0 6px; }
 

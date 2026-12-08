@@ -150,7 +150,7 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 /* A link and a commit: the machine's words, on cards that say so. */
 .b-words.k-link { --fade: #eef3fb; background: #eef3fb; } .b-words.k-link .k { color: #1d4ed8; }
 .b-words.k-iteration { --fade: #16171b; background: #16171b; box-shadow: none; }
-.b-words.k-iteration .k { color: #3ddba4; } .b-words.k-iteration p { color: #e9e8e4; font: 12px/1.55 var(--mono); }
+.b-words.k-iteration .k { color: #3ddba4; } .b-words.k-iteration p { color: #e9e8e4; font: 13px/1.55 var(--sans); }
 @media (prefers-color-scheme: dark) {
   .b-words.k-note, .b-words.k-inspiration { --fade: #201e18; background-color: #201e18; background-image: repeating-linear-gradient(transparent 0 23px, rgba(255, 236, 180, .07) 23px 24px); }
   .b-words.k-note .k { color: #e8c766; }

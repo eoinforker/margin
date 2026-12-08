@@ -21,7 +21,7 @@
 .dir-now em { font: 400 12px var(--sans); font-style: normal; text-transform: none; letter-spacing: 0; color: var(--ink3); }
 .dir-bar .dir-acts { display: flex; gap: 2px; margin-left: auto; }
 .pop.dir-pop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; width: 320px; max-width: calc(100vw - 40px); padding: 6px; display: grid; gap: 2px; }
-.dir-pop .pop-row em { margin-left: auto; font: 10.5px var(--mono); color: var(--ink3); font-style: normal; }
+.dir-pop .pop-row em { margin-left: auto; font: 11.5px var(--sans); color: var(--ink3); font-style: normal; font-variant-numeric: tabular-nums }
 .dir-pop .quiet.small { padding: 6px 9px 4px; font-size: 12px; line-height: 1.45; }
 .dir-new { display: flex; gap: 6px; padding: 4px; }
 .dir-new input { flex: 1; min-width: 0; height: 32px; border: 0; outline: none; border-radius: var(--r); background: var(--fill2); padding: 0 10px; font-size: 13.5px; color: var(--ink); }

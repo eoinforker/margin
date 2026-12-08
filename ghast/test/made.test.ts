@@ -167,6 +167,30 @@ describe('Brand v6: made by people', () => {
     expect(found).toEqual([]);
   });
 
+  it('keeps Geist Mono for machine data only: keys, paths, hashes, codes, sizes and times, never a label or a count', () => {
+    // The only rules that may set var(--mono). A label, a count, a date or a caption is the interface: Geist, with tabular figures.
+    const MONO_OK = new Set([
+      'kbd', '.st-go .btn kbd',                                       // keys
+      '.set-main .set-row .path', '.ti-made .path',                   // file paths
+      '.agent-box pre', '.mem-token, .mem-config, .mem-preview pre',  // code and tokens
+      '.mem-swatch code', '.st-hex',                                  // a colour's hex
+      '.ov-size', '.cropper-bar .mono',                               // a pixel readout
+      '.mem-log td:first-child',                                      // times in a log
+      '.film-times', '.f-film-cut .mono', '.voice-row .mono', '.island .time', '.island .say .time', // a clock while recording or trimming
+      '.mem-host', '.b-words.k-link p', '.thumb .words.k-link p', '.sheet input.join-link, .join-link', // an address
+      '.fault-said',                                                  // an error, as the machine said it
+    ]);
+    const found: string[] = [];
+    for (const f of app) for (const d of declarations(read(f))) {
+      if (d.sel.startsWith('@font-face') || !/var\(--mono\)/.test(d.value) || d.prop.startsWith('--')) continue;
+      const sel = d.sel.replace(/\s+/g, ' ');
+      if (!MONO_OK.has(sel)) found.push(`${rel(f)} ${sel}`);
+    }
+    expect(found).toEqual([]);
+    // And in the components: no inline mono, and the one clock-like span class is the only way in.
+    for (const f of code) expect(read(f), rel(f)).not.toMatch(/fontFamily:\s*['"`]?var\(--mono\)/);
+  });
+
   // The public pages are the app, read-only: the same system, held as strictly.
   it('draws the public pages in the same system: the two faces, two radii, one shadow, and the old book serif gone', () => {
     const src = pages.map(read).join('\n');
