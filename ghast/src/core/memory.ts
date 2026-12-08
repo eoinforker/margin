@@ -456,8 +456,9 @@ export function buildMemory(input: MemoryInput): Memory {
   const themes = [...themeCount].filter(([, l]) => l.length >= 2).sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1)).slice(0, 10)
     .map(([term, l]) => ({ term, count: l.length, cites: l.filter(e => !!wordsOf(e)).slice(-3).map(citeOf) }));
 
-  // Colour, from the pictures kept with a word or a mark.
-  const pictured = list.filter(e => isImageFile(e.imageFile) && Array.isArray(e.colours) && e.colours.length);
+  // Colour, from the pictures kept with a word or a mark. The newest leads, as on a cover: the colours chosen
+  // now say more about the person's standards than the first slide of the research.
+  const pictured = list.filter(e => isImageFile(e.imageFile) && Array.isArray(e.colours) && e.colours.length).reverse();
   const lists = pictured.map(e => (e.colours ?? []).filter(validHex));
   const palette = (lists.length ? mergePalettes(lists, 6) : []).map(hex => ({ hex, cites: pictured.filter(e => (e.colours ?? []).some(c => validHex(c) && near(c, hex))).slice(0, 4).map(citeOf) })).filter(s => s.cites.length);
 

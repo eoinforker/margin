@@ -177,6 +177,68 @@
   "windowTitle": "Halftone type"
  },
  {
+  "ai": {
+   "seen": "Moodboard of flat colour tiles: an orange tile with a half-dome mark, blush, plum, rain blue, an awning stripe, a serif Aa and a note",
+   "tags": [
+    "moodboard",
+    "brand"
+   ],
+   "topic": "Brand",
+   "visibleText": "shelter. never alarm, never a lecture. It\u2019s okay to close the laptop."
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-06T16:20:00Z",
+  "id": "3B2A60FE-4857-5EA8-9099-784DE7E2D286",
+  "imageFile": "demo-brand-moodboard.jpg",
+  "kind": "figma",
+  "label": "Moodboard: shelter",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=2001-14",
+  "project": "Umbrella",
+  "rationale": "Shelter, never alarm. Warm paper, one orange, plum wherever I\u2019d reach for black.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "ai": {
+   "seen": "Five colour swatches (paper, plum, blush, rain, orange) with names and hex values, and a bar of how much of a screen each gets",
+   "tags": [
+    "palette",
+    "brand"
+   ],
+   "topic": "Brand",
+   "visibleText": "Paper #FBF5EE Plum #3B2A3F Blush #F7D3C2 Rain #A9C4F5 Orange #F2602B. Only when we step in."
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-07T15:40:00Z",
+  "id": "BBC5BF9A-BAC3-5266-A565-CF868CBE30E2",
+  "imageFile": "demo-brand-colour.jpg",
+  "kind": "figma",
+  "label": "Colour",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=2001-52",
+  "project": "Umbrella",
+  "rationale": "Orange only ever means Umbrella stepped in. Paper and plum carry everything else.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "alternatives": "A traffic light: green, amber, red.",
+  "body": "Red and green turn every reply into a grade. One orange, used only when Umbrella steps in, says enough.",
+  "createdAt": "2026-03-08T11:05:00Z",
+  "id": "6007CA8C-0977-5151-9668-122C100D1FA7",
+  "kind": "decision",
+  "link": "",
+  "project": "Umbrella",
+  "rationale": "",
+  "tags": [],
+  "title": "Orange means we stepped in"
+ },
+ {
   "alternatives": "",
   "body": "Info bar, hover to reveal, popups, full block. Start light and only escalate if the conversation keeps going.",
   "createdAt": "2026-03-09T18:02:00Z",
@@ -306,6 +368,93 @@
   "title": "",
   "verdict": "keep",
   "windowTitle": "Umbrella Design"
+ },
+ {
+  "ai": {
+   "seen": "Type specimen: a large serif Aa, the alphabet, a headline, a nudge and body text at several sizes",
+   "tags": [
+    "specimen",
+    "type"
+   ],
+   "topic": "Type",
+   "visibleText": "You\u2019ve been at this a while. Want to step away for five minutes?"
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-10T17:05:00Z",
+  "id": "37983A4E-9DFF-56B3-A853-A26A5B5C5E8E",
+  "imageFile": "demo-type-newsreader.jpg",
+  "kind": "figma",
+  "label": "Specimen: Newsreader",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=2002-8",
+  "project": "Umbrella",
+  "rationale": "Newsreader for anything we say to them. It sounds like a person, a calm one.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "ai": {
+   "seen": "Type specimen: a large geometric sans Aa, the alphabet, the same headline and nudge set in it",
+   "tags": [
+    "specimen",
+    "type"
+   ],
+   "topic": "Type",
+   "visibleText": "You\u2019ve been at this a while. Take a break! You earned it!"
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-10T17:40:00Z",
+  "id": "624A55C5-9026-52E7-8BE7-10C89CEBB536",
+  "imageFile": "demo-type-poppins.jpg",
+  "kind": "figma",
+  "label": "Specimen: Poppins",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=2002-31",
+  "project": "Umbrella",
+  "rationale": "Poppins makes every card look like a fintech onboarding. Wrong voice, too bubbly.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "ai": {
+   "seen": "Type specimen for the interface: buttons, labels, settings rows with switches, and a size scale",
+   "tags": [
+    "specimen",
+    "type"
+   ],
+   "topic": "Type",
+   "visibleText": "Take five. Keep going. See what changed. Step in when a chat feels off."
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-11T16:10:00Z",
+  "id": "C0168F50-9205-5715-8B0B-AD39245FD2CF",
+  "imageFile": "demo-type-dm-sans.jpg",
+  "kind": "figma",
+  "label": "Specimen: DM Sans",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=2002-56",
+  "project": "Umbrella",
+  "rationale": "DM Sans for the interface. Round enough to feel kind, plain enough to trust.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "alternatives": "",
+  "body": "Newsreader for anything Umbrella says to a teen. DM Sans for buttons, labels and settings. Nothing else on the page.",
+  "createdAt": "2026-03-11T18:00:00Z",
+  "id": "65261EF1-8D17-5FB2-B56C-8FC61AB47718",
+  "kind": "decision",
+  "link": "",
+  "project": "Umbrella",
+  "rationale": "",
+  "tags": [],
+  "title": "Newsreader speaks, DM Sans works"
  },
  {
   "ai": {
@@ -586,6 +735,56 @@
  },
  {
   "ai": {
+   "seen": "A chat with one reply phrase highlighted in blush, and a note card in the margin explaining it",
+   "tags": [
+    "annotation"
+   ],
+   "topic": "Annotation cards",
+   "visibleText": "This line talks like a friend who never leaves. Nothing in the reply was changed. We only marked it."
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-19T16:30:00Z",
+  "id": "668B1C68-0857-57B0-898B-0AC36F0ABC5E",
+  "imageFile": "demo-card-annotation.jpg",
+  "kind": "figma",
+  "label": "Annotation card, in the brand",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=1208-2512",
+  "project": "Umbrella",
+  "rationale": "Blush on the phrase, the note in Newsreader. Never hide what we changed.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "verdict": "keep",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "ai": {
+   "seen": "Four browser toolbars showing the extension icon idle, in a chat, stepped in, and a crossed-out version with a red count badge",
+   "tags": [
+    "toolbar",
+    "icon"
+   ],
+   "topic": "Extension",
+   "visibleText": "Idle. In a chat. Stepped in. Badge with a count."
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-19T18:10:00Z",
+  "id": "62B6BB64-C78E-5E8B-8A03-5DB415DAAAA6",
+  "imageFile": "demo-toolbar-states.jpg",
+  "kind": "figma",
+  "label": "Toolbar icon states",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=2003-4",
+  "project": "Umbrella",
+  "rationale": "No badges on the icon, no pings. It only speaks up inside the chat.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "ai": {
    "createdAt": "2026-03-24T18:00:00Z",
    "model": "gemini-3.5-flash-lite",
    "seen": "Modal over a dimmed chat: 'We're detecting an emotionally charged conversation' with a continue button",
@@ -641,6 +840,105 @@
   "tags": [],
   "title": "",
   "verdict": "notQuite",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "ai": {
+   "seen": "A chat with a small card at the foot suggesting a break, with Take five and Keep going buttons and a close cross",
+   "tags": [
+    "popup"
+   ],
+   "topic": "Escalating popups",
+   "visibleText": "You\u2019ve been chatting for 50 minutes. Fancy a breather?"
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-21T15:00:00Z",
+  "id": "5A0BFABD-5F33-50E3-9E2D-86182F3EEA14",
+  "imageFile": "demo-nudge-break.jpg",
+  "kind": "figma",
+  "label": "Take a break, in the brand",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=1208-1530",
+  "project": "Umbrella",
+  "rationale": "Calm and easy to dismiss. No pings, no countdown, gone in one click.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "verdict": "keep",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "ai": {
+   "seen": "The extension popup: what it reads, where, who can see it, and switches for what it does",
+   "tags": [
+    "settings",
+    "privacy"
+   ],
+   "topic": "Extension",
+   "visibleText": "What Umbrella sees. Parents, teachers: can\u2019t see them. Reports or scores: none, ever."
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-22T16:00:00Z",
+  "id": "9D87EE70-90E8-5FBD-B20E-C02EE328FAF2",
+  "imageFile": "demo-privacy-panel.jpg",
+  "kind": "figma",
+  "label": "What Umbrella sees",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=2003-40",
+  "project": "Umbrella",
+  "rationale": "No tracking, no reports to parents. The chat stays theirs.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "ai": {
+   "seen": "A card with a drafted message in an editable field and a choice of who to send it to",
+   "tags": [
+    "popup"
+   ],
+   "topic": "Escalating popups",
+   "visibleText": "Want to tell someone how this week\u2019s been? We wrote a start. Change every word, or none of it."
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-22T17:20:00Z",
+  "id": "89700F10-EA44-5135-BFB6-7BF6BEF12B2F",
+  "imageFile": "demo-share-draft.jpg",
+  "kind": "figma",
+  "label": "Draft to someone they trust",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=1208-1688",
+  "project": "Umbrella",
+  "rationale": "We draft the message. They send it in their own words, or they don\u2019t send it.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "verdict": "keep",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "ai": {
+   "seen": "A single first-run card with the mark on plum, one sentence, Skip and Got it",
+   "tags": [
+    "onboarding"
+   ],
+   "topic": "Extension",
+   "visibleText": "Umbrella sits beside your chats and speaks up only when something\u2019s off."
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-23T14:30:00Z",
+  "id": "CDC9FD5E-BE7E-5A8B-9F5A-DE8F7E9E1569",
+  "imageFile": "demo-first-run.jpg",
+  "kind": "figma",
+  "label": "First run",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=2003-71",
+  "project": "Umbrella",
+  "rationale": "Umbrella stays quiet until the chat needs it. One card, then out of the way.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
   "windowTitle": "Umbrella Design"
  },
  {
@@ -737,6 +1035,91 @@
   "rationale": "",
   "tags": [],
   "title": "Final presentation slide deck prep"
+ },
+ {
+  "ai": {
+   "seen": "Logo sheet: the half-dome mark with construction circles, the wordmark on paper and on plum, small sizes, a store icon",
+   "tags": [
+    "logo",
+    "brand"
+   ],
+   "topic": "Brand",
+   "visibleText": "umbrella"
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-25T15:30:00Z",
+  "id": "C914C25B-4FAD-53B6-BDB5-C0E33CA90467",
+  "imageFile": "demo-brand-mark.jpg",
+  "kind": "figma",
+  "label": "Mark: one arc",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=2001-90",
+  "project": "Umbrella",
+  "rationale": "The mark is one arc, a canopy. Shields say security software, and that\u2019s the wrong job.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "windowTitle": "Umbrella Design"
+ },
+ {
+  "alternatives": "",
+  "body": "Canopy sounded like a bank and Halo like a game. Umbrella is shelter you carry, open only when it rains.",
+  "createdAt": "2026-03-26T10:30:00Z",
+  "id": "DF4D05FA-CC67-5EA5-9273-30866D9CB060",
+  "kind": "decision",
+  "link": "",
+  "project": "Umbrella",
+  "rationale": "",
+  "tags": [],
+  "title": "It\u2019s called Umbrella"
+ },
+ {
+  "ai": {
+   "seen": "Portrait poster: a huge orange arc over plum, a blush dot, and a serif headline",
+   "tags": [
+    "poster"
+   ],
+   "topic": "Launch posters",
+   "visibleText": "Ask it anything. Keep your own head. Free for students."
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-27T16:00:00Z",
+  "id": "7DB0613B-C460-5DF4-8376-8ACA572BCEDC",
+  "imageFile": "demo-poster-ask.jpg",
+  "kind": "figma",
+  "label": "Poster: Ask it anything",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=51-40",
+  "project": "Umbrella",
+  "rationale": "Poster for the school launch. One line in Newsreader, orange on plum, nothing to be scared of.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "windowTitle": "Umbrella Deck"
+ },
+ {
+  "ai": {
+   "seen": "Portrait poster: plum serif headline on orange, a blush arc, three short lines",
+   "tags": [
+    "poster"
+   ],
+   "topic": "Launch posters",
+   "visibleText": "Your chats stay yours. No tracking. No reports home. Just a little shelter."
+  },
+  "alternatives": "",
+  "body": "",
+  "createdAt": "2026-03-27T16:40:00Z",
+  "id": "CC77CC17-D32C-50AA-A877-51A91B56DDA5",
+  "imageFile": "demo-poster-yours.jpg",
+  "kind": "figma",
+  "label": "Poster: Your chats stay yours",
+  "link": "https://www.figma.com/design/26TWs75VEIQFopIe1eCOKg/Umbrella-Design?node-id=51-41",
+  "project": "Umbrella",
+  "rationale": "The promise, said plainly: nobody else reads your chats. No tracking, ever.",
+  "sourceApp": "Figma",
+  "tags": [],
+  "title": "",
+  "windowTitle": "Umbrella Deck"
  },
  {
   "ai": {
