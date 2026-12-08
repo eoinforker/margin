@@ -253,7 +253,7 @@ export function sentencesOf(e: Entry): Said[] {
 const asSentence = (t: string) => { const s = t.replace(/[\s,;:–—-]+$/, ''); return (/^[a-z]/.test(s) ? s[0].toUpperCase() + s.slice(1) : s) + (/[.!?…”"')]$/.test(s) ? '' : '.'); };
 /** Enough of a sentence to stand as a principle: three words or more, not a question, not a label. */
 const whole = (t: string) => { const w = t.match(/[A-Za-z][A-Za-z'’-]*/g) ?? []; return w.length >= 3 && w.length <= 40 && !/\?\s*$/.test(t) && /[a-z]/.test(t); };
-const NORMS = /\b(always|never|every|any|only|should|must|has to|have to|no|not|nothing|nobody|stays?|instead|first|don'?t|doesn'?t|won'?t|over)\b/i;
+const NORMS = /\b(always|never|every(?! other)|any|only|should|must|has to|have to|no|not|nothing|nobody|stays?|instead|first|don'?t|doesn'?t|won'?t|over)\b/i;
 /**
  * Which sentence says it best: one that states a rule ("never", "every", "stays", "no X"), written out, short; not
  * one that tells what happened ("Removed the border"), not one that leans on what came before ("This is it").
@@ -270,12 +270,19 @@ function bestSentence(list: Said[], bonus: (s: Said) => number): Said | null {
     if (n > 16) v -= (n - 16) * 0.25;
     if (/^(?:(?:we|i|they)\s+)?[a-z]+(?:ed|ing)\b/i.test(s.raw) && !/^(?:need|speed|feed|thing|nothing|everything|something|bring|during)\b/i.test(s.raw)) v -= 1;
     if (/^(?:it|this|that|that's|these|those|here)\b/i.test(s.raw)) v -= 1;
+    // "the border was too heavy" tells of one thing that happened, not how things should be.
+    if (/\b(?:was|were|had|did)\b/i.test(s.raw)) v -= 1;
+    // "parking spatial for now", "maybe too strong": not settled, so not a principle.
+    if (/\b(?:for now|maybe|perhaps|might|not sure|for the moment|still open|placeholder|working title)\b/i.test(s.raw)) v -= 2.5;
+    // "feels like every other app begging" describes what was wrong with one thing; it does not say what to do.
+    if (/\b(?:feels?|looks?|reads?|sounds?) (?:like|as)\b/i.test(s.raw)) v -= 1.5;
     return v;
   };
   const seen = new Set<string>();
   const ok = list.filter(s => whole(s.raw) && !seen.has(s.key) && seen.add(s.key));
-  if (!ok.length) return null;
-  return ok.map(s => ({ s, v: score(s) })).sort((a, b) => b.v - a.v || a.s.raw.length - b.s.raw.length || (a.s.e.createdAt < b.s.e.createdAt ? 1 : -1))[0].s;
+  const best = ok.map(s => ({ s, v: score(s) })).sort((a, b) => b.v - a.v || a.s.raw.length - b.s.raw.length || (a.s.e.createdAt < b.s.e.createdAt ? 1 : -1))[0];
+  // Nothing that says it well enough: better no principle than a poor one. The whys still count when a proposal is checked.
+  return best && best.v >= 0.5 ? best.s : null;
 }
 
 /** What a block says of each idea it names: its title and words as written, and what it did not choose, the other way. */
@@ -283,7 +290,8 @@ function readBlock(e: Entry): Map<string, { stance: 1 | -1; said: string[] }> {
   const sum = new Map<string, { n: number; said: string[] }>();
   const add = (c: string, s: number, said: string) => { const v = sum.get(c) ?? { n: 0, said: [] }; v.n += s; if (!v.said.includes(said)) v.said.push(said); sum.set(c, v); };
   for (const m of mentions([e.title ?? '', wordsOf(e)].filter(Boolean).join('. '), 'why')) add(m.concept, m.stance, m.said);
-  if (e.alternatives?.trim()) for (const m of mentions(e.alternatives, 'proposal')) add(m.concept, -m.stance, m.said);
+  // "Only a timeline", not chosen, turns down having nothing but a timeline, not the timeline.
+  if (e.alternatives?.trim()) for (const m of mentions(e.alternatives, 'proposal')) if (!m.only) add(m.concept, -m.stance, m.said);
   const out = new Map<string, { stance: 1 | -1; said: string[] }>();
   for (const [c, v] of sum) if (v.n) out.set(c, { stance: v.n > 0 ? 1 : -1, said: v.said });
   return out;
@@ -294,7 +302,11 @@ function leanOf(text: string): { pos: string[]; neg: string[] } {
   return { pos: [...l].filter(([, v]) => v.stance > 0).map(([c]) => c), neg: [...l].filter(([, v]) => v.stance < 0).map(([c]) => c) };
 }
 /** What something turned down stood for, as ideas: "rating" for it, "!rating" against it. */
-const signed = (text: string) => [...leaning(text, 'proposal')].map(([c, v]) => v.stance > 0 ? c : `!${c}`);
+const signed = (text: string) => {
+  const sum = new Map<string, number>();
+  for (const m of mentions(text, 'proposal')) if (!m.only) sum.set(m.concept, (sum.get(m.concept) ?? 0) + m.stance);
+  return [...sum].filter(([, n]) => n).map(([c, n]) => n > 0 ? c : `!${c}`);
+};
 
 const QUESTION = /^(?:who|what|why|how|where|when|which|whether)\b|\?\s*$/i;
 /**
@@ -380,7 +392,9 @@ export function buildMemory(input: MemoryInput): Memory {
       continue;
     }
     if (made >= 10) continue;
-    const best = bestSentence(k.blocks.flatMap(sentencesOf).filter(s => !used.has(s.key) && leansOn(s.text, k.concept, k.stance)), () => 0);
+    // A sentence that says which way in so many words ("no extra styling", "groups not folders") says it best.
+    const best = bestSentence(k.blocks.flatMap(sentencesOf).filter(s => !used.has(s.key) && leansOn(s.text, k.concept, k.stance)),
+      s => mentions(s.text, 'why').some(m => m.concept === k.concept && m.stance === k.stance && m.judged) ? 1 : 0);
     if (!best) continue;
     used.add(best.key); made++;
     const l = [...k.blocks].sort(byTime), from = l[0].createdAt.slice(0, 10), to = l[l.length - 1].createdAt.slice(0, 10);
@@ -431,7 +445,7 @@ export function buildMemory(input: MemoryInput): Memory {
     if (e.alternatives?.trim()) rejected.push({ what: clip(e.alternatives, 300), why: quoteOf(e), how: 'considered', cite: citeOf(e), neg: signed(e.alternatives), text: choseLine(e) ?? theirLine(`Not chosen: ${clip(e.alternatives, 300).replace(/[.\s]+$/, '')}`, quoteOf(e)) });
     const w = wordsOf(e);
     // A decision is what was chosen: what it let go is in its alternatives, not in the words that killed them.
-    if ((e.kind !== 'decision' && w && (DROPPED.test(w) || TOO.test(w))) || (e.tags ?? []).some(t => DROP_TAGS.has(t.toLowerCase()))) rejected.push({ what: displayTitle(e), why: quoteOf(e), how: 'dropped', cite: citeOf(e), neg: signed(e.title ?? ''), text: theirLine(displayTitle(e), quoteOf(e)) });
+    if ((e.kind !== 'decision' && w && (DROPPED.test(w) || TOO.test(w))) || (e.tags ?? []).some(t => DROP_TAGS.has(t.toLowerCase()))) rejected.push({ what: displayTitle(e), why: quoteOf(e), how: 'dropped', cite: citeOf(e), neg: signed(e.title ?? ''), text: theirLine(`Dropped “${displayTitle(e)}”`, quoteOf(e)) });
     TOO.lastIndex = 0;
   }
 
@@ -535,7 +549,7 @@ export function checkAgainst(m: Memory, description: string): Check {
   const ideas = [...lean].map(([concept, v]) => ({ concept, name: conceptName(concept), stance: v.stance, said: v.said }));
   const keeps: Verdict[] = [], breaks: Verdict[] = [];
   const said = (c: string, s: 1 | -1) => m.evidence?.find(v => v.concept === c && v.stance === s);
-  const asks = (c: string, s: 1 | -1, on: string[]) => `The proposal ${s > 0 ? 'brings in' : 'does without'} ${conceptName(c)} (${on.map(q).join(', ')})`;
+  const asks = (c: string, s: 1 | -1, on: string[]) => `The proposal ${s > 0 ? 'brings in' : 'works against'} ${conceptName(c)} (${on.map(q).join(', ')})`;
   const covered = new Set<string>();
 
   for (const p of m.principles) {
@@ -549,7 +563,7 @@ export function checkAgainst(m: Memory, description: string): Check {
     const against = meet.filter(x => !x.agree), with_ = meet.filter(x => x.agree), use = against.length ? against : with_;
     const theirs = use.flatMap(x => said(x.c, ((p.pos.includes(x.c) ? 1 : -1) as 1 | -1))?.said ?? []);
     const strong = p.pinned || p.from === 'yours' || p.from === 'rule' || p.edited || p.from === 'suggested' || p.cites.length >= 3;
-    const confidence = level((strong ? 1 : 0) + (literal(use.flatMap(x => x.on), theirs) ? 1 : 0) + (p.cites.length >= 2 || !p.cites.length ? 0 : -1) + 0);
+    const confidence = level((strong ? 1 : 0) + (literal(use.flatMap(x => x.on), theirs) ? 1 : 0));
     const reason = use.map(x => `${asks(x.c, lean.get(x.c)!.stance, x.on)}; the designer is ${(p.pos.includes(x.c) ? 1 : -1) > 0 ? 'for' : 'against'} it.`).join(' ');
     (against.length ? breaks : keeps).push({ kind: 'principle', key: p.key, text: p.text, on: use.flatMap(x => x.on), cites: p.cites, reason, confidence });
     for (const x of use) covered.add(`${x.c}:${p.cites.map(c => c.id).join(',')}`);
@@ -562,7 +576,7 @@ export function checkAgainst(m: Memory, description: string): Check {
     if (back.length) {
       const on = back.flatMap(x => lean.get(x.c)!.said), theirs = back.flatMap(x => said(x.c, -x.s as 1 | -1)?.said ?? []).concat(r.what);
       const confidence = level((r.how === 'dropped' ? 0 : 1) + (literal(on, theirs) ? 1 : 0));
-      breaks.push({ kind: 'rejected', key, text: line, on, cites: [r.cite], reason: `${back.map(x => asks(x.c, x.s, lean.get(x.c)!.said)).join('; ')}, which was ${HOW[r.how]}.`, confidence });
+      breaks.push({ kind: 'rejected', key, text: line, on, cites: [r.cite], reason: `${back.map(x => asks(x.c, x.s, lean.get(x.c)!.said)).join('; ')}, ${back[0].s > 0 ? 'which was' : 'as did what was'} ${HOW[r.how]}.`, confidence });
       for (const x of back) covered.add(`${x.c}:${r.cite.id}`);
       continue;
     }
@@ -580,7 +594,7 @@ export function checkAgainst(m: Memory, description: string): Check {
     const ev = said(c, s);
     if (!ev || ev.cites.every(x => [...covered].some(k => k.startsWith(`${c}:`) && k.includes(x.id)))) continue;
     if ([...covered].some(k => k.startsWith(`${c}:`)) && s === v.stance) continue;
-    const confidence = level((ev.cites.length >= 2 ? 1 : 0) + (literal(v.said, ev.said) ? 1 : 0) - (ev.cites.length >= 2 ? 0 : 0));
+    const confidence = level((ev.cites.length >= 2 ? 1 : 0) + (literal(v.said, ev.said) ? 1 : 0));
     const text = `What the designer said ${s > 0 ? 'for' : 'against'} ${conceptName(c)}`;
     const reason = `${asks(c, v.stance, v.said)}; in ${ev.cites.length === 1 ? 'one block' : `${ev.cites.length} blocks`} the designer said ${s > 0 ? 'they want it' : 'no to it'}${ev.cites.length === 1 ? ', once' : ''}.`;
     (s === v.stance ? keeps : breaks).push({ kind: 'said', key: `s:${c}:${s > 0 ? 'yes' : 'no'}`, text, on: v.said, cites: ev.cites, reason, confidence });
@@ -605,6 +619,7 @@ export function citedIn(m: Partial<Memory>): string[] {
   for (const s of m.palette ?? []) for (const c of s.cites) out.add(c.id);
   for (const t of m.type ?? []) for (const c of t.cites) out.add(c.id);
   for (const r of m.references ?? []) out.add(r.cite.id);
+  for (const v of m.evidence ?? []) for (const c of v.cites) out.add(c.id);
   return [...out];
 }
 
@@ -618,18 +633,20 @@ const cites = (l: Cite[], most = 3) => l.slice(0, most).map(citeText).join(' ');
 export function memoryMarkdown(m: Memory, parts: ('principles' | 'decisions' | 'rejected' | 'themes' | 'palette' | 'type' | 'references')[] = ['principles', 'decisions', 'rejected', 'themes', 'palette', 'type', 'references']): string {
   const out: string[] = [];
   out.push(`# Design memory: ${m.scope ?? 'the whole archive'}`);
-  out.push(`Worked out by Ghast from ${m.blocks} block${m.blocks === 1 ? '' : 's'}, ${m.worded} with the designer’s own reasons, on ${m.built.slice(0, 10)}. No model wrote it. Every line cites the blocks it stands on as [id · date · “their words”]; quoted words are the designer’s own, the rest is Ghast’s reading of them. “Pinned” means the designer confirmed it. Build in this taste; never invent a reason that is not written here.${m.example ? '\n\nThis is an example project that came with Ghast, not the designer’s own work.' : ''}`);
+  const suggested = m.principles.some(p => p.from === 'suggested');
+  out.push(`Worked out by Ghast from ${m.blocks} block${m.blocks === 1 ? '' : 's'}, ${m.worded} with the designer’s own reasons, on ${m.built.slice(0, 10)}. ${suggested ? 'No model wrote it, except the principles marked as suggested by a model, which the designer read and accepted one by one.' : 'No model wrote it.'} Every principle is one of the designer’s own sentences, in quotes, and every line cites the blocks it stands on as [id · date · “their words”]. “Pinned” means the designer confirmed it. Build in this taste; never invent a reason that is not written here.${m.example ? '\n\nThis is an example project that came with Ghast, not the designer’s own work.' : ''}`);
   if (parts.includes('principles')) {
     out.push('## Principles');
-    out.push(m.principles.length ? m.principles.map(p => `- ${p.pinned ? '(pinned) ' : ''}${p.said ? `“${p.text}”` : p.text} (${p.from === 'yours' ? 'written by the designer' : p.edited ? 'in the designer’s words' : p.basis.toLowerCase()})${p.cites.length ? ' ' + cites(p.cites) : ''}`).join('\n') : 'None yet: too few reasons have been written to see a pattern.');
+    const how = (p: Principle) => p.from === 'yours' ? 'written by the designer' : p.from === 'suggested' ? 'suggested by a model, accepted by the designer' : p.edited ? `in the designer’s words${p.about ? `; ${p.about}` : ''}` : `${p.about ? `${p.about}; ` : ''}${p.basis.charAt(0).toLowerCase()}${p.basis.slice(1)}`;
+    out.push(m.principles.length ? m.principles.map(p => `- ${p.pinned ? '(pinned) ' : ''}${p.said ? `“${p.text}”` : p.text} (${how(p)})${p.cites.length ? ' ' + cites(p.cites, 12) : ''}`).join('\n') : 'None yet: a principle needs the designer to mark one, or the same idea said the same way in two reasons or more.');
   }
   if (parts.includes('decisions')) {
     out.push('## Decisions and turning points');
-    out.push(m.decisions.length ? m.decisions.slice(-30).map(d => `- ${d.cite.at} ${d.pivot ? '(turning point) ' : ''}${d.title}${d.why ? `: “${d.why}”` : ''}${d.alternatives ? ` Not chosen: ${d.alternatives}` : ''} [${d.cite.id.slice(0, 8)}]`).join('\n') : 'None recorded.');
+    out.push(m.decisions.length ? m.decisions.slice(-30).map(d => `- ${d.cite.at} ${d.pivot ? '(turning point) ' : ''}${d.text ?? `${d.title}${d.why ? `: “${d.why}”` : ''}`}${d.alternatives && !(d.text ?? '').startsWith('Chose ') ? ` Not chosen: ${d.alternatives}` : ''} [${d.cite.id.slice(0, 8)}]`).join('\n') : 'None recorded.');
   }
   if (parts.includes('rejected')) {
     out.push('## Tried, considered and dropped');
-    out.push(m.rejected.length ? m.rejected.slice(-30).map(r => `- ${r.how === 'considered' ? 'Considered, not chosen' : r.how === 'abandoned' ? 'Direction abandoned' : 'Dropped'}: ${r.what}${r.why && r.why !== r.what ? `. Why: “${r.why}”` : ''} ${citeText(r.cite)}`).join('\n') : 'Nothing recorded as dropped.');
+    out.push(m.rejected.length ? m.rejected.slice(-30).map(r => `- ${r.text ?? `${r.what}${r.why && r.why !== r.what ? `: “${r.why}”` : ''}`} ${citeText(r.cite)}`).join('\n') : 'Nothing recorded as dropped.');
   }
   if (parts.includes('themes') && m.themes.length) out.push('## Recurring themes\n' + m.themes.map(t => `- ${t.term} (${t.count} blocks)${t.cites.length ? ' ' + cites(t.cites, 2) : ''}`).join('\n'));
   if (parts.includes('palette') && m.palette.length) out.push('## Colour, from kept pictures\n' + m.palette.map(s => `- ${s.hex} ${cites(s.cites, 2)}`).join('\n'));
@@ -639,11 +656,16 @@ export function memoryMarkdown(m: Memory, parts: ('principles' | 'decisions' | '
 }
 
 export function checkMarkdown(c: Check, description: string): string {
-  const v = (x: Verdict) => `- ${x.text} (met on: ${x.on.join(', ')}) ${cites(x.cites)}`;
+  const stop = (t: string) => /[.!?…]$/.test(t) ? t : `${t}.`;
+  const head = (x: Verdict, against: boolean) => x.kind === 'principle' ? `${against ? 'Goes against' : 'In keeping with'} the principle “${x.text}”${/[.!?…]$/.test(x.text) ? '' : '.'}`
+    : x.kind === 'rejected' ? stop(`${against ? 'Brings back something turned down' : 'Stays clear of something turned down'}: ${x.text}`)
+    : stop(x.text);
+  const v = (against: boolean) => (x: Verdict) => `- ${head(x, against)} ${x.reason} Confidence: ${x.confidence}. ${cites(x.cites, 6)}`;
+  const read = c.ideas.length ? `Ghast read it as touching ${c.ideas.map(i => `${i.name}${i.stance < 0 ? ' (left out)' : ''}`).join(', ')}, and compared that with what the designer said about the same ideas.` : 'Ghast found no design idea in it that the designer has written about.';
   return [
-    `# Checked against design memory\nProposed: “${clip(description, 400)}”\nThis is a match of words against the designer’s principles and dead ends, not a judgement. Read the cited blocks before deciding.`,
-    `## Breaks\n${c.breaks.length ? c.breaks.map(v).join('\n') : 'Nothing in memory speaks against it.'}`,
-    `## Keeps\n${c.keeps.length ? c.keeps.map(v).join('\n') : 'Nothing in memory speaks for it.'}`,
+    `# Checked against design memory\nProposed: “${clip(description, 400)}”\n${read} It reads ideas, not shared words, and it is a reading, not a judgement: read the cited blocks before deciding.`,
+    `## Breaks\n${c.breaks.length ? c.breaks.map(v(true)).join('\n') : 'Nothing in memory speaks against it.'}`,
+    `## Keeps\n${c.keeps.length ? c.keeps.map(v(false)).join('\n') : 'Nothing in memory speaks for it.'}`,
     c.silent.length ? `## Not covered by memory\n${c.silent.join(', ')}` : '',
   ].filter(Boolean).join('\n\n') + '\n';
 }

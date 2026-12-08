@@ -30,7 +30,7 @@ const make = (vars: Partial<Env> = {}, opts: Options = {}) => {
   /** The example's two projects as the person's own private copy, a block marked never share, and their edits. */
   const seed = async (session: string, extra: any[] = []) => {
     const records = [...demo, ...extra].map(e => recOf('entry', e.id, { ...e, example: undefined }, e.project));
-    records.push(recOf('settings', 'settings', { memory: { pinned: ['p:too'], struck: ['p:never:spinner'], words: {}, own: [] } }));
+    records.push(recOf('settings', 'settings', { memory: { pinned: ['c:quiet'], struck: ['c:motion'], words: {}, own: [] } }));
     for (let i = 0; i < records.length; i += 150) expect((await call('POST', '/api/sync/push', { records: records.slice(i, i + 150) }, session)).status).toBe(200);
   };
   const SECRET = { ...demo.find(e => e.project === 'Margin'), id: 'SECRET-BLOCK-1', title: 'Codename Bluebird', rationale: 'Never say Bluebird outside the studio. too bluebirdy', kind: 'decision', tags: ['principle'], alternatives: 'Tell everyone about Bluebird', neverShare: true };
@@ -57,8 +57,9 @@ describe('memory API: tokens and reads', () => {
     const got = await call('GET', '/api/memory?project=Margin', undefined, made.data.token);
     expect(got.status).toBe(200);
     expect(got.headers.get('cache-control')).toBe('private, no-store');
-    expect(got.data.memory.principles.some((p: any) => p.text === 'Under five seconds')).toBe(true);
-    expect(got.data.memory.principles.find((p: any) => p.key === 'p:too').pinned).toBe(true);
+    // A rule is given in the person's own sentence; its title says only what it is about.
+    expect(got.data.memory.principles.find((p: any) => p.about === 'Under five seconds')).toMatchObject({ text: 'Any capture should take less time than the thought it records.', from: 'rule' });
+    expect(got.data.memory.principles.find((p: any) => p.key === 'c:quiet').pinned).toBe(true);
     expect(got.data.memory.principles[0].pos).toBeUndefined();
     expect(got.data.text).toMatch(/^# Design memory: Margin/);
     for (const [url, want] of [['/api/memory/principles?project=Margin&topic=motion', /Principles/], ['/api/memory/decisions?project=Margin&topic=stars', /No stars, words instead/], ['/api/memory/rejected?project=Margin&topic=timeline', /Dropped|Considered/], ['/api/memory/why?project=Margin&what=stars', /killed stars/]] as const) {
@@ -66,12 +67,18 @@ describe('memory API: tokens and reads', () => {
       expect(r.status, url).toBe(200); expect(r.data.text, url).toMatch(want); expect(r.data.blocks.length, url).toBeGreaterThan(0);
     }
     const checked = await call('POST', '/api/memory/check', { project: 'Margin', description: 'A loud notification nudge' }, made.data.token);
-    expect(checked.data.text).toMatch(/## Breaks\n- Turns work down/);
+    expect(checked.data.text).toMatch(/## Breaks\n- Goes against the principle “[^”]+” The proposal brings in notifications and pings|## Breaks\n- (Goes against|Brings back)/);
+    // The verdicts as data too: each with its reason, its blocks and how sure.
+    expect(checked.data.check.breaks.length).toBeGreaterThan(0);
+    for (const v of checked.data.check.breaks) { expect(v.reason).toMatch(/^The proposal /); expect(['high', 'medium', 'low']).toContain(v.confidence); expect(v.cites.length).toBeGreaterThan(0); }
+    const stars = await call('POST', '/api/memory/check', { project: 'Margin', description: 'add star ratings to blocks' }, made.data.token);
+    expect(stars.data.check.breaks[0]).toMatchObject({ kind: 'rejected', confidence: 'high' });
+    expect(stars.data.check.keeps).toEqual([]);
 
     const log = await call('GET', '/api/memory/log', undefined, me);
-    expect(log.data.reads.map((r: any) => r.what)).toEqual(['check', 'why', 'rejected', 'decisions', 'principles', 'memory']);
-    expect(log.data.reads[5]).toMatchObject({ name: 'Claude Code', project: 'Margin', status: 200 });
-    expect(log.data.reads[5].ids.length).toBeGreaterThan(5);
+    expect(log.data.reads.map((r: any) => r.what)).toEqual(['check', 'check', 'why', 'rejected', 'decisions', 'principles', 'memory']);
+    expect(log.data.reads[6]).toMatchObject({ name: 'Claude Code', project: 'Margin', status: 200 });
+    expect(log.data.reads[6].ids.length).toBeGreaterThan(5);
     expect((await call('GET', '/api/memory/tokens', undefined, me)).data.tokens[0].lastUsedAt).toBeTruthy();
   });
 
@@ -201,8 +208,8 @@ describe('memory API: attacked', () => {
     // What was asked is said back ("nothing speaks to Bluebird"); what the block holds never is: its words, its title, its id as a citation.
     const leak = all.match(/.{0,120}(outside the studio|Codename|\[SECRET-B|"SECRET-BLOCK|Tell everyone about Bluebird\.).{0,60}/i);
     expect(leak?.[0] ?? '').toBe('');
-    // The person struck "Says no to spinners" out: no agent is given it.
-    expect(all).not.toMatch(/Says no to spinners/);
+    // The person struck the principle about motion out: no agent is given it.
+    expect(all).not.toMatch(/Slow in, no bounce/);
     expect(JSON.stringify((await call('GET', '/api/memory/log', undefined, me)).data)).not.toContain('SECRET-BLOCK');
   });
 

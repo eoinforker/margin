@@ -17,7 +17,7 @@
 .st-panel h2 { margin: 0; font: 600 17px/1.2 var(--sans); letter-spacing: -.02em; }
 .st-link { font-size: 12px; color: var(--ink3); border-radius: 4px; } .st-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .st-panel section { border-top: 1px solid var(--line); padding: 12px 0 13px; display: grid; gap: 8px; }
-.st-panel h4 { margin: 0 0 2px; display: flex; justify-content: space-between; align-items: baseline; font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink3); }
+.st-panel h4 { margin: 0 0 2px; display: flex; justify-content: space-between; align-items: baseline; font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); }
 .st-panel h4 em { font: 400 12px var(--sans); font-style: normal; text-transform: none; letter-spacing: 0; color: var(--ink2); }
 
 .st-swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }

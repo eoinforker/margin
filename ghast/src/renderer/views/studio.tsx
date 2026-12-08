@@ -202,7 +202,7 @@ export function Studio({ entry, file, page, project, saved, toast, onClose, onOp
     if (name) ownPicture(name); else toast('That isn’t a picture Ghast can put behind this one.');
   };
   const named = SWATCHES.find(x => x.id === s.backdrop);
-  const says = named ? named.name : coverBackdrop(s.backdrop) ? (coverBackdrop(s.backdrop) === 'own' ? 'Its own colour' : themeOf(coverBackdrop(s.backdrop))!.name) : s.backdrop === 'none' ? 'Nothing behind' : s.backdrop === 'color' ? 'Your colour' : 'Your picture';
+  const says = named ? named.name : coverBackdrop(s.backdrop) ? (coverBackdrop(s.backdrop) === 'own' ? 'Its own colour' : `${themeOf(coverBackdrop(s.backdrop))!.name}, a cover colour`) : s.backdrop === 'none' ? 'Nothing behind' : s.backdrop === 'color' ? 'Your colour' : 'Your picture';
   const isCover = !!entry && project?.cover?.from === entry.id;
   const changed = !sameFrame({ ...s, image: undefined }, { ...DEFAULT_FRAME, image: undefined });
 
@@ -225,7 +225,7 @@ export function Studio({ entry, file, page, project, saved, toast, onClose, onOp
             <div className="st-swatches" role="radiogroup" aria-label="Backdrop">
               {SWATCHES.map(x => <button key={x.id} role="radio" aria-checked={s.backdrop === x.id} aria-label={x.name} title={x.name} className={s.backdrop === x.id ? 'on' : ''} style={{ background: s.dark ? x.dark : x.light }} onClick={() => set({ backdrop: x.id })} />)}
               {file && <button role="radio" aria-checked={s.backdrop === 'cover:own'} aria-label="The picture’s own colour" title="The picture’s own colour" className={`flat ${s.backdrop === 'cover:own' ? 'on' : ''}`} style={{ background: coverFor('cover:own')!.css }} onClick={() => set({ backdrop: 'cover:own' })} />}
-              {THEMES.map(t => <button key={t.id} role="radio" aria-checked={s.backdrop === `cover:${t.id}`} aria-label={t.name} title={t.name} className={`flat ${s.backdrop === `cover:${t.id}` ? 'on' : ''}`} style={{ background: coverFor(`cover:${t.id}`)!.css }} onClick={() => set({ backdrop: `cover:${t.id}` })} />)}
+              {THEMES.map(t => <button key={t.id} role="radio" aria-checked={s.backdrop === `cover:${t.id}`} aria-label={`${t.name}, a cover colour`} title={`${t.name}, a cover colour`} className={`flat ${s.backdrop === `cover:${t.id}` ? 'on' : ''}`} style={{ background: coverFor(`cover:${t.id}`)!.css }} onClick={() => set({ backdrop: `cover:${t.id}` })} />)}
               <button role="radio" aria-checked={s.backdrop === 'none'} aria-label="Nothing behind" title="Nothing behind: the PNG is see-through there" className={`none ${s.backdrop === 'none' ? 'on' : ''}`} onClick={() => set({ backdrop: 'none' })}><Icon d={G.none} size={14} /></button>
               <label role="radio" aria-checked={s.backdrop === 'color'} title="Your colour" className={`well ${s.backdrop === 'color' ? 'on' : ''}`} style={{ background: s.color }} onClick={() => s.backdrop !== 'color' && set({ backdrop: 'color', dark: isDark(s.color) })}>
                 <input type="color" aria-label="Your colour" value={s.color} onChange={e => set({ backdrop: 'color', color: e.target.value, dark: isDark(e.target.value) })} />

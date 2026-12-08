@@ -56,7 +56,7 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 .chan-card.cover-card .cc-body em { display: block; font: 400 12.5px/1.4 var(--sans); font-style: normal; color: var(--ink2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chan-card.cover-card span.cc-note { font: 400 12.5px/1.4 var(--sans); color: var(--ink2); margin-top: 2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 /* A word beside the name says what kind of thing it is: an example, a shared room. Plain, no pill. */
-.cc-name .ex-tag, .cc-name .pub { display: inline; margin-left: 8px; padding: 0; border: 0; background: none; font: 400 12.5px/1 var(--sans); color: var(--ink3); letter-spacing: 0; vertical-align: 2px; }
+.cc-name .ex-tag, .cc-name .pub { display: inline; text-transform: none; margin-left: 8px; padding: 0; border: 0; background: none; font: 400 12.5px/1 var(--sans); color: var(--ink3); letter-spacing: 0; vertical-align: 2px; }
 .chan-card.cover-card.new .cc-art.new-art { display: grid; place-items: center; background: none; box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink2); }
 .chan-card.cover-card.new:hover .cc-art.new-art { box-shadow: inset 0 0 0 1px var(--ink3); color: var(--ink); }
 .cc-plus { display: grid; place-items: center; }
@@ -74,7 +74,7 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 .crumb.cover-band .trail button:hover { text-decoration-color: var(--cover-ink); }
 .crumb.cover-band .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font: 500 44px/1.02 var(--display); letter-spacing: -.024em; color: var(--cover-ink); overflow-wrap: anywhere; }
 .crumb.cover-band .title button { font: inherit; color: inherit; letter-spacing: inherit; }
-.crumb.cover-band .ex-tag { align-self: center; padding: 0; border: 0; background: none; color: var(--cover-ink); font: 400 13px var(--sans); font-style: normal; letter-spacing: 0; opacity: 1; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--cover-ink) 45%, transparent); text-underline-offset: 3px; }
+.crumb.cover-band .ex-tag { text-transform: none; align-self: center; padding: 0; border: 0; background: none; color: var(--cover-ink); font: 400 13px var(--sans); font-style: normal; letter-spacing: 0; opacity: 1; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--cover-ink) 45%, transparent); text-underline-offset: 3px; }
 .crumb.cover-band .sub { position: relative; z-index: 2; color: var(--cover-ink); font: 400 13px var(--sans); }
 /* The latest pictures, edge to edge on the right of the cover, cut to the grid. */
 .band-pics { position: absolute; top: 0; right: 0; bottom: 0; width: min(44%, 520px); display: grid; gap: 2px; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; pointer-events: none; }

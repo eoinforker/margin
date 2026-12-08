@@ -2,7 +2,7 @@
    own menus where the system's used to be; a sheet that leaves the way it came; a dock that steps aside. */
 
 /* Examples are marked wherever they are met, in the quiet mono of a label. Never green: green means capturing. */
-.ex-tag { font: 500 9.5px/1 var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .07em; color: var(--ink2); padding: 4px 6px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--edge); white-space: nowrap; flex: none; }
+.ex-tag { font: 500 12px/1 var(--sans); font-style: normal; text-transform: none; letter-spacing: 0; color: var(--ink2); padding: 4px 6px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--edge); white-space: nowrap; flex: none; }
 .crumb h1 .ex-tag { align-self: center; margin-left: 6px; letter-spacing: .07em; }
 .chan-card .ex-tag { opacity: 1; align-self: flex-start; margin-bottom: 5px; } .chan-card:hover .ex-tag { color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
 .chan-card.ex { border-style: dashed; border-color: var(--ink3); } .chan-card.ex:hover { border-style: solid; border-color: var(--ink); }

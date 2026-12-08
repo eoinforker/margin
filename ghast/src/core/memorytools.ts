@@ -13,7 +13,7 @@ import { Room } from './rooms';
 import { decisionLog, directionsText, logMarkdown } from './directions';
 import { Entry, ProjectMeta, displayTitle } from './types';
 import {
-  Memory, buildMemory, checkAgainst, checkMarkdown, citeOf, citeText, citedIn, decisionsAbout, memoryMarkdown, principlesAbout, rejectedAbout, wordsOf,
+  Check, Memory, buildMemory, checkAgainst, checkMarkdown, citeOf, citeText, citedIn, decisionsAbout, memoryMarkdown, principlesAbout, rejectedAbout, wordsOf,
 } from './memory';
 
 /** Where the agent server on a computer writes down what agents read, beside the archive's own files. The app shows it on the Memory page. */
@@ -27,7 +27,11 @@ export interface MemorySource {
   /** The projects the grant names, or null for all of them. Said to the agent, so it knows what it cannot see. */
   allowed: string[] | null;
 }
-export interface ToolAnswer { text: string; cited: string[]; project: string | null; isError?: boolean }
+export interface ToolAnswer {
+  text: string; cited: string[]; project: string | null; isError?: boolean;
+  /** check_against_memory's verdicts as data: each with its reason, the blocks that say so and how sure it is. */
+  check?: Check;
+}
 
 const PROJECT = { type: 'string', description: 'A project’s name. Leave out for the whole archive the grant allows.' };
 export const MEMORY_TOOLS = [
@@ -38,7 +42,7 @@ export const MEMORY_TOOLS = [
   { name: 'why_was', description: 'Why something is the way it is: give a block’s id (or the first 8 characters of it, as cited) or a topic, and get the designer’s own reasons, with the blocks they are in.', inputSchema: { type: 'object', properties: { what: { type: 'string', description: 'A block id, or words like "the dark rail" or "why no stars".' }, project: PROJECT }, required: ['what'], additionalProperties: false } },
   { name: 'list_directions', description: 'The directions (named branches) the designer took in a project: which are open, which was chosen and which were abandoned as dead ends, each with the designer’s reason in quotes. Do not bring back an abandoned direction without asking.', inputSchema: { type: 'object', properties: { project: PROJECT }, additionalProperties: false } },
   { name: 'get_decision_log', description: 'A project’s decision log: every decision, direction chosen and dead end, in order, each with the designer’s own reason in quotes and the blocks that are its evidence. Read it to know why the design is the way it is before changing it.', inputSchema: { type: 'object', properties: { project: { type: 'string', description: 'A project’s name.' } }, required: ['project'], additionalProperties: false } },
-  { name: 'check_against_memory', description: 'Check a proposed design against the designer’s memory before building it: which principles it keeps, which it breaks, and which dead ends it walks back into, each with the blocks that say so. It matches words, so read the cited blocks before deciding.', inputSchema: { type: 'object', properties: { description: { type: 'string', description: 'The proposed design in a few sentences.' }, project: PROJECT }, required: ['description'], additionalProperties: false } },
+  { name: 'check_against_memory', description: 'Check a proposed design against the designer’s memory before building it: which principles it keeps, which it goes against, and which dead ends it walks back into, each with its reason, the blocks that say so and how sure the reading is (high, medium or low). It reads the design ideas a proposal names (scores and ratings, speed, notifications, folders…), not the words it shares, so “add star ratings” meets a decision against stars and “add a toggle” meets nothing for the word “add”. Read the cited blocks before deciding.', inputSchema: { type: 'object', properties: { description: { type: 'string', description: 'The proposed design in a few sentences.' }, project: PROJECT }, required: ['description'], additionalProperties: false } },
 ];
 export const MEMORY_TOOL_NAMES = new Set(MEMORY_TOOLS.map(t => t.name));
 
@@ -121,7 +125,7 @@ export function callMemoryTool(name: string, args: any, src: MemorySource): Tool
       const description = String(a.description ?? '').trim().slice(0, 4000);
       if (!description) throw new Error('Describe the proposed design in a few sentences.');
       const c = checkAgainst(m, description);
-      return { text: checkMarkdown(c, description), cited: [...new Set([...c.keeps, ...c.breaks].flatMap(v => v.cites.map(x => x.id)))], project };
+      return { text: checkMarkdown(c, description), cited: [...new Set([...c.keeps, ...c.breaks].flatMap(v => v.cites.map(x => x.id)))], project, check: c };
     }
   }
   throw new Error(`Unknown tool: ${name}`);

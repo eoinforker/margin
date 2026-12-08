@@ -31,7 +31,7 @@
 .mem-p-acts { display: flex; gap: 2px; flex: none; }
 .mem-p-acts .btn { padding: 4px 9px; font-size: 12px; }
 .mem-p-acts .btn.on { color: var(--g-deep); font-weight: 500; }
-.mem-basis { font: 10.5px/1.5 var(--mono); color: var(--ink3); text-transform: uppercase; letter-spacing: .05em; }
+.mem-basis { font: 10.5px/1.5 var(--mono); color: var(--ink3); text-transform: none; letter-spacing: 0; }
 .mem-link { font: inherit; color: var(--ink2); text-decoration: underline; text-underline-offset: 2px; text-transform: none; letter-spacing: 0; }
 .mem-link:hover { color: var(--ink); }
 
@@ -58,9 +58,9 @@
 .mem-rows > li > div { display: grid; gap: 4px; min-width: 0; }
 .mem-rows.type > li { grid-template-columns: 160px minmax(0, 1fr); }
 .mem-title { text-align: left; font-weight: 500; font-size: 14px; } .mem-title:hover { text-decoration: underline; text-underline-offset: 2px; }
-.mem-kind { font: 10.5px var(--mono); color: var(--ink3); text-transform: uppercase; letter-spacing: .05em; }
-.mem-alt { display: flex; gap: 8px; align-items: baseline; } .mem-alt b { font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--ink3); flex: none; }
-.mem-tag.pivot { font: normal 500 10px var(--mono); text-transform: uppercase; letter-spacing: .06em; background: var(--mark); color: var(--mark-ink); padding: 2px 6px; border-radius: 4px; justify-self: start; }
+.mem-kind { font: 10.5px var(--mono); color: var(--ink3); text-transform: none; letter-spacing: 0; }
+.mem-alt { display: flex; gap: 8px; align-items: baseline; } .mem-alt b { font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); flex: none; }
+.mem-tag.pivot { font: normal 500 10px var(--mono); text-transform: none; letter-spacing: 0; background: var(--mark); color: var(--mark-ink); padding: 2px 6px; border-radius: 4px; justify-self: start; }
 .mem-host { font: 11px var(--mono); color: var(--ink3); }
 .mem-face { font-weight: 500; }
 .mem-rows .mem-cites { border-top: 0; padding-top: 0; }
@@ -84,7 +84,7 @@
 .mem-sub { font: 600 13.5px var(--sans); margin: 26px 0 8px; display: flex; gap: 10px; align-items: baseline; }
 .mem-sub .mem-link { font-weight: 400; font-size: 12px; }
 .mem-log { width: 100%; border-collapse: collapse; font-size: 13px; }
-.mem-log th { text-align: left; font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--ink3); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--edge); }
+.mem-log th { text-align: left; font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--edge); }
 .mem-log td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .mem-log td small { display: block; color: var(--ink3); font-size: 11.5px; }
 .mem-log td small.no { color: var(--danger); }

@@ -9,7 +9,7 @@
 .said-here { box-sizing: border-box; width: 100%; min-width: 0; border: 0; resize: vertical; outline: none; background: var(--fill2); border-radius: var(--r-l); padding: 10px 12px; font: italic 400 17px/1.4 var(--serif); color: var(--ink); }
 .said-here::placeholder { font-style: normal; font-family: var(--sans); font-size: 14px; color: var(--ink3); }
 .said-here:focus { box-shadow: inset 0 0 0 1.5px var(--g-deep); }
-.dl-when, .dir-state, .dir-meta { font: 400 10.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); }
+.dl-when, .dir-state, .dir-meta { font: 400 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); }
 .dl-when b { font-weight: 500; color: var(--ink2); }
 
 /* The line over a project's blocks. */
@@ -18,7 +18,7 @@
 .dir-bar.on .dir-branch { background: var(--garden); color: #fff; }
 .dir-now { font-size: 13px; color: var(--ink2); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .dir-now b { font: 500 16px/1.2 var(--display); color: var(--ink); letter-spacing: -.01em; overflow-wrap: anywhere; }
-.dir-now em { font: 400 10.5px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); }
+.dir-now em { font: 400 12px var(--sans); font-style: normal; text-transform: none; letter-spacing: 0; color: var(--ink3); }
 .dir-bar .dir-acts { display: flex; gap: 2px; margin-left: auto; }
 .pop.dir-pop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; width: 320px; max-width: calc(100vw - 40px); padding: 6px; display: grid; gap: 2px; }
 .dir-pop .pop-row em { margin-left: auto; font: 10.5px var(--mono); color: var(--ink3); font-style: normal; }
@@ -112,7 +112,7 @@
 .ds-shared { margin-top: 22px; display: grid; gap: 10px; }
 
 /* On the block's page: a why kept with it is a commit. */
-.f-kept { display: block; margin: 2px 0 4px; line-height: 1.6; font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--g-deep); }
+.f-kept { display: block; margin: 2px 0 4px; line-height: 1.6; font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--g-deep); }
 .f-kept svg { vertical-align: -2px; margin-right: 6px; }
 .f-kept time { color: var(--ink3); font-weight: 400; white-space: nowrap; }
 .evo-list button + h4 { margin-top: 14px; }

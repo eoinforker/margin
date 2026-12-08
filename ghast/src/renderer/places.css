@@ -57,7 +57,7 @@ textarea.c-note.editing { display: block; z-index: 6; min-height: 46px; field-si
 .people-state span { font: 10.5px var(--mono); color: var(--ink3); } .people-state .link { margin-left: 4px; font-size: 12.5px; }
 .room-head .g-note.none { color: var(--ink3); }
 .me-edit { display: grid; gap: 14px; max-width: 600px; margin-top: 8px; } .me-edit label { display: grid; gap: 6px; }
-.me-edit label > span { display: flex; justify-content: space-between; font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink3); } .me-edit em { font-style: normal; }
+.me-edit label > span { display: flex; justify-content: space-between; font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); } .me-edit em { font-style: normal; }
 .me-edit input, .me-edit textarea { border: 0; outline: none; background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border-radius: 10px; padding: 9px 12px; width: 100%; } .me-edit input:focus, .me-edit textarea:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .me-edit input { font: 500 26px/1.15 var(--serif); letter-spacing: -.03em; } .me-edit textarea { font: italic 18px/1.35 var(--serif); resize: none; field-sizing: content; min-height: 72px; }
 .me-edit .row { flex-wrap: wrap; } .me-edit .row span { flex: 1; min-width: 220px; }
@@ -69,7 +69,7 @@ textarea.c-note.editing { display: block; z-index: 6; min-height: 46px; field-si
 .rb-sheet { display: grid; grid-template-columns: minmax(0, 1fr) 350px; align-items: start; }
 .rb-stage { display: grid; place-items: center; min-height: min(56vh, 520px); padding: 8px 40px 40px 0; }
 .rb-stage img { display: block; max-width: 100%; max-height: calc(100vh - 260px); width: auto; height: auto; object-fit: contain; outline: 1px solid var(--line); background: var(--paper); }
-.rb-stage .focus-words { max-height: none; } .rb-stage .focus-words .k { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink3); display: block; margin-bottom: 10px; }
+.rb-stage .focus-words { max-height: none; } .rb-stage .focus-words .k { font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); display: block; margin-bottom: 10px; }
 .focus-side.rb-side { padding-top: 0; padding-right: 0; } .rb-side h2 { font: 600 18px/1.3 var(--sans); letter-spacing: -.015em; }
 .rb-why { display: grid; gap: 4px; margin-top: 10px; } .rb-why .f-label { margin: 0; } .rb-why p { font: italic 19px/1.35 var(--serif); color: var(--ink); } .rb-body { font-size: 13.5px; line-height: 1.5; color: var(--ink2); margin-top: 8px; white-space: pre-wrap; }
 .rb-keep { display: grid; gap: 6px; margin-top: 16px; padding: 12px; border: 1px solid var(--line); } .rb-keep .btn { justify-content: center; height: 34px; } .rb-keep .f-label { margin: 8px 0 0; } .rb-keep p { margin: 6px 0 0; }

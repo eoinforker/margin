@@ -12,6 +12,7 @@
 /* ——— The hero: a project's cover on its front page ——— */
 
 .crumb.cover-band:not(.compact):not(.slim):not(.plain) { min-height: var(--hero-h); margin: 4px 20px 34px; padding: 26px 32px 28px; align-content: end; gap: 10px; }
+.crumb.cover-band:not(.compact):not(.slim):not(.plain) h1 { position: static; }
 .crumb.cover-band:not(.compact):not(.slim):not(.plain) .trail { position: absolute; left: 32px; top: 22px; z-index: 3; }
 .crumb.cover-band:not(.compact):not(.slim):not(.plain) .title { font: 500 clamp(48px, 5.2vw, 80px)/.98 var(--display); letter-spacing: -.03em; text-wrap: balance; }
 .crumb.cover-band:not(.compact):not(.slim):not(.plain) .ex-tag { align-self: flex-start; margin-top: 12px; }

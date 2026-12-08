@@ -6,7 +6,7 @@
 .pr { max-width: 980px; }
 .pr-cover { position: relative; height: 150px; margin: 12px 0 10px; border-radius: var(--r-l); overflow: hidden; box-shadow: var(--sh-2); }
 .pr-cover .cc-art { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
-.pr-label { font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink3); }
+.pr-label { font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); }
 .pr .said { font: italic 16.5px/1.4 var(--serif); color: var(--ink); }
 .pr h3 { font: 500 22px/1.2 var(--display); letter-spacing: -.01em; margin: 44px 0 14px; }
 
@@ -14,7 +14,7 @@
 .pr-dir { display: grid; align-content: start; gap: 8px; padding: 16px 18px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
 .pr-dir b { font: 500 17px/1.25 var(--sans); letter-spacing: -.015em; }
 .pr-dir.is-abandoned b { text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: var(--ink3); }
-.pr-dir small { font: 10.5px/1.5 var(--mono); color: var(--ink3); text-transform: uppercase; letter-spacing: .04em; }
+.pr-dir small { font: 10.5px/1.5 var(--mono); color: var(--ink3); text-transform: none; letter-spacing: 0; }
 .pr-chip { justify-self: start; font: 500 11.5px/1 var(--sans); padding: 5px 9px; border-radius: 999px; background: var(--fill); color: var(--ink2); }
 .pr-chip.is-merged { background: color-mix(in srgb, var(--g-deep) 15%, transparent); color: var(--g-deep); }
 .pr-chip.is-abandoned { background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger); }
@@ -32,7 +32,7 @@
 .pr-step-body { display: grid; gap: 5px; min-width: 0; align-content: start; }
 .pr-step h4 { font: 500 16px/1.3 var(--sans); letter-spacing: -.01em; margin: 0; }
 .pr-step.is-abandoned h4 { text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: var(--ink3); }
-.pr-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; font: 10.5px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--ink3); }
+.pr-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; font: 10.5px/1.5 var(--mono); text-transform: none; letter-spacing: 0; color: var(--ink3); }
 .pr-meta b { font-weight: 500; color: var(--ink2); }
 .pr-flag { font-style: normal; color: #3d3000; background: #ffe270; padding: 0 7px; border-radius: 999px; }
 .pr-shot { width: 168px; height: auto; align-self: start; border-radius: 6px; box-shadow: var(--sh-1); }

@@ -32,7 +32,7 @@ export const CONCEPTS: Concept[] = [
   { id: 'rating', name: 'scores and ratings', terms: ['score', 'scores', 'scoring', 'rating', 'ratings', 'rate it', 'star', 'stars', 'starring', 'starred', 'leaderboard', 'streak', 'streaks', 'points', 'grade', 'grades', 'ranking', 'rank', 'upvote', 'upvotes', 'like count', 'likes', 'xp', 'gamification', 'gamify', 'gamified', 'thumbs up', 'five stars', '5 stars'] },
   { id: 'speed', name: 'speed', valenced: true,
     terms: ['fast', 'faster', 'quick', 'quicker', 'quickly', 'instant', 'instantly', 'immediately', 'right away', 'seconds', 'second or two', 'sec', 'secs', 'under five seconds', 'under 5 seconds', 'less time', 'one click', 'snappy', 'in a second'],
-    opposite: ['slow', 'slower', 'sluggish', 'wait', 'waiting', 'delay', 'lag', 'laggy', 'takes longer', 'longer than', 'too many fields', 'many steps', 'extra step', 'extra steps', 'form', 'forms', 'fields', 'required field', 'required fields', 'confirmation step', 'confirm dialog'] },
+    opposite: ['slow', 'slower', 'sluggish', 'wait', 'waiting', 'delay', 'lag', 'laggy', 'takes longer', 'longer than', 'too many fields', 'many steps', 'extra step', 'extra steps', 'more steps', 'more fields', 'extra fields', 'many fields', 'ten fields', '5 fields', 'five fields', 'required field', 'required fields', 'required form', 'form to fill', 'forms to fill', 'fill in a form', 'fill out a form', 'confirmation step', 'confirm dialog', 'before each capture'] },
   { id: 'quiet', name: 'quiet, calm design', valenced: true,
     terms: ['quiet', 'quieter', 'calm', 'calmer', 'subtle', 'restrained', 'restraint', 'understated', 'muted', 'minimal', 'out of the way', 'easy to ignore', 'stays light', 'paper and ink', 'paper + ink'],
     opposite: ['loud', 'louder', 'noisy', 'noise', 'flashy', 'shouty', 'shouting', 'begging', 'spam', 'spammy', 'busy', 'cluttered', 'clutter', 'heavy', 'heavy-handed', 'heavyhanded', 'garish', 'decoration', 'decorative', 'extra styling', 'ornament', 'ornamental', 'too strong', 'glitter', 'confetti', 'neon'] },
@@ -149,7 +149,14 @@ const NOT_IDEAS = ['quiet stretch', 'quiet ones', 'busy days', 'quiet days', 'fi
 
 export type Mode = 'why' | 'proposal';
 /** One idea named in a text: which, which way (+1 for, -1 against), and the words it was named with. */
-export interface Mention { concept: string; stance: 1 | -1; said: string; judged: boolean; at: number }
+export interface Mention {
+  concept: string; stance: 1 | -1; said: string;
+  /** A word said which way, rather than the idea's own lean. */
+  judged: boolean;
+  at: number;
+  /** Said as "only X" or "just X": what is turned down is having nothing else, not X. */
+  only?: boolean;
+}
 
 /**
  * The ideas a text names and which way it leans on each. In a why ('why'), a word that says nothing either way
@@ -166,6 +173,11 @@ export function mentions(text: string, mode: Mode = 'why'): Mention[] {
     if (!fits.length) { i++; continue; }
     // The longest phrase wins; where two ideas share it ("you chose"), it names both.
     const n = fits[0].words.length, first = toks[i], last = toks[i + n - 1];
+    const prev = i > 0 && toks[i - 1].clause === first.clause ? toks[i - 1].w : '';
+    const lead = toks.slice(Math.max(0, i - 3), i).filter(t => t.clause === first.clause).map(t => t.w).filter(w => !['a', 'an', 'the'].includes(w));
+    const only = ['only', 'just'].includes(lead[lead.length - 1] ?? '');
+    // "gets complicated fast" is about how soon, not speed.
+    if (n === 1 && /^(fast|quick|quickly)$/.test(first.w) && /(ed|ex|y|ing)$/.test(prev) && prev !== 'really') { i++; continue; }
     // What the person said of these words: +1 for them, -1 against, 0 nothing.
     let j = 0;
     const before = toks.slice(Math.max(0, i - 3), i).filter(t => t.clause === first.clause).map(t => t.w);
@@ -195,7 +207,7 @@ export function mentions(text: string, mode: Mode = 'why'): Mention[] {
         if (mode === 'proposal') k = 1;
         else if (c.valenced && !range && !mixed) k = hit.good ? 1 : -1;
       }
-      if (k && !out.some(m => m.concept === c.id && m.said === text.slice(first.at, last.end) && m.at === first.at)) out.push({ concept: c.id, stance: (k * (hit.good ? 1 : -1)) as 1 | -1, said: text.slice(first.at, last.end), judged: j !== 0, at: first.at });
+      if (k && !out.some(m => m.concept === c.id && m.said === text.slice(first.at, last.end) && m.at === first.at)) out.push({ concept: c.id, stance: (k * (hit.good ? 1 : -1)) as 1 | -1, said: text.slice(first.at, last.end), judged: j !== 0, at: first.at, ...(only ? { only: true } : {}) });
     }
     i += n;
   }

@@ -213,7 +213,7 @@ export function createMemory(d: MemoryDeps) {
       if (m !== 'GET' && !(a === 'check' && m === 'POST')) return fail(405, 'The memory is read-only.');
       const t = await agent(req);
       const q = (k: string) => url.searchParams.get(k) ?? '';
-      const tool = (name: string, args: Record<string, unknown>) => (src: MemorySource) => { const r = callMemoryTool(name, args, src); return { body: { project: r.project, text: r.text, blocks: r.cited }, cited: r.cited }; };
+      const tool = (name: string, args: Record<string, unknown>) => (src: MemorySource) => { const r = callMemoryTool(name, args, src); return { body: { project: r.project, text: r.text, blocks: r.cited, ...(r.check ? { check: r.check } : {}) }, cited: r.cited }; };
       if (!a) return read(t, 'memory', q('project'), (src, project) => { const mem = memoryFor(src, project); return { body: { memory: shown(mem), text: memoryMarkdown(mem), allowed: src.allowed ?? '*' }, cited: citedIn(mem) }; });
       if (a === 'principles' && !b) return read(t, 'principles', q('project'), tool('get_principles', { project: q('project'), topic: q('topic') }));
       if (a === 'decisions' && !b) return read(t, 'decisions', q('project'), tool('get_decisions', { project: q('project'), topic: q('topic') }));

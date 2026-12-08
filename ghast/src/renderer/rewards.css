@@ -19,7 +19,7 @@
 
 /* The plain facts: a ruled row of figures, set like a statement. No one's count of followers is among them. */
 .pf-facts { display: flex; flex-wrap: wrap; margin: 0; max-width: 980px; border-top: 1px solid var(--edge); }
-.pf-facts > div { flex: 1 1 120px; min-width: 0; padding: 11px 18px 13px 0; display: grid; gap: 7px; } .pf-facts dt { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink3); }
+.pf-facts > div { flex: 1 1 120px; min-width: 0; padding: 11px 18px 13px 0; display: grid; gap: 7px; } .pf-facts dt { font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink3); }
 .pf-facts dd { margin: 0; font: 500 17px/1.2 var(--sans); letter-spacing: -.015em; font-feature-settings: "tnum"; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-note { margin: 6px 0 0; max-width: 70ch; }
 
