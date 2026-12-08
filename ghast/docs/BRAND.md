@@ -382,6 +382,41 @@ it (`src/renderer/chrome.css`, `src/main/main.ts`).
   more contrast asked for, hairlines and quiet text come up.
 - `scripts/audit.cjs` walks the app and fails on any of these.
 
+## When it is handled roughly
+
+Found by using the app the way an impatient person would. Each is held
+by a test (`test/hostile.test.ts`, and the "handled roughly" step in
+`test/e2e.cjs`).
+
+- **Any length of words stays in its place.** A title, a note, a room's
+  name or a question of any length wraps inside its card, broken wherever
+  it must be, or is cut to a few lines with the whole of it one click
+  away. Nothing runs off the page or makes it scroll sideways.
+- **A name is refused in words, where it is typed.** A project can't start
+  with @ (that is where the rooms are kept) or be a word every object
+  answers to. The first run, the switcher and the project's sheet say so
+  beside the field or in the toast; the palette simply doesn't offer it.
+  A name already taken is said to be taken.
+- **Words that are no address are not kept as a link.** The field keeps
+  what was typed and the toast says a note will take plain words.
+- **What is on screen follows what happened to it.** A project renamed
+  while open keeps its page; one deleted while open lands in the library;
+  a sheet about a room goes with the room.
+- **Capture mode opens once**, however often it is asked for. Backed out
+  of from the window, the window comes back: it had only stepped aside.
+- **A recording is not interrupted.** While one runs the island is its
+  stop button: no card, toast or nudge takes its place, and asking for a
+  capture ends the recording and keeps the film.
+- **Words typed are kept.** A why half-written in the island when the next
+  capture arrives stays with the capture it was about. Escape is how to
+  say it isn't wanted.
+- **Nothing public is left behind.** Closing a public room takes its page
+  down first, and says so in the question; if that can't be done, the room
+  stays.
+- **If drawing the window fails, the window says so**: the sleeping ghost,
+  one plain sentence, what went wrong in mono, and one button that opens
+  it again. Never a blank window.
+
 ## References
 
 Patterns studied, not copied. No assets from these are used.
