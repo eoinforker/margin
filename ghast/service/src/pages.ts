@@ -9,6 +9,7 @@ import { coverOf } from '../../src/core/cover';
 import { keepsakeSVG } from '../../src/core/keepsakeart';
 import { KEEPSAKES, KeepsakeKind } from '../../src/core/rewards';
 import type { BlockView, KeptBlock, Profile, PublicBlock, PublicRoom } from './app';
+import { WORK_CSS, workSection } from './process';
 
 /** What a page needs to know about where it is served. */
 export interface Site {
@@ -23,7 +24,7 @@ export interface Site {
   /** Who is reading, when they are signed in on the web: then a page carries its two forms (follow, keep), each with the value that proves it came from here. */
   me?: { handle: string; csrf: string };
 }
-interface Head {
+export interface Head {
   title: string; desc: string;
   /** The page's one true address, without a query. Left out for pages that shouldn't be indexed. */
   path?: string;
@@ -37,24 +38,26 @@ interface Head {
   foot?: string;
   /** Where in the app this page is: 'room/handle/slug' or 'person/handle'. */
   open?: string;
+  /** Styles only this page needs, after the shared ones. */
+  css?: string;
 }
 
 export const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const enc = encodeURIComponent;
-const day = (iso: string) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
-const cut = (s: string, n: number) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+export const day = (iso: string) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
+export const cut = (s: string, n: number) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 export const roomPath = (r: { handle: string; slug: string }) => `/${enc(r.handle)}/${enc(r.slug)}`;
 export const blockPath = (r: { handle: string; slug: string }, id: string) => `${roomPath(r)}/${enc(id)}`;
 
 // The ghost, as in ghast/src/renderer/ghost.tsx: one silhouette, two eyes.
 const BODY = 'M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z';
-const mark = (size: number) => `<svg class="mark" width="${size}" height="${size}" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${BODY}M46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg>`;
+export const mark = (size: number) => `<svg class="mark" width="${size}" height="${size}" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${BODY}M46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg>`;
 // Asleep, eyes shut, a small z: the one mood it has on an empty page.
-const SLEEPY = `<svg class="ghost" width="120" height="120" viewBox="-4 -8 128 128" aria-hidden="true"><path d="${BODY}" fill="currentColor"/><g fill="none" stroke="var(--paper)" stroke-width="5.5" stroke-linecap="round"><path d="M38 55h16"/><path d="M66 55h16"/></g><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg>`;
+export const SLEEPY = `<svg class="ghost" width="120" height="120" viewBox="-4 -8 128 128" aria-hidden="true"><path d="${BODY}" fill="currentColor"/><g fill="none" stroke="var(--paper)" stroke-width="5.5" stroke-linecap="round"><path d="M38 55h16"/><path d="M66 55h16"/></g><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 14h9l-9 10h9" stroke-width="2.5"/><path d="M113 0h6l-6 7h6" stroke-width="2"/></g></svg>`;
 const ARROW = (d: 'l' | 'r') => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d === 'l' ? 'M13 8H3m4-4L3 8l4 4' : 'M3 8h10M9 4l4 4-4 4'}"/></svg>`;
 
-const FONTS = `
+export const FONTS = `
 @font-face{font-family:"Geist";src:url("/fonts/geist-400.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Geist";src:url("/fonts/geist-500.woff2") format("woff2");font-weight:500 600;font-display:swap}
 @font-face{font-family:"Geist Mono";src:url("/fonts/geist-mono-400.woff2") format("woff2");font-weight:400 500;font-display:swap}
@@ -165,7 +168,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--g-deep);outline-
 @media print{.nav,.foot-panel,.step,.turn{display:none}}
 `;
 
-function page(s: Site, h: Head, inner: string): string {
+export function page(s: Site, h: Head, inner: string): string {
   const abs = (p: string) => s.origin + p;
   const img = h.image ?? (s.card ? { src: '/og.png', w: 1200, h: 630, alt: 'Ghast. Keep the work. Remember why.' } : undefined);
   const title = cut(h.title, 110), desc = cut(h.desc, 200);
@@ -201,7 +204,7 @@ ${img.w && img.h ? `<meta property="og:image:width" content="${img.w}">\n<meta p
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 ${h.feed ? `<link rel="alternate" type="application/rss+xml" title="${esc(h.feed.title)}" href="${esc(abs(h.feed.base))}.xml">
-<link rel="alternate" type="application/feed+json" title="${esc(h.feed.title)}" href="${esc(abs(h.feed.base))}.json">\n` : ''}${s.icon ? '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n' : ''}<style>${s.fonts ? FONTS : ''}${CSS}</style>
+<link rel="alternate" type="application/feed+json" title="${esc(h.feed.title)}" href="${esc(abs(h.feed.base))}.json">\n` : ''}${s.icon ? '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n' : ''}<style>${s.fonts ? FONTS : ''}${CSS}${h.css ?? ''}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
@@ -238,7 +241,7 @@ ${inner}
 }
 
 /** A block's picture, or for a block of words, the words on a ruled square. Captures keep square corners. */
-const thumb = (b: Pick<PublicBlock, 'file' | 'title' | 'kind' | 'body' | 'link' | 'w' | 'h'>, lazy = true, most = 400) => b.file
+export const thumb = (b: Pick<PublicBlock, 'file' | 'title' | 'kind' | 'body' | 'link' | 'w' | 'h'>, lazy = true, most = 400) => b.file
   ? `<img src="/files/${esc(b.file)}" alt="${esc(b.title)}"${b.w && b.h ? ` width="${b.w}" height="${b.h}"` : ''}${lazy ? ' loading="lazy" decoding="async"' : ''}>`
   : `<span class="text"><span class="label">${esc(b.kind)}</span>${esc((b.body || b.link || b.title).slice(0, most))}</span>`;
 const host = (link: string) => link.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
@@ -248,11 +251,11 @@ const outside = (link: string) => /^https?:\/\//i.test(link);
  * A room's cover, as the app draws it (src/core/cover.ts): a mesh in the theme its address falls to, so the same room
  * has the same colours in the app's People and here. `words` is where words start on it, as a fraction of its height.
  */
-const coverFor = (r: { handle: string; slug: string }, words = 1) => coverOf({ seed: `${r.handle}/${r.slug}`, words });
-const coverAttr = (c: ReturnType<typeof coverOf>) => `style="${esc(`background:${c.css};--on:${c.ink}`)}"`;
-const prints = (files: string[]) => files.slice(0, 3).map((f, i) => `<img class="p${i}" src="/files/${esc(f)}" alt="" loading="lazy" decoding="async">`).join('');
+export const coverFor = (r: { handle: string; slug: string }, words = 1) => coverOf({ seed: `${r.handle}/${r.slug}`, words });
+export const coverAttr = (c: ReturnType<typeof coverOf>) => `style="${esc(`background:${c.css};--on:${c.ink}`)}"`;
+export const prints = (files: string[]) => files.slice(0, 3).map((f, i) => `<img class="p${i}" src="/files/${esc(f)}" alt="" loading="lazy" decoding="async">`).join('');
 const chan = (r: PublicRoom, withOwner: boolean) => `<a class="cover-card" href="${roomPath(r)}"><span class="art n${Math.min(3, r.covers.length)}" ${coverAttr(coverFor(r))} aria-hidden="true">${prints(r.covers)}</span><span class="body"><b>${esc(r.title)}</b><span>${withOwner ? `${esc(r.name)} · ` : ''}${count(r.count, 'block')}</span></span></a>`;
-const empty = (text: string) => `<div class="none"><span class="scene" aria-hidden="true">${SLEEPY}</span><p>${text}</p></div>`;
+export const empty = (text: string) => `<div class="none"><span class="scene" aria-hidden="true">${SLEEPY}</span><p>${text}</p></div>`;
 // Lists come a page at a time; the link carries the marker for the next one.
 const older = (next?: string) => next ? `<p class="older"><a class="pill" href="?cursor=${esc(enc(next))}">Older rooms</a></p>` : '';
 
@@ -284,9 +287,10 @@ export function profilePage(s: Site, p: Profile, paged = false, kept?: KeptBlock
   }).join('\n');
   const tabs = `<nav class="tabs" aria-label="${esc(p.name)}"><a href="${path}"${kept ? '' : ' aria-current="page"'}>Rooms</a><a href="${path}?show=kept"${kept ? ' aria-current="page"' : ''} rel="nofollow">Kept</a></nav>`;
   return page(s, { title: `${p.name} (@${p.handle}) · Ghast`, desc: p.bio || `${count(p.roomCount, 'public room')} kept by ${p.name} with Ghast.`, path, type: 'profile', noindex: paged || !!kept, feed: { base: `${path}/feed`, title: `${p.name} on Ghast` },
-    image: cover ? { src: `/files/${cover.covers[0]}`, alt: `${cover.title}, a room by ${p.name}` } : undefined, open: `person/${p.handle}` },
+    image: cover ? { src: `/files/${cover.covers[0]}`, alt: `${cover.title}, a room by ${p.name}` } : undefined, open: `person/${p.handle}`, ...(p.work?.length ? { css: WORK_CSS } : {}) },
     `<div class="top"><div class="pcover" ${coverAttr(coverOf({ seed: `@${p.handle}`, words: 1 }))} aria-hidden="true"></div><div class="who">${avatarSVG(p.handle, f ? f.kept : p.open.blocks, 112)}<div><span class="label">@${esc(p.handle)}</span><h1>${esc(p.name)}</h1>${p.bio ? `<p class="words">${esc(p.bio)}</p>` : ''}${from ? `<p class="from">${from}</p>` : ''}${followForm(s, p, kept ? `${path}?show=kept` : path)}</div></div>
 <div class="facts">${facts.join('')}</div>${shelf}</div>
+${kept ? '' : workSection(p.handle, p.work ?? [])}
 ${tabs}
 ${kept ? (kept.length ? `<div class="grid">${blocks}</div>` : empty('Nothing kept from anyone else is public here.')) : p.rooms.length ? `<div class="chans">${p.rooms.map(r => chan(r, false)).join('\n')}</div>${older(p.next)}` : empty('No public rooms yet.')}`);
 }
@@ -295,7 +299,7 @@ ${kept ? (kept.length ? `<div class="grid">${blocks}</div>` : empty('Nothing kep
 const followForm = (s: Site, p: Profile, back: string) => !s.me || s.me.handle === p.handle ? '' : `<div class="acts"><form method="post" action="/web/follow"><input type="hidden" name="csrf" value="${esc(s.me.csrf)}"><input type="hidden" name="handle" value="${esc(p.handle)}"><input type="hidden" name="on" value="${p.followed ? '0' : '1'}"><input type="hidden" name="back" value="${esc(back)}"><button class="pill${p.followed ? '' : ' ink'}">${p.followed ? 'Following' : 'Follow'}</button></form></div>`;
 
 /** A room's cover across the top of its page, its name set large on it and its latest pictures laid to one side. */
-const hero = (r: { handle: string; slug: string }, words: string, files: string[]) => `<header class="hero" ${coverAttr(coverFor(r, .4))}>${files.length ? `<span class="prints" aria-hidden="true">${prints(files)}</span>` : ''}<div>${words}</div></header>`;
+export const hero = (r: { handle: string; slug: string }, words: string, files: string[]) => `<header class="hero" ${coverAttr(coverFor(r, .4))}>${files.length ? `<span class="prints" aria-hidden="true">${prints(files)}</span>` : ''}<div>${words}</div></header>`;
 
 export function roomPage(s: Site, r: PublicRoom): string {
   const path = roomPath(r), list = r.blocks ?? [], cover = list.find(b => b.file);

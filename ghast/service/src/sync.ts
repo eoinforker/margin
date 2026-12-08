@@ -94,6 +94,8 @@ export interface SyncDeps {
   read(req: Request, most: number, message: string): Promise<Uint8Array>;
   body<T = any>(req: Request): Promise<T>;
   iso(): string; id(): string; sha256(data: ArrayBuffer | string): Promise<string>; size(bytes: number): string;
+  /** Told the records a push wrote, as they now are, after they are written: the process record attests them. What it does can't undo the push. */
+  wrote?(user: { id: string; handle: string }, records: { kind: string; id: string; fields: Record<string, unknown> }[]): Promise<unknown>;
 }
 
 /** What a file is, for a browser to show it: one of the pictures and films Ghast keeps, read from its first bytes. Anything else is only ever bytes. */
@@ -127,7 +129,8 @@ export function createSync(d: SyncDeps) {
   const used = async (user: string) => (await one<{ n: number }>(`SELECT (SELECT COALESCE(SUM(size), 0) FROM sync_records WHERE user_id = ?) + (SELECT COALESCE(SUM(size), 0) FROM sync_blobs WHERE user_id = ? AND dead_at IS NULL) AS n`, user, user))!.n;
   const full = (limit: number) => fail(413, `Your account holds ${d.size(limit)} and is full. Nothing is lost: everything stays on your computer, and sending picks up when there is room.`, { full: true, limit });
 
-  async function push(user: string, p: any): Promise<Response> {
+  async function push(who: { id: string; handle: string }, p: any): Promise<Response> {
+    const user = who.id, written: { kind: string; id: string; fields: Record<string, unknown> }[] = [];
     const all: unknown[] = Array.isArray(p.records) ? p.records : [];
     if (all.length > PUSH_MOST) fail(413, `Send at most ${PUSH_MOST} records at once.`);
     const refused: { kind?: string; id?: string; why: string }[] = [];
@@ -166,6 +169,7 @@ export function createSync(d: SyncDeps) {
           : db.prepare('INSERT INTO sync_records (user_id, kind, id, project, seq, gone, size, data, writer, updated_at) VALUES (?, ?, ?, ?, (SELECT seq FROM sync_state WHERE user_id = ?), ?, ?, ?, ?, ?) ON CONFLICT (user_id, kind, id) DO NOTHING')
             .bind(user, r.kind, r.id, project, user, gone ? 1 : 0, data.length, data, writer, at));
         wrote.push(r);
+        if (!gone && r.kind === 'entry') written.push({ kind: r.kind, id: r.id, fields: rec.fields });
       }
       if (!writes.length) { pending = []; break; }
       if (grow > 0) { quota ??= await used(user); if (quota + grow > d.maxBytes) full(d.maxBytes); quota += grow; }
@@ -175,6 +179,7 @@ export function createSync(d: SyncDeps) {
       applied += done.size;
       pending = wrote.filter(r => !done.has(`${r.kind}\n${r.id}`));
     }
+    if (d.wrote && written.length) await d.wrote(who, written).catch(() => {});
     if (pending.length) fail(409, 'Another computer was writing the same things. Try again.', { retry: true });
     const seq = (await one<{ seq: number }>('SELECT seq FROM sync_state WHERE user_id = ?', user))?.seq ?? 0;
     return json({ ok: true, seq, applied, refused });
@@ -255,13 +260,13 @@ export function createSync(d: SyncDeps) {
     /** /api/sync/… Every address needs the session token; there is nothing here for anyone else. */
     async api(req: Request, parts: string[], url: URL): Promise<Response> {
       const m = req.method, [a, b, c] = parts;
-      const user = (await d.need(req)).id;
+      const who = await d.need(req), user = who.id;
       if (!USER.test(user)) fail(403, 'This account can’t keep an archive here.');
       if (!a && m === 'GET') {
         const n = await one<{ seq: number | null; records: number }>('SELECT (SELECT seq FROM sync_state WHERE user_id = ?) AS seq, (SELECT COUNT(*) FROM sync_records WHERE user_id = ? AND gone = 0) AS records', user, user);
         return json({ ok: true, seq: n?.seq ?? 0, records: n?.records ?? 0, bytes: await used(user), limit: d.maxBytes, chunk: CHUNK, blobMax: BLOB_MAX }, 200, PRIVATE);
       }
-      if (a === 'push' && !b && m === 'POST') { await d.hit(req, 'syncUser', user); const p = await d.body(req); if (Math.random() < 0.02) await sweep(4); return push(user, p); }
+      if (a === 'push' && !b && m === 'POST') { await d.hit(req, 'syncUser', user); const p = await d.body(req); if (Math.random() < 0.02) await sweep(4); return push(who, p); }
       if (a === 'pull' && !b && m === 'GET') { await d.hit(req, 'syncUser', user); return pull(user, url); }
       // A whole file in one answer, for a browser's <img> and <video>: the same bytes as the parts, under the kind their
       // first bytes show (never what an upload called itself), kept by that browser alone, and unable to run as a page.

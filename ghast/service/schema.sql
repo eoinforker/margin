@@ -14,7 +14,8 @@ CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
 CREATE TABLE IF NOT EXISTS rooms (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, slug TEXT NOT NULL, title TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL, taken_down_at TEXT, taken_down_reason TEXT NOT NULL DEFAULT '',
-  visibility TEXT NOT NULL DEFAULT 'public', link TEXT NOT NULL DEFAULT '', what TEXT NOT NULL DEFAULT 'room', UNIQUE (user_id, slug)
+  visibility TEXT NOT NULL DEFAULT 'public', link TEXT NOT NULL DEFAULT '', what TEXT NOT NULL DEFAULT 'room',
+  work INTEGER NOT NULL DEFAULT 0, process TEXT NOT NULL DEFAULT '', UNIQUE (user_id, slug)
 );
 CREATE INDEX IF NOT EXISTS rooms_link ON rooms (link);
 CREATE INDEX IF NOT EXISTS rooms_recent ON rooms (updated_at DESC);
@@ -23,10 +24,13 @@ CREATE TABLE IF NOT EXISTS blocks (
   kind TEXT NOT NULL DEFAULT 'capture', body TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', project TEXT NOT NULL DEFAULT '',
   made_at TEXT NOT NULL DEFAULT '', file TEXT NOT NULL DEFAULT '', w INTEGER, h INTEGER,
   via_handle TEXT NOT NULL DEFAULT '', via_slug TEXT NOT NULL DEFAULT '', via_id TEXT NOT NULL DEFAULT '',
+  content TEXT NOT NULL DEFAULT '', picture TEXT NOT NULL DEFAULT '', process TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (room_id, id)
 );
 CREATE INDEX IF NOT EXISTS blocks_via ON blocks (via_handle, via_id);
 CREATE INDEX IF NOT EXISTS blocks_file ON blocks (file);
+CREATE INDEX IF NOT EXISTS blocks_content ON blocks (content);
+CREATE INDEX IF NOT EXISTS blocks_picture ON blocks (picture);
 CREATE TABLE IF NOT EXISTS follows (follower TEXT NOT NULL, followee TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (follower, followee));
 CREATE TABLE IF NOT EXISTS files (hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, type TEXT NOT NULL, size INTEGER NOT NULL, created_at TEXT NOT NULL, blocked_at TEXT);
 CREATE INDEX IF NOT EXISTS files_user ON files (user_id);
@@ -72,5 +76,12 @@ CREATE TABLE IF NOT EXISTS memory_reads (
   what TEXT NOT NULL, project TEXT NOT NULL DEFAULT '', blocks TEXT NOT NULL DEFAULT '[]', status INTEGER NOT NULL DEFAULT 200
 );
 CREATE INDEX IF NOT EXISTS memory_reads_user ON memory_reads (user_id, id);
+CREATE TABLE IF NOT EXISTS attest_log (
+  user_id TEXT NOT NULL, seq INTEGER NOT NULL, hash TEXT NOT NULL, key TEXT NOT NULL, handle TEXT NOT NULL, block TEXT NOT NULL,
+  content TEXT NOT NULL, at TEXT NOT NULL, prev TEXT NOT NULL, sig TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'sync',
+  PRIMARY KEY (user_id, seq)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS attest_content ON attest_log (user_id, content);
+CREATE UNIQUE INDEX IF NOT EXISTS attest_hash ON attest_log (hash);
 CREATE TABLE IF NOT EXISTS _migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL);
-INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql'), ('0003_gone', 'schema.sql'), ('0004_sync', 'schema.sql'), ('0005_profiles', 'schema.sql'), ('0006_memory', 'schema.sql');
+INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql'), ('0003_gone', 'schema.sql'), ('0004_sync', 'schema.sql'), ('0005_profiles', 'schema.sql'), ('0006_memory', 'schema.sql'), ('0007_process', 'schema.sql');

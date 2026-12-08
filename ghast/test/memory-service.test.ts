@@ -240,8 +240,8 @@ describe('service: migration 0006', () => {
     const migrations = readMigrations(path.join(__dirname, '..', 'service', 'migrations'));
     const db = sqliteDB(':memory:', '');
     await migrate(db, migrations.filter(m => m.id < '0006'));
-    expect(await migrate(db, migrations)).toEqual(['0006_memory']);
-    expect(await migrate(db, migrations)).toEqual([]);
+    expect(await migrate(db, migrations.filter(m => m.id < '0007'))).toEqual(['0006_memory']);
+    expect(await migrate(db, migrations.filter(m => m.id < '0007'))).toEqual([]);
     await db.prepare("INSERT INTO memory_tokens (id, user_id, token_hash, name, created_at, expires_at) VALUES ('a', 'u', 'h', 'n', 'x', 'y')").run();
     expect((await db.prepare('SELECT projects FROM memory_tokens').first<any>()).projects).toBe('*');
   });

@@ -13,6 +13,12 @@ import { Site, blockPage, explorePage, gonePage, linkPage, messagePage, notFound
 import { BLOB_MAX, CHUNK, createSync } from './sync';
 import { csrfOf, withWeb } from './web';
 import { createMemory } from './memory';
+import { createAttest, receiptOf as receiptOfRow } from './attest';
+import { Process, ProcessMarks, VerifyView, WorkItem, badgeSVG, embedPage, processJSON, processPage, verifyPage, workItem } from './process';
+import { VERIFY_SCRIPT } from './verifyscript';
+import { ogPNG } from './og';
+import { contentHashes, receiptOut, signerFrom, verifyReceipt, whyText } from '../../src/core/attest';
+import { ProcessBlock, cleanBlockProcess, cleanProjectProcess, trailOf } from '../../src/core/process';
 
 /** The subset of Cloudflare D1 this service uses. */
 export interface Stmt { bind(...values: unknown[]): Stmt; first<T = any>(): Promise<T | null>; all<T = any>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
@@ -38,6 +44,8 @@ export interface Env {
   MAX_ACCOUNT_BYTES?: string; MAX_ROOM_BYTES?: string; MAX_ROOMS?: string;
   /** How much one account's private archive may hold, in bytes. 10 GB unless set. It is there to stop abuse, not to sell space. */
   MAX_ARCHIVE_BYTES?: string;
+  /** The Ed25519 key the process record is signed with: PKCS#8, base64 (a secret). Without it nothing is attested. */
+  ATTEST_KEY?: string;
 }
 
 export interface PublicBlock {
@@ -54,6 +62,8 @@ export interface PublicRoom {
   visibility?: 'public' | 'link'; linkPath?: string;
   /** What was shared: a room, or a whole project. */
   what?: 'room' | 'project';
+  /** A public project whose process its owner chose to show, under Work on their page. */
+  work?: boolean;
 }
 /** As much of a block as a link to it shows. */
 export interface BlockRef { id: string; title: string; kind: string; body: string; file: string; w?: number; h?: number }
@@ -78,6 +88,8 @@ export interface Profile {
   open: { blocks: number; whys: number };
   /** Present only when they chose to show them. */
   facts?: ArchiveFacts; keepsakes?: ShownKeepsake[];
+  /** Public projects whose process they chose to show, newest first. Empty until they choose one. */
+  work: WorkItem[];
 }
 /** A block someone kept from another person, in one of their public rooms. */
 export interface KeptBlock extends PublicBlock { slug: string; room: string }
@@ -111,7 +123,9 @@ export interface Options { now?: () => number; mail?: Mailer; log?: (line: strin
   /** Static files by path, e.g. '/fonts/geist-400.woff2'. Pages only refer to the ones that are here. */
   assets?: Record<string, Asset>;
   /** The web app's built files by path ('/app/index.html'), served at /app. Without it there is no web app here, and the pages don't link to one. */
-  webApp?: (path: string) => Promise<Asset | null> | Asset | null }
+  webApp?: (path: string) => Promise<Asset | null> | Asset | null;
+  /** A key to sign the process record with when ATTEST_KEY is not set: the local server's development key, or a test's. Its document says it is one. */
+  devKey?: string }
 
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 /** What a picture is, read from its first bytes. What the upload calls itself is not believed: this is not a place to park other files. */
@@ -202,6 +216,14 @@ const html = (body: string, status = 200, form = false) => new Response(body, { 
   'content-type': 'text/html; charset=utf-8', vary: 'Cookie', 'cache-control': form ? CACHE.never : status === 200 ? CACHE.page : CACHE.error, 'x-content-type-options': 'nosniff', 'referrer-policy': form ? 'no-referrer' : 'strict-origin-when-cross-origin',
   'content-security-policy': `default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action ${form ? "'self'" : "'none'"}; frame-ancestors 'none'`,
   ...(status === 200 && !form ? {} : { 'x-robots-tag': 'noindex' }),
+} });
+/**
+ * A page made to be put in a frame on someone else's site (a process card in a portfolio): the only page that may be
+ * framed. It runs no scripts, carries no form and acts on nothing, so being framed can trick nobody into anything.
+ */
+const framed = (body: string) => new Response(body, { headers: {
+  'content-type': 'text/html; charset=utf-8', 'cache-control': CACHE.feed, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-robots-tag': 'noindex',
+  'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors *",
 } });
 /** Feeds, the sitemap and robots.txt: text any site may read. */
 const doc = (body: string, type: string, cache: string) => new Response(body, { headers: { 'content-type': `${type}; charset=utf-8`, 'cache-control': cache, 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*' } });
@@ -385,7 +407,20 @@ export function createApp(env: Env, opts: Options = {}) {
     ]);
   }
 
-  const sync = createSync({ db, files: env.FILES, maxBytes: max.archiveBytes, one, many, run, need: req => need(req), hit: (req, name, subject) => hit(req, name, subject), fail, json, read, body, iso: () => iso(), id, sha256, size });
+  // The process record: signed with ATTEST_KEY where it is set, or the key this host was handed for development and tests.
+  const keyText = env.ATTEST_KEY || opts.devKey || '';
+  const signer = keyText ? signerFrom(keyText).catch(e => { log(JSON.stringify({ t: iso(), level: 'error', what: 'attest-key', error: e instanceof Error ? e.message : 'unreadable' })); return null; }) : Promise.resolve(null);
+  const attest = createAttest({ db, one, many, fail, json, need: req => need(req), now: clock, log, signer, dev: !env.ATTEST_KEY && !!opts.devKey });
+  /** What a synced block is, as the record attests it: its id, its picture's hash and its why. */
+  const synced = (r: { id: string; fields: Record<string, unknown> }) => {
+    const f = r.fields as any, files = f._files && typeof f._files === 'object' ? f._files : {};
+    const file = typeof f.imageFile === 'string' && files[f.imageFile] && HASH.test(files[f.imageFile].hash) ? files[f.imageFile].hash as string : '';
+    // A shipped example is nobody's work, and a block kept from someone else is theirs to have attested.
+    return f.example === true || (f.via && typeof f.via === 'object') ? null : { block: r.id, file, why: typeof f.rationale === 'string' ? f.rationale : '' };
+  };
+
+  const sync = createSync({ db, files: env.FILES, maxBytes: max.archiveBytes, one, many, run, need: req => need(req), hit: (req, name, subject) => hit(req, name, subject), fail, json, read, body, iso: () => iso(), id, sha256, size,
+    wrote: (user, records) => attest.note(user, records.flatMap(r => { const c = synced(r); return c ? [c] : []; }), 'sync') });
 
   const memory = createMemory({ db, one, many, run, need: req => need(req), hit: (req, name, subject) => hit(req, name, subject), fail, json, body, now: clock, id, secret, sha256 });
 
@@ -440,7 +475,7 @@ export function createApp(env: Env, opts: Options = {}) {
       WHERE r.user_id = ? AND r.visibility = 'public' AND r.taken_down_at IS NULL`, u.id))!;
     const facts = cleanFacts(parsed(u.facts ?? '')), keepsakes = cleanKeepsakes(parsed(u.keepsakes ?? ''));
     return { handle: u.handle, name: u.name, bio: u.bio, place: u.place ?? '', link: u.link ?? '', joined: u.created_at, ...(own ? { followers: n.followers, following: n.following } : {}), followed, rooms: list.rooms, roomCount: n.rooms, next: list.next,
-      open: { blocks: open.blocks ?? 0, whys: open.whys ?? 0 }, ...(facts ? { facts } : {}), ...(keepsakes ? { keepsakes } : {}) };
+      open: { blocks: open.blocks ?? 0, whys: open.whys ?? 0 }, ...(facts ? { facts } : {}), ...(keepsakes ? { keepsakes } : {}), work: u.suspended_at ? [] : await workOf(u.handle) };
   }
   /** What someone kept from other people, as far as it is public: the blocks in their public rooms that came from someone else. Each once, the newest room first. */
   async function keptBy(handle: string): Promise<KeptBlock[] | null> {
@@ -502,6 +537,51 @@ export function createApp(env: Env, opts: Options = {}) {
       via: b.via_handle ? { handle: b.via_handle, slug: b.via_slug, id: b.via_id } : undefined, connections: b.connections }));
     if (more) r.next = String(rows[rows.length - 1].pos);
     return r;
+  }
+
+  const keyOf = async () => { const k = await attest.signer; return k ? { id: k.id, key: k.publicKey, dev: !env.ATTEST_KEY } : null; };
+  /**
+   * A public project's process, when its owner chose to show it: the trail, the directions, and for each block the
+   * earliest line of its owner's log that names its picture and why (and its picture alone, when that came first).
+   * A block kept from someone else carries no mark here.
+   */
+  async function processOf(handle: string, slug: string): Promise<Process | null> {
+    const { rooms: [r], ids: [rid] } = await roomsOf(['u.handle = ?', 'r.slug = ?', 'r.work = 1', "r.what = 'project'"], [handle, slug], { limit: 1 });
+    if (!r) return null;
+    const meta = await one<{ user_id: string; process: string }>('SELECT user_id, process FROM rooms WHERE id = ?', rid);
+    const rows = await many<any>('SELECT * FROM blocks WHERE room_id = ? ORDER BY pos', rid);
+    const blocks: ProcessBlock[] = rows.map(b => ({ id: b.id, title: b.title, why: b.why, body: b.body, madeAt: b.made_at, file: HASH.test(b.file) ? b.file : '', w: b.w ?? undefined, h: b.h ?? undefined, p: cleanBlockProcess(parsed(b.process)) ?? { kind: 'capture' } }));
+    const trail = trailOf(blocks, cleanProjectProcess(parsed(meta!.process)));
+    const own = rows.filter(b => !b.via_handle), seen = await attest.earliest(meta!.user_id, own.flatMap(b => [b.content, b.picture]));
+    const marks: ProcessMarks = {};
+    for (const b of own) {
+      const why = whyText(b.why) ? seen.get(b.content) : undefined, pic = b.file ? seen.get(b.picture) : undefined;
+      if (why || pic) marks[b.id] = { ...(why ? { why } : {}), ...(pic && (!why || pic.at < why.at) ? { picture: pic } : {}) };
+    }
+    return { room: r, trail, marks, key: await keyOf() };
+  }
+  /** The projects someone shows under Work, newest change first. */
+  async function workOf(handle: string): Promise<WorkItem[]> {
+    const rows = await many<{ slug: string }>("SELECT r.slug FROM rooms r JOIN users u ON u.id = r.user_id WHERE u.handle = ? AND r.work = 1 AND r.what = 'project' AND r.visibility = 'public' AND r.taken_down_at IS NULL ORDER BY r.updated_at DESC LIMIT 24", handle);
+    const out: WorkItem[] = [];
+    for (const { slug } of rows) { const p = await processOf(handle, slug); if (p) out.push(workItem(p)); }
+    return out;
+  }
+  /**
+   * One line of a log, for anyone: only when its picture and why are on a page its account made public with its
+   * process. Any other line, of any account, is not there as far as anyone else may know.
+   */
+  async function receiptView(hash: string): Promise<Omit<VerifyView, 'checks' | 'ok'> | null> {
+    const row = await attest.byHash(hash);
+    if (!row) return null;
+    const b = await one<any>(`SELECT b.id, b.file, b.why, b.title, b.content, r.slug, r.title AS room_title, u.handle, u.name FROM blocks b JOIN rooms r ON r.id = b.room_id JOIN users u ON u.id = r.user_id
+      WHERE r.user_id = ? AND r.work = 1 AND r.what = 'project' AND r.visibility = 'public' AND r.taken_down_at IS NULL AND u.suspended_at IS NULL AND b.via_handle = '' AND (b.content = ? OR b.picture = ?) LIMIT 1`, row.user_id, row.content, row.content);
+    if (!b) return null;
+    return { receipt: receiptOfRow(row), content: { block: b.id, file: HASH.test(b.file) ? b.file : '', why: b.content === row.content ? b.why : '' }, page: { handle: b.handle, slug: b.slug, title: b.room_title, name: b.name, blockTitle: b.title } };
+  }
+  async function checked(v: Omit<VerifyView, 'checks' | 'ok'>): Promise<VerifyView> {
+    const k = await keyOf(), res = k ? await verifyReceipt(v.receipt, k.key, v.content) : { ok: false, checks: [{ name: 'key', ok: false, says: 'This service has no key to check it with.' }] };
+    return { ...v, ...res };
   }
 
   const ref = (b: any): BlockRef => ({ id: b.id, title: b.title, kind: b.kind, body: b.body, file: b.file, w: b.w ?? undefined, h: b.h ?? undefined });
@@ -650,6 +730,14 @@ export function createApp(env: Env, opts: Options = {}) {
       // This service keeps a private archive for whoever signs in, and shares rooms by link as well as publicly.
       sync: true, links: true });
     if (a === 'sync') return sync.api(req, parts.slice(1), url);
+    // The process record. Your own log, whole, with your session; one line, for anyone, only when it is on a public process page.
+    if (a === 'attest' && b === 'log') return attest.api(req, parts.slice(1), url);
+    if (a === 'attest' && b && !c && m === 'GET') {
+      const v = (await receiptView(b)) ?? fail(404, 'There is no public line with that hash.');
+      const k = await keyOf();
+      return json({ receipt: receiptOut(v.receipt), content: v.content, page: { ...v.page, path: `/${v.page.handle}/${v.page.slug}/process` }, key: k }, 200, { 'cache-control': CACHE.page });
+    }
+    if (a === 'process' && b && c && !d && m === 'GET') return json(processJSON((await processOf(b, c)) ?? fail(404, 'That process isn’t public.')), 200, { 'cache-control': CACHE.page });
     if (a === 'memory') return memory.api(req, parts.slice(1), url);
     if (a === 'admin') return admin(req, parts.slice(1), url);
 
@@ -733,7 +821,7 @@ export function createApp(env: Env, opts: Options = {}) {
           db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM email_tokens WHERE user_id = ?').bind(user.id),
           db.prepare('DELETE FROM gone WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM connections WHERE user_id = ? OR by_user = ?').bind(user.id, user.id),
           // The private archive goes with the account: its records now, its files marked and deleted in the sweeps that follow.
-          ...sync.forget(user.id, iso()), ...memory.forget(user.id),
+          ...sync.forget(user.id, iso()), ...memory.forget(user.id), ...attest.forget(user.id),
           // Their pictures belong to nobody now; the sweep deletes the ones no other room uses, now and on later sweeps.
           db.prepare("UPDATE files SET user_id = '' WHERE user_id = ?").bind(user.id), db.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
         ]);
@@ -799,22 +887,32 @@ export function createApp(env: Env, opts: Options = {}) {
       const roomID = existing?.id ?? id(), at = iso();
       // The link is made once and kept while the room stays shared by link, so the address someone was sent keeps working.
       const link = visibility === 'link' ? (existing?.visibility === 'link' && LINK.test(existing.link) ? existing.link : secret()) : '';
+      // Its process (directions, what each block closed) goes on its page only for a public project its owner chose to show under Work.
+      const work = p.work === true && visibility === 'public' && what === 'project';
+      const rows = await Promise.all(list.map(async k => {
+        const bid = clip(k.id, 80) || id(), file = clip(k.file, 64), why = clip(k.why), bp = work ? cleanBlockProcess(k.process) : null;
+        return { k, bid, file, why, ...(await contentHashes({ block: bid, file: HASH.test(file) ? file : '', why })), process: bp ? JSON.stringify(bp) : '' };
+      }));
       await db.batch([
-        db.prepare('INSERT INTO rooms (id, user_id, slug, title, note, created_at, updated_at, visibility, link, what) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET title = excluded.title, note = excluded.note, updated_at = excluded.updated_at, visibility = excluded.visibility, link = excluded.link, what = excluded.what')
-          .bind(roomID, user.id, b, title, clip(p.note), existing?.created_at ?? at, at, visibility, link, what),
+        db.prepare('INSERT INTO rooms (id, user_id, slug, title, note, created_at, updated_at, visibility, link, what, work, process) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET title = excluded.title, note = excluded.note, updated_at = excluded.updated_at, visibility = excluded.visibility, link = excluded.link, what = excluded.what, work = excluded.work, process = excluded.process')
+          .bind(roomID, user.id, b, title, clip(p.note), existing?.created_at ?? at, at, visibility, link, what, work ? 1 : 0, work ? JSON.stringify(cleanProjectProcess(p.process)) : ''),
         db.prepare('DELETE FROM blocks WHERE room_id = ?').bind(roomID),
         // A public room that becomes link-only leaves its public address saying it is gone; public again, the address is good again.
         visibility === 'public' ? db.prepare('DELETE FROM gone WHERE handle = ? AND slug = ?').bind(user.handle, b)
           : existing?.visibility === 'public' ? db.prepare('INSERT OR REPLACE INTO gone (handle, slug, user_id, at) VALUES (?, ?, ?, ?)').bind(user.handle, b, user.id, at) : db.prepare('SELECT 1'),
-        ...list.map((k, i) => db.prepare('INSERT OR REPLACE INTO blocks (room_id, id, pos, title, why, kind, body, link, project, made_at, file, w, h, via_handle, via_slug, via_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-          .bind(roomID, clip(k.id, 80) || id(), i, clip(k.title, 300), clip(k.why), clip(k.kind, 30) || 'capture', clip(k.body), /^https?:\/\//i.test(k.link ?? '') ? clip(k.link, 2000) : '', clip(k.project, 120), clip(k.madeAt, 40),
-            clip(k.file, 64), Number.isFinite(k.w) ? Math.round(k.w) : null, Number.isFinite(k.h) ? Math.round(k.h) : null, clip(k.via?.handle, 40).toLowerCase(), clip(k.via?.slug, 60), clip(k.via?.id, 80))),
+        ...rows.map(({ k, bid, file, why, content, picture, process }, i) => db.prepare('INSERT OR REPLACE INTO blocks (room_id, id, pos, title, why, kind, body, link, project, made_at, file, w, h, via_handle, via_slug, via_id, content, picture, process) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(roomID, bid, i, clip(k.title, 300), why, clip(k.kind, 30) || 'capture', clip(k.body), /^https?:\/\//i.test(k.link ?? '') ? clip(k.link, 2000) : '', clip(k.project, 120), clip(k.madeAt, 40),
+            file, Number.isFinite(k.w) ? Math.round(k.w) : null, Number.isFinite(k.h) ? Math.round(k.h) : null, clip(k.via?.handle, 40).toLowerCase(), clip(k.via?.slug, 60), clip(k.via?.id, 80), content, picture, process)),
       ]);
+      // What is on the page now is in the record from now, if it wasn't already: a block first seen here is dated here.
+      // A block kept from someone else is theirs to have attested, not this account's.
+      await attest.note(user, rows.filter(r => !r.k.via?.handle).map(r => ({ block: r.bid, file: HASH.test(r.file) ? r.file : '', why: r.why })), 'publish').catch(() => 0);
       // A room that is public tells the first owner of each block kept from them, once. A room shared by link tells nobody, and takes back what it had not yet said.
       if (visibility === 'public') await noteConnections(user, roomID, list, at);
       else await run('DELETE FROM connections WHERE room_id = ? AND seen_at IS NULL', roomID);
       // dropped: blocks past the five hundred a public room holds, so the app can say so.
-      return json({ ok: true, handle: user.handle, slug: b, path: link ? `/s/${link}` : `/${user.handle}/${b}`, visibility, count: list.length, ...(all.length > list.length ? { dropped: all.length - list.length } : {}) });
+      return json({ ok: true, handle: user.handle, slug: b, path: link ? `/s/${link}` : `/${user.handle}/${b}`, visibility, count: list.length, ...(all.length > list.length ? { dropped: all.length - list.length } : {}),
+        ...(work ? { work: true, process: `/${user.handle}/${b}/process` } : {}) });
     }
     if (a === 'rooms' && b && m === 'DELETE') {
       const user = await need(req);
@@ -918,6 +1016,19 @@ export function createApp(env: Env, opts: Options = {}) {
     }
     const asset = assets[url.pathname];
     if (asset) return new Response(asset.body as BodyInit, { headers: { 'content-type': asset.type, 'cache-control': parts[0] === 'fonts' ? CACHE.forever : 'public, max-age=86400', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*' } });
+    // The key every mark is signed with, for anyone to check them against.
+    if (parts[0] === '.well-known' && parts[1] === 'ghast-key' && parts.length === 2) {
+      const k = await attest.keyDoc(origin(req));
+      return k ? doc(JSON.stringify(k, null, 2), 'application/json', CACHE.map) : fail(404, 'This service signs nothing.');
+    }
+    // Checking a mark: the page that says how, a line checked here step by step, and the script that does it anywhere.
+    if (parts[0] === 'verify' && parts.length === 2 && parts[1] === 'ghast-verify.mjs') return new Response(VERIFY_SCRIPT, { headers: { 'content-type': 'text/plain; charset=utf-8', 'content-disposition': 'attachment; filename="ghast-verify.mjs"', 'cache-control': CACHE.map, 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*', 'content-security-policy': "default-src 'none'; sandbox" } });
+    if (parts[0] === 'verify' && (parts.length === 2 || (parts.length === 1 && !url.searchParams.has('token')))) {
+      const asked = parts[1] ?? url.searchParams.get('line') ?? '', key = await keyOf();
+      if (!asked) return html(verifyPage(s, key, null), 200, true);
+      const v = await receiptView(asked.trim().toLowerCase());
+      return v ? html(verifyPage(s, key, await checked(v)), 200, true) : html(verifyPage(s, key, null, asked), 404, true);
+    }
     // Opening the link in an email. Only GET confirms, so a HEAD from a link checker doesn't.
     if (parts[0] === 'verify' && parts.length === 1) {
       const ok = m === 'GET' && await verifyEmail(url.searchParams.get('token'));
@@ -944,6 +1055,16 @@ export function createApp(env: Env, opts: Options = {}) {
       return p ? html(profilePage(mine, p, paged, kept ?? undefined), 200, !!me) : missing(parts[0]);
     }
     if (parts.length === 2) { const r = await room(parts[0], parts[1]); return r ? html(roomPage(s, r)) : missing(parts[0], parts[1]); }
+    // A project's process, and what carries it elsewhere: a card to embed, a badge, the picture its link unfurls as.
+    if (parts[2] === 'process' && (parts.length === 3 || parts.length === 4)) {
+      const p = await processOf(parts[0], parts[1]);
+      if (!p) return parts.length === 3 ? missing(parts[0], parts[1]) : fail(404, 'That process isn’t public.');
+      if (parts.length === 3) return html(processPage(mine, p), 200, !!me);
+      if (parts[3] === 'embed') return framed(embedPage(s, p));
+      if (parts[3] === 'badge.svg') return new Response(badgeSVG(p), { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': CACHE.feed, 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } });
+      if (parts[3] === 'og.png') return new Response(await ogPNG(p) as BodyInit, { headers: { 'content-type': 'image/png', 'cache-control': CACHE.feed, 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*', 'content-security-policy': "default-src 'none'; sandbox" } });
+      return fail(404, 'There is nothing at that address.');
+    }
     if (parts.length === 3) { const v = await blockView(parts[0], parts[1], parts[2]); return v ? html(blockPage(mine, v, url.searchParams.has('kept')), 200, !!me) : missing(parts[0], parts[1]); }
     return html(notFoundPage(s), 404);
   }
