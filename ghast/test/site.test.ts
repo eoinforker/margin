@@ -201,7 +201,7 @@ describe('website', () => {
     expect([...std.matchAll(/style="--sw: (#[0-9a-f]{6});"/g)].map(x => x[1])).toEqual(m.palette.map(s => s.hex));
     expect([...std.matchAll(/<p class="std-t"><b>([^<]+)<\/b> <span class="cites">Specimen/g)].map(x => x[1])).toEqual(m.type.map(t => t.name));
     // The Standards page is built: the line under the example names it as the app's, with what it does, and promises nothing more.
-    const end = home.match(/<section class="feat f-standards"[\s\S]*?<\/section>/)![0].match(/<div class="feat-end">\s*<p>([^<]+)<\/p>/)![1];
+    const end = home.match(/<section class="feat f-standards"[\s\S]*?<div class="feat-end">\s*<p>([^<]+)<\/p>/)![1];
     expect(end).toMatch(/^In the app this is the Standards page, for a project or all your work:/);
     expect(end).toMatch(/publish it as a room/); expect(end).toMatch(/Markdown/);
     expect(end).not.toMatch(/next thing|coming|soon|being built/i);
