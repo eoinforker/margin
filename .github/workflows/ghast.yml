@@ -56,6 +56,8 @@ jobs:
       # The browser run uses the runner's own Chrome when Playwright has none of its own.
       - name: End to end, Ghast in a browser
         run: xvfb-run -a node test/e2e-web.cjs
+      - name: End to end, design memory for agents
+        run: xvfb-run -a node test/e2e-memory.cjs
 
   build:
     needs: test
