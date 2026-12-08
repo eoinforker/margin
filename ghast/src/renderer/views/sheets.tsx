@@ -73,6 +73,11 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile, onTe
   const [figma, setFigma] = useState(s.figmaToken ?? '');
   const [apps, setApps] = useState(s.workApps.join(', '));
   const [at, setAt] = useState<SectionID>(SECTIONS[0][0]);
+  // On a phone the settings are rows that each open a page of their own (Figma's settings on Android), not the desk's
+  // long page squeezed under a rail of tabs that scrolls sideways.
+  const [narrow, setNarrow] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 600px)').matches);
+  const [sub, setSub] = useState<SectionID | null>(null);
+  useEffect(() => { const m = matchMedia('(max-width: 600px)'), f = () => setNarrow(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
   const page = useRef<HTMLDivElement>(null), main = useRef<HTMLDivElement>(null);
   useLayer(page, onClose, { blurFirst: true });
   const mac = state.platform === 'darwin', win = state.platform === 'win32';
@@ -98,7 +103,7 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile, onTe
     sec?.focus({ preventScroll: true });
   };
   const Section = ({ id, note, children }: { id: SectionID; note?: React.ReactNode; children: React.ReactNode }) => (
-    <section id={`set-${id}`} tabIndex={-1} aria-labelledby={`set-${id}-h`}>
+    <section id={`set-${id}`} tabIndex={-1} aria-labelledby={`set-${id}-h`} className={narrow && sub === id ? 'shown' : undefined}>
       <h2 id={`set-${id}-h`}>{SECTIONS.find(x => x[0] === id)![1]}</h2>
       {note && <p className="set-note">{note}</p>}
       <div className="set-rows">{children}</div>
@@ -106,15 +111,15 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile, onTe
   );
 
   return (
-    <div className="settings" ref={page} tabIndex={-1} role="dialog" aria-modal aria-label="Settings">
+    <div className={`settings${narrow ? (sub ? ' phone-sub' : ' phone-index') : ''}`} ref={page} tabIndex={-1} role="dialog" aria-modal aria-label="Settings">
       <div className="focus-top">
-        <button className="round" onClick={onClose} aria-label="Back" title="Back"><Icon d={I.back} /></button>
-        <span className="where"><button onClick={onClose}>Ghast</button> / Settings</span>
+        <button className="round" onClick={() => narrow && sub ? (setSub(null), main.current?.scrollTo(0, 0)) : onClose()} aria-label="Back" title="Back"><Icon d={I.back} /></button>
+        <span className="where"><button onClick={onClose}>Ghast</button> / {narrow && sub ? <><button onClick={() => setSub(null)}>Settings</button> / {SECTIONS.find(x => x[0] === sub)![1]}</> : 'Settings'}</span>
         <span className="set-kept">Kept as you change them</span>
       </div>
       <div className="set-page" ref={main} onScroll={onScroll}>
         <nav className="set-nav" aria-label="Settings sections">
-          {SECTIONS.map(([id, name]) => <button key={id} className={at === id ? 'on' : ''} aria-current={at === id ? 'true' : undefined} onClick={() => go(id)}>{name}</button>)}
+          {SECTIONS.map(([id, name]) => <button key={id} className={at === id && !narrow ? 'on' : ''} aria-current={at === id && !narrow ? 'true' : undefined} onClick={() => { if (narrow) { setSub(id); main.current?.scrollTo(0, 0); } else go(id); }}>{name}{narrow && <Icon d={I.right} size={14} />}</button>)}
         </nav>
         <div className="set-main">
           <h1>Settings</h1>

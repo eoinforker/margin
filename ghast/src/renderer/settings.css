@@ -49,3 +49,12 @@
 .set-main .modes button.on { background: var(--fill); box-shadow: none; }
 .set-main .modes button.on i { background: none; box-shadow: inset 0 0 0 5px var(--accent); }
 @media (max-width: 760px) { .set-main .modes { grid-template-columns: minmax(0, 1fr); } }
+/* On a phone: an index of rows with a chevron, each opening its own page; the page shows only its section. */
+.settings.phone-index .set-main { display: none; }
+.settings.phone-index .set-nav { position: static; display: grid; gap: 0; margin: 0; padding: 8px 0 120px; overflow: visible; mask-image: none; -webkit-mask-image: none; background: none; }
+.settings.phone-index .set-nav button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 4px; border-radius: 0; background: none; font: 400 16px/1.2 var(--sans); color: var(--ink); }
+.settings.phone-index .set-nav button svg { color: var(--ink3); }
+.settings.phone-index .set-nav button:active { background: var(--fill); }
+.settings.phone-sub .set-nav { display: none; }
+.settings.phone-sub .set-main > h1, .settings.phone-sub .set-main > section:not(.shown) { display: none; }
+.settings.phone-sub .set-main > section.shown { padding-top: 6px; }

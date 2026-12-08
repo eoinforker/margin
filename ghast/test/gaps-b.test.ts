@@ -115,3 +115,37 @@ describe('search, as a page of results', () => {
     expect(app).toMatch(/openFind\(q, view === 'project' \? current : null\)/);
   });
 });
+
+describe('the merely correct screens, raised', () => {
+  it('Memory for a new person shows three principles from the example, labelled, until their own has three', () => {
+    const m = read('src/renderer/views/memory.tsx');
+    expect(m).toMatch(/scope === null && own < 3 && example \? buildMemory\(/);
+    expect(m).toMatch(/className="mem-glimpse" aria-label=\{`What Ghast learned from \$\{example\}, an example`\}/);
+  });
+
+  it('Decisions leads with the log while there are no directions, and opening one is a quiet line under it', () => {
+    const d = read('src/renderer/views/decisions.tsx');
+    expect(d).toMatch(/\{dirs\.length \? <>[\s\S]*dl-dirs[\s\S]*dl-log[\s\S]*<\/> : <>[\s\S]*dl-log[\s\S]*dl-dirs[\s\S]*<\/>\}/);
+    expect(read('src/renderer/directions.css')).toMatch(/\.dl-dirs\.none \.dir-card\.new \.dir-state, \.dl-dirs\.none \.dir-card\.new \.dir-meta \{ display: none; \}/);
+  });
+
+  it('the Library says what waits for a why, and Everything says what it holds', () => {
+    expect(read('src/renderer/views/home.tsx')).toMatch(/className="waiting" aria-label="Waiting for a why"/);
+    expect(read('src/renderer/app.tsx')).toMatch(/lib === 'blocks' && <span className="sub">\{everything\}<\/span>/);
+  });
+
+  it('Settings chooses how much Ghast does the way the sharing sheet chooses a reach, and on a phone is rows that open pages', () => {
+    const css = read('src/renderer/settings.css'), sheets = read('src/renderer/views/sheets.tsx');
+    expect(css).toMatch(/\.set-main \.modes button\.on i \{ background: none; box-shadow: inset 0 0 0 5px var\(--accent\); \}/);
+    expect(read('src/renderer/views/share.css')).toMatch(/\.sh-opt\.on \.sh-dot \{ box-shadow: inset 0 0 0 5px var\(--accent\); \}/);
+    expect(sheets).toMatch(/matchMedia\('\(max-width: 600px\)'\)/);
+    expect(css).toMatch(/\.settings\.phone-sub \.set-main > h1, \.settings\.phone-sub \.set-main > section:not\(\.shown\) \{ display: none; \}/);
+  });
+
+  it('underlines no link on the band or the web gate', () => {
+    expect(read('src/renderer/cover.css')).not.toMatch(/\.trail button \{[^}]*text-decoration: underline/);
+    const web = read('src/web/web.css');
+    expect(web).not.toMatch(/\.gate-foot \{[^}]*border-top/);
+    expect(web).toMatch(/\.gate-foot a \{[^}]*text-decoration: none/);
+  });
+});

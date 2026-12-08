@@ -37,8 +37,11 @@ a { color: inherit; }
 .gate .acct input.wide { width: 100%; background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border-radius: var(--r); padding: 10px 12px; font-size: 15px; border: 0; outline: none; }
 .gate .acct input.wide:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .gate .acct .btn { padding: 9px 16px; font-size: 13.5px; }
-.gate-foot { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 12.5px; line-height: 1.5; text-wrap: pretty; }
-.gate-foot a { color: var(--ink2); text-underline-offset: 3px; }
+.gate-foot { margin-top: 40px; color: var(--ink3); font-size: 12.5px; line-height: 1.5; text-wrap: pretty; }
+.gate-foot a { color: var(--ink); font-weight: 500; text-decoration: none; transition: color var(--t-quick) var(--ease); }
+@media (hover: hover) and (pointer: fine) { .gate-foot a:hover { color: var(--g-deep); } }
+/* No underlined links on the gate: a quiet word that darkens under the pointer. */
+.gate .acct-forgot { text-decoration: none; color: var(--ink2); } @media (hover: hover) and (pointer: fine) { .gate .acct-forgot:hover { color: var(--ink); } }
 
 /* Fingers, not a pointer: nothing flashes under a tap, and a held finger on a block doesn't call up the browser's own menu. */
 .app.web { -webkit-tap-highlight-color: transparent; }
