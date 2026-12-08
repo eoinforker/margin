@@ -1,0 +1,84 @@
+// Walks the app's surfaces and reports what a person using a keyboard, a screen reader or tired eyes would trip on:
+// controls with no name, things that can be clicked but not reached by Tab, and text below WCAG AA contrast.
+// Run: xvfb-run -a -s "-screen 0 1920x1200x24" node scripts/audit.cjs [dark] [1024x700]      Exits 1 if anything is found.
+let pw; try { pw = require('playwright-core'); } catch { pw = require('playwright'); }
+const { _electron: electron } = pw;
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+
+// Runs in the page. Colours are read by painting them, so color-mix() and color(srgb …) need no parser.
+function inspect() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
+  const rgba = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const over = (top, under) => { const a = top[3]; return [0, 1, 2].map(i => top[i] * a + under[i] * (1 - a)).concat(1); };
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const shown = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  const say = el => { const c = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''; const p = el.parentElement, pc = p && typeof p.className === 'string' ? p.className.trim().split(/\s+/)[0] : ''; return `${pc ? '.' + pc + ' > ' : ''}${el.tagName.toLowerCase()}${c ? '.' + c : ''}`; };
+  // What is behind a piece of text: every painted background from the page up to it, laid over one another.
+  const behind = el => { const chain = []; for (let n = el; n; n = n.parentElement) chain.unshift(n); let bg = rgba(getComputedStyle(document.body).backgroundColor); if (bg[3] < 1) bg = over(bg, [255, 255, 255, 1]); let pic = false; for (const n of chain) { const s = getComputedStyle(n); if (s.backgroundImage !== 'none' || n.tagName === 'IMG' || n.tagName === 'VIDEO' || n.tagName === 'CANVAS') pic = true; const c = rgba(s.backgroundColor); if (c[3] > 0) { bg = over(c, bg); if (c[3] === 1) pic = false; } } return { bg, pic }; };
+  const out = { unnamed: [], unreachable: [], contrast: [] };
+  const top = [...document.querySelectorAll('.settings, .scrim, .pal-scrim, .focus, .quick, .onboarding')].filter(shown).pop();
+  const scope = top || document.body;
+  for (const el of scope.querySelectorAll('button, [role=button], [role=switch], [role=radio], input, select, textarea, a[href]')) {
+    if (!shown(el)) continue;
+    const name = (el.getAttribute('aria-label') || '').trim() || (el.getAttribute('aria-labelledby') || '').split(' ').map(id => document.getElementById(id)?.textContent || '').join(' ').trim() || (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' ? (el.closest('label')?.textContent || el.getAttribute('placeholder') || el.getAttribute('title') || '').trim() : (el.textContent || el.getAttribute('title') || '').trim()) || (el.querySelector('img[alt]')?.getAttribute('alt') || '').trim();
+    if (!name) out.unnamed.push(say(el));
+  }
+  const reach = 'button, a[href], input, select, textarea, [tabindex], [data-id], label';
+  for (const el of scope.querySelectorAll('*')) {
+    if (!shown(el) || getComputedStyle(el).cursor !== 'pointer' || el.closest(reach)) continue;
+    if (el.parentElement && getComputedStyle(el.parentElement).cursor === 'pointer') continue; // inherits it
+    out.unreachable.push(say(el));
+  }
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  const done = new Set();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement; if (!el || done.has(el) || !n.textContent.trim() || !shown(el)) continue; done.add(el);
+    if (el.closest(':disabled, [aria-hidden=true], [aria-disabled=true], .island, .ghost')) continue;
+    const s = getComputedStyle(el); let alpha = 1; for (let p = el; p; p = p.parentElement) alpha *= Number(getComputedStyle(p).opacity);
+    if (alpha < .1) continue;
+    const { bg, pic } = behind(el); if (pic) continue;
+    const fg0 = rgba(s.color); const fg = over([fg0[0], fg0[1], fg0[2], fg0[3] * alpha], bg);
+    const size = parseFloat(s.fontSize), big = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700), need = big ? 3 : 4.5, r = ratio(fg, bg);
+    if (r < need - .01) out.contrast.push(`${r.toFixed(2)} ${say(el)} “${n.textContent.trim().slice(0, 28)}”`);
+  }
+  return out;
+}
+
+(async () => {
+  const night = process.argv.includes('dark'), size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1360x860', [W, H] = size.split('x').map(Number);
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ghast-'));
+  const app = await electron.launch({ executablePath: require('electron'), args: ['.', '--no-sandbox'], cwd: path.join(__dirname, '..'), env: { ...process.env, GHAST_TEST: '1', GHAST_HOME: home } });
+  let win; for (let i = 0; i < 40 && !win; i++) { win = app.windows().find(w => !/#(island|overlay)/.test(w.url())); if (!win) await new Promise(r => setTimeout(r, 250)); }
+  // The real window is resized, not the page inside it, so the bar keeps clear of the caption buttons as it would on a desk.
+  await app.evaluate(({ BrowserWindow }, [w, h]) => { const m = BrowserWindow.getAllWindows().find(x => !/#(island|overlay)/.test(x.webContents.getURL())); m.setContentSize(w, h); }, [W, H]); await win.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [W, H], { timeout: 5000 }).catch(() => { throw new Error(`The window would not go to ${W}x${H}. Under xvfb, give it a screen that size: xvfb-run -a -s "-screen 0 1920x1200x24" node …`); });
+  if (night) await win.emulateMedia({ colorScheme: 'dark' });
+  await win.waitForSelector('.app');
+  const found = {}; let total = 0;
+  const at = async name => { await win.waitForTimeout(900); const r = await win.evaluate(inspect); const n = r.unnamed.length + r.unreachable.length + r.contrast.length; total += n; if (n) found[name] = Object.fromEntries(Object.entries(r).filter(([, v]) => v.length).map(([k, v]) => [k, [...new Set(v)].slice(0, 12)])); };
+  const tab = t => win.locator('.tabs button', { hasText: t }).first().click();
+  const esc = () => win.keyboard.press('Escape');
+  await win.waitForSelector('.ob-step.s-hello'); await win.waitForTimeout(1500); await at('first run');
+  await win.locator('.onboarding footer .btn.primary').click(); await at('first run: name');
+  await win.locator('.onboarding .ob-skip, .onboarding footer button', { hasText: 'Skip setup' }).first().click(); await win.waitForSelector('.topbar');
+  await win.locator('.dock .lib').click();
+  for (const t of ['Projects', 'Rooms', 'People', 'Everything', 'Throughlines']) { await tab(t); await at('library: ' + t); }
+  await win.locator('.dock .proj').click(); await at('switcher'); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click();
+  for (const t of ['Blocks', 'Timeline', 'Evolution', 'Themes', 'Look back', 'Tell']) { await tab(t); await at('project: ' + t); }
+  await tab('Blocks');
+  await win.locator('.tools .icon[aria-label="View options"]').click(); await at('view menu'); await esc();
+  await win.locator('.dock .me').click(); await at('ghast menu'); await esc();
+  await win.locator('.fab').click(); await at('add menu'); await esc();
+  await win.locator('.channel .block').nth(1).click({ button: 'right' }); await at('block menu'); await esc();
+  await win.locator('.channel .block').nth(0).click({ modifiers: ['Control'] }); await win.locator('.channel .block').nth(1).click({ modifiers: ['Control'] }); await at('selection'); await esc();
+  await win.locator('.channel .block').nth(2).click(); await win.waitForSelector('.focus'); await at('block page'); await esc();
+  await win.keyboard.press('Control+k'); await win.waitForSelector('.palette'); await at('palette'); await win.keyboard.type('how do the popups get louder?'); await win.keyboard.press('Enter'); await win.waitForSelector('.content > .ask'); await at('ask'); await esc();
+  await win.keyboard.press('Control+,'); await win.waitForSelector('.settings'); await at('settings');
+  await win.locator('.set-main').evaluate(el => el.scrollTo(0, el.scrollHeight)); await at('settings: end'); await esc();
+  await win.locator('.tools .icon[aria-label="Project"]').click(); await win.waitForSelector('.sheet'); await at('project sheet'); await esc();
+  await win.locator('.dock .me').click(); await win.locator('.me-menu .pop-row', { hasText: 'Sign in' }).click(); await win.waitForSelector('.sheet'); await at('account sheet'); await esc();
+  await win.locator('.dock .proj').click(); await win.locator('.side-new').fill('Fresh'); await win.keyboard.press('Enter'); await at('empty project');
+  console.log(JSON.stringify({ scheme: night ? 'dark' : 'light', size, total, found }, null, 1));
+  await app.close();
+  process.exit(total ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

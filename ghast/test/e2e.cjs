@@ -335,6 +335,57 @@ async function until(what, fn, ms = 8000) {
   assert.match(fs.readFileSync(path.join(folder, 'CONTEXT.md'), 'utf8'), /tighter crop/);
   step('tell and handoff');
 
+  // Settings is a page. The keyboard goes in with it and stays in, everything is kept as it is changed, and Escape comes back out.
+  await win.keyboard.press('Escape'); await win.locator('.dock .proj').click(); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click(); await win.waitForSelector('.channel .block');
+  await win.locator('.dock .me').focus(); await win.keyboard.press('Enter'); await win.waitForSelector('.me-menu');
+  assert.ok(await win.evaluate(() => !!document.activeElement.closest('.me-menu')), 'the keyboard goes into a popover with it');
+  const firstIn = await win.evaluate(() => document.activeElement.textContent); await win.keyboard.press('ArrowDown'); await win.keyboard.press('ArrowDown');
+  assert.notEqual(await win.evaluate(() => document.activeElement.textContent), firstIn, 'arrows walk its rows');
+  await win.keyboard.press('Escape'); await until('popover closed', async () => !(await win.locator('.me-menu').count()));
+  assert.ok(await win.evaluate(() => document.activeElement.classList.contains('me')), 'focus goes back to what opened it');
+  await win.keyboard.press('Control+,'); await win.waitForSelector('.settings');
+  assert.ok(await win.evaluate(() => !!document.activeElement.closest('.settings')), 'focus is in settings');
+  for (let i = 0; i < 45; i++) { await win.keyboard.press('Tab'); assert.ok(await win.evaluate(() => !!document.activeElement.closest('.settings')), 'Tab stays in settings'); }
+  const set0 = (await state()).settings;
+  await win.locator('.settings [role=switch][aria-label="Pick up my screenshots"]').click();
+  await until('kept at once', async () => (await state()).settings.watchScreenshots === !set0.watchScreenshots);
+  await win.locator('.settings .modes [role=radio][aria-checked=true]').focus(); await win.keyboard.press('ArrowDown');
+  await until('arrows change the mode', async () => (await state()).settings.mode !== set0.mode);
+  await call('saveSettings', { mode: set0.mode, watchScreenshots: set0.watchScreenshots });
+  await win.locator('.set-nav button', { hasText: 'Archive' }).click();
+  await until('the list follows the page', async () => await win.locator('.set-nav button[aria-current]').textContent() === 'Archive');
+  assert.match(await win.locator('#set-archive .path').textContent(), /Archive$/);
+  await win.locator('.settings input[aria-label="Design tools"]').focus(); await win.keyboard.press('Escape');
+  assert.equal(await win.locator('.settings').count(), 1, 'Escape leaves a field first');
+  await win.locator('.settings .btn', { hasText: 'Sign in' }).click(); await win.waitForSelector('.sheet'); await pic(win, '22-account-over-settings');
+  await win.keyboard.press('Escape'); await until('only the sheet closed', async () => !(await win.locator('.sheet').count()));
+  assert.equal(await win.locator('.settings').count(), 1, 'Escape closes the topmost thing only');
+  await pic(win, '22-settings'); await win.keyboard.press('Escape'); await until('settings closed', async () => !(await win.locator('.settings').count()));
+  step('settings: a page, kept as it is changed, with the keyboard held inside');
+
+  // The bar keeps clear of the caption buttons the system draws over its right end (Windows and Linux).
+  { const r = await win.evaluate(() => { const o = navigator.windowControlsOverlay, t = document.querySelector('.topbar .tools').getBoundingClientRect(); return o && o.visible ? { free: o.getTitlebarAreaRect().right, tools: t.right } : null; });
+    if (r) assert.ok(r.tools <= r.free - 8, `the bar's controls end at ${r.tools}, the caption buttons begin at ${r.free}`); }
+  // What a Mac's menu bar hands over: undo and select all mean blocks outside a field and text inside one. A block reached by Tab opens with Enter.
+  { const n = (await state()).entries.length, first = win.locator('.channel .block').first(), id = await first.getAttribute('data-id');
+    await first.click({ modifiers: ['Control'] }); await win.keyboard.press('Delete'); await until('deleted', async () => (await state()).entries.length === n - 1);
+    await app.evaluate(() => globalThis.__ghast.toPage('undo')); await until('the menu\'s undo puts it back', async () => (await state()).entries.length === n);
+    assert.ok((await state()).entries.some(e => e.id === id));
+    await win.keyboard.press('Escape'); await win.locator('.crumb').click({ position: { x: 5, y: 5 } }); await app.evaluate(() => globalThis.__ghast.toPage('selectAll'));
+    await until('the menu\'s select all takes the blocks', async () => /\d+ selected/.test(await win.locator('.selbar').textContent().catch(() => '')));
+    await win.keyboard.press('Escape');
+    await win.locator('.search input').fill('popup'); await win.locator('.search input').focus(); await app.evaluate(() => globalThis.__ghast.toPage('selectAll')); await sleep(150); await win.keyboard.type('x');
+    assert.equal(await win.locator('.search input').inputValue(), 'x', 'in a field, select all is the text');
+    await win.keyboard.press('Escape'); assert.equal(await win.locator('.search input').inputValue(), '', 'Escape clears the search');
+    await app.evaluate(() => globalThis.__ghast.toPage('settings')); await win.waitForSelector('.settings'); await win.keyboard.press('Escape'); await until('settings closed again', async () => !(await win.locator('.settings').count()));
+    let reached = false; for (let i = 0; i < 60 && !reached; i++) { await win.keyboard.press('Tab'); reached = await win.evaluate(() => document.activeElement.matches('.channel .block')); }
+    assert.ok(reached, 'Tab reaches a block'); assert.ok(await win.evaluate(() => document.activeElement.classList.contains('cur')), 'and the green ring says where the keyboard is');
+    await win.keyboard.press('Enter'); await win.waitForSelector('.focus'); await win.keyboard.press('Escape'); await until('block closed', async () => !(await win.locator('.focus').count()));
+    await first.click({ button: 'right' }); await win.waitForSelector('.pop.menu[role=menu]');
+    assert.ok(await win.evaluate(() => document.activeElement.getAttribute('role')?.startsWith('menuitem')), 'a menu takes the keyboard');
+    await win.keyboard.press('Escape'); await until('menu closed', async () => !(await win.locator('.pop.menu').count())); }
+  step('the caption buttons, the menu bar, and blocks by keyboard');
+
   // The MCP server reads the same archive.
   const mcp = path.join(__dirname, '..', 'dist', 'mcp.js');
   const req = [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } } },

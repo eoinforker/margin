@@ -1,5 +1,5 @@
 // Launches Ghast with a throwaway archive and screenshots every view.
-// Run: xvfb-run -a node scripts/look.cjs <outdir>
+// Run: xvfb-run -a -s "-screen 0 1920x1200x24" node scripts/look.cjs <outdir> [1024x700] [dark]
 let pw; try { pw = require('playwright-core'); } catch { pw = require('playwright'); }
 const { _electron: electron } = pw;
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
@@ -13,8 +13,12 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   for (let i = 0; i < 40 && !win; i++) { win = app.windows().find(w => !/#(island|overlay)/.test(w.url())); if (!win) await new Promise(r => setTimeout(r, 250)); }
   win.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   win.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  await win.setViewportSize({ width: 1360, height: 860 }).catch(() => {});
+  const [W, H] = (process.argv[3] || '1360x860').split('x').map(Number), night = process.argv[4] === 'dark';
+  // The real window is resized, not the page inside it, so the bar keeps clear of the caption buttons as it would on a desk.
+  await app.evaluate(({ BrowserWindow }, [w, h]) => { const m = BrowserWindow.getAllWindows().find(x => !/#(island|overlay)/.test(x.webContents.getURL())); m.setContentSize(w, h); }, [W, H]); await win.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [W, H], { timeout: 5000 }).catch(() => { throw new Error(`The window would not go to ${W}x${H}. Under xvfb, give it a screen that size: xvfb-run -a -s "-screen 0 1920x1200x24" node …`); });
+  if (night) await win.emulateMedia({ colorScheme: 'dark' });
   const shot = async n => { await win.waitForTimeout(500); await win.screenshot({ path: path.join(out, n + '.png') }); };
+  const look = async name => { await shot(name); await win.emulateMedia({ colorScheme: night ? 'light' : 'dark' }); await shot(name + (night ? '-light' : '-dark')); await win.emulateMedia({ colorScheme: night ? 'dark' : null }); };
   await win.waitForSelector('.app');
   // The first run, done for real: a name, a capture with the double tap, a why, a mode.
   const go = () => win.locator('.onboarding footer .btn.primary').click();
@@ -41,15 +45,15 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.locator('.pop .seg button', { hasText: 'Moodboard' }).click(); await win.keyboard.press('Escape'); await shot('05-moodboard');
   await win.locator('.tools .icon[title="View"]').click(); await win.locator('.pop .seg button', { hasText: 'List' }).click(); await win.keyboard.press('Escape'); await shot('05-list');
   await win.locator('.tools .icon[title="View"]').click(); await win.locator('.pop .seg button', { hasText: 'Grid' }).click(); await win.keyboard.press('Escape');
-  await win.locator('.channel .block').nth(1).click({ button: 'right' }); await shot('05-contextmenu'); await win.keyboard.press('Escape'); await win.mouse.click(700, 300);
+  await win.locator('.channel .block').nth(1).click({ button: 'right' }); await shot('05-contextmenu'); await win.keyboard.press('Escape'); await win.mouse.click(W / 2, 96);
   // The grid under the hand: a range, a band, the keyboard, quick look, a carried stack, undo.
   const cellAt = async n => { const b = await win.locator('.channel .block').nth(n).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-  const look = async name => { await shot(name); await win.emulateMedia({ colorScheme: 'dark' }); await shot(name + '-dark'); await win.emulateMedia({ colorScheme: null }); };
   await win.locator('.content').evaluate(el => el.scrollTo(0, 330)); await win.waitForTimeout(200);
   await win.locator('.channel .block').nth(0).click({ modifiers: ['Control'] }); await win.locator('.channel .block').nth(2).click({ modifiers: ['Shift'] }); await win.keyboard.press('ArrowRight'); await look('10-selection');
   await win.keyboard.press('Escape');
   await win.mouse.move(30, 260); await win.mouse.down(); await win.mouse.move(420, 420, { steps: 4 }); await win.mouse.move(700, 560, { steps: 4 }); await look('10-band'); await win.mouse.up();
-  { const from = await cellAt(1), dock = await win.locator('.dock .proj').boundingBox();
+  { const seen = await win.locator('.channel .block').evaluateAll((els, H) => els.findIndex(el => { const r = el.getBoundingClientRect(), y = r.top + r.height / 2; return y > 190 && y < H - 190 && r.left > 300; }), H);
+    const from = await cellAt(Math.max(seen, 1)), dock = await win.locator('.dock .proj').boundingBox();
     await win.mouse.move(from.x, from.y); await win.mouse.down(); await win.mouse.move(from.x + 30, from.y + 60, { steps: 3 }); await win.mouse.move(dock.x + 30, dock.y + 20, { steps: 6 });
     const row = await win.locator('.shelf [data-drop^="project:"]').nth(1).boundingBox(); await win.mouse.move(row.x + 150, row.y + 14, { steps: 4 }); await look('10-carry');
     await win.mouse.up(); await look('10-undo'); await win.keyboard.press('Control+z'); await win.waitForTimeout(300); }
@@ -58,6 +62,11 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.keyboard.press('Escape'); await win.locator('.content').evaluate(el => el.scrollTo(0, 0));
   await win.locator('.fab').click(); await shot('05-add'); await win.keyboard.press('Escape');
   await win.locator('.dock .me').click(); await shot('05-me'); await win.keyboard.press('Escape');
+  // Settings: a page of ruled rows, with a sheet (signing in) able to open over it.
+  await win.keyboard.press('Control+,'); await win.waitForSelector('.settings'); await look('16-settings');
+  await win.locator('.set-nav button', { hasText: 'Intelligence' }).click(); await win.waitForTimeout(500); await look('16-settings-end');
+  await win.locator('.settings .btn', { hasText: 'Sign in' }).click(); await win.waitForSelector('.sheet'); await look('16-account'); await win.keyboard.press('Escape'); await win.keyboard.press('Escape');
+  await win.locator('.tools .icon[aria-label="Project"]').click(); await win.waitForSelector('.sheet'); await look('16-project'); await win.keyboard.press('Escape');
   // The palette and Ask, by keyboard alone.
   await win.keyboard.press('Control+k'); await win.waitForSelector('.palette'); await shot('09-palette');
   await win.keyboard.type('pop'); await shot('09-palette-typed'); await win.keyboard.press('Escape');
