@@ -90,9 +90,11 @@ describe('service: the profile', () => {
     expect(page).toContain(avatarSVG('mira', 2, 112)); // the same ghost the app draws, grown by what is public
     expect(page).toContain('<p class="words">Type, &lt;mostly&gt;.</p>');
     expect(page).toContain('<span>Lagos</span>'); expect(page).toContain('<a href="https://mira.example/work" rel="nofollow noopener me">mira.example/work</a>');
-    // Without the archive's facts, the page keeps no score: its head is a cover with the name on it, and its rooms say what there is.
+    // Without the archive's facts, the page keeps no score: its name is set on the paper, and its rooms say what there is.
     expect(page).not.toMatch(/Public blocks|With a why<\/span>|Here since/);
-    expect(page).toMatch(/<header class="pf" style="background:[^"]+"/); expect(page).toContain('<span class="handle">@mira</span><h1>');
+    // The cover's colour is only lent to the frame behind the prints: never a field behind the name.
+    expect(page).toMatch(/<header class="pf" style="--cover:#[0-9a-f]{6}"/); expect(page).not.toMatch(/<header class="pf" style="[^"]*background/);
+    expect(page).toContain('<span class="handle">@mira</span><h1>');
     expect(page.replace(/<style>[\s\S]*?<\/style>/, '')).not.toMatch(/follower/i);
     await call('PATCH', '/api/me', { facts: { kept: 1204, whys: 96, rooms: 4, since: '2024-02-03T10:00:00Z' } }, mira);
     page = (await call('GET', '/mira')).data as string;

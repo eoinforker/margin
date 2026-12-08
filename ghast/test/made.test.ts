@@ -167,6 +167,23 @@ describe('Brand v6: made by people', () => {
     expect(found).toEqual([]);
   });
 
+  // The public pages are the app, read-only: the same system, held as strictly.
+  it('draws the public pages in the same system: the two faces, two radii, one shadow, and the old book serif gone', () => {
+    const src = pages.map(read).join('\n');
+    expect(src).not.toMatch(/Newsreader|newsreader/);
+    expect(src).toMatch(/bricolage-grotesque\.woff2/); expect(src).toMatch(/instrument-serif-italic\.woff2/); expect(src).toMatch(/instrument-serif\.woff2/);
+    expect(src).toMatch(/--r:10px/);
+    const radii = [...src.matchAll(/(?<![-\w])border-radius\s*:\s*([^;}"]+)/g)].map(m => m[1].trim()).filter(v => !v.split(/\s+/).every(t => ['0', 'var(--r)', '999px', '50%', '10px', 'inherit'].includes(t.replace(/!important$/, ''))));
+    expect(radii).toEqual([]);
+    const blurred = (l: string) => { const n = l.replace(/(rgba?|color-mix|var)\((?:[^()]|\([^()]*\))*\)/g, 'C').replace(/inset/g, '').match(/-?\d*\.?\d+(?=px|\s|$)/g)?.map(Number) ?? []; return n.length >= 3 && n[2] > 0; };
+    const shadows = [...src.matchAll(/(?<![-\w])box-shadow\s*:\s*([^;}"]+)/g)].map(m => m[1]).filter(v => v.split(/,(?![^(]*\))/).some(blurred));
+    expect(shadows).toEqual([]);
+    expect([...src.matchAll(/--sh-[12]\s*:/g)]).toHaveLength(0);
+    // Italic is only ever the person's words, in the serif; a cover's colour is a frame, never a field behind a name.
+    for (const m of src.matchAll(/font\s*:\s*italic[^;}"]*/g)) expect(m[0]).toMatch(/var\(--serif\)/);
+    expect(src).not.toMatch(/export const coverAttr[^\n]*background:/);
+  });
+
   it('has one accent, flat: the add button, a switch that is on and a decision are the same green', () => {
     const all = app.map(read).join('\n');
     expect(all).toMatch(/\.fab \{ background: var\(--accent\)/);
