@@ -58,6 +58,8 @@ jobs:
         run: xvfb-run -a node test/e2e-web.cjs
       - name: End to end, design memory for agents
         run: xvfb-run -a node test/e2e-memory.cjs
+      - name: End to end, design version control with reasons
+        run: xvfb-run -a node test/e2e-directions.cjs
 
   build:
     needs: test
