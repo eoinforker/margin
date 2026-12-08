@@ -1,0 +1,15 @@
+# Type and motion lab
+
+Open `site/lab/index.html` from a local server at the repository root (it reads `../public/` and `../../ghast/dist/fonts/`), e.g. `npx serve .` then `/site/lab/`.
+
+- **Headline faces** (all SIL Open Font License, from Google Fonts, in `fonts/`): Geist (now), Bricolage Grotesque, Funnel Display, Schibsted Grotesk, Familjen Grotesk. **Statement faces:** Instrument Serif, Fraunces (soft), Young Serif, Gloock.
+- **Motion, all CSS or a few lines of script, all off under reduced motion:**
+  1. Hero: the stone rises into the type as you scroll (CSS scroll-driven animation); a hand-drawn ghost draws itself, blinks, and lifts on hover; a file-name chip follows the pointer near it.
+  2. The why, typed: the island types a real reason from the example project, then the block lands in the grid with a spring.
+  3. A direction, fanned: three versions spread apart on hover, like prints on a desk.
+  4. Manifesto: each word fills in as it scrolls through the middle of the screen.
+  5. The big soft button: a photograph opens in a circle from where the pointer is, and the button leans toward it.
+  6. How it works: steps swap the real app picture with a View Transition.
+  7. A real number counts up once (the example project's captures).
+
+Pick a headline face, a statement face and the motions to keep; they then go into `site/` and the app's tokens.
