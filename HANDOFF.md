@@ -63,3 +63,6 @@ The site: `node site/build.mjs`, then `npx vitest run test/site.test.ts` in `gha
 
 - Commit in small commits with plain descriptive messages. Never put a model name or the owner's personal details in code, docs or commits.
 - Tests protect rules (brand, privacy, security). Change a test only to protect a new rule as strictly, never to get green.
+
+## Positioning
+The owner's framing, in `ghast/docs/POSITIONING.md`: a standards site for one person, not a company. It keeps their work consistent, documents their workflow as they work, publishes what they make, and gives their agents context. Next to build: a project opened as its own standards page (principles, palette and type, decisions, dead ends), generated from the person's captures, publishable and agent-readable.

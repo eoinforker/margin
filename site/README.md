@@ -231,3 +231,6 @@ Read `reports/Arena Sublime and Figma teardown.md` before changing the site. The
 ### The structure to follow
 
 **Read `site/REFERENCE.md`.** It is the section-by-section spec of the reference site from the owner's recording: layout, type sizes, rhythm, behaviour, and Ghast's own draft copy for every section. `site/reference-wireframe.png` is our wireframe of it. `site/scripts/reference-frames.sh <recording>` cuts the recording into key frames outside the repo; in this cloud session they are already at /tmp/claude-0/s/394582116669/scratchpad/ref-video/key/ (k00-k49).
+
+## What Ghast is
+Read `ghast/docs/POSITIONING.md` first: the owner's framing (standards for one person: consistency, documented workflow, publishing, context for agents). The home page's features follow its four jobs, in order.

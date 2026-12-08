@@ -907,3 +907,6 @@ check the name before shipping commercially.
 
 ## On a phone
 Read `docs/MOBILE-REFERENCE.md` before changing the phone layout: patterns from the owner's recordings of the Figma and Bluesky mobile apps (bottom bar, drawer, lists, sheets, settings), each with Ghast's own version, and eight rules for Ghast on a phone.
+
+## What Ghast is
+Read `docs/POSITIONING.md` first: standards for one person (consistency, documented workflow, publishing, context for agents), the four jobs, and how they show up in the site and the app.
