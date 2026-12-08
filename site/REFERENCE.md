@@ -27,13 +27,13 @@ Frames: `site/scripts/reference-frames.sh <recording.mp4>` cuts the owner's reco
 - **Caption:** three short lines in grey sans, about 15px, tight tracking, centred under the object ("…gives your ideas one place to grow").
 - **Ours:**
   - Headline (decided): **Keep why you designed it that way.** Lowercase is not ours; keep sentence case. Set in Geist, heaviest weight we ship, very tight.
-  - Object: one real, photographed thing from a designer's desk that stands for a kept process, for example a stack of printed captures held with a bulldog clip, a sketchbook with sticky notes, a wall of pinned prints, shot on white so it cuts out cleanly. **It must be a real photograph** (commissioned or the owner's own), not a 3D render or a generated picture. Until we have it: the example project's own captures, printed-looking, stacked and slightly fanned, flat on white.
+  - Object: **`public/photos/malachite.webp`**, a malachite scholar's rock on its stand (The Met, CC0; credits in `public/photos/CREDITS.md` and on the colophon). Its green is the only large colour on the page and matches Ghast's accent. A scholar's rock is a stone someone chose and kept on their desk to think with, which is what Ghast is for.
   - Small life: the ghost mark, drawn by hand, peeking over the object; hover shows a tiny chip in Geist Mono with a real file name from the example project (e.g. `why.txt`).
   - Caption: "Ghast keeps your design work, and the reasons, in one place."
 
 ### 2. The dream (one screen, then the manifesto runs on)
 - **Layout:** a serif headline, regular weight, about 56px, two lines, tight leading, over a second sculpture that echoes the hero's silhouette in a different material (stone in the hero, cloud here). A second small animal (a dove) and another ".txt" chip. Then the manifesto column begins underneath.
-- **Ours:** headline "Every design starts as a reason." The object echoes the hero object (same stack or sketchbook, photographed again in a different state, e.g. open, or in a different light). Chip: `first-sketch.txt`.
+- **Ours:** headline "Every design starts as a reason." The object is **`public/photos/taihu.webp`**, a pale Taihu limestone scholar's rock that arches like a cloud (The Met, CC0), echoing the hero stone in another material. Chip: `first-sketch.txt`.
 
 ### 3. The manifesto (several screens of one narrow column)
 - **Layout:** centred column about 330px wide. Body paragraphs in the serif, about 17px, dark grey, leading about 1.2, 18px between paragraphs, each paragraph two or three lines. Every few paragraphs a **statement** on its own: the same serif at about 34px (or 48px for the biggest one), black, two or three lines, with a screen's worth of air around it.
@@ -129,3 +129,34 @@ The owner also recorded bluesky.social (42 s) and raindrop.io (27 s), saying: "I
 
 ### How these fit the spine
 Keep the reference spine (hero, manifesto, button, the turn, features one per screen, video, closing, last call, footer). Inside **Features**, use Bluesky's real-control fragments as the cards around each heading, and Raindrop's accordion for any feature with several parts. After the features and before the video, add Raindrop's two-up blurbs and the "But wait, there's more" grid. Put Bluesky's "How is Ghast different?" panel and the developer panel between the video and the closing note.
+
+### From Are.na's site (owner's recording, 50 s)
+Frames in this cloud session: scratchpad `ref-arena/key` (43 key frames). Are.na is the closest in spirit to Ghast; several of its moves fit our spine better than the reference's.
+
+- **Dark by default, four themes.** The page follows the system theme and the footer has a "Theme: System / Dark / Dawn / Light" picker. Each theme changes the whole page, including the footer's colour (pale lavender in one, deep navy in another).
+  - **Ours:** Ghast already has light and dark; add the footer theme picker (System, Light, Dark) and keep it to those until a third theme earns its place.
+- **A definition as the hero, with a blank to fill.** A tiny glyph mark, then "Are.na is", then a lettered list (a., b.) of two plain definitions, and **c. is a "+" button**: the reader is invited to add their own. Under it, one paragraph with **one live, bold number** (how long it has existed) and two small buttons.
+  - **Ours:** an option for the hero or the manifesto's opening: "Ghast is / a. Where your design work keeps its reasons / b. A memory your tools can read / c. +" (the "+" opens a one-line field: "Ghast is…", saved nowhere, just a moment of play). Live number: only a true one, e.g. how many days since Ghast's first commit.
+- **One narrow left-aligned column, small type, hairline rules.** All text sits in a single column about a sixth of the way in from the left, about 13 to 15px, with full-width hairlines between sections and a lot of black around it. Section titles are just bold small text ("How it works", "Pricing", "API", "The secret").
+  - **Ours:** this is the plainest, least AI-looking layout of all the references. Use it for the second half of the page (after the features): how it works, vision, pricing, agents, principles.
+- **"How it works" as a vertical stepper beside the real product.** A large desktop window of the real app with a phone overlapping its lower left corner; to the right, a thin vertical line with five steps (Capture, Arrange, Search, Connect, Network). The active step is white with one line under it; the others are grey. Choosing a step swaps both pictures (desktop and phone) to that step; it also advances on its own.
+  - **Ours:** steps "Capture, Say why, Choose, Remember, Share", each swapping a real desktop picture and the web app on a phone. This can replace the reference's five one-per-screen features if the page runs long.
+- **A real, working demo.** Under "No ads, no personalized recommendations" (three short paragraphs), a dark framed panel shows a grid of real blocks; a row of real search terms scrolls slowly across a search field that types one ("spatial discontinuity"); clicking goes to the real search results page.
+  - **Ours:** under a short "No feed, no likes, no scores" block, the example project's real blocks in a framed grid, with a search field that types real reasons from it; clicking opens the web app on the example project. Honest and live, not a video.
+- **"Long-term vision"** in plain paragraphs: who builds it, how many people, how it is paid for, with real numbers and a link to the business model.
+  - **Ours:** who makes Ghast, that it is free and open source with no investors, what teams will pay for one day, and a link to the colophon and pricing. Real numbers only.
+- **Pricing as a quiet list**, not cards: rows with a chevron, a small icon, the plan name, one line, and the price right-aligned ("Free / forever", "$70 / year or $7 / month"). "See what's included" expands below; "Compare all plans" links out.
+  - **Ours:** two rows: "Ghast · Every individual · Free / forever" and "Teams · In preview · Free while in preview", then "See what's included" and "Pricing".
+- **API** paragraph with two outline buttons ("View API documentation", "SDK, MCP, and other resources").
+  - **Ours:** "For agents" paragraph with two outline buttons: "Connect an agent" (the quickstart) and "Source and API".
+- **"The secret": four numbered principles**, each a bold title and two or three sentences.
+  - **Ours:** four of Ghast's own principles, e.g. "1. Keep the why. 2. Keep the dead ends. 3. Your work is yours. 4. Tools should read your taste, not replace it." Each with two plain sentences.
+- **Editorial strip:** a label and one line on the left, then a sideways row of article cards (picture, title, author, date), with grey placeholder shapes while they load.
+  - **Ours:** later, when there is writing: case studies of real decision logs, and the changelog.
+- **Footer:** the glyph and a one-line description; four columns (Discover, Product, Company, Support); a bottom row with app-store icons, the theme picker, legal links (Terms, Privacy, DMCA, Colophon) and **"…is entirely set in [typeface], a custom typeface by [foundry]"**.
+  - **Ours:** same shape; the last line: "Ghast is set in Geist and Newsreader. Colophon."
+
+### Putting the four references together
+- **Top half (the reference's spine):** the bar, the hero with the malachite stone, the dream with the Taihu stone, the manifesto, the big button, the turn.
+- **Middle (features):** Are.na's "How it works" stepper with the real app, using Bluesky's real-control fragments where a step needs a close-up and Raindrop's accordion for a step with parts. Then Are.na's live, real search demo.
+- **Bottom half (Are.na's quiet column):** "No feed, no likes, no scores"; long-term vision; pricing as a list; for agents; the four principles; the video "Why it exists"; Raindrop's "But wait, there's more" grid; the closing note; the last call; the footer with the theme picker and the type line.
