@@ -12,6 +12,7 @@ import { Feed, jsonFeed, robots, rssFeed, sitemap } from './feeds';
 import { Site, blockPage, explorePage, gonePage, linkPage, messagePage, notFoundPage, profilePage, reportPage, resetPage, roomPage } from './pages';
 import { BLOB_MAX, CHUNK, createSync } from './sync';
 import { csrfOf, withWeb } from './web';
+import { createMemory } from './memory';
 
 /** The subset of Cloudflare D1 this service uses. */
 export interface Stmt { bind(...values: unknown[]): Stmt; first<T = any>(): Promise<T | null>; all<T = any>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
@@ -97,6 +98,8 @@ export const RATES = {
   reportIP: [10, 3600], adminIP: [30, 900],
   // The private archive: pushes and pulls, and parts of files. Generous, because a first upload is a whole archive.
   syncUser: [6000, 3600], blobUser: [30000, 3600],
+  // The design memory: reads per agent token, tokens made per account, and tokens that weren't, per caller.
+  memoryToken: [600, 3600], memoryOwner: [60, 3600], memoryIP: [300, 3600],
 } satisfies Record<string, [number, number]>;
 export type RateName = keyof typeof RATES;
 export const REPORT_REASONS = ['spam', 'harassment', 'copyright', 'sexual', 'violence', 'illegal', 'other'] as const;
@@ -378,11 +381,13 @@ export function createApp(env: Env, opts: Options = {}) {
     const user = (await redeem(token, 'reset')) ?? fail(400, 'That link has expired or was already used. Ask for a new one.');
     await db.batch([
       db.prepare('UPDATE users SET pass = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?').bind(await hashPassword(pass), iso(), user.id),
-      db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM email_tokens WHERE user_id = ?').bind(user.id),
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM email_tokens WHERE user_id = ?').bind(user.id), memory.revokeAll(user.id, iso()),
     ]);
   }
 
   const sync = createSync({ db, files: env.FILES, maxBytes: max.archiveBytes, one, many, run, need: req => need(req), hit: (req, name, subject) => hit(req, name, subject), fail, json, read, body, iso: () => iso(), id, sha256, size });
+
+  const memory = createMemory({ db, one, many, run, need: req => need(req), hit: (req, name, subject) => hit(req, name, subject), fail, json, body, now: clock, id, secret, sha256 });
 
   const cursor = (at: string, rid: string) => url64(btoa(`${at}|${rid}`));
   function uncursor(c: string): [string, string] {
@@ -645,6 +650,7 @@ export function createApp(env: Env, opts: Options = {}) {
       // This service keeps a private archive for whoever signs in, and shares rooms by link as well as publicly.
       sync: true, links: true });
     if (a === 'sync') return sync.api(req, parts.slice(1), url);
+    if (a === 'memory') return memory.api(req, parts.slice(1), url);
     if (a === 'admin') return admin(req, parts.slice(1), url);
 
     if (a === 'signup' && m === 'POST') {
@@ -706,7 +712,7 @@ export function createApp(env: Env, opts: Options = {}) {
       const user = await need(req), p = await body(req);
       await hit(req, 'passwordUser', user.id);
       if (!(await checkPassword(clip(p.current, 200), user.pass))) fail(403, 'That isn’t your current password.');
-      await db.batch([db.prepare('UPDATE users SET pass = ? WHERE id = ?').bind(await hashPassword(password(p.password)), user.id), db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id)]);
+      await db.batch([db.prepare('UPDATE users SET pass = ? WHERE id = ?').bind(await hashPassword(password(p.password)), user.id), db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), memory.revokeAll(user.id, iso())]);
       return json(await session(user));
     }
     if (a === 'me' && !b) {
@@ -727,7 +733,7 @@ export function createApp(env: Env, opts: Options = {}) {
           db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM email_tokens WHERE user_id = ?').bind(user.id),
           db.prepare('DELETE FROM gone WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM connections WHERE user_id = ? OR by_user = ?').bind(user.id, user.id),
           // The private archive goes with the account: its records now, its files marked and deleted in the sweeps that follow.
-          ...sync.forget(user.id, iso()),
+          ...sync.forget(user.id, iso()), ...memory.forget(user.id),
           // Their pictures belong to nobody now; the sweep deletes the ones no other room uses, now and on later sweeps.
           db.prepare("UPDATE files SET user_id = '' WHERE user_id = ?").bind(user.id), db.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
         ]);
@@ -950,7 +956,7 @@ export function createApp(env: Env, opts: Options = {}) {
       const url = new URL(req.url);
       path = url.pathname;
       const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
-      if (req.method === 'OPTIONS') res = new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE' } });
+      if (req.method === 'OPTIONS') res = new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, mcp-protocol-version, mcp-session-id', 'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE' } });
       else res = parts[0] === 'api' ? await api(req, parts.slice(1), url) : await site(req, parts, url);
       // Anything a browser may keep gets a tag made from what it says, so asking again costs a 304 and no body.
       if (res.status === 200 && (req.method === 'GET' || req.method === 'HEAD') && res.headers.get('cache-control')?.startsWith('public') && !res.headers.has('etag')) {

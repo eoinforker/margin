@@ -199,7 +199,7 @@ describe('service: migration 0005', () => {
     const db = sqliteDB(':memory:', '');
     await migrate(db, migrations.filter(m => m.id < '0005'));
     await db.prepare("INSERT INTO users (id, handle, email, name, bio, pass, created_at) VALUES ('u1', 'mira', 'mira@example.com', 'Mira', 'Type, mostly.', 'x', '2026-11-01T00:00:00.000Z')").run();
-    expect(await migrate(db, migrations)).toEqual(['0005_profiles']);
+    expect(await migrate(db, migrations.filter(m => m.id < '0006'))).toEqual(['0005_profiles']);
     expect(await db.prepare('SELECT place, link, facts, keepsakes FROM users').first()).toEqual({ place: '', link: '', facts: '', keepsakes: '' });
     const app = createApp({ DB: db, FILES: localEnv(schema).FILES }, { log: () => {} });
     const p = await (await app(new Request('https://ghast.test/api/u/mira'))).json() as any;

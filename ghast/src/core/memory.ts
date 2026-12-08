@@ -304,7 +304,8 @@ export function buildMemory(input: MemoryInput): Memory {
   for (const e of list) {
     if (e.alternatives?.trim()) rejected.push({ what: clip(e.alternatives, 300), why: quoteOf(e), how: 'considered', cite: citeOf(e), neg: rootsOf(e.alternatives) });
     const w = wordsOf(e);
-    if ((w && (DROPPED.test(w) || TOO.test(w))) || (e.tags ?? []).some(t => DROP_TAGS.has(t.toLowerCase()))) rejected.push({ what: displayTitle(e), why: quoteOf(e), how: 'dropped', cite: citeOf(e), neg: rootsOf(displayTitle(e)) });
+    // A decision is what was chosen: what it let go is in its alternatives, not in the words that killed them.
+    if ((e.kind !== 'decision' && w && (DROPPED.test(w) || TOO.test(w))) || (e.tags ?? []).some(t => DROP_TAGS.has(t.toLowerCase()))) rejected.push({ what: displayTitle(e), why: quoteOf(e), how: 'dropped', cite: citeOf(e), neg: rootsOf(displayTitle(e)) });
     TOO.lastIndex = 0;
   }
 

@@ -62,5 +62,15 @@ CREATE TABLE IF NOT EXISTS connections (
 CREATE INDEX IF NOT EXISTS connections_unseen ON connections (user_id, seen_at, created_at);
 CREATE INDEX IF NOT EXISTS connections_by ON connections (by_user);
 CREATE INDEX IF NOT EXISTS connections_room ON connections (room_id);
+CREATE TABLE IF NOT EXISTS memory_tokens (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, name TEXT NOT NULL, projects TEXT NOT NULL DEFAULT '*',
+  created_at TEXT NOT NULL, expires_at TEXT NOT NULL, revoked_at TEXT, last_used_at TEXT
+);
+CREATE INDEX IF NOT EXISTS memory_tokens_user ON memory_tokens (user_id, created_at);
+CREATE TABLE IF NOT EXISTS memory_reads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, token_id TEXT NOT NULL, token_name TEXT NOT NULL, at TEXT NOT NULL,
+  what TEXT NOT NULL, project TEXT NOT NULL DEFAULT '', blocks TEXT NOT NULL DEFAULT '[]', status INTEGER NOT NULL DEFAULT 200
+);
+CREATE INDEX IF NOT EXISTS memory_reads_user ON memory_reads (user_id, id);
 CREATE TABLE IF NOT EXISTS _migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL);
-INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql'), ('0003_gone', 'schema.sql'), ('0004_sync', 'schema.sql'), ('0005_profiles', 'schema.sql');
+INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql'), ('0003_gone', 'schema.sql'), ('0004_sync', 'schema.sql'), ('0005_profiles', 'schema.sql'), ('0006_memory', 'schema.sql');
