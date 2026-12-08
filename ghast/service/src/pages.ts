@@ -180,7 +180,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--g-deep);outline-
 
 export function page(s: Site, h: Head, inner: string): string {
   const abs = (p: string) => s.origin + p;
-  const img = h.image ?? (s.card ? { src: '/og.png', w: 1200, h: 630, alt: 'Ghast. Keep the work. Remember why.' } : undefined);
+  const img = h.image ?? (s.card ? { src: '/og.png', w: 1200, h: 630, alt: 'Ghast. Keep why you designed it that way.' } : undefined);
   const title = cut(h.title, 110), desc = cut(h.desc, 200);
   const there = (p: string) => s.home + p;
   const cols = [

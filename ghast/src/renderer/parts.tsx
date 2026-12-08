@@ -3,8 +3,6 @@ import { sourceOf } from '../core/story';
 import { keptLine } from '../core/directions';
 import { Room, addRoom, roomsWith, toggleInRoom } from '../core/rooms';
 import { Thread, moveCard, related } from '../core/sense';
-import { coverOf, parseHex, vividness } from '../core/cover';
-import { coverStyle, usePalette } from './cover';
 import { Entry, KIND_LABEL, ThemeBoard, displayTitle, isAutomatic, isVideoFile } from '../core/types';
 import { ago, call, fmtDay, fmtTime, media, onWeb } from './api';
 import { OnComputer } from './web';

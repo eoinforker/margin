@@ -163,7 +163,7 @@ main > .room:first-child { margin-top: var(--inset); }
    floating in it at different depths. Every one can be picked up and thrown. */
 .hero { --overlap: clamp(70px, 19vw, 330px); overflow: hidden; text-align: center; padding: clamp(104px, 12.5vh, 150px) var(--gutter) calc(var(--overlap) + clamp(84px, 9.4vw, 160px)); }
 .hero-kicker { position: relative; z-index: 2; color: rgba(240, 239, 235, .66); margin-bottom: clamp(16px, 1.8vw, 26px); }
-.hero h1 { position: relative; z-index: 2; font: 500 clamp(50px, 11.4vw, 216px)/.86 var(--sans); letter-spacing: -.066em; }
+.hero h1 { position: relative; z-index: 2; font: 500 clamp(44px, 7.4vw, 136px)/.92 var(--sans); letter-spacing: -.05em; max-width: 11ch; margin-inline: auto; text-wrap: balance; }
 .hero h1 .l1, .hero h1 em { display: block; }
 .hero h1 em { font-weight: 500; letter-spacing: -.04em; padding-bottom: .06em; }
 .hl { position: relative; z-index: 0; display: inline-block; padding: 0 .07em 0 .05em; margin: 0 -.07em 0 -.05em; color: var(--mark-ink); }

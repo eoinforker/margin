@@ -1,0 +1,37 @@
+title: Colophon. How Ghast is made.
+description: The typefaces, tools and services Ghast is made with, how its pictures were made, and how AI was and was not used to build it.
+path: /colophon/
+---
+<div class="page-head room cover-room"{{cover:night}}>
+  <span class="label">Colophon</span>
+  <h1>How Ghast is made.</h1>
+</div>
+<section class="page">
+  <div class="prose">
+    <p class="first">Ghast is free and open source. Everything below can be checked in <a href="https://github.com/{{repo}}">its source</a>.</p>
+
+    <h2>Type</h2>
+    <ul>
+      <li><b>Geist</b> and <b>Geist Mono</b>, by Vercel, under the SIL Open Font License. Geist sets everything Ghast says. Geist Mono is kept for things a machine wrote: times, hashes, signatures, keyboard shortcuts.</li>
+      <li><b>Newsreader</b>, by Production Type, under the SIL Open Font License. In the app its italic is kept for one thing only: the words you wrote. When a line is in that italic, a person typed it.</li>
+    </ul>
+
+    <h2>Pictures</h2>
+    <p>Every picture of the app on this site was taken from the app itself, by a script in the source that opens it, drives it and photographs it. The example project in those pictures ships with the app, so you can open the same screens. Nothing here is a mock-up.</p>
+
+    <h2>Tools</h2>
+    <ul>
+      <li>The app: Electron, React and TypeScript, built with esbuild. It runs on Mac, Windows and Linux, and in a browser.</li>
+      <li>The service: one Cloudflare Worker, with D1 for records and KV for files.</li>
+      <li>This site: hand-written HTML and CSS, put together by one short Node script. No framework, no trackers, no cookies.</li>
+      <li>Tests: Vitest, and Playwright driving the real app end to end.</li>
+    </ul>
+
+    <h2>How AI was used</h2>
+    <p>Ghast was built by a designer working with AI coding agents. The agents wrote most of the code, under the designer&rsquo;s direction, and nothing ships unless the tests pass. What Ghast is, and what it will not do, are the designer&rsquo;s decisions.</p>
+    <p>Inside the app, AI is off unless you add a key of your own. Your reasons are never written by a model. Design memory, the summary of your principles and decisions that your agents can read, is worked out from your own words, with no model unless you ask for one. <a href="/privacy/">Privacy</a> says exactly what is sent when you do turn AI on.</p>
+
+    <h2>Money</h2>
+    <p>Ghast costs nothing for one person and has no investors. Teams are a free preview. <a href="/pricing/">Pricing</a> says what that means and what has not been built.</p>
+  </div>
+</section>

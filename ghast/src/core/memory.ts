@@ -1,24 +1,30 @@
 // Design memory: what Ghast has learned of a person's taste, from their own
 // archive, for them to read and correct, and for the agents they allow to
-// build in it. No model is involved. Every line is worked out here from the
-// blocks themselves, the same way each time, and every claim cites the blocks
-// it came from: their ids, their dates and the person's own words.
+// build in it. No model is involved unless the person asks for one, and
+// then only to suggest. Every line is worked out here from the blocks
+// themselves, the same way each time, and every claim cites the blocks it
+// came from: their ids, their dates and the person's own words.
 //
 // Where it comes from:
-//   - rules: blocks in a guidelines room, or tagged principle / rule;
-//   - patterns in the whys: "too loud", "X, not Y", "never X", "always X";
-//   - words the whys keep coming back to;
+//   - principles: what the person marked as one (a guidelines room, a tag
+//     principle / rule), and ideas their whys keep coming back to, the same
+//     way, in two blocks or more (src/core/concepts.ts reads which ideas a
+//     why names and which way it leans). A principle is always one of the
+//     person's own sentences, never a title, a fragment or a template;
 //   - decisions and turning points, with what else was considered;
 //   - dead ends: what was tried and dropped, and why;
 //   - colours of kept pictures (read by the window, kept on the block), type
 //     named in the person's words, references collected.
 //
 // The person can pin a principle, strike one out, put it in their own words,
-// write one of their own, and mark blocks "never share". Those edits are
-// `MemoryEdits`, kept in settings (they travel with the private copy).
-// An agent never sees a struck principle or a block marked never share.
+// write one of their own, and mark blocks "never share". With an AI key set,
+// they can ask a model to read the whys again: what it proposes is kept as
+// suggested until they accept it, one by one. Those edits are `MemoryEdits`,
+// kept in settings (they travel with the private copy). An agent never sees
+// a struck principle, a suggestion not accepted, or a block marked never share.
 
 import { root } from './ask';
+import { CONCEPTS, conceptName, conceptsIn, leaning, leansOn, mentions } from './concepts';
 import { cleanDirections, cleanVersioning, directionByID } from './directions';
 import { mergePalettes, parseHex, validHex } from './cover';
 import { ROOM_KINDS, Room, kindOf } from './rooms';
@@ -30,23 +36,32 @@ import { Entry, ProjectMeta, byTime, displayTitle, isAutomatic, isImageFile, own
 /** One block a claim stands on: which, when, where, and the person's own words from it (empty when it has none). */
 export interface Cite { id: string; at: string; project: string; title: string; words: string; never?: boolean }
 
-export type PrincipleFrom = 'rule' | 'pattern' | 'theme' | 'yours';
+/** rule: marked by the person; pattern: an idea their whys keep coming back to; yours: written by them; suggested: proposed by a model at their asking. ('theme' is no longer made.) */
+export type PrincipleFrom = 'rule' | 'pattern' | 'theme' | 'yours' | 'suggested';
 export interface Principle {
   /** Stable across rebuilds, so a pin or a strike stays on the same principle. */
   key: string;
-  /** The principle in a plain sentence. */
+  /** The principle: one of the person's own sentences, as they wrote it (a first capital and a full stop put on), or theirs reworded. */
   text: string;
-  /** The sentence is the person's own words (a rule's title, their rewording, one they wrote): set in the serif. */
+  /** The sentence is the person's own words: set in the serif. False only for a model's suggestion. */
   said: boolean;
   from: PrincipleFrom;
-  /** How Ghast came to it, in a few words: "Tagged principle", "Said in 4 reasons". */
+  /** How Ghast came to it, in a few words: "Tagged principle", "Said in 4 reasons, 2026-10-17 to 2026-10-19". */
   basis: string;
+  /** What it is about, in a few plain words: the rule's own title, or the idea the whys come back to ("quiet, calm design"). */
+  about?: string;
   cites: Cite[];
   pinned?: boolean; struck?: boolean; edited?: boolean;
-  /** Roots that keep it, and roots that break it, for checking a proposed design against it. */
+  /** A model proposed it and the person has not accepted it yet. Never given to an agent. */
+  suggested?: boolean;
+  /** The ideas it is for, and the ideas it is against (ids in src/core/concepts.ts), for checking a proposed design against it. */
   pos: string[]; neg: string[];
 }
-export interface Decision { cite: Cite; title: string; why: string; alternatives: string; pivot: boolean }
+export interface Decision {
+  cite: Cite; title: string; why: string; alternatives: string; pivot: boolean;
+  /** The decision as a line: "Chose “X” over “Y” because “their words”" when the block names both and a reason, else their words. */
+  text?: string;
+}
 export interface Rejected {
   /** What was dropped, in the person's words where there are some. */
   what: string;
@@ -54,8 +69,13 @@ export interface Rejected {
   why: string;
   how: 'considered' | 'dropped' | 'abandoned';
   cite: Cite;
+  /** The ideas what was dropped stood for (concept ids; "!id" for against one), for knowing when a proposal brings it back. */
   neg: string[];
+  /** As a line: "Chose “X” over “Y” because “their words”" when the data says so, else their words. */
+  text?: string;
 }
+/** What the whys say of one idea, one way: every block that says it, for checking a proposal even where there is no principle. */
+export interface Evidence { concept: string; name: string; stance: 1 | -1; cites: Cite[]; said: string[] }
 export interface Theme { term: string; count: number; cites: Cite[] }
 export interface Swatch { hex: string; cites: Cite[] }
 export interface TypeSeen { name: string; liked: boolean; cites: Cite[] }
@@ -79,16 +99,22 @@ export interface Memory {
   palette: Swatch[];
   type: TypeSeen[];
   references: Reference[];
+  /** What the whys say of each idea they name, for and against, with the blocks. */
+  evidence?: Evidence[];
 }
 
 /** What the person changed: kept in settings as `memory`. */
 export interface OwnPrinciple { key: string; text: string; at: string; project?: string }
+/** A principle a model proposed from the person's words, at their asking: kept as suggested until they accept it. */
+export interface Suggestion { key: string; text: string; ids: string[]; at: string; project?: string; accepted?: boolean }
 export interface MemoryEdits {
   pinned: string[];
   struck: string[];
   /** A principle put in the person's own words, by key. */
   words: Record<string, string>;
   own: OwnPrinciple[];
+  /** What a model proposed, when the person asked it to read their whys again. */
+  suggested?: Suggestion[];
 }
 export const NO_EDITS: MemoryEdits = { pinned: [], struck: [], words: {}, own: [] };
 
@@ -120,7 +146,14 @@ export function cleanEdits(raw: unknown): MemoryEdits {
     const project = str(o?.project, 200);
     return [{ key: o.key, text, at, ...(project ? { project } : {}) }];
   }).slice(0, 200) : [];
-  return { pinned: keys(r.pinned), struck: keys(r.struck), words, own: ownList };
+  const suggested: Suggestion[] = Array.isArray(r.suggested) ? r.suggested.flatMap((o: any) => {
+    const text = str(o?.text, 280), at = typeof o?.at === 'string' && Number.isFinite(Date.parse(o.at)) ? o.at : '';
+    const ids = Array.isArray(o?.ids) ? [...new Set(o.ids.filter((x: unknown): x is string => typeof x === 'string' && /^[\w-]{1,64}$/.test(x)))].slice(0, 12) : [];
+    if (!okKey(o?.key) || !String(o.key).startsWith('ai:') || !text || !at || !ids.length) return [];
+    const project = str(o?.project, 200);
+    return [{ key: o.key, text, ids, at, ...(project ? { project } : {}), ...(o.accepted === true ? { accepted: true } : {}) }];
+  }).slice(0, 60) : [];
+  return { pinned: keys(r.pinned), struck: keys(r.struck), words, own: ownList, ...(suggested.length ? { suggested } : {}) };
 }
 
 const without = (list: string[], key: string) => list.filter(k => k !== key);
@@ -140,6 +173,18 @@ export function addOwn(e: MemoryEdits, text: string, at: string, project?: strin
   return { ...e, own: [...e.own, { key, text: t, at, ...(project ? { project } : {}) }], pinned: [...e.pinned, key] };
 }
 export const removeOwn = (e: MemoryEdits, key: string): MemoryEdits => ({ ...e, own: e.own.filter(o => o.key !== key), pinned: without(e.pinned, key), struck: without(e.struck, key) });
+/** A model's suggestions, kept beside what is there: a suggestion already made, or already accepted, is not made twice. */
+export function suggest(e: MemoryEdits, list: Omit<Suggestion, 'key' | 'accepted'>[]): MemoryEdits {
+  const had = e.suggested ?? [];
+  const same = (a: string, b: string) => a.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === b.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const fresh = list.filter(s => !had.some(h => same(h.text, s.text)) && !e.own.some(o => same(o.text, s.text)))
+    .map((s, i) => ({ ...s, key: `ai:${Date.parse(s.at).toString(36)}${i.toString(36)}${Math.random().toString(36).slice(2, 5)}` }));
+  return { ...e, suggested: [...had, ...fresh].slice(-60) };
+}
+/** The person accepts a suggestion: from now on it is a principle agents are given, still citing its blocks. */
+export const accept = (e: MemoryEdits, key: string): MemoryEdits => ({ ...e, suggested: (e.suggested ?? []).map(s => s.key === key ? { ...s, accepted: true } : s) });
+/** The person turns a suggestion down: it is gone. */
+export const dismiss = (e: MemoryEdits, key: string): MemoryEdits => ({ ...e, suggested: (e.suggested ?? []).filter(s => s.key !== key), pinned: without(e.pinned, key), struck: without(e.struck, key) });
 
 // MARK: Reading words
 
@@ -166,12 +211,6 @@ export function holds(roots: Iterable<string>, w: string): boolean {
 /** Words that say something was let go. */
 const DROPPED = /\b(dead[- ]ends?|killed|kill it|dropped|drop it|scrap(ped)?|nope|didn'?t work|doesn'?t work|not building|undid|gave up|abandon(ed)?|rejected|ditched|parking|parked|not enough|way too|too (?:much|many)|no good|won'?t work|not this|not it)\b/i;
 const TOO = /\btoo ([a-z][a-z-]{2,20})\b/gi;
-const NOT_THIS = new Set(['much', 'many', 'long', 'late', 'early', 'soon', 'far', 'often', 'bad', 'good', 'hard', 'easy', 'big', 'small', 'little', 'few', 'slow', 'fast', 'strong', 'weak']);
-const NEVER = /(?:^|[.!;:,]\s*|\b(?:and|but)\s+)(?:never|no|avoid|don'?t use|stop using)\s+([a-z][\w' -]{2,40}?)(?=[.!;:,)]|\s+(?:pls|please|ever|again|anymore)\b|$)/gim;
-const ALWAYS = /(?:^|[.!;:,]\s*)(?:always|every time)\s+([a-z][\w' -]{2,50}?)(?=[.!;:,)]|$)/gim;
-const OVER = /(?:^|[.!;:,]\s*)([a-z][\w' ]{1,40}?),?\s+(?:not|over|instead of|rather than|>)\s+(?:a |an |the )?([a-z][\w' ]{1,40}?)(?=[.!;:,)]|$)/gim;
-/** Words that answer rather than prefer. */
-const TALK = new Set(['agre', 'yes', 'yeah', 'good', 'nice', 'sure', 'fine', 'better', 'best', 'great', 'love', 'like', 'cool', 'this']);
 const RULE_TAGS = new Set(['principle', 'principles', 'rule', 'rules', 'guideline', 'guidelines']);
 const DROP_TAGS = new Set(['rejected', 'dropped', 'dead end', 'dead-end', 'killed']);
 
@@ -195,11 +234,83 @@ const DAY = 86_400_000;
 const byKey = (a: { key: string }, b: { key: string }) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 const host = (link: string) => { try { return new URL(link).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const near = (a: string, b: string) => { const x = parseHex(a), y = parseHex(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 48; };
-const slugOf = (text: string) => rootsOf(text).slice(0, 4).join('-') || text.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30);
-/** A phrase as it was written, with the small words at its ends taken off. */
-const trimPhrase = (s: string) => lower(s.trim().replace(/^(?:(?:a|an|the|and|but|so|just|it|this|that|is|was|be|more|less)\s+)+/i, '').replace(/\s+(?:(?:a|an|the|and|but|so|is|was|pls|please)\s*)+$/i, '').trim());
-/** A sentence's first capital, taken down when the phrase goes in the middle of another; "WORDS" and "AI" stay as written. */
-const lower = (s: string) => /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
+
+// MARK: The person's sentences
+
+/** One sentence of the person's own words on a block: from their why, or a decision's or a note's text. */
+interface Said { text: string; raw: string; e: Entry; body: boolean; key: string }
+/** A block's own words, sentence by sentence. Never its title, never what was not chosen, never what a model saw. */
+export function sentencesOf(e: Entry): Said[] {
+  const out: Said[] = [];
+  const parts: [string, boolean][] = [[e.rationale ?? '', false], [e.kind === 'decision' || e.kind === 'note' ? e.body ?? '' : '', true]];
+  for (const [src, body] of parts) for (const raw of src.split(/(?<=[.!?…])\s+|\n+|\s+\/\s+|;\s+/)) {
+    const t = raw.replace(/\s+/g, ' ').trim().replace(/^[-•*]\s+/, '');
+    if (t) out.push({ text: asSentence(t), raw: t, e, body, key: t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() });
+  }
+  return out;
+}
+/** As it was written, with a first capital and a full stop: "nobody types metadata" → "Nobody types metadata." */
+const asSentence = (t: string) => { const s = t.replace(/[\s,;:–—-]+$/, ''); return (/^[a-z]/.test(s) ? s[0].toUpperCase() + s.slice(1) : s) + (/[.!?…”"')]$/.test(s) ? '' : '.'); };
+/** Enough of a sentence to stand as a principle: three words or more, not a question, not a label. */
+const whole = (t: string) => { const w = t.match(/[A-Za-z][A-Za-z'’-]*/g) ?? []; return w.length >= 3 && w.length <= 40 && !/\?\s*$/.test(t) && /[a-z]/.test(t); };
+const NORMS = /\b(always|never|every|any|only|should|must|has to|have to|no|not|nothing|nobody|stays?|instead|first|don'?t|doesn'?t|won'?t|over)\b/i;
+/**
+ * Which sentence says it best: one that states a rule ("never", "every", "stays", "no X"), written out, short; not
+ * one that tells what happened ("Removed the border"), not one that leans on what came before ("This is it").
+ */
+function bestSentence(list: Said[], bonus: (s: Said) => number): Said | null {
+  const score = (s: Said) => {
+    const n = (s.raw.match(/[A-Za-z][A-Za-z'’-]*/g) ?? []).length;
+    let v = bonus(s);
+    if (NORMS.test(s.raw)) v += 2;
+    if (/^[A-Z]/.test(s.raw) && /[.!]$/.test(s.raw)) v += 1;
+    if (s.body) v += 0.5;
+    if (/\b(lol|tbh|rn|pls|kinda|ppl|bc|idk|omg)\b|!!|\?\?|✓|→/i.test(s.raw)) v -= 1.5;
+    if (n < 4) v -= 1;
+    if (n > 16) v -= (n - 16) * 0.25;
+    if (/^(?:(?:we|i|they)\s+)?[a-z]+(?:ed|ing)\b/i.test(s.raw) && !/^(?:need|speed|feed|thing|nothing|everything|something|bring|during)\b/i.test(s.raw)) v -= 1;
+    if (/^(?:it|this|that|that's|these|those|here)\b/i.test(s.raw)) v -= 1;
+    return v;
+  };
+  const seen = new Set<string>();
+  const ok = list.filter(s => whole(s.raw) && !seen.has(s.key) && seen.add(s.key));
+  if (!ok.length) return null;
+  return ok.map(s => ({ s, v: score(s) })).sort((a, b) => b.v - a.v || a.s.raw.length - b.s.raw.length || (a.s.e.createdAt < b.s.e.createdAt ? 1 : -1))[0].s;
+}
+
+/** What a block says of each idea it names: its title and words as written, and what it did not choose, the other way. */
+function readBlock(e: Entry): Map<string, { stance: 1 | -1; said: string[] }> {
+  const sum = new Map<string, { n: number; said: string[] }>();
+  const add = (c: string, s: number, said: string) => { const v = sum.get(c) ?? { n: 0, said: [] }; v.n += s; if (!v.said.includes(said)) v.said.push(said); sum.set(c, v); };
+  for (const m of mentions([e.title ?? '', wordsOf(e)].filter(Boolean).join('. '), 'why')) add(m.concept, m.stance, m.said);
+  if (e.alternatives?.trim()) for (const m of mentions(e.alternatives, 'proposal')) add(m.concept, -m.stance, m.said);
+  const out = new Map<string, { stance: 1 | -1; said: string[] }>();
+  for (const [c, v] of sum) if (v.n) out.set(c, { stance: v.n > 0 ? 1 : -1, said: v.said });
+  return out;
+}
+/** The ideas a sentence is for and against. */
+function leanOf(text: string): { pos: string[]; neg: string[] } {
+  const l = leaning(text, 'why');
+  return { pos: [...l].filter(([, v]) => v.stance > 0).map(([c]) => c), neg: [...l].filter(([, v]) => v.stance < 0).map(([c]) => c) };
+}
+/** What something turned down stood for, as ideas: "rating" for it, "!rating" against it. */
+const signed = (text: string) => [...leaning(text, 'proposal')].map(([c, v]) => v.stance > 0 ? c : `!${c}`);
+
+const QUESTION = /^(?:who|what|why|how|where|when|which|whether)\b|\?\s*$/i;
+/**
+ * "Chose “X” over “Y” because “their words”", only when the block says all three: it is a decision, its title names
+ * what was chosen (not a question), it names what else was considered, and the person wrote why.
+ */
+function choseLine(e: Entry): string | null {
+  const x = (e.title ?? '').trim(), why = quoteOf(e), alts = (e.alternatives ?? '').trim();
+  if (e.kind !== 'decision' || !x || QUESTION.test(x) || !alts || !why) return null;
+  const ys = alts.split(/(?<=[.!?])\s+|\n+/).map(y => y.trim().replace(/[.\s]+$/, '')).filter(Boolean).slice(0, 4);
+  if (!ys.length) return null;
+  const over = ys.map(y => `“${y}”`), list = over.length === 1 ? over[0] : `${over.slice(0, -1).join(', ')} or ${over[over.length - 1]}`;
+  return `Chose “${x.replace(/[.\s]+$/, '')}” over ${list} because “${why}”`;
+}
+/** Otherwise, only their words, with what they are about. */
+const theirLine = (what: string, why: string) => why ? `${what}: “${why}”` : what;
 
 /** The blocks memory may read for a scope, and how many were held back. */
 export function scoped(input: Pick<MemoryInput, 'entries' | 'scope' | 'audience' | 'projects'>): { list: Entry[]; withheld: number; example: boolean } {
@@ -219,98 +330,108 @@ export function buildMemory(input: MemoryInput): Memory {
   const rooms = (input.rooms ?? []).map(r => ({ ...r, ids: r.ids.filter(id => ids.has(id)) }));
   const worded = list.filter(e => !!wordsOf(e));
 
-  // Rules: what the person set down as a rule, in a guidelines room or with a tag.
-  const principles: Principle[] = [];
+  // Principles. First what the person marked as one: a block in a guidelines room, or tagged principle or rule.
+  const principles: (Principle & { score: number })[] = [];
   const ruled = new Map<string, string>();
   for (const r of rooms) if (kindOf(r) === 'guidelines') for (const id of r.ids) if (!ruled.has(id)) ruled.set(id, `A rule in “${r.title}”`);
   for (const e of list) if ((e.tags ?? []).some(t => RULE_TAGS.has(t.toLowerCase())) && !ruled.has(e.id)) ruled.set(e.id, `Tagged ${(e.tags ?? []).find(t => RULE_TAGS.has(t.toLowerCase()))!.toLowerCase()}`);
+  const first = list.length ? Date.parse(list[0].createdAt) : now, last = list.length ? Date.parse(list[list.length - 1].createdAt) : now;
+  /** 0 for the oldest block in scope, 1 for the newest. */
+  const recency = (l: Entry[]) => last > first ? (Math.max(...l.map(e => Date.parse(e.createdAt))) - first) / (last - first) : 1;
+  const used = new Set<string>();
+  // What each block says of each idea it names, and which way.
+  const read = new Map(list.map(e => [e.id, readBlock(e)] as const));
   for (const e of list) {
     const basis = ruled.get(e.id);
     if (!basis) continue;
-    const said = wordsOf(e);
-    principles.push({ key: `r:${e.id}`, text: displayTitle(e), said: !!e.title?.trim(), from: 'rule', basis, cites: [citeOf(e)], pos: rootsOf(`${e.title} ${said}`), neg: rootsOf(e.alternatives ?? '') });
+    // Never its title: one of its sentences, the one that best says the rule, preferring one about what the title names.
+    const named = new Set(conceptsIn(e.title ?? ''));
+    const best = bestSentence(sentencesOf(e), s => conceptsIn(s.text).some(c => named.has(c)) ? 2 : 0);
+    if (!best) continue;
+    used.add(best.key);
+    const lean = read.get(e.id)!;
+    principles.push({ key: `r:${e.id}`, text: best.text, said: true, from: 'rule', basis, ...(e.title?.trim() ? { about: e.title.trim() } : {}), cites: [citeOf(e)],
+      pos: [...lean].filter(([, v]) => v.stance > 0).map(([c]) => c), neg: [...lean].filter(([, v]) => v.stance < 0).map(([c]) => c), score: 3 + 1 + recency([e]) });
   }
 
-  // Patterns in the whys.
-  const too = new Map<string, Entry[]>(), nevers = new Map<string, { phrase: string; list: Entry[] }>(), always = new Map<string, { phrase: string; list: Entry[] }>();
-  const prefs = new Map<string, { x: string; y: string; list: Entry[] }>();
-  for (const e of worded) {
-    const w = wordsOf(e);
-    for (const m of w.matchAll(TOO)) { const adj = m[1].toLowerCase(); if (!NOT_THIS.has(adj) && !STOP.has(adj)) too.set(adj, [...(too.get(adj) ?? []), e]); }
-    for (const m of w.matchAll(NEVER)) { const p = trimPhrase(m[1]); const k = slugOf(p); if (p.length > 2 && rootsOf(p).length) { const was = nevers.get(k); nevers.set(k, { phrase: was?.phrase ?? p, list: [...(was?.list ?? []), e] }); } }
-    for (const m of w.matchAll(ALWAYS)) { const p = trimPhrase(m[1]); const k = slugOf(p); if (p.length > 2 && rootsOf(p).length) { const was = always.get(k); always.set(k, { phrase: was?.phrase ?? p, list: [...(was?.list ?? []), e] }); } }
-    for (const m of w.matchAll(OVER)) {
-      const x = trimPhrase(m[1]), y = trimPhrase(m[2]);
-      const rx = rootsOf(x), ry = rootsOf(y);
-      // "agree, not B" and "good, not good enough" are talk, not a preference.
-      if (!x || !y || x.split(/\s+/).length > 5 || y.split(/\s+/).length > 5 || !rx.length || !ry.length || rx.every(r => TALK.has(r) || ry.includes(r))) continue;
-      const k = `${slugOf(x)}~${slugOf(y)}`, was = prefs.get(k);
-      prefs.set(k, { x: was?.x ?? x, y: was?.y ?? y, list: [...(was?.list ?? []), e] });
+  // Then the ideas the whys keep coming back to, the same way: two blocks or more, and the newest of them agreeing.
+  const evidence: Evidence[] = [];
+  const clusters: { concept: string; stance: 1 | -1; blocks: Entry[] }[] = [];
+  for (const c of CONCEPTS) {
+    const by = new Map<number, Entry[]>([[1, []], [-1, []]]);
+    for (const e of list) { const v = read.get(e.id)!.get(c.id); if (v) by.get(v.stance)!.push(e); }
+    for (const s of [1, -1] as const) if (by.get(s)!.length) evidence.push({ concept: c.id, name: c.name, stance: s, cites: by.get(s)!.map(citeOf), said: [...new Set(by.get(s)!.flatMap(e => read.get(e.id)!.get(c.id)!.said))].slice(0, 8) });
+    const sum = by.get(1)!.length - by.get(-1)!.length;
+    if (!sum) continue;
+    const stance = sum > 0 ? 1 : -1, yes = by.get(stance)!, no = by.get(-stance)!;
+    const newest = [...yes, ...no].sort(byTime).pop()!;
+    if (yes.length < 2 || no.length * 2 >= yes.length || !yes.includes(newest)) continue;
+    clusters.push({ concept: c.id, stance, blocks: yes });
+  }
+  clusters.sort((a, b) => (b.blocks.length + recency(b.blocks) * 1.5) - (a.blocks.length + recency(a.blocks) * 1.5) || (a.concept < b.concept ? -1 : 1));
+  let made = 0;
+  for (const k of clusters) {
+    const side = k.stance > 0 ? 'pos' : 'neg';
+    // An idea a marked rule is named for is part of that rule: its blocks are cited there.
+    const rule = principles.find(p => p.from === 'rule' && p[side].includes(k.concept) && k.blocks.some(e => `r:${e.id}` === p.key) && conceptsIn(p.about ?? '').includes(k.concept));
+    if (rule) {
+      const more = k.blocks.filter(e => !rule.cites.some(c => c.id === e.id));
+      if (more.length) { rule.cites.push(...more.sort(byTime).reverse().map(citeOf)); rule.basis = `${rule.basis.replace(/, and said in \d+ more reasons?$/, '')}, and said in ${rule.cites.length - 1} more reason${rule.cites.length - 1 === 1 ? '' : 's'}`; rule.score += more.length; }
+      continue;
     }
-  }
-  const uniq = (l: Entry[]) => [...new Map(l.map(e => [e.id, e])).values()];
-  const tooAll = [...too.entries()].map(([adj, l]) => [adj, uniq(l)] as const).sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
-  const tooEntries = uniq(tooAll.flatMap(([, l]) => l)).sort(byTime);
-  if (tooEntries.length >= 2) {
-    const adjs = tooAll.slice(0, 6).map(([a]) => a);
-    principles.push({ key: 'p:too', text: `Turns work down for being too ${list2(adjs)}.`, said: false, from: 'pattern', basis: `Said in ${tooEntries.length} reasons`, cites: tooEntries.slice(0, 6).map(citeOf), pos: [], neg: adjs.map(root) });
-  }
-  for (const [k, v] of [...nevers].sort((a, b) => b[1].list.length - a[1].list.length || (a[0] < b[0] ? -1 : 1)).slice(0, 6)) {
-    const l = uniq(v.list);
-    principles.push({ key: `p:never:${k}`, text: `Says no to ${v.phrase}.`, said: false, from: 'pattern', basis: l.length > 1 ? `Said in ${l.length} reasons` : 'Said once, plainly', cites: l.slice(0, 4).map(citeOf), pos: [], neg: rootsOf(v.phrase) });
-  }
-  for (const [k, v] of [...always].sort((a, b) => b[1].list.length - a[1].list.length || (a[0] < b[0] ? -1 : 1)).slice(0, 4)) {
-    const l = uniq(v.list);
-    principles.push({ key: `p:always:${k}`, text: `Always ${v.phrase}.`, said: false, from: 'pattern', basis: l.length > 1 ? `Said in ${l.length} reasons` : 'Said once, plainly', cites: l.slice(0, 4).map(citeOf), pos: rootsOf(v.phrase), neg: [] });
-  }
-  for (const [k, v] of [...prefs].sort((a, b) => b[1].list.length - a[1].list.length || (a[0] < b[0] ? -1 : 1)).slice(0, 8)) {
-    const l = uniq(v.list);
-    principles.push({ key: `p:over:${k}`, text: `Chooses ${v.x} over ${v.y}.`, said: false, from: 'pattern', basis: l.length > 1 ? `Said in ${l.length} reasons` : 'Said once, in a reason', cites: l.slice(0, 4).map(citeOf), pos: rootsOf(v.x), neg: rootsOf(v.y) });
-  }
-
-  // Words the reasons keep coming back to: in three or more, on two or more days.
-  const seen = new Map<string, { word: Map<string, number>; list: Entry[] }>();
-  for (const e of worded) {
-    for (const w of new Set(contentWords(`${e.title ?? ''} ${wordsOf(e)}`).filter(w => !FILLER.has(w)))) {
-      const r = root(w), s = seen.get(r) ?? { word: new Map<string, number>(), list: [] as Entry[] };
-      s.word.set(w, (s.word.get(w) ?? 0) + 1); if (!s.list.includes(e)) s.list.push(e); seen.set(r, s);
-    }
-  }
-  const recurring = [...seen].filter(([, s]) => s.list.length >= 3 && new Set(s.list.map(e => e.createdAt.slice(0, 10))).size >= 2)
-    .sort((a, b) => b[1].list.length - a[1].list.length || (a[0] < b[0] ? -1 : 1));
-  const spoken = (s: { word: Map<string, number> }) => [...s.word].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
-  for (const [r, s] of recurring.slice(0, 5)) {
-    const l = s.list.sort(byTime), span = Date.parse(l[l.length - 1].createdAt) - Date.parse(l[0].createdAt);
-    principles.push({ key: `t:${r}`, text: `Keeps coming back to ${spoken(s)}.`, said: false, from: 'theme', basis: `In ${l.length} reasons${span > 2 * DAY ? `, ${l[0].createdAt.slice(0, 10)} to ${l[l.length - 1].createdAt.slice(0, 10)}` : ''}`, cites: l.slice(-5).map(citeOf), pos: [r], neg: [] });
+    if (made >= 10) continue;
+    const best = bestSentence(k.blocks.flatMap(sentencesOf).filter(s => !used.has(s.key) && leansOn(s.text, k.concept, k.stance)), () => 0);
+    if (!best) continue;
+    used.add(best.key); made++;
+    const l = [...k.blocks].sort(byTime), from = l[0].createdAt.slice(0, 10), to = l[l.length - 1].createdAt.slice(0, 10);
+    // The block the sentence is from first, then the rest, newest first.
+    const cites = [best.e, ...l.reverse().filter(e => e !== best.e)].map(citeOf);
+    principles.push({ key: `c:${k.concept}${k.stance < 0 ? ':no' : ''}`, text: best.text, said: true, from: 'pattern', about: `${k.stance < 0 ? 'Against ' : ''}${conceptName(k.concept)}`,
+      basis: `Said in ${l.length} reasons${from !== to ? `, ${from} to ${to}` : ''}`, cites, pos: side === 'pos' ? [k.concept] : [], neg: side === 'neg' ? [k.concept] : [], score: l.length + recency(l) * 1.5 });
   }
 
   // The person's own principles, for this scope or for everything.
-  for (const o of edits.own) if (!o.project || o.project === input.scope) principles.push({ key: o.key, text: o.text, said: true, from: 'yours', basis: `Written by you, ${o.at.slice(0, 10)}`, cites: [], pos: rootsOf(o.text), neg: [] });
+  for (const o of edits.own) if (!o.project || o.project === input.scope) principles.push({ key: o.key, text: o.text, said: true, from: 'yours', basis: `Written by you, ${o.at.slice(0, 10)}`, cites: [], ...leanOf(o.text), score: 100 });
 
-  // Their edits, then their order: pinned first, then rules, patterns, themes; struck last (and, for an agent, gone).
-  const rank: Record<PrincipleFrom, number> = { yours: 0, rule: 1, pattern: 2, theme: 3 };
+  // What a model proposed at the person's asking: suggested until they accept it, and only then given to an agent.
+  const inScope = new Map(list.map(e => [e.id, e]));
+  for (const s of edits.suggested ?? []) {
+    if (s.project && s.project !== input.scope) continue;
+    if (!s.accepted && input.audience === 'agent') continue;
+    const l = s.ids.map(id => inScope.get(id)).filter((e): e is Entry => !!e);
+    if (!l.length) continue;
+    principles.push({ key: s.key, text: s.text, said: false, from: 'suggested', ...(s.accepted ? {} : { suggested: true }),
+      basis: s.accepted ? `Suggested by a model, accepted by you · ${s.at.slice(0, 10)}` : 'Suggested by a model from your words. Not given to agents unless you accept it', cites: l.map(citeOf), ...leanOf(s.text), score: s.accepted ? l.length + 1 : -1 });
+  }
+
+  // Their edits, then their order: pinned first, then theirs, then by how much stands behind each and how recent;
+  // suggestions not accepted after; struck last (and, for an agent, gone).
   for (const p of principles) {
-    if (edits.words[p.key] && !p.key.startsWith('own:')) { p.text = edits.words[p.key]; p.said = true; p.edited = true; p.pos = [...new Set([...p.pos, ...rootsOf(p.text)])]; }
+    if (edits.words[p.key] && !p.key.startsWith('own:')) { p.text = edits.words[p.key]; p.said = true; p.edited = true; const l = leanOf(p.text); p.pos = [...new Set([...p.pos, ...l.pos])]; p.neg = [...new Set([...p.neg, ...l.neg])]; }
     if (edits.pinned.includes(p.key)) p.pinned = true;
     if (edits.struck.includes(p.key)) { p.struck = true; delete p.pinned; }
   }
-  const ordered = principles.filter(p => input.audience === 'self' || !p.struck)
-    .sort((a, b) => Number(!!a.struck) - Number(!!b.struck) || Number(!!b.pinned) - Number(!!a.pinned) || rank[a.from] - rank[b.from] || b.cites.length - a.cites.length || byKey(a, b));
+  const ordered: Principle[] = principles.filter(p => input.audience === 'self' || !p.struck)
+    .sort((a, b) => Number(!!a.struck) - Number(!!b.struck) || Number(!!b.pinned) - Number(!!a.pinned) || Number(!!a.suggested) - Number(!!b.suggested) || b.score - a.score || byKey(a, b))
+    .map(({ score: _s, ...p }) => p);
+  // What the person struck out is not held against a proposal, either.
+  const struck = ordered.filter(p => p.struck);
+  const kept = evidence.filter(v => !struck.some(p => (v.stance > 0 ? p.pos : p.neg).includes(v.concept)));
 
   // Decisions and turning points, with what else was on the table.
   // A direction let go is not a decision taken for the work: it is a dead end, below.
-  const decisions: Decision[] = list.filter(e => (e.kind === 'decision' || e.pivot) && e.closes?.how !== 'abandoned').map(e => ({ cite: citeOf(e), title: displayTitle(e), why: quoteOf(e), alternatives: clip(e.alternatives ?? '', 300), pivot: !!e.pivot }));
+  const decisions: Decision[] = list.filter(e => (e.kind === 'decision' || e.pivot) && e.closes?.how !== 'abandoned').map(e => ({ cite: citeOf(e), title: displayTitle(e), why: quoteOf(e), alternatives: clip(e.alternatives ?? '', 300), pivot: !!e.pivot, text: choseLine(e) ?? theirLine(displayTitle(e), quoteOf(e)) }));
 
   // Dead ends: what was considered and not chosen, and what was tried and dropped.
   const rejected: Rejected[] = [];
   const dirName = (e: Entry) => directionByID(input.projects?.find(p => p.name === e.project), e.closes?.direction)?.name ?? displayTitle(e).replace(/^Dead end:\s*/, '');
   for (const e of list) {
     // A direction abandoned, with the person's reason: the clearest dead end there is.
-    if (e.closes?.how === 'abandoned') { const n = dirName(e); rejected.push({ what: `The “${n}” direction`, why: quoteOf(e), how: 'abandoned', cite: citeOf(e), neg: rootsOf(n) }); continue; }
-    if (e.alternatives?.trim()) rejected.push({ what: clip(e.alternatives, 300), why: quoteOf(e), how: 'considered', cite: citeOf(e), neg: rootsOf(e.alternatives) });
+    if (e.closes?.how === 'abandoned') { const n = dirName(e); rejected.push({ what: `The “${n}” direction`, why: quoteOf(e), how: 'abandoned', cite: citeOf(e), neg: signed(n), text: theirLine(`Let go of the “${n}” direction`, quoteOf(e)) }); continue; }
+    if (e.alternatives?.trim()) rejected.push({ what: clip(e.alternatives, 300), why: quoteOf(e), how: 'considered', cite: citeOf(e), neg: signed(e.alternatives), text: choseLine(e) ?? theirLine(`Not chosen: ${clip(e.alternatives, 300).replace(/[.\s]+$/, '')}`, quoteOf(e)) });
     const w = wordsOf(e);
     // A decision is what was chosen: what it let go is in its alternatives, not in the words that killed them.
-    if ((e.kind !== 'decision' && w && (DROPPED.test(w) || TOO.test(w))) || (e.tags ?? []).some(t => DROP_TAGS.has(t.toLowerCase()))) rejected.push({ what: displayTitle(e), why: quoteOf(e), how: 'dropped', cite: citeOf(e), neg: rootsOf(displayTitle(e)) });
+    if ((e.kind !== 'decision' && w && (DROPPED.test(w) || TOO.test(w))) || (e.tags ?? []).some(t => DROP_TAGS.has(t.toLowerCase()))) rejected.push({ what: displayTitle(e), why: quoteOf(e), how: 'dropped', cite: citeOf(e), neg: signed(e.title ?? ''), text: theirLine(displayTitle(e), quoteOf(e)) });
     TOO.lastIndex = 0;
   }
 
@@ -347,11 +468,10 @@ export function buildMemory(input: MemoryInput): Memory {
   return {
     scope: input.scope, example, audience: input.audience, built: new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z'),
     blocks: list.length, worded: worded.length, withheld,
-    principles: ordered, decisions, rejected, themes, palette, type, references,
+    principles: ordered, decisions, rejected, themes, palette, type, references, evidence: kept,
   };
 }
 
-const list2 = (xs: string[]) => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`;
 void ROOM_KINDS;
 
 // MARK: Asking it

@@ -27,7 +27,7 @@
 .home section.shelf, .shelf { margin-top: 30px; max-width: 980px; } .shelf .f-label { margin: 0; }
 .shelf ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 10px; margin: 10px 0 0; padding: 0 6px; border-bottom: 1px solid var(--edge); }
 .shelf li { width: 128px; display: flex; } .shelf li > * { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: 8px 6px 12px; text-align: center; border-radius: 8px 8px 0 0; }
-.shelf li > button:hover { background: var(--fill); } .shelf .keepsake-art { margin-bottom: 6px; transition: transform .3s var(--spring); transform-origin: 50% 100%; } .shelf li > button:hover .keepsake-art { transform: rotate(-4deg); }
+.shelf li > button:hover { background: var(--fill); } .shelf .keepsake-art { margin-bottom: 6px; }
 .shelf b { font: 500 12.5px/1.25 var(--sans); } .shelf li span { font-size: 12px; line-height: 1.3; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .shelf small { font: 10px/1.4 var(--mono); color: var(--ink3); } .shelf > p { margin: 8px 0 0; }
 

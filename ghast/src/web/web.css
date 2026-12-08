@@ -86,7 +86,7 @@ a { color: inherit; }
   .app.web .blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; } .app.web .blocks.mood { columns: 2; column-gap: 14px; }
   .app.web .block .why { font-size: 14px; }
   .app.web .start { margin-top: 1vh; padding: 0 16px calc(var(--bar) + 90px); } .app.web .start h2 { font-size: 26px; margin-bottom: 14px; }
-  .app.web .start .tiles, .app.web .start .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; border-radius: 20px; } .app.web .start .tiles button, .app.web .start .tiles.three button { height: 92px; padding: 11px; font-size: 12.5px; }
+  .app.web .start .tiles, .app.web .start .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; border-radius: var(--r-l); } .app.web .start .tiles button, .app.web .start .tiles.three button { height: 92px; padding: 11px; font-size: 12.5px; }
   .app.web .chan { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .app.web .chan > :nth-child(n+4) { display: none; }
   .app.web .home-head h1 { font-size: 28px; } .app.web .home section { margin-top: 36px; }
   .app.web .room-head h2 { font-size: 25px; } .app.web .room-head .row { flex-wrap: wrap; } .app.web .room-kind p { min-width: 0; flex-basis: 100%; }
@@ -109,11 +109,11 @@ a { color: inherit; }
   /* The dock, as a bar across the bottom. It stays put: on a phone there is nowhere for it to step aside to. */
   .app.web .dock, body:not(.carrying) .app.web .dock.away:not(:focus-within):not(:hover) {
     left: 0; right: 0; bottom: 0; height: var(--bar); padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 4px; border-radius: 0; justify-content: space-between;
-    background: color-mix(in srgb, var(--raised) 94%, transparent); backdrop-filter: blur(14px); box-shadow: 0 -1px 0 var(--line); transform: none; opacity: 1; pointer-events: auto;
+    background: var(--raised); box-shadow: 0 -1px 0 var(--line); transform: none; opacity: 1; pointer-events: auto;
   }
-  .app.web .dock .tile { flex: 1 1 0; min-width: 0; max-width: none; padding: 6px 4px 5px; border-radius: 13px; }
+  .app.web .dock .tile { flex: 1 1 0; min-width: 0; max-width: none; padding: 6px 4px 5px; border-radius: var(--r-l); }
   .app.web .dock .gap { display: none; }
-  .app.web .dock .round { flex: 1 1 0; width: auto; height: 46px; border-radius: 13px; } .app.web .dock .round:not(.on) { background: none; box-shadow: none; }
+  .app.web .dock .round { flex: 1 1 0; width: auto; height: 46px; border-radius: var(--r-l); } .app.web .dock .round:not(.on) { background: none; box-shadow: none; }
   .app.web .dock .round em { right: calc(50% - 22px); top: 2px; }
   .app.web .fab-wrap { right: 14px; bottom: calc(var(--bar) + 14px); } .app.web .fab { width: 52px; height: 52px; }
 

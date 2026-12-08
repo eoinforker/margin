@@ -4,7 +4,7 @@ import { frontSays } from '../../core/front';
 import { DoubleTap, KEYS, gestureKeys } from '../../core/gesture';
 import { Entry, Settings, hasWhy, validProjectName } from '../../core/types';
 import { AppState, call, ghast } from '../api';
-import { Block, Ghost, Icon, I, Mark, Mood } from '../parts';
+import { Block, Icon, I, Mark } from '../parts';
 import { coverStyle, useCover } from '../cover';
 import { MODES } from './sheets';
 
@@ -32,7 +32,6 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
   const [busy, setBusy] = useState('');
   const [said, setSaid] = useState('');
   const [taps, setTaps] = useState(0);
-  const [wink, setWink] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLButtonElement>(null);
@@ -68,7 +67,6 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
       if (!text || !target) return;
       setWhyID(target.id);
       await call('update', target.id, { rationale: text });
-      setWink(true); setTimeout(() => setWink(false), 1800);
       setTimeout(() => main.current?.focus(), 60);
       return;
     }
@@ -101,12 +99,11 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
     if (step === 'first' && project && paths.length) await call('importPaths', project, paths);
   };
 
-  // When something lands, the ghost notices and the way forward takes the focus.
+  // When something lands, the way forward takes the focus.
   const count = useRef(blocks.length);
   useEffect(() => {
     if (blocks.length > count.current && step === 'first') {
-      setWink(true); const t = setTimeout(() => setWink(false), 1800);
-      setTimeout(() => main.current?.focus(), 60);
+      const t = setTimeout(() => main.current?.focus(), 60);
       count.current = blocks.length;
       return () => clearTimeout(t);
     }
@@ -161,8 +158,6 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
 
   // Where the app in front can't be known, quiet and remind can't run; the step says so rather than offer them.
   const cant = state.front && !state.front.ok ? frontSays(state.front.why) : null;
-  const mood: Mood = wink ? 'wink' : step === 'hello' ? 'happy' : step === 'name' ? 'curious' : step === 'why' ? (landed ? 'happy' : 'curious')
-    : step === 'rhythm' ? (s.mode === 'off' || cant ? 'sleepy' : s.mode === 'remind' ? 'curious' : 'happy') : step === 'ready' ? 'proud' : 'happy';
 
   const screenNote = (what: string) => (
     <div className="ob-perm" role="note">
@@ -268,7 +263,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
           <button ref={main} className="btn primary" disabled={!ready} onClick={next}>{label}<kbd>↵</kbd></button>
         </footer>
       </section>
-      <Stage step={step} name={step === 'name' ? name : project ?? name} live={!!project} blocks={blocks} target={target} draft={why} landed={landed} mode={cant ? 'off' : s.mode} mood={mood} />
+      <Stage step={step} name={step === 'name' ? name : project ?? name} live={!!project} blocks={blocks} target={target} draft={why} landed={landed} mode={cant ? 'off' : s.mode} />
     </div>
   );
 }
@@ -323,8 +318,8 @@ function Day({ mode }: { mode: Settings['mode'] }) {
 }
 
 /** The project, taking shape as it is made. The same blocks the channel will show. */
-function Stage({ step, name, live, blocks, target, draft, landed, mode, mood }: {
-  step: Step; name: string; live: boolean; blocks: Entry[]; target: Entry | null; draft: string; landed: boolean; mode: Settings['mode']; mood: Mood;
+function Stage({ step, name, live, blocks, target, draft, landed, mode }: {
+  step: Step; name: string; live: boolean; blocks: Entry[]; target: Entry | null; draft: string; landed: boolean; mode: Settings['mode'];
 }) {
   const shown = cleanName(name);
   // The panel is the project's cover the whole way through: a theme picked by the name as it is typed, then the
@@ -349,7 +344,6 @@ function Stage({ step, name, live, blocks, target, draft, landed, mode, mood }: 
         </div>
       )}
       {step === 'ready' && blocks.some(hasWhy) && <p className="ob-draft ob-ready-why">{blocks.find(hasWhy)!.rationale.trim()}</p>}
-      <div className={`ob-ghost ${mood === 'curious' && step !== 'name' ? 'left' : ''}`}><Ghost size={240} mood={mood} /></div>
     </aside>
   );
 }

@@ -43,7 +43,7 @@
 .space-blocks img { width: 100%; height: 110px; object-fit: contain; object-position: left bottom; border-radius: 6px; }
 .space-blocks b { font-weight: 500; font-size: 13px; overflow-wrap: anywhere; }
 .space-blocks .said { font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.space-word { display: grid; place-items: end start; height: 110px; padding: 10px; border-radius: 14px; background: var(--card); box-shadow: var(--sh-1), var(--rim); font: 10.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); }
+.space-word { display: grid; place-items: end start; height: 110px; padding: 10px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-1), var(--rim); font: 10.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); }
 .space-word.note { background: #fffdf7; }
 .space-word.decision { background: color-mix(in srgb, var(--g) 16%, var(--card)); color: var(--g-deep); }
 .space-detail > .btn { justify-self: start; }
@@ -69,7 +69,7 @@
 .ti-guest { display: grid; gap: 6px; margin-top: 10px; }
 .ti-guest label { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
 .ti-guest em { font: 11px var(--mono); font-style: normal; color: var(--ink3); }
-.ti-made { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--card); box-shadow: var(--sh-1), var(--rim); }
+.ti-made { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
 .ti-made .path { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 11.5px/1.5 var(--mono); }
 .ti-made em { font-size: 12px; color: var(--ink3); font-style: normal; width: 100%; }
 .ti-made.token { display: grid; justify-items: start; }
@@ -83,7 +83,7 @@
 
 /* Sharing with a team, on a project's sheet, a room and a direction card. */
 .share-teams { display: grid; gap: 2px; }
-.share-teams.compact { padding: 8px 10px; border-radius: 12px; background: var(--fill); width: 100%; }
+.share-teams.compact { padding: 8px 10px; border-radius: var(--r-l); background: var(--fill); width: 100%; }
 .share-team { display: flex; align-items: center; gap: 10px; padding: 6px 0; min-width: 0; }
 .share-team > span { flex: 1; min-width: 0; display: grid; }
 .share-team b { font-weight: 500; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -98,7 +98,7 @@
 .team-card em { font: 10.5px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .05em; color: var(--ink3); }
 
 .sheet input.join-link, .join-link { width: 100%; max-width: none; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: var(--fill); border: 0; font: 12.5px var(--mono); margin-top: 10px; }
-.join-peek { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--card); box-shadow: var(--sh-1), var(--rim); }
+.join-peek { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 14px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
 .join-peek .team-dot { width: 28px; height: 28px; border-radius: 9px; }
 .join-peek div { display: grid; gap: 4px; } .join-peek span { font-size: 13.5px; color: var(--ink2); line-height: 1.45; }
 .row.end { justify-content: flex-end; margin-top: 16px; display: flex; gap: 8px; }

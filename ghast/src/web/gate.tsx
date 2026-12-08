@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ghost, Mark } from '../renderer/ghost';
+import { Mark } from '../renderer/ghost';
 import { Seg } from '../renderer/parts';
 import { canMail, forgotPassword, signIn, signUp, web } from './backend';
 
@@ -39,16 +39,11 @@ export function Gate() {
   const host = location.host;
   return (
     <div className="gate split">
-      {/* A living cover, as the site's: the garden by day, a moonlit night by night, a sample project's prints drifting on it, the ghost at its foot. */}
-      <aside className="gate-cover" aria-hidden={false}>
+      {/* One block of Ghast's green with the name of the place and one line on it, as a sign on a door. */}
+      <aside className="gate-cover">
         <header className="gate-top"><span className="gate-brand"><Mark size={20} />Ghast</span>{web.site && <a className="btn" href={`${web.site}/download/`}>Get Ghast for a computer</a>}</header>
-        <div className="gc-prints" aria-hidden>
-          <span className="gc-print gp-decision"><i>Decision</i><b>Keep the middle plan.</b></span>
-          <span className="gc-print gp-swatch"><i /><i /><i /><i /><em>Checkout, v3</em></span>
-          <span className="gc-print gp-note"><i>Note</i><b>Fewer steps, the price said once, up front.</b></span>
-        </div>
-        <h1>{forgot ? 'A new password.' : 'Open your archive.'}</h1>
-        <span className="gc-ghost" aria-hidden><Ghost size={72} mood={forgot === 'sent' ? 'proud' : 'happy'} /></span>
+        <h1>{forgot ? 'A new password' : 'Your archive, in a browser'}</h1>
+        <p>{forgot ? 'For the account you keep your work in.' : 'Every project and room you keep, and the reasons you wrote down.'}</p>
       </aside>
       <main className="gate-main">
         <div className="gate-card">

@@ -214,16 +214,17 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
     const kind = kindOf(room);
     return (
       <section className="room" key={room.id}>
-        {/* The room's head is its cover, with its name and its note set on it. Sharing is the one thing lit; what agents
-            are handed and the rest are each one glass menu beside it. */}
+        {/* The room's head is its cover: its name and note set on the colour its pictures give, the pictures beside them.
+            Sharing is the one primary action; what agents are handed and the rest are each one menu beside it. */}
         <header>
           <div className="room-cover">
-            <CoverArt seed={room.title} files={roomFace(room, entries).map(e => e.imageFile!).filter(Boolean)} theme={room.look} className="room-art" />
+            <CoverArt seed={room.title} files={roomFace(room, entries).map(e => e.imageFile!).filter(Boolean)} theme={room.look} className="room-art">
             <div className="room-words">
               <button className="link" onClick={() => setOpen(null)}>All rooms</button>
               <input className="p-title" defaultValue={room.title} aria-label="Room name" onBlur={e => e.target.value.trim() && e.target.value !== room.title && patch({ title: e.target.value.trim() })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
               <textarea className="g-note" rows={1} placeholder="What is this room for?" defaultValue={room.note ?? ''} onBlur={e => e.target.value !== (room.note ?? '') && patch({ note: e.target.value })} />
             </div>
+            </CoverArt>
             {room.pub && <span className="pub-pill"><i className="live" />{linked ? 'By link' : 'Public'} · {room.pub.url.replace(/^https?:\/\//, '')}</span>}
           </div>
           <div className="row room-acts">

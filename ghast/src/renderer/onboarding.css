@@ -87,17 +87,12 @@ textarea.ob-line { font-size: 24px; resize: none; display: block; } .ob-line:foc
 .ob-hours { display: flex; justify-content: space-between; font: 10px var(--mono); color: var(--ink3); }
 .ob-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 26px; font-size: 12px; color: var(--ink2); } .ob-legend span { display: flex; align-items: center; gap: 7px; line-height: 1.2; } .ob-legend i { flex: none; display: block; }
 
-/* The ghost: large and in the middle to arrive, then off to one side, watching. */
-.ob-ghost { position: absolute; left: 80%; bottom: 0; --s: .46; --y: 14%; transform: translate(-50%, var(--y)) scale(var(--s)); transform-origin: 50% 100%; transition: left 1s var(--ease), transform 1s var(--ease); pointer-events: none; }
-.ob-stage.s-hello .ob-ghost { left: 50%; --s: 1.25; --y: 34%; animation: ob-peek 1.4s var(--spring) .3s backwards; }
-@keyframes ob-peek { from { transform: translate(-50%, 130%) scale(1.25); } }
-.ob-ghost .ghost { display: block; transition: transform .5s var(--ease); } .ob-ghost.left .ghost { transform: scaleX(-1); }
 
 /* Small windows: less air, fewer blocks, and under a certain width the words alone. */
 @media (max-height: 700px) {
   .ob-step { gap: 14px; padding: 8px 0 16px; } .ob-step h1 { font-size: 32px; } .ob-step.s-hello h1 { font-size: 36px; } .ob-line { font-size: 25px; } textarea.ob-line { font-size: 21px; }
   .ob-stage { padding: 30px 34px; } .ob-grid { margin-top: 26px; } .ob-grid > :nth-child(n+4) { display: none; } .ob-solo { width: min(250px, 62%); } .ob-day-row { padding: 12px 0; } .ob-day { padding-bottom: 50px; }
-  .onboarding footer { padding-bottom: 18px; } .ob-ghost { --s: .38; }
+  .onboarding footer { padding-bottom: 18px; }
 }
 @media (max-width: 1000px) { .onboarding footer .btn.primary kbd { display: none; } .onboarding footer .btn.primary { padding-right: 14px; } .ob-left { padding-left: 40px; } .ob-body, .onboarding footer { padding-right: 32px; } .ob-stage { padding: 30px 32px; } .ob-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ob-grid > :nth-child(n+5) { display: none; } }
 @media (max-width: 760px) { .onboarding { grid-template-columns: minmax(0, 1fr); } .ob-stage { display: none; } .ob-left { padding-left: 28px; } .ob-body, .onboarding footer { padding-right: 28px; } }

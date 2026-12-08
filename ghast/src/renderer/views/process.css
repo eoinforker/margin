@@ -4,14 +4,14 @@
    words are the serif italic, and nothing else is. */
 
 .pr { max-width: 980px; }
-.pr-cover { position: relative; height: 150px; margin: 12px 0 10px; border-radius: 24px; overflow: hidden; box-shadow: var(--sh-2); }
+.pr-cover { position: relative; height: 150px; margin: 12px 0 10px; border-radius: var(--r-l); overflow: hidden; box-shadow: var(--sh-2); }
 .pr-cover .cc-art { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
 .pr-label { font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink3); }
 .pr .said { font: italic 16.5px/1.4 var(--serif); color: var(--ink); }
 .pr h3 { font: 500 22px/1.2 var(--display); letter-spacing: -.01em; margin: 44px 0 14px; }
 
 .pr-dir-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-.pr-dir { display: grid; align-content: start; gap: 8px; padding: 16px 18px; border-radius: 18px; background: var(--card); box-shadow: var(--sh-1), var(--rim); }
+.pr-dir { display: grid; align-content: start; gap: 8px; padding: 16px 18px; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-1), var(--rim); }
 .pr-dir b { font: 500 17px/1.25 var(--sans); letter-spacing: -.015em; }
 .pr-dir.is-abandoned b { text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: var(--ink3); }
 .pr-dir small { font: 10.5px/1.5 var(--mono); color: var(--ink3); text-transform: uppercase; letter-spacing: .04em; }
@@ -27,7 +27,7 @@
 .pr-step.is-merged::before { background: var(--g-deep); box-shadow: 0 0 0 2px var(--g-deep); }
 .pr-step.is-abandoned::before { background: var(--danger); box-shadow: 0 0 0 2px var(--danger); border-radius: 2px; transform: rotate(45deg); }
 .pr-step.is-opened::before { border-radius: 3px; }
-.pr-step.is-shipped { padding: 18px; margin: 8px 0; border: 0; border-radius: 20px; background: var(--card); box-shadow: var(--sh-2), var(--rim); }
+.pr-step.is-shipped { padding: 18px; margin: 8px 0; border: 0; border-radius: var(--r-l); background: var(--card); box-shadow: var(--sh-2), var(--rim); }
 .pr-step.is-shipped::before { left: -28px; width: 14px; height: 14px; background: var(--mark, #ffe270); box-shadow: 0 0 0 2px var(--ink2); }
 .pr-step-body { display: grid; gap: 5px; min-width: 0; align-content: start; }
 .pr-step h4 { font: 500 16px/1.3 var(--sans); letter-spacing: -.01em; margin: 0; }
@@ -38,7 +38,7 @@
 .pr-shot { width: 168px; height: auto; align-self: start; border-radius: 6px; box-shadow: var(--sh-1); }
 .pr-step.is-shipped .pr-shot { width: 260px; }
 .pr-seals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.pr-seal { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; padding: 4px 11px 4px 8px; border-radius: 14px; background: color-mix(in srgb, var(--g-deep) 11%, transparent); color: var(--g-deep); font: 500 12px/1.3 var(--sans); }
+.pr-seal { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; padding: 4px 11px 4px 8px; border-radius: var(--r-l); background: color-mix(in srgb, var(--g-deep) 11%, transparent); color: var(--g-deep); font: 500 12px/1.3 var(--sans); }
 .pr-seal:hover { background: color-mix(in srgb, var(--g-deep) 19%, transparent); }
 .pr-seal small { font: 10.5px/1.3 var(--mono); color: var(--ink2); }
 .pr-unseen { font: 10.5px/1.5 var(--mono); color: var(--ink3); }
