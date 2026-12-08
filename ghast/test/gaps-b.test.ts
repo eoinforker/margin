@@ -1,0 +1,77 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { whoCanSee } from '../src/core/share';
+import { relatedOrNear } from '../src/core/sense';
+import type { Entry } from '../src/core/types';
+
+// What GAPS-APP's second pass fixed, held here: the Standards view with its name once and one primary action, one
+// sharing sheet that says who can see a thing in one sentence, a block page whose Related is never empty, and search.
+
+const read = (f: string) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const at = (d: number) => new Date(Date.UTC(2026, 2, 1 + d)).toISOString();
+const e = (id: string, o: Partial<Entry> = {}): Entry => ({ id, kind: 'screenshot', project: 'P', createdAt: at(0), title: id, body: '', rationale: '', alternatives: '', link: '', tags: [], ...o } as Entry);
+
+describe('who can see it, in one sentence', () => {
+  it('says the reach and the teams together, the same words everywhere', () => {
+    expect(whoCanSee('room', 'private')).toBe('Only you can see this room.');
+    expect(whoCanSee('project', 'private', ['Studio North'])).toBe('You and Studio North can see this project.');
+    expect(whoCanSee('project', 'private', ['A', 'B', 'C'])).toBe('You and A, B and C can see this project.');
+    expect(whoCanSee('standards', 'link')).toBe('Anyone with the link can open these standards.');
+    expect(whoCanSee('room', 'link', ['Studio North'])).toBe('Studio North, and anyone with the link, can open this room.');
+    expect(whoCanSee('standards', 'public', ['Studio North'])).toBe('Anyone can find these standards.');
+  });
+
+  it('is one sheet for a project, a room and the standards, in place of three controls', () => {
+    const home = read('src/renderer/views/home.tsx'), sheets = read('src/renderer/views/sheets.tsx'), std = read('src/renderer/views/standards.tsx');
+    for (const f of [home, sheets, std]) expect(f).toMatch(/<ShareSheet /);
+    expect(home).not.toMatch(/ShareToTeam|agents-pop|share-pop|>Agents</);
+    expect(sheets).not.toMatch(/<ShareToTeam|Who can see this project/);
+    expect(std).not.toMatch(/className="pop std-pub|<Pop /);
+  });
+});
+
+describe('the Standards view', () => {
+  it('says the name once, with no label over it, in the app and on the published page', () => {
+    const std = read('src/renderer/views/standards.tsx'), body = read('src/core/standards.ts'), look = read('src/core/standardslook.ts');
+    expect(std).not.toMatch(/std-kicker/); expect(body).not.toMatch(/std-kicker/); expect(look).not.toMatch(/std-kicker/);
+    expect(read('src/renderer/app.tsx')).toMatch(/\{tab !== 'standards' && band\}/);
+    expect(read('src/renderer/app.tsx')).toMatch(/key="lib-standards"><Standards/);
+  });
+
+  it('keeps Copy, Markdown and Page as quiet words, and Publish as its one button, in the accent', () => {
+    const std = read('src/renderer/views/standards.tsx');
+    const acts = std.slice(std.indexOf('<div className="std-out-acts">'), std.indexOf('</div>', std.indexOf('<div className="std-out-acts">')));
+    expect(acts.match(/className="std-act"/g)).toHaveLength(3);
+    expect(acts.match(/className="btn[ "]/g)).toHaveLength(1);
+    expect(acts).toMatch(/className="btn accent std-publish"/);
+    expect(read('src/renderer/views/standards.css')).toMatch(/\.btn\.accent \{ background: var\(--accent\); color: var\(--on-accent\);/);
+  });
+
+  it('separates principles, rows and sections with space, not rules', () => {
+    const look = read('src/core/standardslook.ts');
+    for (const sel of ['.std-head', '.std-sec', '.std-p', '.std-face', '.std-row']) expect(look.match(new RegExp(`\\n\\${sel}\\{[^}]*\\}`))![0]).not.toMatch(/border/);
+  });
+});
+
+describe('Related on the block page', () => {
+  it('finds what is related first, then fills from the same project: same theme, same direction, nearest in time', () => {
+    const list = [
+      e('me', { tab: 'Popups', direction: 'd1', createdAt: at(10) }),
+      e('theme', { tab: 'Popups', createdAt: at(1) }),
+      e('dir', { direction: 'd1', createdAt: at(2) }),
+      e('near', { createdAt: at(11) }), e('far', { createdAt: at(30) }),
+      e('other', { project: 'Q', tab: 'Popups', createdAt: at(10) }),
+    ];
+    const ids = relatedOrNear(list, 'me', 12).map(x => x.id);
+    expect(ids[0]).toBe('other'); // a theme shared across projects is related in its own right
+    expect(ids.slice(1)).toEqual(['theme', 'dir', 'near', 'far']);
+    expect(relatedOrNear(list, 'me', 2)).toHaveLength(2);
+  });
+
+  it('is never empty while the project holds anything else', () => {
+    const list = [e('a', { createdAt: at(1) }), e('b', { createdAt: at(5) })];
+    expect(relatedOrNear(list, 'a').map(x => x.id)).toEqual(['b']);
+    expect(relatedOrNear([e('alone')], 'alone')).toEqual([]);
+  });
+});
