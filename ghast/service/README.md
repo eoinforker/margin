@@ -16,7 +16,7 @@ local development and tests.
 | Sessions | tokens are stored hashed and end ninety days after they were last used. Sign out here, or everywhere. |
 | Email | confirming an address and resetting a password, through Resend. Off until configured, and the answers say so. |
 | Rooms | `PUT /api/rooms/:slug` publishes or updates one; `DELETE` takes it down. |
-| Pictures | content-addressed by SHA-256, so a picture is stored once. PNG, JPEG, WebP and GIF only, 10 MB each. |
+| Pictures | content-addressed by SHA-256, so a picture is stored once. PNG, JPEG, WebP and GIF only, 10 MB each. What a file is, is read from its bytes, not from what the upload calls it. |
 | Limits | 500 blocks and 500 MB of pictures a room; 200 rooms and 2 GB of pictures an account. Tries at signing up, signing in and uploading are counted. |
 | People | follow and unfollow; `/api/following` is only who you chose. |
 | Connections | a block kept from someone else's room carries where it came from, and the original counts it. |
@@ -106,6 +106,11 @@ room pages link to a form that does the same.
 **Limits the app may meet.**
 - 429 with `retryAfter` (seconds) and a `Retry-After` header: too many tries.
   Uploads allow 1,500 an hour per account, so publishing a full room fits.
+- 415 on `PUT /api/files/:hash` with `notAPicture: true`: the bytes are not a
+  PNG, JPEG, WebP or GIF, whatever the file is called (a `.png` that is really
+  something else). Worth treating as "skipped", like a picture over 10 MB,
+  rather than failing the whole room. A picture sent under the wrong one of
+  the four types is kept and served as what it is.
 - 413 on `PUT /api/files/:hash`: the account's space is full. 413 on
   `PUT /api/rooms/:slug`: that room's pictures are over the room limit.
 - 403 on `PUT /api/rooms/:slug` with `takenDown: true`: the room was taken
@@ -183,6 +188,25 @@ blocked and how many were deleted from storage. Browsers that already have a
 picture keep their copy (pictures are served as never-changing), and so may a
 cache in front of the Worker: purge it if one is added. Suspending signs the
 account out, refuses sign-in and hides its profile and rooms.
+
+## Security
+
+The trust boundaries, and what is knowingly left open, are in
+[SECURITY.md](../../SECURITY.md) at the top of the repository. For whoever
+runs this:
+
+- `ADMIN_SECRET` should be long and random (`openssl rand -hex 32`). Wrong
+  guesses are counted per address, and an address over the limit is refused
+  even with the right secret until the window ends.
+- Set `PUBLIC_URL`. Without it, links in emails are built from the address a
+  request came to, which off Cloudflare is whatever `Host` the caller sent.
+- Emails never contain an account's name or bio, only its handle: an account
+  can be made with someone else's address.
+- On Workers the forgot-password lookup and email happen after the answer
+  (`ctx.waitUntil`), so the answer's timing says nothing. The local server
+  waits for them.
+- Workers Logs may keep full request addresses, including the token in a
+  `/verify` or `/reset` link. The service's own log line never has it.
 
 ## Migrations
 
