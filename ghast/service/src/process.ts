@@ -109,7 +109,8 @@ export function processPage(s: Site, p: Process): string {
   const facts = [fact('First capture', esc(day(t.first ?? '')) || '—'), fact('Shipped', shipped ? esc(day(shipped.at)) : '—'),
     fact('Directions', t.counts.directions ? `${t.counts.directions} <small>${t.counts.chosen} chosen · ${t.counts.abandoned} let go</small>` : 'One line')];
   const marked = t.steps.filter(x => x.kind !== 'opened').length;
-  const vline = p.key ? `<p class="vline"><span class="tick">${TICK}</span>${verified} of ${count(marked, 'step')} verified by Ghast · <a href="#how">how to check</a></p>` : '';
+  const vline = p.key ? `<p class="vline"><span class="tick">${TICK}</span>${verified} of ${count(marked, 'step')} verified by Ghast · <a href="#how">how to check</a></p>`
+    : '<p class="vline">Not on this service: it signs nothing, so no step here carries a mark.</p>';
   const dirs = t.directions.length ? `<h2 class="pp-h2">Directions tried<small>Each one the designer opened, and why they chose it or let it go, in their own words.</small></h2><div class="dirs">${t.directions.map(d =>
     `<div class="dir ${d.state}"><b>${esc(d.name)}</b>${d.reason ? `<i>${esc(d.reason)}</i>` : d.state === 'open' ? '' : '<p class="none">No reason written.</p>'}<small><b>${STATE[d.state]}</b> · ${esc(day(d.at))}${d.closedAt ? ` to ${esc(day(d.closedAt))}` : ''} · ${count(d.blocks, 'block')}</small></div>`).join('')}</div>` : '';
   const badge = `${s.origin}${path}/badge.svg`;
