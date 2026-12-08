@@ -134,7 +134,7 @@ ${carry}`);
 
 /** The card a portfolio embeds: the cover, the title, the plain counts, a strip of the trail with its marks, and a way to the page. No scripts, and it may be framed anywhere. */
 export function embedPage(s: Site, p: Process): string {
-  const r = p.room, t = p.trail, path = processPath(r), verified = Object.keys(p.marks).length, c = coverFor(r, .1);
+  const r = p.room, t = p.trail, path = processPath(r), verified = Object.keys(p.marks).length, c = coverFor(r);
   const dots = t.steps.slice(-40).map(x => `<i class="${x.kind}${x.block && p.marks[x.block] ? ' v' : ''}${x.shipped ? ' s' : ''}" title="${esc(`${day(x.at)} · ${KIND[x.kind]}: ${x.title}`)}"></i>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(r.title)}: the process · Ghast</title><style>
 :root{color-scheme:light dark;--paper:#fcfbf9;--card:#fff;--ink:#16171b;--ink2:color-mix(in srgb,var(--ink) 70%,transparent);--ink3:color-mix(in srgb,var(--ink) 50%,transparent);--g:#0c7a57;--bad:#c8442f;--line:color-mix(in srgb,var(--ink) 12%,transparent)}
@@ -211,7 +211,7 @@ export function workSection(handle: string, work: WorkItem[]): string {
   if (!work.length) return '';
   return `<section class="work" aria-label="Work"><h2 class="pp-h2" style="margin-top:clamp(40px,5vw,64px)">Work<small>Projects shown with their process: the directions tried and why, each picture and why with a mark anyone can check.</small></h2><div class="chans">${work.map(w => {
     const r = { handle, slug: w.slug };
-    return `<a class="cover-card" href="${processPath(r)}"><span class="art n${Math.min(3, w.covers.length)}" ${coverAttr(coverFor(r))} aria-hidden="true">${w.covers.slice(0, 3).map((f, i) => `<img class="p${i}" src="/files/${esc(f)}" alt="" loading="lazy" decoding="async">`).join('')}</span><span class="body"><b>${esc(w.title)}</b><span>${count(w.counts.blocks, 'step')} · ${count(w.counts.directions, 'direction')} · ${w.verified} verified</span><span>${w.first ? esc(day(w.first)) : ''}${w.shipped ? ` to ${esc(day(w.shipped.at))}` : ''}</span></span></a>`;
+    return `<a class="cover-card" href="${processPath(r)}"><span class="art n${Math.min(4, w.covers.length)}" ${coverAttr(coverFor(r))} aria-hidden="true">${w.covers.slice(0, 4).map((f, i) => `<img class="p${i}" src="/files/${esc(f)}" alt="" loading="lazy" decoding="async">`).join('')}</span><span class="body"><b>${esc(w.title)}</b><span>${count(w.counts.blocks, 'step')} · ${count(w.counts.directions, 'direction')} · ${w.verified} verified</span><span>${w.first ? esc(day(w.first)) : ''}${w.shipped ? ` to ${esc(day(w.shipped.at))}` : ''}</span></span></a>`;
   }).join('\n')}</div></section>`;
 }
 export const WORK_CSS = CSS;

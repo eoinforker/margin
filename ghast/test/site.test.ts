@@ -114,14 +114,16 @@ describe('website', () => {
       .sort((a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt));
     expect(made.latest).toEqual(entries.slice(0, 4).map((e: { imageFile: string }) => e.imageFile.slice(5, -4)));
     const colours = mergePalettes(made.latest.map((n: string) => made.pictures[n]));
-    for (const [key, words] of [['umbrella', 1], ['umbrella-band', .45]] as const) {
-      const c = coverOf({ seed: 'Umbrella', colours, words });
+    // Brand v6: a cover is one flat colour, so the card and the band are the same cover.
+    for (const key of ['umbrella', 'umbrella-band']) {
+      const c = coverOf({ seed: 'Umbrella', colours });
+      expect(made.covers[key].css, `${key} is one flat colour`).toMatch(/^#[0-9a-f]{6}$/);
       expect(c.from).toBe('pictures');
       expect(made.covers[key].css, key).toBe(c.css); expect(made.covers[key].ink, key).toBe(c.ink);
     }
     for (const t of THEMES) {
-      expect(made.covers[t.id].css, t.id).toBe(coverOf({ seed: 'Ghast', theme: t.id, words: 0 }).css);
-      expect(made.covers[`${t.id}-band`].css, t.id).toBe(coverOf({ seed: 'Umbrella', theme: t.id, words: .45 }).css);
+      expect(made.covers[t.id].css, t.id).toBe(coverOf({ seed: 'Ghast', theme: t.id }).css);
+      expect(made.covers[`${t.id}-band`].css, t.id).toBe(coverOf({ seed: 'Umbrella', theme: t.id }).css);
     }
     // Every cover on every page is one of these, with the ink cover.ts chose for it; nothing is mixed by hand.
     const known = new Map(Object.values(made.covers).map((c: any) => [c.css, c.ink]));

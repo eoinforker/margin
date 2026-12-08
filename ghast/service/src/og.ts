@@ -1,11 +1,11 @@
 // The picture a process link unfurls as (Open Graph, 1200 × 630): the
 // project's cover, its handle and title, and its trail as a row of marks,
 // filled where Ghast verified the step. Drawn here, pixel by pixel, into a
-// PNG, so the service needs no image library: a cover is a sum of gradients
-// (src/core/cover.ts samples it exactly), words are set in a small bitmap
-// face, and the PNG is compressed with the platform's own deflate.
+// PNG, so the service needs no image library: a cover is one flat colour
+// (src/core/cover.ts chooses it, and the ink that reads on it), words are set
+// in a small bitmap face, and the PNG is compressed with the platform's own deflate.
 
-import { coverOf, parseHex, sampleCover, RGB } from '../../src/core/cover';
+import { coverOf, parseHex, RGB } from '../../src/core/cover';
 import type { Process } from './process';
 
 const W = 1200, H = 630;
@@ -110,21 +110,9 @@ export async function png(px: Uint8Array, w = W, h = H): Promise<Uint8Array> {
 
 /** The link card for a process: drawn from what is public about it, and nothing else. */
 export async function ogPNG(p: Process): Promise<Uint8Array> {
-  const cv = new Canvas(), r = p.room, cover = coverOf({ seed: `${r.handle}/${r.slug}`, words: 0 });
-  // The cover, sampled at a quarter of the size and spread smoothly: it is all soft gradients.
-  const q = 4, gw = W / q + 1, gh = Math.ceil(H / q) + 1, grid: RGB[] = [];
-  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) grid.push(sampleCover(cover, i * q / W, j * q / H));
-  for (let y = 0; y < H; y++) {
-    const fy = y / q, j = Math.min(gh - 2, Math.floor(fy)), ty = fy - j;
-    for (let x = 0; x < W; x++) {
-      const fx = x / q, i = Math.min(gw - 2, Math.floor(fx)), tx = fx - i;
-      const a = grid[j * gw + i], b = grid[j * gw + i + 1], c = grid[(j + 1) * gw + i], d = grid[(j + 1) * gw + i + 1], o = (y * W + x) * 3;
-      for (let k = 0; k < 3; k++) cv.px[o + k] = Math.round((a[k] * (1 - tx) + b[k] * tx) * (1 - ty) + (c[k] * (1 - tx) + d[k] * tx) * ty);
-    }
-  }
+  const cv = new Canvas(), r = p.room, cover = coverOf({ seed: `${r.handle}/${r.slug}` });
+  cv.rect(0, 0, W, H, parseHex(cover.fill));
   const ink = parseHex(cover.ink), white = ink[0] > 128;
-  // A veil under the words where the cover needs one to read, as the pages lay it.
-  if (cover.veil.a > 0) cv.rect(0, 0, W, H, parseHex(cover.veil.c), cover.veil.a);
   cv.text(72, 66, faceText(`@${r.handle} · the process`), 4, ink, .86);
   const title = lines(faceText(r.title) || 'A PROJECT', 26, 2);
   title.forEach((l, i) => cv.text(72, 140 + i * 92, l, 11, ink));
@@ -140,7 +128,7 @@ export async function ogPNG(p: Process): Promise<Uint8Array> {
     if (s.shipped) cv.ring(x, y, 17, 4, mark);
     if (s.kind === 'abandoned') { cv.diamond(x, y, 11, v ? red : ink); return; }
     if (s.kind === 'opened') { cv.rect(Math.round(x - 6), y - 6, 12, 12, ink, .9); return; }
-    if (v) cv.disc(x, y, 10, green); else { cv.disc(x, y, 10, ink, .9); cv.disc(x, y, 6.5, parseHex(cover.foot)); }
+    if (v) cv.disc(x, y, 10, green); else { cv.disc(x, y, 10, ink, .9); cv.disc(x, y, 6.5, parseHex(cover.fill)); }
   });
   // The seal and what it means, in a pill at the foot.
   const say = faceText(p.key ? `${verified} verified by Ghast` : 'Kept with Ghast'), sw = width(say, 4) + 84;
