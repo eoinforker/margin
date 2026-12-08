@@ -206,9 +206,9 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
             <button className="btn" disabled={!list.length || busy} onClick={() => publish()}>{busy ? 'Sending…' : room.pub ? (linked ? 'Update shared page' : 'Update public room') : 'Make public'}</button>
             {!room.pub && <button className="btn" disabled={!list.length || busy} onClick={() => publish('link')}>Share by link</button>}
             {!onWeb && <button className="btn quiet" disabled={!list.length} onClick={async () => { const r = await call('publish', room.title, room.note ?? '', room.ids); if (r) toast('Saved as a page in your documents'); }}>Save as a page</button>}
-            <span className="quiet small">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</span>
             <button className="btn quiet danger" disabled={busy} onClick={close}>Close room</button>
           </div>
+          <p className="quiet small room-count">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</p>
           {room.pub && <div className="pub-line"><i className="live" /><span>{linked ? 'Anyone with the link, and nobody else:' : 'Public at'} <b>{room.pub.url.replace(/^https?:\/\//, '')}</b></span>
             <button className="link" onClick={() => { call('copy', room.pub!.url); toast('Link copied'); }}>Copy link</button>
             <button className="link" onClick={() => call('openExternal', room.pub!.url)}>Open</button>
