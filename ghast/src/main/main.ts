@@ -172,12 +172,26 @@ function shortcutLabel(accel: string) {
 
 // MARK: Shortcuts, tray, menu
 
+/**
+ * While the first run is on its capture step the gesture belongs to it:
+ * the window steps aside, the why is asked there afterwards, and the
+ * window comes back. Any other time it is the ordinary capture.
+ */
+let guiding = false;
+async function guidedCapture() {
+  if (!capture.hasScreenAccess()) { capture.askScreen(); return 'screen'; }
+  await capture.guidedShot(async () => { main?.hide(); await new Promise(r => setTimeout(r, 180)); }, () => showMain());
+}
+function gesture() {
+  if (guiding && !archive.settings.onboarded && main?.isVisible()) guidedCapture(); else capture.shoot();
+}
+
 function registerShortcuts() {
   globalShortcut.unregisterAll();
   const s = archive.settings;
-  try { globalShortcut.register(s.shortcut, () => capture.shoot()); } catch { /* a taken shortcut: the tray still works */ }
+  try { globalShortcut.register(s.shortcut, gesture); } catch { /* a taken shortcut: the tray still works */ }
   if (testing) return;
-  if (s.doubleTap && !doubleTapOn) doubleTapOn = startDoubleTap(() => capture.shoot());
+  if (s.doubleTap && !doubleTapOn) doubleTapOn = startDoubleTap(gesture);
   if (!s.doubleTap && doubleTapOn) { stopDoubleTap(); doubleTapOn = false; }
 }
 
@@ -282,10 +296,8 @@ function wireIPC() {
     openScreenSettings: () => capture.openScreenSettings(),
 
     // First run
-    firstCapture: async () => {
-      if (!capture.hasScreenAccess()) { capture.askScreen(); return 'screen'; }
-      await capture.guidedShot(async () => { main?.hide(); await new Promise(r => setTimeout(r, 180)); }, () => showMain());
-    },
+    firstCapture: () => guidedCapture(),
+    firstCaptureStep: (on: boolean) => { guiding = on; },
     askScreen: () => capture.askScreen(),
     askAccessibility: () => hasAccessibility(true),
     openAccessibilitySettings: () => { if (isMac) shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'); },
@@ -371,7 +383,7 @@ function wireIPC() {
   });
 
   // For end-to-end tests: drive what a gesture would.
-  if (testing) (globalThis as any).__ghast = { archive, capture, island, sources, front, showMain };
+  if (testing) (globalThis as any).__ghast = { archive, capture, island, sources, front, showMain, gesture };
 }
 
 async function pickFolder(title: string): Promise<string | null> {

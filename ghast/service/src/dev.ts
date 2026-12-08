@@ -1,21 +1,31 @@
 // Runs the service on this computer: node dist/service-dev.js [port] [data folder]
+// Settings come from the environment, as on Workers: ADMIN_SECRET, PUBLIC_URL,
+// RESEND_API_KEY and MAIL_FROM, REQUIRE_VERIFIED_EMAIL, MAX_*. See the README.
 import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as path from 'node:path';
 import { createApp } from './app';
-import { localEnv } from './local';
+import { localEnv, readMigrations } from './local';
+import { migrate } from './migrate';
 
 const port = Number(process.argv[2] || process.env.PORT || 8787);
 const data = path.resolve(process.argv[3] || process.env.GHAST_SERVICE_DATA || '.ghast-service');
 fs.mkdirSync(data, { recursive: true });
-const schema = fs.readFileSync(process.env.GHAST_SCHEMA || path.join(__dirname, '..', 'service', 'schema.sql'), 'utf8');
-const app = createApp(localEnv(schema, data));
+// The data folder may hold a database from an earlier version, so it is migrated rather than made from schema.sql.
+const migrations = readMigrations(process.env.GHAST_MIGRATIONS || path.join(__dirname, '..', 'service', 'migrations'));
+const e = process.env;
+const env = { ...localEnv('', data), ADMIN_SECRET: e.ADMIN_SECRET, PUBLIC_URL: e.PUBLIC_URL, RESEND_API_KEY: e.RESEND_API_KEY, MAIL_FROM: e.MAIL_FROM,
+  REQUIRE_VERIFIED_EMAIL: e.REQUIRE_VERIFIED_EMAIL, MAX_ACCOUNT_BYTES: e.MAX_ACCOUNT_BYTES, MAX_ROOM_BYTES: e.MAX_ROOM_BYTES, MAX_ROOMS: e.MAX_ROOMS };
 
-http.createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const c of req) chunks.push(c as Buffer);
-  const body = Buffer.concat(chunks);
-  const r = await app(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers as any, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body }));
-  res.writeHead(r.status, Object.fromEntries(r.headers));
-  res.end(Buffer.from(await r.arrayBuffer()));
-}).listen(port, () => console.log(`Ghast service on http://localhost:${port} (data in ${data})`));
+migrate(env.DB, migrations).then(applied => {
+  if (applied.length) console.log(`Applied ${applied.join(', ')}`);
+  const app = createApp(env);
+  http.createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const c of req) chunks.push(c as Buffer);
+    const body = Buffer.concat(chunks);
+    const r = await app(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers as any, body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body }));
+    res.writeHead(r.status, Object.fromEntries(r.headers));
+    res.end(Buffer.from(await r.arrayBuffer()));
+  }).listen(port, () => console.log(`Ghast service on http://localhost:${port} (data in ${data})`));
+}).catch(err => { console.error(err); process.exit(1); });

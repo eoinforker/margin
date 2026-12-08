@@ -37,7 +37,7 @@ async function until(what, fn, ms = 8000) {
   let s = await state();
   assert.ok(s.entries.length > 100, 'examples seeded');
   const go = () => win.locator('.onboarding footer .btn.primary').click();
-  const shown = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => !/#/.test(w.webContents.getURL()) && w.isVisible()));
+  const shown = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => /index\.html$/.test(w.webContents.getURL()) && w.isVisible()));
   await win.waitForSelector('.onboarding .ob-step.s-hello');
   assert.equal(await win.locator('.topbar').count(), 0, 'the first run has the window to itself');
   await pic(win, 'e2e-first-run');
@@ -61,6 +61,14 @@ async function until(what, fn, ms = 8000) {
   await until('window comes back', shown);
   await win.waitForSelector('.ob-grid .block');
   await pic(win, 'e2e-first-block');
+  // The system-wide gesture belongs to the first run on this step too. Backing out of it brings the window back with nothing added.
+  await app.evaluate(() => globalThis.__ghast.gesture());
+  const ov1 = await until('overlay again', () => app.windows().find(w => !w.isClosed() && w !== ov0 && /#overlay/.test(w.url())));
+  await ov1.waitForSelector('.ov-bar');
+  assert.equal(await shown(), false);
+  await ov1.keyboard.press('Escape').catch(() => {}); // the overlay closes under the key press
+  await until('window back after cancelling', shown);
+  assert.equal((await state()).entries.filter(x => x.project === 'Test').length, 1);
   await go();
   await win.waitForSelector('.ob-step.s-why textarea');
   await win.locator('.ob-step.s-why textarea').fill('Kept the first frame so there is something to compare against.');

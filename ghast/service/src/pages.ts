@@ -23,26 +23,33 @@ figcaption{display:grid;gap:4px;padding-top:12px;text-align:center}figcaption b{
 .chans{display:grid;gap:22px;padding-bottom:120px}.chan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:22px}
 .card{aspect-ratio:1;border:1px solid var(--e);border-radius:16px;background:var(--r);padding:14px;display:flex;flex-direction:column;gap:3px;overflow:hidden}.card:hover{background:var(--i);color:var(--p)}
 .card b{font-weight:600;font-size:16px;line-height:1.15;letter-spacing:-.02em;margin-bottom:auto}.card span{font:10.5px ui-monospace,Menlo,monospace;opacity:.6}
-.none{color:var(--i3);padding:40px 0 120px}footer{padding:0 0 40px;font-size:12px;color:var(--i3)}
+.none{color:var(--i3);padding:40px 0 120px}footer{padding:0 0 40px;font-size:12px;color:var(--i3);display:flex;gap:18px;justify-content:space-between}footer a{text-decoration:underline}footer a:hover{color:var(--i)}
+.more{display:flex;justify-content:center;margin:-76px 0 120px}.more a,button{font:500 13px/1 inherit;font-family:inherit;height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--e);display:inline-flex;align-items:center;background:none;color:var(--i);cursor:pointer}.more a:hover{background:var(--i);color:var(--p)}
+.say{max-width:460px;padding:8px 0 120px}.say p{margin:0 0 22px;color:var(--i2);font-size:15px;line-height:1.5}.say p.bad{color:var(--i)}.say p.bad:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#c8442f;margin-right:8px;vertical-align:1px}
+form{display:grid;gap:18px}label{display:grid;gap:7px;font-size:12.5px;color:var(--i2)}input,select,textarea{font:15px/1.4 inherit;font-family:inherit;color:var(--i);background:var(--p);border:1px solid var(--e);border-radius:10px;padding:10px 12px;width:100%}textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--i);outline-offset:2px}button{justify-self:start;background:var(--i);color:var(--p);border-color:var(--i);height:40px;padding:0 20px}
 @media(max-width:900px){.info{grid-template-columns:1fr 1fr}.chan{grid-template-columns:repeat(3,minmax(0,1fr))}.chan>:nth-child(n+4){display:none}}
 `;
 
-const page = (title: string, inner: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head><body><div class="wrap">
+const page = (title: string, inner: string, foot = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head><body><div class="wrap">
 <nav><a href="/">${MARK}Ghast</a><span>A designer’s process, kept.</span></nav>
 ${inner}
-<footer>Kept with Ghast. Words in italics are the designer’s own.</footer></div></body></html>`;
+<footer><span>Kept with Ghast. Words in italics are the designer’s own.</span>${foot}</footer></div></body></html>`;
 
 const chan = (r: PublicRoom, withOwner: boolean) => `<div class="chan"><a class="card" href="/${esc(r.handle)}/${esc(r.slug)}"><b>${esc(r.title)}</b>${withOwner ? `<span>@${esc(r.handle)}</span>` : ''}<span>${r.count} block${r.count === 1 ? '' : 's'}</span></a>
 ${r.covers.map(f => `<a class="pic" href="/${esc(r.handle)}/${esc(r.slug)}"><img src="/files/${esc(f)}" alt="" loading="lazy"></a>`).join('')}</div>`;
 
-export function explorePage(rooms: PublicRoom[]): string {
-  return page('Ghast', `<h1><span>Ghast</span><i>/</i>Explore</h1>${rooms.length ? `<div class="chans">${rooms.map(r => chan(r, true)).join('\n')}</div>` : '<p class="none">No public rooms yet.</p>'}`);
+// Lists come a page at a time; the link carries the marker for the next one.
+const more = (next?: string) => next ? `<p class="more"><a href="?cursor=${esc(encodeURIComponent(next))}">Older rooms</a></p>` : '';
+
+export function explorePage(rooms: PublicRoom[], next?: string): string {
+  return page('Ghast', `<h1><span>Ghast</span><i>/</i>Explore</h1>${rooms.length ? `<div class="chans">${rooms.map(r => chan(r, true)).join('\n')}</div>${more(next)}` : '<p class="none">No public rooms yet.</p>'}`);
 }
 
 export function profilePage(p: Profile): string {
   return page(`${p.name} on Ghast`, `<h1><a href="/">Ghast</a><i>/</i>${esc(p.name)}</h1>
-<div class="info"><section><h4>Info</h4>${p.bio ? `<p>${esc(p.bio)}</p>` : ''}<dl><dt>Handle</dt><dd>@${esc(p.handle)}</dd><dt>Joined</dt><dd>${day(p.joined)}</dd><dt>Rooms</dt><dd>${p.rooms.length}</dd><dt>Followers</dt><dd>${p.followers}</dd></dl></section></div>
-${p.rooms.length ? `<div class="chans">${p.rooms.map(r => chan(r, false)).join('\n')}</div>` : '<p class="none">No public rooms yet.</p>'}`);
+<div class="info"><section><h4>Info</h4>${p.bio ? `<p>${esc(p.bio)}</p>` : ''}<dl><dt>Handle</dt><dd>@${esc(p.handle)}</dd><dt>Joined</dt><dd>${day(p.joined)}</dd><dt>Rooms</dt><dd>${p.roomCount}</dd><dt>Followers</dt><dd>${p.followers}</dd></dl></section></div>
+${p.rooms.length ? `<div class="chans">${p.rooms.map(r => chan(r, false)).join('\n')}</div>${more(p.next)}` : '<p class="none">No public rooms yet.</p>'}`);
 }
 
 export function roomPage(r: PublicRoom): string {
@@ -55,7 +62,25 @@ export function roomPage(r: PublicRoom): string {
   }).join('\n');
   return page(`${r.title} · ${r.name}`, `<h1><a href="/">Ghast</a><i>/</i><a href="/${esc(r.handle)}">${esc(r.name)}</a><i>/</i>${esc(r.title)}</h1>
 <div class="info"><section><h4>Info</h4>${r.note ? `<p>${esc(r.note)}</p>` : ''}<dl><dt>By</dt><dd>@${esc(r.handle)}</dd><dt>Modified</dt><dd>${day(r.updatedAt)}</dd><dt>Length</dt><dd>${r.count}</dd></dl></section></div>
-<div class="grid">${blocks}</div>`);
+<div class="grid">${blocks}</div>`, `<a href="/report/${esc(r.handle)}/${esc(r.slug)}" rel="nofollow">Report this room</a>`);
 }
 
 export const notFoundPage = () => page('Not here · Ghast', '<h1><a href="/">Ghast</a><i>/</i>Nothing here</h1><p class="none">This room isn’t public, or it never was.</p>');
+
+/** A page that only says something: an address confirmed, a link expired, a report received. */
+export const messagePage = (title: string, text: string) => page(`${title} · Ghast`, `<h1><a href="/">Ghast</a><i>/</i>${esc(title)}</h1><div class="say"><p>${esc(text)}</p></div>`);
+
+/** Where the link in a password email lands. The token rides in a hidden field; the page is never cached. */
+export const resetPage = (token: string, error = '') => page('New password · Ghast', `<h1><a href="/">Ghast</a><i>/</i>New password</h1>
+<div class="say">${error ? `<p class="bad">${esc(error)}</p>` : '<p>Choose a new password. Every device signed in to your account will be signed out.</p>'}
+<form method="post" action="/reset"><input type="hidden" name="token" value="${esc(token)}">
+<label>New password<input type="password" name="password" minlength="8" maxlength="200" autocomplete="new-password" required autofocus></label>
+<button>Change password</button></form></div>`);
+
+const REASON: Record<string, string> = { spam: 'Spam or advertising', harassment: 'Harassment or hate', copyright: 'Someone else’s work, used without permission', sexual: 'Sexual content', violence: 'Violence or threats', illegal: 'Something illegal', other: 'Something else' };
+export const reportPage = (r: PublicRoom, reasons: readonly string[], error = '') => page(`Report ${r.title} · Ghast`, `<h1><a href="/">Ghast</a><i>/</i><a href="/${esc(r.handle)}/${esc(r.slug)}">${esc(r.title)}</a><i>/</i>Report</h1>
+<div class="say">${error ? `<p class="bad">${esc(error)}</p>` : `<p>Tell us what is wrong with this room by @${esc(r.handle)}. A person reads every report. The room’s owner isn’t told who sent it.</p>`}
+<form method="post" action="/report/${esc(r.handle)}/${esc(r.slug)}">
+<label>What is wrong<select name="reason" required><option value="">Choose one</option>${reasons.map(k => `<option value="${esc(k)}">${esc(REASON[k] ?? k)}</option>`).join('')}</select></label>
+<label>Anything that helps us find it (optional)<textarea name="details" maxlength="2000"></textarea></label>
+<button>Send report</button></form></div>`);

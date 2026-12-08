@@ -5,10 +5,12 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Bucket, DB, Env, Stmt } from './app';
+import type { Migration } from './migrate';
 
+/** schema is run as it is (schema.sql makes a new database in one go); pass '' and use migrate() for one that may already exist. */
 export function sqliteDB(file: string, schema: string): DB {
   const db = new DatabaseSync(file);
-  db.exec(schema);
+  if (schema) db.exec(schema);
   const stmt = (sql: string, values: unknown[] = []): Stmt & { exec(): void } => ({
     bind: (...v: unknown[]) => stmt(sql, v.map(x => x === undefined ? null : x)),
     first: async <T>() => (db.prepare(sql).get(...(values as any[])) as T | undefined) ?? null,
@@ -27,6 +29,7 @@ export function memoryBucket(): Bucket {
   return {
     put: async (key, body, opts) => { store.set(key, { bytes: body.slice(0), type: opts?.httpMetadata?.contentType }); },
     get: async key => { const f = store.get(key); return f ? { arrayBuffer: async () => f.bytes, httpMetadata: { contentType: f.type } } : null; },
+    delete: async key => { store.delete(key); },
   };
 }
 
@@ -40,7 +43,12 @@ export function folderBucket(dir: string): Bucket {
       const buf = fs.readFileSync(file);
       return { arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, httpMetadata: { contentType: fs.readFileSync(file + '.type', 'utf8') } };
     },
+    delete: async key => { if (/^[a-f0-9]{64}$/.test(key)) for (const f of [key, key + '.type']) fs.rmSync(path.join(dir, f), { force: true }); },
   };
 }
 
 export const localEnv = (schema: string, dir?: string): Env => ({ DB: sqliteDB(dir ? path.join(dir, 'ghast.sqlite') : ':memory:', schema), FILES: dir ? folderBucket(path.join(dir, 'files')) : memoryBucket() });
+
+/** The numbered files in a migrations folder, in order. */
+export const readMigrations = (dir: string): Migration[] =>
+  fs.readdirSync(dir).filter(f => /^\d{4}_.+\.sql$/.test(f)).sort().map(f => ({ id: f.replace(/\.sql$/, ''), sql: fs.readFileSync(path.join(dir, f), 'utf8') }));

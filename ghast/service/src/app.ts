@@ -443,7 +443,7 @@ export function createApp(env: Env, opts: Options = {}) {
     if (a === 'verify' && !b && m === 'POST') return (await verifyEmail((await body(req)).token)) ? json({ ok: true, emailVerified: true }) : fail(400, 'That link has expired or was already used. Ask for a new one.');
     if (a === 'verify' && b === 'send' && m === 'POST') {
       const user = await need(req);
-      if (user.email_verified_at) return json({ ok: true, emailVerified: true, mail: 'off' });
+      if (user.email_verified_at) return json({ ok: true, emailVerified: true });
       if (!mail.configured) fail(501, 'This service can’t send email, so addresses aren’t verified here.', { mail: 'off' });
       await hit(req, 'verifyUser', user.id);
       const sent = await sendVerify(req, user);

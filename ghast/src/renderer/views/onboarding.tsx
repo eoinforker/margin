@@ -112,6 +112,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
 
   // The double tap, tried for real. Inside this window it needs no permission;
   // where Ghast is already listening everywhere, that listener does the work.
+  useEffect(() => { if (step === 'first') { call('firstCaptureStep', true); return () => { call('firstCaptureStep', false); }; } }, [step]);
   useEffect(() => {
     if (step !== 'first') return;
     const keys = gestureKeys(state.platform);
