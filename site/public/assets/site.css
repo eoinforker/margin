@@ -62,7 +62,7 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 1px 6px; border
 
 /* The hero: one enormous line, the second half in a person's italic. */
 .hero { padding: clamp(120px, 19vh, 200px) var(--gutter) 0; text-align: center; }
-.hero h1 { font: 500 clamp(50px, 12.4vw, 196px)/.9 var(--sans); letter-spacing: -.062em; text-wrap: balance; }
+.hero h1 { font: 500 clamp(52px, 14vw, 190px)/.9 var(--sans); letter-spacing: -.062em; text-wrap: balance; }
 .hero h1 em { display: block; font-weight: 400; letter-spacing: -.045em; padding-bottom: .08em; }
 .lede { margin: clamp(22px, 3vw, 40px) auto 0; max-width: 23em; font: 500 clamp(19px, 2vw, 27px)/1.18 var(--sans); letter-spacing: -.03em; color: var(--ink3); text-wrap: balance; }
 .lede b { font-weight: 500; color: var(--ink); }
@@ -126,6 +126,7 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 1px 6px; border
 .js .panes > * + * { margin-top: 0; }
 .panes figcaption, .pair figcaption { max-width: 34em; margin: 18px auto 0; text-align: center; color: var(--ink2); font-size: 15.5px; text-wrap: pretty; }
 .pair { max-width: var(--wide); margin-left: auto; margin-right: auto; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2vw, 28px); }
+.pair > * { min-width: 0; }
 .pair figcaption { text-align: left; margin: 14px 0 0; }
 .pair .label { display: block; margin-bottom: 8px; }
 @media (max-width: 760px) { .pair { grid-template-columns: 1fr; gap: 36px; } }
