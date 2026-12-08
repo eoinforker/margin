@@ -25,6 +25,7 @@ import * as store from './store';
 import { cleanEdits } from '../core/memory';
 import { callMemoryTool, narrow } from '../core/memorytools';
 import { validHex } from '../core/cover';
+import { commitTogether, decisionLog, directionOp, keepWhy, logHTML, logMarkdown, placeOnDirection } from '../core/directions';
 import { toHex } from './hash';
 
 declare const __GHAST_VERSION__: string;
@@ -207,7 +208,7 @@ async function importFile(file: File, project: string): Promise<Entry | null> {
   } else { e = newEntry('note', project, when); e.body = name; }
   if (file.name) e.label = name.replace(/\.[^.]+$/, '');
   e.origin = 'import';
-  archive.entries.push(e);
+  archive.entries.push(placeOnDirection(e, archive.projects));
   return e;
 }
 async function importAll(files: File[], project: string): Promise<number> {
@@ -440,8 +441,38 @@ const api: Record<string, Handler> = {
   addNote: (project: string, fields: Partial<Entry>) => {
     const e = newEntry(fields.kind ?? 'note', project);
     Object.assign(e, fields, { origin: 'manual' });
-    archive.entries.push(e); changed();
+    archive.entries.push(placeOnDirection(e, archive.projects)); changed();
     return structuredClone(e);
+  },
+  // Design version control: the same rules as on a computer (core/directions.ts).
+  keepWhy: (id: string, why: string) => { const e = archive.entries.find(x => x.id === id); if (!e) return null; Object.assign(e, keepWhy(e, String(why ?? ''), Date.now())); changed(); return structuredClone(e); },
+  commit: (ids: string[], why: string) => {
+    const r = commitTogether(archive.entries, Array.isArray(ids) ? ids.map(String) : [], String(why ?? ''), Date.now());
+    if ('error' in r) return r;
+    const by = new Map(archive.entries.map(e => [e.id, e]));
+    for (const { id, patch } of r.patches) { const e = by.get(id); if (e) { Object.assign(e, patch); if (!patch.commit) delete e.commit; } }
+    changed();
+    return { ok: true, id: r.id, n: r.patches.length };
+  },
+  direction: (project: string, op: unknown) => {
+    const p = archive.projects.find(x => x.name === project);
+    if (!p) return { error: 'That project is gone.' };
+    const r = directionOp(p, archive.entries, op, Date.now());
+    if ('error' in r) return r;
+    Object.assign(p, r.patch);
+    if (!p.direction) delete p.direction;
+    if (r.add) archive.entries.push(r.add);
+    changed();
+    return { ok: true, id: r.id ?? r.add?.id ?? null };
+  },
+  // A browser has no Documents folder: the log is downloaded, as Markdown or one page. Never share is left out.
+  logOut: (project: string, format: 'md' | 'html') => {
+    const p = archive.projects.find(x => x.name === project);
+    if (!p) return { error: 'That project is gone.' };
+    const log = decisionLog(p, archive.entries.filter(e => !e.neverShare));
+    const name = `${project.replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').trim() || 'Project'} decision log.${format === 'html' ? 'html' : 'md'}`;
+    download(new Blob([format === 'html' ? logHTML(log) : logMarkdown(log)], { type: format === 'html' ? 'text/html' : 'text/markdown' }), name);
+    return { file: name, items: log.items.length };
   },
   answer: (q: Question, said: string) => {
     const r = answer(q, said);

@@ -27,6 +27,7 @@ import { linkInArgs, linkRoute, parseLink, updateRow } from '../core/update';
 import { cleanEdits } from '../core/memory';
 import { AgentRead, READS_FILE, agentConfigs, callMemoryTool, narrow } from '../core/memorytools';
 import { validHex } from '../core/cover';
+import { commitTogether, decisionLog, directionOp, keepWhy, keptLine, logHTML, logMarkdown } from '../core/directions';
 
 const isMac = process.platform === 'darwin';
 const PICTURES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -503,6 +504,24 @@ function wireIPC() {
       return archive.add(e);
     },
     move: (ids: string[], project: string) => archive.updateMany(ids.map(id => ({ id, patch: { project } }))),
+    // Design version control (core/directions.ts): a why kept with a capture, several kept under one why, and a project's directions.
+    keepWhy: (id: string, why: string) => { const e = archive.get(String(id)); return e ? archive.update(e.id, keepWhy(e, String(why ?? ''), Date.now())) : null; },
+    commit: (ids: string[], why: string) => {
+      const r = commitTogether(archive.entries, Array.isArray(ids) ? ids.map(String) : [], String(why ?? ''), Date.now());
+      if ('error' in r) return r;
+      archive.updateMany(r.patches);
+      return { ok: true, id: r.id, n: r.patches.length };
+    },
+    direction: (project: string, op: unknown) => {
+      const p = archive.projects.find(x => x.name === project);
+      if (!p) return { error: 'That project is gone.' };
+      const r = directionOp(p, archive.entries, op, Date.now());
+      if ('error' in r) return r;
+      archive.updateProject(p.name, r.patch);
+      if (r.add) archive.add(r.add);
+      return { ok: true, id: r.id ?? r.add?.id ?? null };
+    },
+    logOut: (project: string, format: 'md' | 'html') => logOut(String(project ?? ''), format === 'html' ? 'html' : 'md'),
     answer: (q: Question, text: string) => {
       const r = answer(q, text);
       if (r.patch) archive.update(r.patch.id, r.patch.patch);
@@ -666,9 +685,14 @@ function wireIPC() {
     showMain: (route?: string) => showMain(route),
 
     // The island
-    'island:why': (id: string, text: string) => { if (text.trim()) archive.update(id, { rationale: text.trim() }); island.hide(); },
+    // A why kept on the island is a commit: the island says so, with the words, for a moment.
+    'island:why': (id: string, text: string) => {
+      const e = typeof text === 'string' && text.trim() ? archive.get(id) : null;
+      const kept = e ? archive.update(id, keepWhy(e, text, Date.now())) : null;
+      if (kept) island.kept(kept, keptLine(kept, archive.entries, archive.projects.find(p => p.name === kept.project))); else island.hide();
+    },
     // A why half-typed when the next capture took the island's place: kept with the capture it was about, without closing what is there now.
-    'island:keep': (id: string, text: string) => { if (typeof text === 'string' && text.trim() && !archive.get(id)?.rationale.trim()) archive.update(id, { rationale: text.trim() }); },
+    'island:keep': (id: string, text: string) => { const e = archive.get(id); if (e && typeof text === 'string' && text.trim() && !e.rationale.trim()) archive.update(id, keepWhy(e, text, Date.now())); },
     'island:pivot': (id: string, on: boolean) => archive.update(id, { pivot: on }),
     // A why said aloud on the card: kept as the person's voice. The card stays while they are there.
     'island:voice': (id: string, wav: ArrayBuffer, peaks: unknown) => { island.hold(); return media.voice(id, wav, peaks); },
@@ -921,6 +945,25 @@ async function tell(project: string, lens: LensID, format: 'md' | 'html', since?
   fs.writeFileSync(file, format === 'html' ? renderHTML(s) : renderMarkdown(s, { bare: lens === 'agent' }));
   if (!testing) { if (format === 'html') shell.openPath(file); else shell.showItemInFolder(file); }
   return { file, folder };
+}
+
+/** A project's decision log, written where the person can find it: Markdown or one page, the evidence's pictures beside it. Never share is left out. */
+function logOut(project: string, format: 'md' | 'html') {
+  const p = archive.projects.find(x => x.name === project);
+  if (!p) return { error: 'That project is gone.' };
+  const log = decisionLog(p, shareable());
+  const folder = path.join(docs(), 'Ghast', safe(project), 'Decision log');
+  const captures = path.join(folder, 'captures');
+  fs.mkdirSync(captures, { recursive: true });
+  for (const f of new Set(log.items.flatMap(i => i.evidence.map(e => e.imageFile).filter((x): x is string => !!x)))) {
+    const from = archive.mediaPath(f), to = path.join(captures, path.basename(f));
+    if (from && !fs.existsSync(to)) try { fs.copyFileSync(from, to); } catch { /* skip */ }
+  }
+  const media = (f: string) => `captures/${encodeURIComponent(path.basename(f))}`;
+  const file = path.join(folder, format === 'html' ? 'index.html' : `${safe(project)} decision log.md`);
+  fs.writeFileSync(file, format === 'html' ? logHTML(log, { media }) : logMarkdown(log, { media }));
+  if (!testing) { if (format === 'html') shell.openPath(file); else shell.showItemInFolder(file); }
+  return { file, folder, items: log.items.length };
 }
 
 /** A room or project as a folder with one page in it: something to send, host or zip. Nothing is uploaded. */

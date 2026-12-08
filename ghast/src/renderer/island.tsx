@@ -7,6 +7,7 @@ import { voiceClock } from '../core/voice';
 type State =
   | { type: 'hidden' }
   | { type: 'card'; entry: Entry; ask: boolean; text?: string }
+  | { type: 'kept'; entry: Entry; line: string }
   | { type: 'toast'; text: string; action?: string }
   | { type: 'recording'; sourceId: string; rect: Rect; display: Rect }
   | { type: 'nudge' }
@@ -39,6 +40,7 @@ export function IslandView() {
   return (
     <div className={`island ${open ? 'open' : ''} ${s.type} ${s.mac ? 'mac' : ''}`}>
       {s.type === 'card' && <Card key={s.entry.id} entry={s.entry} ask={s.ask} text={s.text} mac={!!s.mac} />}
+      {s.type === 'kept' && <Kept entry={s.entry} line={s.line} />}
       {s.type === 'toast' && <button className="row" onClick={() => call('island:action', s.action ?? 'open')}><Mark /><span>{s.text}</span>{s.action === 'screen-access' && <b>Open Settings</b>}</button>}
       {s.type === 'nudge' && <div className="row"><Mark mood="curious" /><button className="grow" onClick={() => call('island:action', 'capture')}>Capture this step?</button><button className="x" onClick={() => call('island:dismiss')} aria-label="Not now">Not now</button></div>}
       {s.type === 'review' && <div className="row"><Mark mood="proud" /><button className="grow" onClick={() => call('island:action', 'review')}>{s.moments} moments this week{s.questions ? ` · ${s.questions} quick question${s.questions === 1 ? '' : 's'}` : ''}</button><button className="x" onClick={() => call('island:dismiss')}>Later</button></div>}
@@ -102,6 +104,21 @@ function Card({ entry, ask, text, mac }: { entry: Entry; ask: boolean; text?: st
       {ask && !listening && (kept
         ? <div className="said"><Waveform peaks={kept.peaks} /><span>Your voice is kept · {voiceClock(kept.seconds)}</span></div>
         : <div className="said quiet">{voice.state === 'denied' ? 'The microphone isn’t available to Ghast.' : `Or hold ${mac ? '⌥' : 'Alt'} and say it`}</div>)}
+    </div>
+  );
+}
+
+/** A why kept with a capture: a commit. The picture, the line that says so, and the person's own words, for a moment. */
+function Kept({ entry, line }: { entry: Entry; line: string }) {
+  return (
+    <div className="commit" role="status">
+      <Mark mood="wink" size={26} />
+      {entry.imageFile ? <img src={media(entry.imageFile)} alt="" /> : <div className="ph">{entry.kind === 'text' ? '“”' : '·'}</div>}
+      <div className="what">
+        <span className="kept">{line}</span>
+        <q className="why">{entry.rationale.trim()}</q>
+      </div>
+      <svg className="tick" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9.5l3.2 3L14 5.5" /></svg>
     </div>
   );
 }

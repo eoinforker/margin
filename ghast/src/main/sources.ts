@@ -3,7 +3,8 @@ import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { isWorkApp } from '../core/detect';
-import { GIT_FORMAT, commitsToEntries, parseGitLog } from '../core/gitlog';
+import { GIT_FORMAT, parseGitLog } from '../core/gitlog';
+import { figmaVersion, gitPlan, mergedBranch } from '../core/directions';
 import { questionsFor } from '../core/questions';
 import { AutoState, difference, fingerprint, nudgeAnswered, nudgeShown, reviewDue, rollDay, shouldAttempt, shouldKeep, shouldNudge } from '../core/quiet';
 import { Archive } from '../core/store';
@@ -182,19 +183,38 @@ export class Sources {
     }
   }
 
-  /** A project's commits become moments. Each comes in once. */
-  pullGit(project: string): Promise<number> {
+  /**
+   * A project's commits become moments. Each comes in once. A branch named direction/<name> is a direction: its own
+   * commits go on it, and a merge of it closes it as chosen, with the merge's message as the reason if one was written.
+   */
+  async pullGit(project: string): Promise<number> {
     const p = this.archive.project(project);
-    if (!p.repo) return Promise.resolve(0);
+    if (!p.repo) return 0;
     const repo = p.repo;
-    return new Promise((resolve, reject) => {
-      execFile('git', ['-C', repo, 'log', '--no-merges', '-n', '400', `--pretty=format:${GIT_FORMAT}`, '--shortstat'], { maxBuffer: 32 * 1024 * 1024, timeout: 20_000 }, (err, out) => {
-        if (err) return reject(new Error('That folder isn’t a git repository Ghast can read.'));
-        const fresh = commitsToEntries(parseGitLog(String(out)), project, repo, this.archive.entries);
-        for (const e of fresh) this.archive.add(e);
-        resolve(fresh.length);
-      });
-    });
+    const git = (args: string[]) => new Promise<string>((resolve, reject) => execFile('git', ['-C', repo, ...args], { maxBuffer: 32 * 1024 * 1024, timeout: 20_000 }, (err, out) => err ? reject(err) : resolve(String(out))));
+    let head: string;
+    try { head = await git(['log', '--no-merges', '-n', '400', `--pretty=format:${GIT_FORMAT}`, '--shortstat']); }
+    catch { throw new Error('That folder isn’t a git repository Ghast can read.'); }
+    const branches: { branch: string; commits: ReturnType<typeof parseGitLog> }[] = [];
+    let merges: ReturnType<typeof parseGitLog> = [];
+    try {
+      const names = (await git(['for-each-ref', '--format=%(refname:short)', 'refs/heads/direction/', 'refs/heads/directions/', 'refs/heads/dir/'])).split('\n').map(x => x.trim()).filter(x => /^[\w./-]{1,120}$/.test(x)).slice(0, 40);
+      // A direction's own commits: on its branch and on no ordinary branch.
+      for (const b of names) branches.push({ branch: b, commits: parseGitLog(await git(['log', b, '--no-merges', '-n', '400', `--pretty=format:${GIT_FORMAT}`, '--shortstat', '--not', '--exclude=direction/*', '--exclude=directions/*', '--exclude=dir/*', '--branches'])) });
+      merges = parseGitLog(await git(['log', '--merges', '-n', '200', `--pretty=format:${GIT_FORMAT}`]));
+      // A direction already merged: its commits are what the merge brought in, from its second parent.
+      for (const m of merges.slice(0, 40)) {
+        const b = mergedBranch(m.subject);
+        const had = branches.find(x => x.branch === b);
+        if (!b || had?.commits.length) continue;
+        const commits = parseGitLog(await git(['log', '--no-merges', '-n', '400', `--pretty=format:${GIT_FORMAT}`, '--shortstat', `${m.hash}^1..${m.hash}^2`]));
+        if (had) had.commits = commits; else branches.push({ branch: b, commits });
+      }
+    } catch { /* an old git, or no branches: the line itself still comes in */ }
+    const plan = gitPlan(p, this.archive.entries, repo, { head: parseGitLog(head), branches, merges }, Date.now());
+    if (plan.patch) this.archive.updateProject(project, plan.patch);
+    for (const e of plan.add) this.archive.add(e);
+    return plan.add.length;
   }
 
   /** A Figma file's named versions: the points its designer chose to mark. */
@@ -212,7 +232,11 @@ export class Sources {
       // Autosaves have no label; only versions someone named are moments.
       if (!v.label || have.has(String(v.id))) continue;
       const e = newEntry('figma', project, new Date(v.created_at));
-      e.title = v.label; e.body = v.description ?? ''; e.snapshot = String(v.id); e.origin = 'figma-history';
+      // A version named for a direction ("[dark onboarding] Welcome v2") goes on it.
+      const on = figmaVersion(this.archive.project(project), String(v.label), e.createdAt, Date.now());
+      if (on.patch) this.archive.updateProject(project, on.patch);
+      if (on.direction) e.direction = on.direction;
+      e.title = on.title; e.body = v.description ?? ''; e.snapshot = String(v.id); e.origin = 'figma-history';
       e.sourceApp = 'Figma'; e.link = `https://www.figma.com/design/${key}?version-id=${v.id}`;
       if (v.thumbnail_url) {
         try {

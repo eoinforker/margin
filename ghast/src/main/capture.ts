@@ -9,6 +9,7 @@ import { clearClipboard, readClip, readImage, readText, restoreClipboard, snapsh
 import { Island } from './island';
 import { Front, FrontTracker, canSendKeys, pressWithCommand } from './platform';
 import { aiOf } from './vault';
+import { currentDirection } from '../core/directions';
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const isMac = process.platform === 'darwin';
@@ -229,7 +230,9 @@ export class Capture {
   }
 
   private afterCapture(e: Entry, text?: string) {
-    this.island.card(e, { ask: this.archive.settings.askWhy && !this.guided, text });
+    // On a direction, the card says which: what is kept goes on it.
+    const on = currentDirection(this.archive.projects.find(p => p.name === e.project));
+    this.island.card(e, { ask: this.archive.settings.askWhy && !this.guided, text: text ?? (on && e.direction === on.id ? `Kept in ${e.project} · on ${on.name}` : undefined) });
   }
 
   /**
