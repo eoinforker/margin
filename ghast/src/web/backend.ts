@@ -29,6 +29,7 @@ import { commitTogether, decisionLog, directionOp, keepWhy, logHTML, logMarkdown
 import { toHex } from './hash';
 import { ProjectProcess, blockProcessOf, projectProcessOf } from '../core/process';
 import { teamPathOK } from '../core/teams';
+import { Standards, scopeOfRoom, shareableStandards } from '../core/standards';
 
 declare const __GHAST_VERSION__: string;
 
@@ -376,7 +377,7 @@ function saveRoom(id: string, patch: Partial<Room>) {
   changed();
 }
 /** Puts a room or project on its page: the pictures the service lacks first, then the blocks as one document. */
-async function share(title: string, note: string, all: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project', process?: ProjectProcess) {
+async function share(title: string, note: string, all: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project' | 'standards', process?: ProjectProcess, standards?: Standards) {
   // A block marked never share is never on a shared page.
   const entries = all.filter(e => !e.neverShare);
   await hashFiles(st!);
@@ -403,7 +404,12 @@ async function share(title: string, note: string, all: Entry[], address: string,
     ...(e.via && how === 'public' && e.rationale.trim() ? { said: e.rationale.trim().slice(0, 280) } : {}),
     ...(process ? { process: blockProcessOf(e) } : {}),
   }));
-  const r = await req<{ path: string; count: number; dropped?: number; visibility?: string; work?: boolean }>('PUT', `/api/rooms/${address}`, { title, note, blocks, visibility: how, what, ...(process ? { work: true, process } : {}) });
+  const r = await req<{ path: string; count: number; dropped?: number; visibility?: string; work?: boolean; standards?: boolean }>('PUT', `/api/rooms/${address}`, { title, note, blocks, visibility: how, what, ...(process ? { work: true, process } : {}), ...(standards ? { standards } : {}) });
+  // A service from before standards would show only their blocks, as a room. Better to take it down and say so.
+  if (standards && !r.standards) {
+    await req('DELETE', `/api/rooms/${address}`).catch(() => {});
+    throw trouble('This service can’t show standards yet, so nothing was published.', 'refused');
+  }
   const url = location.origin + r.path;
   const pub: Shared = { slug: address, url, at: new Date().toISOString(), ...(how === 'link' ? { how: 'link' as const } : {}), ...(process && r.work ? { work: true } : {}) };
   return { url, count: r.count, skipped, dropped: Number(r.dropped) || 0, how, pub };
@@ -645,8 +651,17 @@ const api: Record<string, Handler> = {
   publishOnline: (roomID: string, how?: 'public' | 'link') => guarded(async () => {
     const room = rooms().find(r => r.id === roomID);
     if (!room) throw new Error('That room is gone.');
+    const visibility = how === 'link' || how === 'public' ? how : room.pub?.how === 'link' ? 'link' : 'public';
+    // A room that publishes standards is worked out again as it is sent: the page and its blocks are the standards as they now stand.
+    if (room.standards) {
+      const made = shareableStandards({ entries: archive.entries, projects: archive.projects, rooms: rooms(), edits: archive.settings.memory }, scopeOfRoom(room));
+      if ('error' in made) throw trouble(made.error, 'refused');
+      const r = await share(room.title, room.note ?? '', made.entries, room.pub?.slug ?? slug(room.title), visibility, 'standards', undefined, made.doc);
+      saveRoom(roomID, { pub: r.pub, ids: made.entries.map(e => e.id) });
+      return { ...r, kept: 0 };
+    }
     const list = roomEntries(room, archive.entries);
-    const r = await share(room.title, room.note ?? '', list, room.pub?.slug ?? slug(room.title), how === 'link' || how === 'public' ? how : room.pub?.how === 'link' ? 'link' : 'public', 'room');
+    const r = await share(room.title, room.note ?? '', list, room.pub?.slug ?? slug(room.title), visibility, 'room');
     saveRoom(roomID, { pub: r.pub });
     return { ...r, kept: 0 };
   }),

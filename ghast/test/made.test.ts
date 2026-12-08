@@ -13,7 +13,7 @@ const rel = (f: string) => path.relative(root, f);
 const sheets = [...walk(path.join(root, 'src', 'renderer')), ...walk(path.join(root, 'src', 'web'))].filter(f => f.endsWith('.css'));
 const code = [...walk(path.join(root, 'src', 'renderer')), ...walk(path.join(root, 'src', 'web'))].filter(f => /\.tsx?$/.test(f));
 // The public pages carry their styles inline, as strings.
-const pages = ['pages.ts', 'process.ts'].map(f => path.join(root, 'service', 'src', f));
+const pages = [...['pages.ts', 'process.ts', 'standards.ts'].map(f => path.join(root, 'service', 'src', f)), path.join(root, 'src', 'core', 'standardslook.ts')];
 const styled = [...sheets, ...pages];
 const read = (f: string) => fs.readFileSync(f, 'utf8');
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
