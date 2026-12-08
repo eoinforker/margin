@@ -84,7 +84,7 @@ async function launch(data, env = {}) {
     // A project's header: one editorial line under the cover (words, a quiet line of facts, chips), never columns of a database.
     assert.equal(await win.locator('.channel .chan-info').count(), 0, 'no columns of key and value');
     const deck = (await win.locator('.channel .deck').innerText()).replace(/\s+/g, ' ');
-    assert.doesNotMatch(deck, /—/, 'no dashes standing in for nothing'); assert.match(deck, /Started .+ · Modified .+ · \d+ blocks/);
+    assert.doesNotMatch(deck, /—/, 'no dashes standing in for nothing'); assert.match(deck, /Started .+ · Modified .+/); assert.doesNotMatch(deck, /\d+ blocks/, 'the figures are said once, on the cover'); assert.match(await win.locator('.cover-band').first().innerText(), /\d+ blocks/);
     assert.ok(await win.locator('.channel .deck .chip').count() >= 2, 'themes and sources are chips');
     // Every capture is mounted like a print: captions start at the mat's left edge, right under it, and a row's captions share one top.
     const cells = await win.locator('.channel .block').evaluateAll(els => els.filter(el => el.querySelector('.b-pic > img')?.complete && el.querySelector('figcaption')).slice(0, 8).map(el => {
@@ -318,7 +318,7 @@ async function launch(data, env = {}) {
     await go(); await win.waitForSelector('.topbar');
     // A brand-new project with one block: composed, not columns of dashes.
     const head = (await win.locator('.channel .deck').innerText()).replace(/\s+/g, ' ');
-    assert.doesNotMatch(head, /—/); assert.match(head, /· 1 block ·/); assert.match(head, /Connect a source/); assert.match(head, /Groups form on the map/);
+    assert.doesNotMatch(head, /—/); assert.match(head, /Connect a source/); assert.match(head, /Groups form on the map/);
     assert.match(await win.locator('.crumb .sub').innerText(), /^1 block · /);
     await pic('gaps-new-project');
     await app.close();

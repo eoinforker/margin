@@ -5,7 +5,7 @@ import { findBlocks } from '../../core/palette';
 import { Entry, ProjectMeta, ThemeBoard, byTime, hasWhy, isAutomatic, isKeyMoment } from '../../core/types';
 import { ago, call, fmtDay, onWeb } from '../api';
 import { OnComputer } from '../web';
-import { Block, Empty, Icon, I, Scene, press } from '../parts';
+import { Block, Empty, Icon, I, press } from '../parts';
 import { Near, chunks } from '../near';
 import { coverOf } from '../../core/cover';
 import { marks, useMarks, useShown } from '../selection';
@@ -167,9 +167,8 @@ export function Start({ project, onSources, onAdd, gesture }: { project: string;
   // In a browser there is no repository, folder or screen to reach: what can be brought is what the person hands over.
   if (onWeb) return (
     <div className="start">
-      <Scene seed={project} mood="happy" caption="Your first block goes here" />
       <h2>{project}, ready when you are.</h2>
-      <p>Bring a few pictures in, or write the first thing down. Its cover takes its colours from what it holds.</p>
+      <p>Bring a few pictures in, or write the first thing down.</p>
       {doors}
       <p className="quiet">Or drop files on the page, or paste a picture, a link or some words.</p>
       <OnComputer>Capturing the screen, a git history, a followed folder and a Figma file’s versions come in through Ghast on a computer, and appear here.</OnComputer>
@@ -177,9 +176,8 @@ export function Start({ project, onSources, onAdd, gesture }: { project: string;
   );
   return (
     <div className="start">
-      <Scene seed={project} mood="happy" caption="Your first block goes here" />
       <h2>{project}, ready when you are.</h2>
-      <p>Most of a project’s history already exists somewhere. Bring it with you, and its cover takes its colours from what it holds.</p>
+      <p>Bring its history with you. The cover takes its colours from what it holds.</p>
       {doors}
       <p className="or">Or bring its past in</p>
       <div className="tiles past">
