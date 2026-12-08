@@ -20,27 +20,49 @@ marked as such on the page, with the gaps a lawyer must fill highlighted.
 
 ## How it is put together
 
-Ink on paper. A few sections are *rooms* (`.room.night`): the night the
-ghost lives in, wall to wall. There is one green and it is small: the dot
-beside a label, the island's label, the caret, the ring the keyboard
-leaves. The highlighter is for "yours to write", the one turning word in the
-headline, and the decisions on the timeline. Nothing is filled with either.
-No dot grids, no gradients; the only shadow is the one a real picture casts
-when it is lifted off the page. Primary buttons are ink (paper, in the night).
+Brand v5: Sublime meets Luma meets Gamma (see the brand). Ink on warm paper
+is still where words are read; around it there is colour, light and a sense
+of occasion.
+
+- **Covers.** The example project, its room and Ghast's twelve curated
+  themes each have a cover, drawn by the app's own rules
+  (`ghast/src/core/cover.ts`) from the pictures themselves.
+  `scripts/covers.cjs` reads each of the example project's pictures the way
+  the app does (drawn at 40 x 40 in Chromium and counted) and writes
+  `src/covers.json`; `build.mjs` only reads that file, so building needs
+  nothing but Node. In a page, `{{cover:name}}` sets an element's `--mesh`,
+  `--cover-ink`, `--glow`, `--top` and `--foot`. Words on a cover are set in
+  the colour `cover.ts` chose, over the veil it chose, so they read at AA.
+  Run `node scripts/covers.cjs` after the example's pictures or `cover.ts`
+  change; the site's test fails if `covers.json` is not what `cover.ts` draws.
+- **Gradients** are only ever a cover, the light a cover or a picture gives
+  off (the hero's aurora, the halo under the film), the lit green button, or
+  the garden in the footer's name. Never a pattern, never a dot grid.
+- **Depth and light.** Cards stand on paper with soft light under them
+  (`--sh-1` to `--sh-3`, as in the app), captures are mounted like prints
+  (6px corners, a soft shadow, never cropped or filtered), and a picture
+  glows with its own most vivid colour (`--glow`, from `covers.json`).
+- **Type.** Geist for the interface; Newsreader upright (`--display`) for
+  Ghast's big moments: the turn of every headline, a project's name on its
+  cover, the questions, the manifesto's creed; Newsreader italic only for a
+  person's own words (a why, the line typed into the demo). A placeholder is
+  Ghast's, so it is never italic.
+- **Green** is the signature: the dot beside a label, the lit "Get Ghast",
+  the garden at the end of the page, the caret and the focus ring. The
+  highlighter is for "yours to write", the one turning word in the
+  headline, and the decisions on the timeline.
 
 Every picture of the app is the app, and every other picture is one of the
 example project's own (`Resources/Demo`, the archive Ghast ships with).
-Nothing on the home page is drawn to look like either. Depth comes from
-laying those real pictures on planes in perspective, with the shadow a sheet
-of paper casts; there is no illustration and no gradient.
+Nothing on the home page is drawn to look like either.
 
-- **Hero.** The night, and six real things from the example project floating
-  in it at different depths: pick one up and throw it, by mouse or by touch.
+- **Hero.** The night, lit from below by the example project's own cover,
+  and six real things from that project floating in it at different depths: pick one up and throw it, by mouse or by touch.
   It keeps going a little, comes off the walls, and the ghost watches it.
   All six are there on a phone too. Only the things themselves take the
   touch (`touch-action: none`), so a swipe anywhere else scrolls the page.
 - **The film** (`[data-film]`). One capture, start to finish, recorded from
-  the app: fourteen seconds, no sound, a day and a night version. It lies
+  the app: sixteen seconds, no sound, a day and a night version. It lies
   tilted back under the hero and stands up as it comes into view. Without
   the script it is a still with the browser's controls. With it, it plays
   while it is on screen and has a Pause button. With
@@ -58,15 +80,23 @@ of paper casts; there is no illustration and no gradient.
   playhead with the ghost on it moves through as the page goes by (on a
   narrow screen, as the timeline is swiped) and reads out each line, word
   for word.
-- **A project.** Four of the app's views stacked like windows on a desk,
-  behind the app's own pills; the stack fans out as it comes into view.
+- **A project.** Umbrella's cover band, as the app draws it across the top
+  of a project: its colours from its latest pictures, its name set large,
+  the pictures laid on it like prints that fan out under the pointer. Under
+  it, a row of covers to choose from (its own pictures, then every theme);
+  the new one fades in over the old and light passes over it. Then four of
+  the app's views stacked like windows on a desk, behind the app's own tabs
+  in their rail; the stack fans out as it comes into view.
 - **Who it is for.** Four compositions behind tabs: the library and the
   look-back; a room, with a lens that rests on each of the designer's lines;
   a public room and its switch; what an agent is handed, and its tools.
-- **The promise, questions, the ask.** Figures set like a statement, a few
-  plain answers, then the name with the ghost standing in it.
-- **The footer.** The name, so large it runs off the panel, and the ghost
-  asleep on it until the pointer comes near.
+- **The promise, questions, the ask.** The four figures as cards, each on a
+  theme's cover that leans toward the pointer; the questions in the upright
+  serif; then the name with the ghost standing in it, in the garden.
+- **The footer.** The name in the garden's greens, so large it runs off the
+  panel, and the ghost asleep on it until the pointer comes near.
+- **The other pages** open on a cover in a theme of their own (the download
+  page's cards each have one too).
 
 Motion is mapped to the scroll by one small engine in `site.js`: each scene
 gets its progress as numbers between 0 and 1 (`--p`, `--in`, `--e`), eased so
@@ -75,8 +105,7 @@ under `html.motion`, which the script sets when nobody has asked for reduced
 motion. Without the script, or with less motion asked for, every scene is
 drawn at rest and everything reads. It needs nothing Chromium-only: no CSS
 scroll timelines, no `:has()`; `color-mix()` has written-out fallbacks.
-The serif italic is only a person's own words, and the second half of a
-headline.
+The serif italic is only a person's own words.
 
 ## What the words may claim
 
@@ -135,6 +164,7 @@ Pillow. From `site/`, after `node build.mjs` in `ghast/`:
     python3 scripts/shots.py /tmp/shots /tmp/film-light /tmp/film-dark
     python3 scripts/film.py /tmp/film-light light
     python3 scripts/film.py /tmp/film-dark dark
+    node scripts/covers.cjs
     node build.mjs
 
 `shots.cjs` drives the app at twice its size through the example project, a
