@@ -8,6 +8,13 @@ import { call } from './api';
 
 const CAN_FOCUS = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 const seen = (el: HTMLElement) => el.offsetParent !== null || el === document.activeElement;
+// Whether the last thing the person did was with a pointer or a finger. Focus handed back after a tap is not shown as
+// the keyboard's ring (it would stay on the tapped place in the bar); after a key, it is.
+let pointing = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', () => { pointing = true; }, true);
+  window.addEventListener('keydown', () => { pointing = false; }, true);
+}
 export const focusables = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>(CAN_FOCUS)].filter(el => el.tabIndex >= 0 && seen(el));
 
 // The open layers, bottom to top. Only the last one answers Escape and Tab.
@@ -55,7 +62,7 @@ export function useLayer(ref: RefObject<HTMLElement | null>, onClose: () => void
       window.removeEventListener('keydown', key, true);
       layers.splice(layers.indexOf(me), 1);
       // Back to what opened it, if that is still on the page and nothing else took the keyboard meanwhile.
-      if (before && before.isConnected && before !== document.body && (!document.activeElement || document.activeElement === document.body || root?.contains(document.activeElement))) before.focus({ preventScroll: true });
+      if (before && before.isConnected && before !== document.body && (!document.activeElement || document.activeElement === document.body || root?.contains(document.activeElement))) before.focus({ preventScroll: true, focusVisible: !pointing } as FocusOptions);
     };
   }, []);
 }

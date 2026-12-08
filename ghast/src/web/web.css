@@ -89,7 +89,9 @@ a { color: inherit; }
   .app.web .blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; } .app.web .blocks.mood { columns: 2; column-gap: 14px; }
   .app.web .block .why { font-size: 14px; }
   .app.web .start { margin-top: 1vh; padding: 0 16px calc(var(--bar) + 90px); } .app.web .start h2 { font-size: 26px; margin-bottom: 14px; }
-  .app.web .start .tiles, .app.web .start .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; border-radius: var(--r); } .app.web .start .tiles button, .app.web .start .tiles.three button { height: 92px; padding: 11px; font-size: 12.5px; }
+  /* An empty project's ways in stay ruled rows on a phone, one to a line. */
+  .app.web .start .tiles, .app.web .start .tiles.three { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; border-radius: 0; }
+  .app.web .start .tiles.doors .door { flex-wrap: wrap; row-gap: 2px; } .app.web .start .tiles.doors .door > span { flex-basis: 100%; padding-left: 28px; }
   .app.web .chan { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .app.web .chan > :nth-child(n+4) { display: none; }
   .app.web .home-head h1 { font-size: 28px; } .app.web .home section { margin-top: 36px; }
   .app.web .room-head h2 { font-size: 25px; } .app.web .room-head .row { flex-wrap: wrap; } .app.web .room-kind p { min-width: 0; flex-basis: 100%; }
@@ -120,7 +122,7 @@ a { color: inherit; }
   .app.web .dock .round em { right: calc(50% - 22px); top: 2px; }
   /* Every place in the bar says its name under its picture, as the library and the project do (Bluesky, Figma). */
   .app.web .dock .round { display: grid; justify-items: center; align-content: center; gap: 3px; color: var(--ink3); font: 600 10.5px var(--sans); }
-  .app.web .dock .round .lab { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app.web .dock .round .lab { display: block; font-size: 10px; letter-spacing: -.01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .app.web .dock .round:hover, .app.web .dock .round.on { color: var(--ink); }
   .app.web .fab-wrap { right: 14px; bottom: calc(var(--bar) + 14px); } .app.web .fab { width: 52px; height: 52px; }
 
