@@ -14,7 +14,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   for (let i = 0; i < 40; i++) { try { if ((await fetch(base + '/api/status')).ok) break; } catch { await new Promise(r => setTimeout(r, 150)); } }
   const browser = await pw.chromium.launch().catch(() => pw.chromium.launch({ channel: 'chrome' }));
   const phone = W < 600;
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, colorScheme: night ? 'dark' : 'light', hasTouch: phone, isMobile: phone, deviceScaleFactor: phone ? 2 : 1 });
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, colorScheme: night ? 'dark' : 'light', hasTouch: phone, isMobile: phone, deviceScaleFactor: Number(process.env.LOOK_SCALE) || (phone ? 2 : 1) });
   const page = await ctx.newPage();
   const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });

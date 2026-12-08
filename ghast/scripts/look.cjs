@@ -1,12 +1,13 @@
 // Launches Ghast with a throwaway archive and screenshots every view.
 // Run: xvfb-run -a -s "-screen 0 2000x1400x24" node scripts/look.cjs <outdir> [1024x700] [dark]
+// LOOK_SCALE=2 draws at twice the pixels, for pictures to hand on (give xvfb a screen twice the size).
 let pw; try { pw = require('playwright-core'); } catch { pw = require('playwright'); }
 const { _electron: electron } = pw;
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 (async () => {
   const out = process.argv[2] || 'shots'; fs.mkdirSync(out, { recursive: true });
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ghast-'));
-  const app = await electron.launch({ executablePath: require('electron'), args: ['.', '--no-sandbox'], cwd: path.join(__dirname, '..'), env: { ...process.env, GHAST_TEST: '1', GHAST_HOME: home } });
+  const app = await electron.launch({ executablePath: require('electron'), args: ['.', '--no-sandbox', ...(process.env.LOOK_SCALE ? ['--force-device-scale-factor=' + process.env.LOOK_SCALE] : [])], cwd: path.join(__dirname, '..'), env: { ...process.env, GHAST_TEST: '1', GHAST_HOME: home } });
   const errors = [];
   app.on('console', m => { if (m.type() === 'error') errors.push('main: ' + m.text()); });
   let win;
