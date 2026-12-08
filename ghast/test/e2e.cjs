@@ -17,9 +17,9 @@ async function until(what, fn, ms = 8000) {
   const shots = process.argv[2];
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ghast-e2e-'));
-  const data = path.join(tmp, 'data'), home = path.join(data, 'Archive'), docs = path.join(tmp, 'docs');
+  const data = path.join(tmp, 'data'), home = path.join(data, 'Archive'), docs = path.join(tmp, 'docs'), saved = path.join(tmp, 'saved');
   const app = await electron.launch({ executablePath: require('electron'), args: ['.', '--no-sandbox', '--use-fake-ui-for-media-stream'], cwd: path.join(__dirname, '..'),
-    env: { ...process.env, GHAST_TEST: '1', GHAST_HOME: data, GHAST_DOCS: docs,
+    env: { ...process.env, GHAST_TEST: '1', GHAST_HOME: data, GHAST_DOCS: docs, GHAST_SAVE_TO: saved,
       // Stands in for a model's reply to Ask, so that path runs without anything leaving the computer. c404 is a capture that does not exist.
       GHAST_FAKE_AI: 'Here: {"ids": ["c404", "c1"], "words": ["padding"], "label": "Card work"}' } });
   const errors = [];
@@ -33,6 +33,10 @@ async function until(what, fn, ms = 8000) {
   const find = re => until('window ' + re, () => app.windows().find(w => !w.isClosed() && re.test(w.url())));
   const pic = async (w, n) => { if (shots) { await sleep(450); await w.screenshot({ path: path.join(shots, n + '.png') }); } };
   const step = n => console.log('ok  ' + n);
+  const toast = () => win.locator('.toast span').first().innerText().catch(() => '');
+  const overlays = () => app.windows().filter(w => !w.isClosed() && /#overlay/.test(w.url()));
+  const crumb = async () => (await win.locator('.crumb h1').innerText()).replace(/\s+/g, ' ');
+  const project = async name => { await win.locator('.dock .proj').click(); await win.locator('.side-list .side-item', { hasText: name }).click(); await until('in ' + name, async () => (await crumb()).includes(name)); };
 
   // First run, done the way a person does it: name a project, double-tap to capture,
   // write one why, choose how Ghast documents, and land inside the project.
@@ -46,11 +50,19 @@ async function until(what, fn, ms = 8000) {
   await win.keyboard.press('Enter');
   await win.waitForSelector('.ob-step.s-name');
   assert.ok(await win.locator('.onboarding footer .btn.primary').isDisabled(), 'no name, no going on');
+  // A name a project can't have goes nowhere. A project that is already there is opened, and going back to change the name leaves it be.
+  for (const bad of ['   ', '@rooms', 'constructor']) { await win.locator('.ob-line').fill(bad); assert.ok(await win.locator('.onboarding footer .btn.primary').isDisabled(), `"${bad}" is not a name`); await win.keyboard.press('Enter'); }
+  assert.equal(await win.locator('.ob-step.s-name').count(), 1);
+  await win.locator('.ob-line').fill('Umbrella'); assert.match(await win.locator('.ob-step.s-name').innerText(), /already a project called Umbrella/);
+  await win.keyboard.press('Enter'); await win.waitForSelector('.ob-step.s-first');
+  await win.keyboard.press('Escape'); await win.waitForSelector('.ob-step.s-name');
   await win.locator('.ob-line').fill('Test');
   assert.match(await win.locator('.ob-crumb h2').innerText(), /Test/, 'the project takes shape as it is named');
   await win.keyboard.press('Enter');
   await win.waitForSelector('.ob-step.s-first');
-  assert.equal((await state()).settings.currentProject, 'Test');
+  s = await state();
+  assert.equal(s.settings.currentProject, 'Test');
+  assert.ok(s.projects.some(p => p.name === 'Umbrella') && s.entries.some(e => e.project === 'Umbrella'), 'the example was opened, not renamed');
   assert.ok(await win.locator('.onboarding footer .btn.primary').isDisabled(), 'nothing in it yet');
   await win.locator('.ob-capture .btn').waitFor();
   await win.keyboard.press('Control'); await win.keyboard.press('Control');
@@ -322,6 +334,67 @@ async function until(what, fn, ms = 8000) {
   await pic(win, 'e2e-rooms');
   step('rooms: a kind, what an agent receives, a cover');
 
+  // Selection, and taking things back. Nothing here is asked about first: each says what it did and carries Undo.
+  await project('Umbrella'); await win.locator('.tabs button', { hasText: 'Blocks' }).click(); await win.waitForSelector('.channel .block');
+  { const blocks = win.locator('.channel .block'), ids = await blocks.evaluateAll(els => els.map(el => el.dataset.id));
+    const where = async id => (await state()).entries.find(e => e.id === id)?.project;
+    const selected = async () => (await win.locator('.selbar b').count()) ? parseInt(await win.locator('.selbar b').innerText(), 10) : 0;
+    await blocks.nth(0).click({ modifiers: ['Control'] }); await blocks.nth(2).click({ modifiers: ['Shift'] });
+    assert.equal(await selected(), 3, 'shift-click takes the range');
+    assert.equal(await win.locator('.focus').count(), 0, 'selecting does not open');
+    await pic(win, 'e2e-selection');
+    await win.locator('.selbar select[aria-label="Move to a project"]').selectOption('Margin');
+    await until('three moved', async () => (await where(ids[0])) === 'Margin' && (await where(ids[2])) === 'Margin');
+    assert.match(await toast(), /3 .*Margin/);
+    await win.keyboard.press('Control+z');
+    await until('undo moves them back', async () => (await where(ids[0])) === 'Umbrella' && (await where(ids[2])) === 'Umbrella');
+    // Connected to a room from the bar, and taken out again.
+    const room0 = (await rooms()).find(r => r.id === kept.id).ids.length;
+    await win.locator(`.channel .block[data-id="${ids[1]}"]`).click({ modifiers: ['Control'] });
+    await win.locator('.selbar select[aria-label="Connect to a room"]').selectOption(kept.id);
+    await until('connected', async () => (await rooms()).find(r => r.id === kept.id).ids.includes(ids[1]));
+    await win.locator('.toast button', { hasText: 'Undo' }).click();
+    await until('undo takes it out again', async () => (await rooms()).find(r => r.id === kept.id).ids.length === room0);
+    // Space looks, without opening; Delete deletes; the toast's Undo puts it back, picture and all.
+    await win.locator(`.channel .block[data-id="${ids[1]}"]`).click({ modifiers: ['Control'] });
+    await win.keyboard.press('Space'); await win.waitForSelector('.quick'); assert.equal(await win.locator('.focus').count(), 0);
+    await win.keyboard.press('Space'); await until('quick look closed', async () => !(await win.locator('.quick').count()));
+    const n = (await state()).entries.length;
+    await win.keyboard.press('Delete'); await until('deleted without asking', async () => (await state()).entries.length === n - 1);
+    assert.equal(await win.locator(`.channel .block[data-id="${ids[1]}"]`).count(), 0);
+    for (let i = 0; i < 3; i++) await win.keyboard.press('Control+z'); // more undos than there is to undo
+    await until('put back', async () => (await state()).entries.length === n);
+    await until('says so when nothing is left', async () => (await toast()) === 'Nothing to undo');
+    await win.keyboard.press('Control+a'); assert.equal(await selected(), await blocks.count(), 'select all takes the view');
+    await win.keyboard.press('Escape'); assert.equal(await selected(), 0, 'Escape lets go'); }
+  step('selection and undo');
+
+  // The export studio: a block's picture framed, written to a file, kept beside the original, and used as the project's cover.
+  { const withPic = win.locator('.channel .block:has(img)').first(), id = await withPic.getAttribute('data-id'), n = (await state()).entries.length;
+    await withPic.click(); await win.waitForSelector('.zoomer img');
+    await win.keyboard.press('e'); await win.waitForSelector('.studio canvas');
+    await win.locator('.st-swatches [aria-label="Sage"]').click();
+    for (const junk of ['-999', 'abc', '99999999']) { await win.locator('.st-scrub input[aria-label="Padding, 0 to 100"]').fill(junk); await win.keyboard.press('Tab'); }
+    const [w, h] = (await win.locator('.st-size > span').innerText()).match(/(\d+) × (\d+)/).slice(1).map(Number);
+    assert.ok(w > 0 && h > 0 && w <= 8192 && h <= 8192, `a measure typed as nonsense stays a measure (${w} × ${h})`);
+    await pic(win, 'e2e-studio');
+    await win.locator('.st-go .btn.primary').click();
+    const file = await until('a framed file is written', () => fs.existsSync(saved) && fs.readdirSync(saved).find(f => / framed\.png$/.test(f)));
+    const size = await app.evaluate(({ nativeImage }, f) => nativeImage.createFromPath(f).getSize(), path.join(saved, file));
+    assert.deepEqual([size.width, size.height], [w, h], 'the file is the size the panel says');
+    await until('export finished', async () => !(await win.locator('.st-go .btn.primary').isDisabled()));
+    await win.locator('.st-more .pop-row', { hasText: 'Keep beside the original' }).click();
+    const twin = await until('a framed block beside the original', async () => { const e = (await state()).entries; return e.length === n + 1 && e.find(x => /, framed$/.test(x.title)); });
+    const orig = (await state()).entries.find(e => e.id === id);
+    assert.equal(twin.project, orig.project); assert.equal(twin.rationale, orig.rationale, 'the why goes with it, word for word');
+    if (!(await win.locator('.studio').count())) { await win.keyboard.press('Escape'); await win.locator(`.channel .block[data-id="${id}"]`).click(); await win.waitForSelector('.zoomer img'); await win.keyboard.press('e'); await win.waitForSelector('.studio canvas'); }
+    await win.locator('.st-more .pop-row', { hasText: 'cover' }).click();
+    await until('the project has a cover', async () => (await state()).projects.find(p => p.name === 'Umbrella').cover?.file);
+    await win.keyboard.press('Escape'); await win.keyboard.press('Escape'); await until('out of the block', async () => !(await win.locator('.focus').count()));
+    await win.locator('.dock .lib').click(); await win.locator('.tabs button', { hasText: 'Projects' }).click();
+    assert.equal(await win.locator('.chan', { has: win.locator('.chan-card', { hasText: 'Umbrella' }) }).locator('.chan-cover').count(), 1, 'the cover leads the project in the library'); }
+  step('export: framed, saved, kept beside the original, used as a cover');
+
   // Telling: every lens renders, and the handoff folder has what an agent needs.
   for (const lens of ['agent', 'update', 'craft', 'strategy', 'visual', 'range', 'talk', 'film']) {
     const r = await call('tell', 'Test', lens, lens === 'talk' ? 'html' : 'md');
@@ -385,6 +458,96 @@ async function until(what, fn, ms = 8000) {
     assert.ok(await win.evaluate(() => document.activeElement.getAttribute('role')?.startsWith('menuitem')), 'a menu takes the keyboard');
     await win.keyboard.press('Escape'); await until('menu closed', async () => !(await win.locator('.pop.menu').count())); }
   step('the caption buttons, the menu bar, and blocks by keyboard');
+
+  // Handled roughly. Each of these once broke something.
+  { // Asked for four times in a breath, capture mode opens once; backing out brings the window back, since it had only stepped aside.
+    for (let i = 0; i < 4; i++) call('shoot').catch(() => {});
+    await until('capture mode', () => overlays().length >= 1); await overlays()[0].waitForSelector('.ov-bar'); await sleep(500);
+    assert.equal(overlays().length, 1, 'one overlay, however often it is asked for');
+    assert.equal(await shown(), false);
+    await overlays()[0].keyboard.press('Escape').catch(() => {});
+    await until('the overlay is gone and the window is back', async () => !overlays().length && await shown());
+    // A why half-typed in the island when the next capture arrives stays with the capture it was about.
+    const cap = async () => { const had = new Set((await state()).entries.map(e => e.id)); await app.evaluate(() => globalThis.__ghast.capture.openOverlay('shot')); const o = await until('overlay', () => overlays()[0]); await o.waitForSelector('.ov-bar');
+      await o.mouse.move(220, 180); await o.mouse.down(); await o.mouse.move(520, 400, { steps: 4 }); await o.mouse.up(); return until('kept', async () => (await state()).entries.find(e => !had.has(e.id))); };
+    const one = await cap(); await isl.waitForSelector('.island.open form input'); await isl.locator('form input').fill('Half a thought, never sent');
+    const two = await cap();
+    await until('the unsent why is kept with its capture', async () => (await state()).entries.find(e => e.id === one.id).rationale === 'Half a thought, never sent');
+    assert.equal((await state()).entries.find(e => e.id === two.id).rationale, '');
+    await isl.waitForSelector('.island.open form input'); await isl.locator('form input').fill('Typed, then dismissed'); await isl.keyboard.press('Escape');
+    // While a recording runs the island is its stop button: nothing takes its place, and asking for a capture ends the recording and keeps the film.
+    await until('island away', async () => await app.evaluate(() => globalThis.__ghast.island.current.type) === 'hidden');
+    await app.evaluate(() => globalThis.__ghast.capture.openOverlay('record')); const ro = await until('record overlay', () => overlays()[0]); await ro.waitForSelector('.ov-bar');
+    await ro.mouse.move(100, 100); await ro.mouse.down(); await ro.mouse.move(500, 400, { steps: 4 }); await ro.mouse.up();
+    await isl.waitForSelector('.island.open .rec'); await sleep(900);
+    assert.equal(await app.evaluate(() => { const g = globalThis.__ghast; g.island.toast('Something else to say'); g.island.nudge(); g.island.hide(); return g.island.current.type; }), 'recording');
+    const films = (await state()).entries.filter(e => e.kind === 'recording').length;
+    await app.evaluate(() => globalThis.__ghast.capture.openOverlay('shot')); await sleep(300);
+    assert.equal(overlays().length, 0, 'no capture mode over a recording');
+    await until('the film is kept', async () => (await state()).entries.filter(e => e.kind === 'recording').length === films + 1, 12000);
+    await isl.waitForSelector('.island.open form input'); await isl.keyboard.press('Escape');
+    assert.equal((await state()).entries.find(e => e.id === two.id).rationale, '', 'Escape means the words were not wanted');
+
+    // A project can't be called something every object answers to, or take the rooms' place. The window says so and stays whole.
+    await win.locator('.dock .proj').click(); await win.locator('.switcher .side-new').fill('constructor'); await win.keyboard.press('Enter');
+    await until('said plainly', async () => /can’t be called/.test(await toast()));
+    assert.ok(!(await state()).projects.some(p => p.name === 'constructor')); await win.keyboard.press('Escape');
+    await palette('@rooms'); assert.equal(await win.locator('.pal-row.r-new', { hasText: 'New project' }).count(), 0, 'not offered as a project');
+    assert.equal(await win.locator('.pal-row.r-new', { hasText: 'New room' }).count(), 1); await win.keyboard.press('Escape'); await win.keyboard.press('Escape');
+    await until('palette closed', async () => !(await win.locator('.palette').count()));
+
+    // Renaming the project on screen: the page follows it. A name that is taken is refused, and said.
+    await project('Margin'); await win.waitForSelector('.channel .block'); const had = await win.locator('.channel .block').count();
+    const sheet = async () => { await win.locator('.topbar .icon[aria-label=Project]').click(); await win.waitForSelector('.sheet .p-title'); };
+    await sheet();
+    await win.locator('.sheet .p-title').fill('Umbrella'); await win.locator('.sheet .p-about').click();
+    await until('a taken name is refused', async () => /already a project called Umbrella/.test(await toast()));
+    assert.equal(await win.locator('.sheet .p-title').inputValue(), 'Margin');
+    await win.locator('.sheet .p-title').fill('Margin, renamed'); await win.locator('.sheet .p-about').click();
+    await until('renamed', async () => (await state()).projects.some(p => p.name === 'Margin, renamed'));
+    assert.equal(await win.locator('.sheet').count(), 1, 'the sheet stays on the project it was opened for');
+    await win.locator('.sheet header .icon').click(); await until('sheet closed', async () => !(await win.locator('.sheet').count()));
+    await until('the page follows the name', async () => (await crumb()).includes('Margin, renamed') && (await win.locator('.channel .block').count()) === had);
+    // Deleting the project on screen lands in the library, not on a blank page.
+    win.once('dialog', d => d.accept());
+    await sheet(); await win.locator('.sheet .btn.danger').click();
+    await until('deleted, and in the library', async () => !(await state()).projects.some(p => p.name === 'Margin, renamed') && (await crumb()).includes('Library') && !(await win.locator('.sheet').count()));
+    assert.ok(await win.locator('.chan-card', { hasText: 'Umbrella' }).count(), 'with the other projects in it');
+
+    // Words that are no address are not kept as a link; what was typed stays to be put right.
+    await project('Test'); const n = (await state()).entries.length;
+    await win.locator('.fab').click(); await win.locator('.pop.add .pop-row', { hasText: 'Paste a link' }).click();
+    await win.locator('.compose input').fill('not an address at all'); await win.keyboard.press('Enter');
+    await until('said', async () => /doesn’t read as a web address/.test(await toast()));
+    assert.equal((await state()).entries.length, n); assert.equal(await win.locator('.compose input').inputValue(), 'not an address at all');
+    await win.locator('.compose input').fill('example.com/reference'); await win.keyboard.press('Enter');
+    await until('an address is kept', async () => (await state()).entries.find(e => e.link === 'https://example.com/reference'));
+    // A note of one unbroken word wraps inside its block instead of running out of it.
+    await win.locator('.fab').click(); await win.locator('.pop.add .pop-row', { hasText: 'Write a note' }).click();
+    await win.locator('.compose textarea').fill('Unbroken'.repeat(60)); await win.keyboard.press('Control+Enter');
+    const words = win.locator('.channel .b-words p', { hasText: 'UnbrokenUnbroken' }); await words.waitFor();
+    assert.ok(await words.evaluate(p => p.scrollWidth <= p.clientWidth + 1), 'long words wrap');
+
+    // Dates from year 1 and year 2999, and a kind this version has never heard of, written by something else: the library still draws.
+    await sleep(200); // the archive writes a moment after a change
+    const file = path.join(home, 'entries.json'), strays = [['stray-old', '0001-01-01T00:00:00Z', 'note'], ['stray-far', '2999-01-01T00:00:00Z', 'note'], ['stray-odd', 'nonsense', 'hologram']];
+    fs.writeFileSync(file, JSON.stringify([...JSON.parse(fs.readFileSync(file, 'utf8')), ...strays.map(([id, createdAt, kind]) => ({ id, createdAt, kind, project: 'Test', body: 'Stray' })), null, 7]));
+    await until('read again', async () => (await state()).entries.filter(e => e.id.startsWith('stray-')).length === 3, 12000);
+    assert.equal((await state()).entries.find(e => e.id === 'stray-odd').kind, 'note');
+    await win.locator('.dock .lib').click();
+    for (const t of ['Throughlines', 'Everything', 'Projects']) { await win.locator('.tabs button', { hasText: t }).click(); await sleep(150); assert.equal(await win.locator('.app.fault').count(), 0, t + ' draws'); }
+    await win.locator('.tabs button', { hasText: 'Throughlines' }).click(); await win.waitForSelector('.lane');
+    assert.ok(await win.locator('.lane').first().locator('.l-track i').count() <= 522, 'the lanes cover ten years at most');
+    await call('remove', strays.map(x => x[0]));
+
+    // If drawing the window ever does fail, it says so, and offers the way back.
+    const quiet = errors.length;
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => /index\.html$/.test(w.webContents.getURL())).webContents.send('state', { entries: null, projects: null, settings: {} }));
+    await win.waitForSelector('.app.fault'); assert.match(await win.locator('.app.fault').innerText(), /Nothing in the archive was changed/);
+    await pic(win, 'e2e-fault');
+    await win.locator('.app.fault .btn').click(); await win.waitForSelector('.topbar');
+    errors.length = quiet; }
+  step('handled roughly: capture asked for twice, an unsent why, a recording interrupted, bad names, a project renamed and deleted under the window, stray dates');
 
   // The MCP server reads the same archive.
   const mcp = path.join(__dirname, '..', 'dist', 'mcp.js');

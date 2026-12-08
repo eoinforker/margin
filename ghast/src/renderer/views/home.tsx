@@ -146,6 +146,8 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
 }) {
   const [busy, setBusy] = useState(false);
   const [showing, setShowing] = useState(false);
+  // The sheet belongs to the room it was opened on; a room closed or gone from under it takes the sheet with it.
+  useEffect(() => { if (showing && !rooms.some(r => r.id === open)) setShowing(false); }, [open, rooms]);
   const make = (title: string, note = '', kind?: RoomKind) => { const made = addRoom(rooms, title, note, kind); save(made.rooms); setOpen(made.room.id); };
   const room = rooms.find(r => r.id === open);
   if (room) {
@@ -156,6 +158,16 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
       if (!room.pub && !confirm(`Make “${room.title}” public?\n\nIts ${list.length} block${list.length === 1 ? '' : 's'}, with their titles and your whys, will be uploaded and visible to anyone with the link. Nothing else in Ghast is sent.`)) return;
       setBusy(true); const r = await call('publishOnline', room.id); setBusy(false);
       toast(r?.error ?? (r.skipped ? `Public. ${r.skipped} picture${r.skipped === 1 ? '' : 's'} couldn’t be sent.` : room.pub ? 'Public room updated' : 'This room is public'));
+    };
+    // Closing a public room takes its page down with it: otherwise the page would stay up with nothing here left to take it down from.
+    const close = async () => {
+      if (!confirm(room.pub ? `Close the room “${room.title}”?\n\nIt is public. Its page is taken down with it; the blocks stay where they are.` : `Close the room “${room.title}”? Its blocks stay where they are.`)) return;
+      if (room.pub) {
+        if (!account) { toast('Sign in first, so the public page can be taken down with the room.'); return onAccount(); }
+        setBusy(true); const r = await call('unpublish', room.id); setBusy(false);
+        if (r?.error) { toast(`${r.error} The room is still here, and still public.`); return; }
+      }
+      save(rooms.filter(r => r.id !== room.id)); setOpen(null);
     };
     const kind = kindOf(room);
     return (
@@ -175,7 +187,7 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
             <button className="btn" disabled={!list.length || busy} onClick={publish}>{busy ? 'Sending…' : room.pub ? 'Update public room' : 'Make public'}</button>
             <button className="btn quiet" disabled={!list.length} onClick={async () => { const r = await call('publish', room.title, room.note ?? '', room.ids); if (r) toast('Saved as a page in your documents'); }}>Save as a page</button>
             <span className="quiet small">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</span>
-            <button className="btn quiet danger" onClick={() => { if (confirm(`Close the room “${room.title}”? Its blocks stay where they are.`)) { save(rooms.filter(r => r.id !== room.id)); setOpen(null); } }}>Close room</button>
+            <button className="btn quiet danger" disabled={busy} onClick={close}>Close room</button>
           </div>
           {room.pub && <div className="pub-line"><i className="live" /><span>Public at <b>{room.pub.url.replace(/^https?:\/\//, '')}</b></span>
             <button className="link" onClick={() => { call('copy', room.pub!.url); toast('Link copied'); }}>Copy link</button>

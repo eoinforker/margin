@@ -307,3 +307,5 @@ select, .sheet input.wide { background: var(--paper); box-shadow: inset 0 0 0 1p
 .b-words p, .thumb .words p, .focus-words p, .quick-words p, .block figcaption .why, .f-title, .ask-head h2, .ob-crumb h2 b { overflow-wrap: anywhere; }
 /* A question as long as a page is still a heading: four lines of it, the whole of it on hover. */
 .ask-head h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+/* A name or a note of any length stays in its card: a few lines of it, broken wherever it must be. */
+.chan-card b, .chan-none { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; } .chan-card b { -webkit-line-clamp: 4; flex: none; } .chan-none { -webkit-line-clamp: 3; min-width: 0; }

@@ -45,7 +45,8 @@ export function addRoom(rooms: Room[], title: string, note = '', kind?: RoomKind
 export function toggleInRoom(rooms: Room[], roomID: string, entryID: string): Room[] {
   return rooms.map(r => r.id !== roomID ? r : { ...r, ids: r.ids.includes(entryID) ? r.ids.filter(x => x !== entryID) : [...r.ids, entryID] });
 }
-export const roomEntries = (room: Room, entries: Entry[]): Entry[] => { const by = new Map(entries.map(e => [e.id, e])); return room.ids.map(id => by.get(id)).filter((e): e is Entry => !!e); };
+/** A room's blocks in its own order: each one once, and only those still in the archive. */
+export const roomEntries = (room: Room, entries: Entry[]): Entry[] => { const by = new Map(entries.map(e => [e.id, e])); return [...new Set(room.ids)].map(id => by.get(id)).filter((e): e is Entry => !!e); };
 
 /** The block that stands for a room: the one chosen, while it is still in the room and has a picture; else the first picture. */
 export function coverOf(room: Room, entries: Entry[]): Entry | null {

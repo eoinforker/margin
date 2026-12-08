@@ -125,6 +125,17 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     await win.waitForSelector('.rb-mine'); await until('connections listed', async () => (await win.locator('.rblock .f-conns button').count()) === 2);
     assert.match(await win.locator('.rblock .f-conns').innerText(), /@jon/); await pic('svc-block-connected'); step('a block says where it was connected');
 
+    // An address that is no address is said in words, not in the parser's.
+    assert.match((await win.evaluate(() => window.ghast.call('signIn', 'http://[::1', 'mira', 'correct horse battery'))).error, /doesn’t read as a service address/);
+    assert.equal((await win.evaluate(() => window.ghast.call('state'))).account?.handle, 'mira', 'and a failed try at another address does not end this session');
+
+    // Closing a public room takes its page down with it: nothing is left up that the app has no way to take down.
+    await win.keyboard.press('Escape'); await tab('Rooms'); if (!(await win.locator('.room').count())) await win.locator('.chan-card.room-card').first().click();
+    await win.waitForSelector('.pub-line'); assert.equal((await fetch(base + '/api/u/mira/brand-guidelines')).status, 200);
+    await win.locator('.room .btn.danger', { hasText: 'Close room' }).click();
+    await until('the room is closed here', async () => !((await win.evaluate(() => window.ghast.call('state'))).themes['@rooms']?.groups ?? []).length);
+    assert.ok(!(await fetch(base + '/api/u/mira/brand-guidelines')).ok, 'and its public page is gone'); step('closing a public room takes its page down');
+
     // The session ends somewhere else: the page says so, once, and offers the way back in.
     await fetch(base + '/api/logout/all', { method: 'POST', headers: { authorization: 'Bearer ' + (await (await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'mira', password: 'correct horse battery' }) })).json()).token, 'content-type': 'application/json' }, body: '{}' });
     await tab('People'); await win.locator('.people-seg button', { hasText: 'Following' }).click();

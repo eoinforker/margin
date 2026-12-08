@@ -50,6 +50,15 @@ function Card({ entry, ask, text }: { entry: Entry; ask: boolean; text?: string 
   const [pivot, setPivot] = useState(!!entry.pivot);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { if (ask) setTimeout(() => input.current?.focus(), 120); }, [ask]);
+  // Words typed here are the person's. If another capture takes this card's place before Enter, they stay with
+  // the capture they were about. Escape is the way to say they aren't wanted.
+  const draft = useRef(''), done = useRef(false);
+  draft.current = why;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') done.current = true; };
+    window.addEventListener('keydown', key, true);
+    return () => { window.removeEventListener('keydown', key, true); if (!done.current && draft.current.trim()) call('island:keep', entry.id, draft.current); };
+  }, []);
   const title = displayTitle(entry);
   return (
     <div className="card">
@@ -63,7 +72,7 @@ function Card({ entry, ask, text }: { entry: Entry; ask: boolean; text?: string 
         <button className={`pin ${pivot ? 'on' : ''}`} title="Mark as a turning point" onClick={() => { setPivot(!pivot); call('island:pivot', entry.id, !pivot); call('island:hold'); }}>◆</button>
       </div>
       {ask && (
-        <form onSubmit={e => { e.preventDefault(); call('island:why', entry.id, why); }}>
+        <form onSubmit={e => { e.preventDefault(); done.current = true; call('island:why', entry.id, why); }}>
           <input ref={input} value={why} placeholder="Why? One line, or esc to skip" onChange={e => { setWhy(e.target.value); call('island:hold'); }} />
           <kbd>↵</kbd>
         </form>
@@ -115,7 +124,8 @@ function Recorder({ sourceId, rect, display }: { sourceId: string; rect: Rect; d
       stop.current = () => { if (rec.state !== 'inactive') rec.stop(); };
     })();
     const off = ghast.on('recording:stop', () => stop.current());
-    return () => { cancelled = true; clearInterval(tick); off(); };
+    // If the recorder is ever taken off the island while it runs, the film is finished and kept, not left running unseen.
+    return () => { cancelled = true; clearInterval(tick); off(); stop.current(); };
   }, [sourceId]);
 
   const mm = String(Math.floor(seconds / 60)).padStart(2, '0'), ss = String(seconds % 60).padStart(2, '0');

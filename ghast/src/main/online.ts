@@ -22,7 +22,11 @@ const SERVICE = 'https://ghast.eoinfr7.workers.dev';
 
 const TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
 const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
-const clean = (url: string) => { const u = new URL(/^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`); return u.origin; };
+const clean = (url: string) => {
+  // What was typed may be anything; say so in words rather than hand back the parser's "Invalid URL".
+  try { const u = new URL(/^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`); if (u.hostname) return u.origin; } catch { /* said below */ }
+  throw trouble('That doesn’t read as a service address. It looks like ghast.example.com.', 'refused');
+};
 const slug = (title: string) => title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'room';
 
 export class Online {
@@ -117,7 +121,8 @@ export class Online {
   }
   async unpublish(roomID: string) {
     const room = this.rooms().find(r => r.id === roomID);
-    if (room?.pub) await this.req(this.base(), 'DELETE', `/api/rooms/${room.pub.slug}`);
+    // A page that is already gone is as private as it gets: carry on and forget the address.
+    if (room?.pub) await this.req(this.base(), 'DELETE', `/api/rooms/${room.pub.slug}`).catch(e => { if (e?.code !== 'missing') throw e; });
     this.saveRoom(roomID, { pub: undefined });
   }
 

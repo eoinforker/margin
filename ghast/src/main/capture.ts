@@ -260,7 +260,26 @@ export class Capture {
 
   /** Freezes the screen and lets the designer drag over what they want. */
   async openOverlay(mode: 'shot' | 'record', link?: { link: string; label?: string }) {
-    if (this.overlay) return;
+    // One overlay at a time, counted from the moment it is asked for: reading the screen takes a moment, and a
+    // key held down or a button pressed twice in that moment would stack frozen screens nothing could close.
+    // Asking for a capture while a recording runs ends the recording, as the gesture does.
+    if (this.recording && this.island.current.type === 'recording') return this.island.send('recording:stop');
+    if (this.overlay || this.opening) return;
+    this.opening = true;
+    try { await this.open(mode, link); } finally { this.opening = false; }
+  }
+  private opening = false;
+  private took = false;
+  /** Opens capture mode and says how it ended: something was kept, it was backed out of, or it never opened. */
+  async overlayOutcome(mode: 'shot' | 'record'): Promise<'kept' | 'cancelled' | 'none'> {
+    this.took = false;
+    await this.openOverlay(mode);
+    const win = this.overlay;
+    if (!win) return 'none';
+    await new Promise<void>(done => win.once('closed', () => done()));
+    return this.took ? 'kept' : 'cancelled';
+  }
+  private async open(mode: 'shot' | 'record', link?: { link: string; label?: string }) {
     if (!this.hasScreenAccess()) {
       this.island.toast('Ghast needs Screen Recording access', 'screen-access');
       // Asking for the screen is what makes macOS list Ghast in Settings.
@@ -285,7 +304,7 @@ export class Capture {
     const target = this.onRendererURL(`overlay/${token}/${mode}`);
     win.loadFile(target.file, { hash: target.hash });
     win.once('ready-to-show', () => { win.setBounds(b); win.show(); win.focus(); });
-    win.on('closed', () => { this.overlay = undefined; this.shots.delete(token); });
+    win.on('closed', () => { if (this.overlay === win) this.overlay = undefined; this.shots.delete(token); });
     this.overlay = win;
   }
 
@@ -297,6 +316,7 @@ export class Capture {
     const link = this.pendingLink;
     this.pendingLink = undefined;
     if (!shot) return this.closeOverlay();
+    this.took = true;
     const front = { ...this.front.work };
     const full = { x: 0, y: 0, width: shot.display.size.width, height: shot.display.size.height };
     const area = rect && rect.width >= 6 && rect.height >= 6 ? rect : full;
@@ -324,6 +344,7 @@ export class Capture {
   recordingDone(data: Buffer | null, poster: Buffer | null, ext: string, duration: number, size?: { width: number; height: number }) {
     const rec = this.recording;
     this.recording = null;
+    this.island.recordingOver();
     if (!rec || !data || data.length < 200) { this.island.toast('Recording dropped'); return; }
     const when = new Date(rec.startedAt);
     const file = this.archive.newMediaPath(ext, when);

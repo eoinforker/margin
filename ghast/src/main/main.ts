@@ -336,6 +336,24 @@ function seedExamples() {
   } catch { /* no examples in this build */ }
 }
 
+/**
+ * A capture asked for from the window: the window steps out of the picture first. If the capture is backed out
+ * of, or never starts, the window comes back; it had only left to make room. After a capture it stays away,
+ * because the island is asking why.
+ */
+let stepping = false;
+async function captureFromWindow(mode: 'shot' | 'record') {
+  if (stepping) return;
+  stepping = true;
+  try {
+    const was = !!main?.isVisible();
+    main?.hide();
+    await new Promise(r => setTimeout(r, 180));
+    const how = await capture.overlayOutcome(mode);
+    if (was && how !== 'kept') showMain();
+  } finally { stepping = false; }
+}
+
 // MARK: What the windows can ask for
 
 type Handler = (...args: any[]) => unknown;
@@ -383,8 +401,8 @@ function wireIPC() {
     saveSettings: (patch: Partial<Settings>) => archive.saveSettings(patch),
 
     // Capturing
-    shoot: () => { main?.hide(); setTimeout(() => capture.openOverlay('shot'), 180); },
-    record: () => { main?.hide(); setTimeout(() => capture.openOverlay('record'), 180); },
+    shoot: () => { captureFromWindow('shot'); },
+    record: () => { captureFromWindow('record'); },
     snapshotNow: () => sources.autoCapture(true),
     pickFiles: (project: string) => pickFiles(project),
     importPaths: (project: string, paths: string[]) => paths.map(p => capture.importFile(p, project, 'import')).filter(Boolean).length,
@@ -475,6 +493,8 @@ function wireIPC() {
 
     // The island
     'island:why': (id: string, text: string) => { if (text.trim()) archive.update(id, { rationale: text.trim() }); island.hide(); },
+    // A why half-typed when the next capture took the island's place: kept with the capture it was about, without closing what is there now.
+    'island:keep': (id: string, text: string) => { if (typeof text === 'string' && text.trim() && !archive.get(id)?.rationale.trim()) archive.update(id, { rationale: text.trim() }); },
     'island:pivot': (id: string, on: boolean) => archive.update(id, { pivot: on }),
     'island:hold': () => island.hold(),
     'island:dismiss': () => island.hide(),

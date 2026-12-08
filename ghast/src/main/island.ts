@@ -66,6 +66,8 @@ export class Island {
   }
 
   private show(state: IslandState, focus: boolean, lifetime?: number) {
+    // While a recording runs, the island is its stop button. Nothing takes its place: the film would go with it.
+    if (this.state.type === 'recording') return;
     clearTimeout(this.hideTimer);
     this.state = state;
     const win = this.ensure();
@@ -107,9 +109,12 @@ export class Island {
   nudge() { this.show({ type: 'nudge' }, false, 7000); }
   review(moments: number, questions: number) { this.show({ type: 'review', moments, questions }, false, 12_000); }
 
+  /** The film is in (or lost): the island is free again. */
+  recordingOver() { if (this.state.type === 'recording') { this.state = { type: 'hidden' }; this.push(); } }
+
   hide() {
     clearTimeout(this.hideTimer);
-    if (this.state.type === 'hidden') return;
+    if (this.state.type === 'hidden' || this.state.type === 'recording') return;
     this.state = { type: 'hidden' };
     this.push();
     // Let it fold away before the window goes.
