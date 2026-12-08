@@ -28,6 +28,7 @@ import { validHex } from '../core/cover';
 import { commitTogether, decisionLog, directionOp, keepWhy, logHTML, logMarkdown, placeOnDirection } from '../core/directions';
 import { toHex } from './hash';
 import { ProjectProcess, blockProcessOf, projectProcessOf } from '../core/process';
+import { teamPathOK } from '../core/teams';
 
 declare const __GHAST_VERSION__: string;
 
@@ -689,6 +690,11 @@ const api: Record<string, Handler> = {
   }),
   memoryReads: () => guarded(async () => ({ local: [], remote: (await req<{ reads: unknown[] }>('GET', '/api/memory/log')).reads, error: '' })),
   memoryTokens: () => guarded(() => req('GET', '/api/memory/tokens')),
+  // Ghast for teams: one door, to the team addresses only (core/teams.ts says which). What the service said beside a refusal comes along, so the page can say what to do.
+  teamCall: (method: string, pathname: string, body?: unknown) => Promise.resolve().then(() => {
+    if (!/^(GET|POST|PUT|PATCH|DELETE)$/.test(String(method)) || !teamPathOK(pathname)) throw new Error('Ghast doesn’t send that.');
+    return req(String(method), pathname, body);
+  }).catch(e => ({ ...Object.fromEntries(Object.entries((e as any)?.more ?? {}).filter(([k, v]) => /^(sso|notSynced|limit|email|saml)$/.test(k) && v === true)), ...fault(e) })),
   memoryTokenCreate: (name: string, projects: string[] | '*', days: number) => guarded(() => req('POST', '/api/memory/tokens', { name: String(name ?? ''), projects: projects === '*' ? '*' : Array.isArray(projects) ? projects.map(String) : [], days: Number(days) })),
   memoryTokenRevoke: (id: string) => guarded(() => /^[a-f0-9]{24}$/.test(String(id)) ? req('DELETE', `/api/memory/tokens/${id}`) : { error: 'No such token.' }),
   memoryTokenPreview: (id: string, project?: string) => guarded(() => /^[a-f0-9]{24}$/.test(String(id)) ? req('GET', `/api/memory/tokens/${id}/preview${project ? `?project=${encodeURIComponent(project)}` : ''}`) : { error: 'No such token.' }),

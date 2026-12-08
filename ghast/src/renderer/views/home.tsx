@@ -9,6 +9,7 @@ import { CoverArt, tilt } from '../cover';
 import { BlockList, ViewOptions, applyView } from './blocks';
 import { People, Where } from './people';
 import { Seasons } from './seasons';
+import { ShareToTeam, TeamSpaces } from './team';
 
 export type LibView = 'projects' | 'rooms' | 'people' | 'blocks' | 'lines' | 'seasons';
 
@@ -17,10 +18,12 @@ export type LibView = 'projects' | 'rooms' | 'people' | 'blocks' | 'lines' | 'se
  * with its latest blocks beside it; Everything is one grid across all of
  * them; Throughlines is what keeps coming back.
  */
-export function Home({ state, where, go, onAccount, frame, view, setView, rooms, saveRooms, room, setRoom, toast, entries, projects, query, opts, onProject, onOpen, onMenu, onRemoveExamples }: {
+export function Home({ state, where, go, onAccount, frame, view, setView, rooms, saveRooms, room, setRoom, toast, entries, projects, query, opts, onProject, onOpen, onMenu, onRemoveExamples, onTeam }: {
   state: AppState; where: Where; go: (w: Where) => void; onAccount: () => void; frame?: import('../../core/frame').FrameStyle;
   view: LibView; setView: (v: LibView) => void; rooms: Room[]; saveRooms: (r: Room[]) => void; room: string | null; setRoom: (id: string | null) => void; toast: (t: string) => void; entries: Entry[]; projects: ProjectMeta[]; query: string; opts: ViewOptions;
   onProject: (name: string) => void; onOpen: (id: string, e?: React.MouseEvent) => void; onMenu: (id: string, e: React.MouseEvent) => void; onRemoveExamples: () => void;
+  /** Opens a team's page, from its card among the team spaces. */
+  onTeam?: (id: string) => void;
 }) {
   const names = projects.filter(p => !p.archived).map(p => p.name);
   // The shipped examples are shown, marked, and never counted: every figure and every throughline here is the person's own work.
@@ -95,6 +98,7 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
       {view === 'projects' && (
         <section className="chans">
           {yours.map(chan)}
+          {onTeam && <TeamSpaces state={state} onOpen={onTeam} />}
           {shipped.length > 0 && <div className="ex-band" role="group" aria-label="Example projects">
             <span className="f-label">Examples</span>
             <p>{shipped.length === 1 ? 'A project that comes' : `${shipped.length === 2 ? 'Two' : shipped.length} projects that come`} with Ghast, to look around in. {shipped.length === 1 ? 'It is' : 'They are'} not your work, and nothing above counts {shipped.length === 1 ? 'it' : 'them'}.</p>
@@ -105,7 +109,7 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
       )}
 
       {view === 'people' && <section className="people"><People state={state} where={where} go={go} rooms={rooms} onAccount={onAccount} onOpen={id => onOpen(id)} toast={toast} /></section>}
-      {view === 'rooms' && <Rooms account={state.account} onAccount={onAccount} rooms={rooms} save={saveRooms} open={room} setOpen={setRoom} entries={entries} opts={opts} onOpen={onOpen} onMenu={onMenu} toast={toast} />}
+      {view === 'rooms' && <Rooms state={state} account={state.account} onAccount={onAccount} rooms={rooms} save={saveRooms} open={room} setOpen={setRoom} entries={entries} opts={opts} onOpen={onOpen} onMenu={onMenu} toast={toast} />}
 
       {view === 'blocks' && (all.length ? <BlockList list={all} view={opts} onOpen={onOpen} onMenu={onMenu} />
         : <Empty title="Nothing matches" mood="curious"><p className="quiet">Try fewer words, or change what the view shows.</p></Empty>)}
@@ -155,7 +159,9 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
  * guidelines, the context every agent should have, references. A room
  * can be copied as context or published as a page.
  */
-function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, onOpen, onMenu, toast }: {
+function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, onOpen, onMenu, toast, state }: {
+  /** For sharing a room with a team. */
+  state?: AppState;
   account: AppState['account']; onAccount: () => void; rooms: Room[]; save: (r: Room[]) => void; open: string | null; setOpen: (id: string | null) => void; entries: Entry[]; opts: ViewOptions;
   onOpen: (id: string, e?: React.MouseEvent) => void; onMenu: (id: string, e: React.MouseEvent) => void; toast: (t: string) => void;
 }) {
@@ -212,6 +218,7 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
             {!room.pub && <button className="btn" disabled={!list.length || busy} onClick={() => publish('link')}>Share by link</button>}
             {!onWeb && <button className="btn quiet" disabled={!list.length} onClick={async () => { const r = await call('publish', room.title, room.note ?? '', room.ids); if (r) toast('Saved as a page in your documents'); }}>Save as a page</button>}
             <button className="btn quiet danger" disabled={busy} onClick={close}>Close room</button>
+            {state && <ShareToTeam compact state={state} what="room" refName={room.id} title={room.title} toast={toast} />}
           </div>
           <p className="quiet small room-count">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</p>
           {room.pub && <div className="pub-line"><i className="live" /><span>{linked ? 'Anyone with the link, and nobody else:' : 'Public at'} <b>{room.pub.url.replace(/^https?:\/\//, '')}</b></span>

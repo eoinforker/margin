@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { DecisionLog, Direction, LogItem, Side, Step, compareDirections, currentDirection, decisionLog, directionsOf, logMarkdown, onLine } from '../../core/directions';
 import { FrameStyle, wrapLines } from '../../core/frame';
 import { Entry, ProjectMeta } from '../../core/types';
-import { call, fmtDay, media, onWeb } from '../api';
+import { AppState, call, fmtDay, media, onWeb } from '../api';
 import { Choose, Empty, Icon, I, Pop, press } from '../parts';
 import { selection } from '../selection';
 import { Studio } from './studio';
+import { ShareToTeam } from './team';
 
 /**
  * Design version control, in the window (rules in core/directions.ts). A why kept with a capture is a commit; a
@@ -130,7 +131,9 @@ function Prints({ files }: { files: string[] }) {
 }
 
 /** The Decisions page: the project's directions, then its decision log, and the ways to take it out. */
-export function Decisions({ meta, entries, frame, onOpen, onCompare, toast }: {
+export function Decisions({ meta, entries, frame, onOpen, onCompare, toast, state }: {
+  /** For sharing a direction with a team. */
+  state?: AppState;
   meta: ProjectMeta; entries: Entry[]; frame?: FrameStyle; onOpen: (id: string) => void; onCompare: (a: string, b: string) => void; toast: (t: string) => void;
 }) {
   const log = useMemo(() => decisionLog(meta, entries), [meta, entries]);
@@ -207,6 +210,7 @@ export function Decisions({ meta, entries, frame, onOpen, onCompare, toast }: {
                     {d.state === 'open' && <button className="btn ghost" onClick={() => { setClosing({ id: d.id, how: 'abandon' }); setReason(''); }}>Let it go…</button>}
                     {dirs.length >= 2 && <button className={`btn ghost pick ${picked ? 'on' : ''}`} aria-pressed={picked} onClick={() => togglePick(d.id)}>{picked ? 'Picked' : 'Compare'}</button>}
                   </div>
+                  {state && !meta.localOnly && !meta.example && <ShareToTeam compact state={state} what="direction" refName={meta.name} direction={d.id} title={`${meta.name}: ${d.name}`} toast={toast} />}
                   {closing?.id === d.id && (
                     <form className="dir-close" onSubmit={e => { e.preventDefault(); close(); }}>
                       <label className="f-label" htmlFor={`why-${d.id}`}>{closing.how === 'merge' ? 'We chose this one, because…' : 'A dead end, because…'}</label>

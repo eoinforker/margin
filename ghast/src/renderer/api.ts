@@ -28,7 +28,7 @@ interface Bridge {
   pathOf(file: File): string;
   dragOut(file: string): void;
   /** Only in a browser (src/web): where pictures come from there, and where the website with the download is. */
-  web?: { media(file: string): string; picture(hash: string): string; site(): string };
+  web?: { media(file: string): string; picture(hash: string): string; site(): string; teamPicture?(team: string, hash: string): string };
 }
 
 export const ghast: Bridge = (window as any).ghast;
@@ -40,6 +40,8 @@ export const onWeb = !!ghast?.web;
 export const media = (file?: string | null) => !file ? '' : ghast.web ? ghast.web.media(file) : `ghast-media://m/${encodeURIComponent(file)}`;
 /** A picture from someone's public room, by its hash. */
 export const picture = (hash: string) => ghast.web ? ghast.web.picture(hash) : `ghast-media://r/${hash}`;
+/** A picture in a team's space, fetched with the account's session: never a public address. */
+export const teamPicture = (team: string, hash: string) => !/^[a-f0-9]{24}$/.test(team) || !/^[a-f0-9]{64}$/.test(hash) ? '' : ghast.web ? ghast.web.teamPicture?.(team, hash) ?? '' : `ghast-media://t/${team}/${hash}`;
 /** The page Ghast for a computer is downloaded from, or '' where this service doesn't know of one. */
 export const downloadPage = () => { const site = ghast.web?.site() ?? ''; return site ? `${site}/download/` : ''; };
 

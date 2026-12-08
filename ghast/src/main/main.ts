@@ -64,6 +64,8 @@ let sync: Sync;
 let updates: Updates | undefined;
 let media: Media;
 // What went wrong, in words, and for the service also in kind (unreachable, signed-out, missing), so the window can say the right thing.
+/** What the service said beside a refusal about a team (sso, notSynced, limit, email), so the window can say what to do. Only plain true values. */
+const teamMore = (e: unknown): Record<string, true> => Object.fromEntries(Object.entries((e as any)?.more ?? {}).filter(([k, v]) => /^(sso|notSynced|limit|email|saml)$/.test(k) && v === true)) as Record<string, true>;
 const fault = (e: unknown) => ({ error: e instanceof Error ? e.message : 'Something went wrong.', ...(typeof (e as any)?.code === 'string' ? { code: (e as any).code as string } : {}) });
 let front: FrontTracker;
 let doubleTapOn = false;
@@ -117,6 +119,17 @@ app.whenReady().then(() => {
         const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
         if (!res.ok || !PICTURES.includes(type)) return new Response('', { status: 404 });
         return new Response(res.body, { headers: { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': 'max-age=86400' } });
+      }).catch(() => new Response('', { status: 404 }));
+    }
+    if (url.hostname === 't') {
+      // A picture in a team's space: fetched here with the session, handed on only as one of the four kinds of picture.
+      const [team, hash] = name.split('/');
+      const got = online.teamFile(team ?? '', hash ?? '');
+      if (!got) return new Response('', { status: 404 });
+      return net.fetch(got.url, { headers: got.headers }).then(res => {
+        const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+        if (!res.ok || !PICTURES.includes(type)) return new Response('', { status: 404 });
+        return new Response(res.body, { headers: { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=3600' } });
       }).catch(() => new Response('', { status: 404 }));
     }
     // Forwarding the headers keeps range requests working, so recordings can seek.
@@ -671,6 +684,9 @@ function wireIPC() {
     memoryTokenCreate: (name: string, projects: string[] | '*', days: number) => Promise.resolve().then(() => online.memory('POST', '/api/memory/tokens', { name: String(name ?? ''), projects: projects === '*' ? '*' : Array.isArray(projects) ? projects.map(String) : [], days: Number(days) })).catch(fault),
     memoryTokenRevoke: (id: string) => Promise.resolve().then(() => online.memory('DELETE', `/api/memory/tokens/${String(id)}`)).catch(fault),
     memoryTokenPreview: (id: string, project?: string) => Promise.resolve().then(() => online.memory('GET', `/api/memory/tokens/${String(id)}/preview${project ? `?project=${encodeURIComponent(project)}` : ''}`)).catch(fault),
+
+    // Ghast for teams: one door, to the team addresses only (core/teams.ts says which), with the account's session.
+    teamCall: (method: string, pathname: string, body?: unknown) => Promise.resolve().then(() => online.team(String(method), String(pathname), body)).catch(e => ({ ...teamMore(e), ...fault(e) })),
 
     // Updates. Restarting only ever happens from here: a button the person pressed.
     updateRestart: () => updates?.restart(),

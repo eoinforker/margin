@@ -9,6 +9,7 @@ import { frontSays } from '../../core/front';
 import { statusLine } from '../../core/syncstatus';
 import { Choose, Icon, I, Mark, Seg } from '../parts';
 import { AgentAccess } from './memory';
+import { ShareToTeam, TeamsRows } from './team';
 
 export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
@@ -26,12 +27,12 @@ export function Sheet({ title, onClose, children, wide }: { title: string; onClo
 }
 
 // A row names the thing on the left and holds its control on the right. The name labels the control for a screen reader.
-const Row = ({ label, hint, children }: { label: string; hint?: React.ReactNode; children?: React.ReactNode }) => {
+export const Row = ({ label, hint, children }: { label: string; hint?: React.ReactNode; children?: React.ReactNode }) => {
   const id = useId();
   return <div className="set-row" role="group" aria-labelledby={id}><div><b id={id}>{label}</b>{hint && <p>{hint}</p>}</div><div className="ctl">{children}</div></div>;
 };
 
-const Toggle = ({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) => (
+export const Toggle = ({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) => (
   <button className={`toggle ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)}><i /></button>
 );
 
@@ -54,7 +55,7 @@ export function ModePicker({ mode, set, only }: { mode: Settings['mode']; set: (
   return <div className="modes" role="radiogroup" aria-label="Documenting">{MODES.map((m, i) => <button key={m.id} role="radio" aria-checked={mode === m.id} tabIndex={mode === m.id ? 0 : -1} className={mode === m.id ? 'on' : ''} onClick={() => set(m.id)} onKeyDown={e => move(e, i)}><i /><b>{m.name}</b><span>{m.text}</span></button>)}</div>;
 }
 
-const ALL_SECTIONS = [['documenting', 'Documenting'], ['capturing', 'Capturing'], ['appearance', 'Appearance'], ['intelligence', 'Intelligence'], ['agents', 'Agents'], ['archive', 'Archive'], ['account', 'Account'], ['about', 'About']] as const;
+const ALL_SECTIONS = [['documenting', 'Documenting'], ['capturing', 'Capturing'], ['appearance', 'Appearance'], ['intelligence', 'Intelligence'], ['agents', 'Agents'], ['archive', 'Archive'], ['account', 'Account'], ['teams', 'Teams'], ['about', 'About']] as const;
 type SectionID = typeof ALL_SECTIONS[number][0];
 // In a browser there is nothing to capture with and nowhere safe to keep a key: those sections are the desktop app's, and one line says so.
 const SECTIONS = onWeb ? ALL_SECTIONS.filter(([id]) => id !== 'documenting' && id !== 'capturing' && id !== 'intelligence') : ALL_SECTIONS;
@@ -64,7 +65,7 @@ const SECTIONS = onWeb ? ALL_SECTIONS.filter(([id]) => id !== 'documenting' && i
  * set out on the right as ruled rows, one thing to a row. Everything is
  * kept the moment it is changed; there is nothing to save or cancel.
  */
-export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { state: AppState; onClose: () => void; toast: (t: string) => void; onAccount: () => void; onProfile: () => void }) {
+export function SettingsPage({ state, onClose, toast, onAccount, onProfile, onTeam }: { state: AppState; onClose: () => void; toast: (t: string) => void; onAccount: () => void; onProfile: () => void; onTeam?: (id: string) => void }) {
   const s = state.settings;
   const save = (patch: Partial<Settings>) => call('saveSettings', patch);
   const [key, setKey] = useState(s.ai.key ?? '');
@@ -178,6 +179,8 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
             </>
             : <Row label="Not signed in" hint="Everything is on this computer, and nowhere else."><button className="btn" onClick={onAccount}>Sign in or create an account</button></Row> })}
 
+          {Section({ id: 'teams', note: 'Ghast is free, forever, for every individual. Teams are the only thing Ghast will charge for, and they are in free preview: nothing is charged, and nothing of yours is in a team until you share it.', children: <TeamsRows state={state} onTeam={id => onTeam?.(id)} toast={toast} /> })}
+
           {Section({ id: 'about', children: <>
             <Row label={`Ghast ${state.version}`} hint={update ? update.text : onWeb ? 'In a browser.' : state.platform === 'darwin' ? 'For macOS.' : state.platform === 'win32' ? 'For Windows.' : 'For Linux.'}>{update && <button className="btn" onClick={() => call(update.action === 'restart' ? 'updateRestart' : 'updateDownload')}>{update.button}</button>}</Row>
             {state.update && (state.update.mode !== 'off' || s.updates === false) && <Row label="Look for new versions" hint="Now and then Ghast asks GitHub whether a newer version exists. Nothing about you or your work is sent, and nothing restarts without asking."><Toggle label="Look for new versions" on={s.updates !== false} set={v => save({ updates: v })} /></Row>}
@@ -270,6 +273,7 @@ export function ProjectSheet({ project, state, onClose, toast, count, onRename, 
         {project.pub && <button className="btn quiet" disabled={!!busy} onClick={() => share(project.pub!.how === 'link' ? 'link' : 'public')}>Update</button>}
         <Choose up label="Who can see this project" value={project.pub ? (project.pub.how === 'link' ? 'link' : 'public') : 'private'} options={[['private', 'Private'], ['link', 'Anyone with the link'], ['public', 'Public']] as const} set={share} />
       </Row>}
+      {!project.localOnly && <ShareToTeam state={state} what="project" refName={project.name} title={project.name} toast={toast} />}
       {!project.localOnly && project.pub && project.pub.how !== 'link' && <Row label="Show the process" hint={project.pub.work
           ? <>On. Its directions and your reasons are on its page, and it is under Work on your page, each picture and why with a mark anyone can check.<br /><span className="path">{`${project.pub.url}/process`.replace(/^https?:\/\//, '')}</span></>
           : 'Off. The page shows its blocks and nothing of how it was made. On, its directions, decisions and dead ends go on it with your reasons, and it is listed under Work on your page.'}>

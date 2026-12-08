@@ -13,6 +13,7 @@ import { Archive } from '../core/store';
 import { Entry, KIND_LABEL, Shared, byTime, displayTitle, newEntry } from '../core/types';
 import { ProjectProcess, blockProcessOf, projectProcessOf } from '../core/process';
 import { opened, sealed } from './vault';
+import { teamPathOK } from '../core/teams';
 
 export interface Account { url: string; handle: string; name: string }
 export interface RemoteBlock { id: string; title: string; why: string; kind: string; body: string; link: string; project: string; madeAt: string; file: string; w?: number; h?: number; via?: { handle: string; slug: string; id: string } }
@@ -90,6 +91,17 @@ export class Online {
   memory<T = any>(method: string, pathname: string, body?: unknown): Promise<T> {
     if (!/^\/api\/memory\/(tokens(\/[a-f0-9]{24}(\/preview(\?project=[^/]*)?)?)?|log)$/.test(pathname)) throw new Error('Ghast doesn’t send that.');
     return this.req<T>(this.base(), method, pathname, body);
+  }
+  /** Ghast for teams: the teams this account is in, and what it does in them, with its session. Only addresses under /api/teams and /api/plans go through here. */
+  team<T = any>(method: string, pathname: string, body?: unknown): Promise<T> {
+    if (!/^(GET|POST|PUT|PATCH|DELETE)$/.test(method) || !teamPathOK(pathname)) throw new Error('Ghast doesn’t send that.');
+    return this.req<T>(this.base(), method, pathname, body);
+  }
+  /** A picture in a team's space, with the session: the address and the header to fetch it with, or null. */
+  teamFile(team: string, hash: string): { url: string; headers: Record<string, string> } | null {
+    const token = this.token(), a = this.account;
+    if (!token || !a || !/^[a-f0-9]{24}$/.test(team) || !HASH.test(hash)) return null;
+    return { url: `${a.url}/api/teams/${team}/files/${hash}`, headers: { authorization: `Bearer ${token}` } };
   }
   /** One part of a file from the private archive, as bytes, and no more of them than a part may be. */
   async ownBytes(pathname: string, most: number): Promise<Buffer> {
