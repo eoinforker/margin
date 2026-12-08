@@ -91,6 +91,21 @@ export function uuid(): string {
 
 const t = (s?: string) => (s ?? '').trim();
 
+/**
+ * Whether a project may be called this. A name is a key in themes.json beside
+ * the rooms ("@rooms"), so it can't start with @, and it can't be a word every
+ * object already answers to ("constructor"), which would be read as a board.
+ */
+export function validProjectName(raw: string): boolean {
+  const n = raw.trim();
+  return !!n && !n.startsWith('@') && !(n in Object.prototype);
+}
+
+/** A table keyed by project name that answers only to the names put in it. */
+export function byName<T>(from?: Record<string, T> | null): Record<string, T> {
+  return Object.assign(Object.create(null), from ?? {});
+}
+
 export function displayTitle(e: Entry): string {
   if (t(e.title)) return t(e.title);
   if (t(e.prompt)) {

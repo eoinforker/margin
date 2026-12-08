@@ -54,7 +54,7 @@ export function AskView({ ask, entries, blocked, onStep, onOpen, onKeep, onAgain
     <div className="ask" key={ask.seq}>
       <header className="ask-head">
         <span className="eyebrow">Asked of {a.scope ?? 'the library'}</span>
-        <h2>{a.question}</h2>
+        <h2 title={a.question.length > 160 ? a.question : undefined}>{a.question}</h2>
         <p className="ask-found"><b>{said.found}</b>{hits.length > 0 && <span>{said.how}</span>}</p>
         {!hits.length && <p className="ask-how">{said.how}</p>}
         <p className="ask-note">{ask.busy ? <><i className="ask-busy" />{ask.busy}</> : ask.note}</p>

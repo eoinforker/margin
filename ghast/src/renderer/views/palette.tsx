@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { rememberQuestion } from '../../core/ask';
 import { Hit, PaletteItem, flatten, looksLikeQuestion, remember, runs, search, step } from '../../core/palette';
-import { Entry, KIND_LABEL } from '../../core/types';
+import { Entry, KIND_LABEL, validProjectName } from '../../core/types';
 import { fmtDay, media } from '../api';
 import { useLayer, useScrim } from '../dialog';
 import { Ghost, Icon, I } from '../parts';
@@ -78,7 +78,7 @@ export function Palette({ cmds, scope, names, rooms, model, mac, start = '', onA
     const name = q.replace(/\s+/g, ' ');
     if (name.length <= 40 && !looksLikeQuestion(q)) {
       const make: Row[] = [];
-      if (!names.some(n => n.toLowerCase() === name.toLowerCase())) make.push({ key: 'new:project', type: 'new', what: 'project', name });
+      if (!names.some(n => n.toLowerCase() === name.toLowerCase()) && validProjectName(name)) make.push({ key: 'new:project', type: 'new', what: 'project', name });
       if (!rooms.some(n => n.toLowerCase() === name.toLowerCase())) make.push({ key: 'new:room', type: 'new', what: 'room', name });
       if (make.length) out.push({ label: 'Make', rows: make });
     }

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { answer as answerAsk, planFor, sentNote, withModel } from '../core/ask';
+import { detectURL } from '../core/detect';
 import { questionsFor } from '../core/questions';
 import { ROOMS_KEY, Room, addRoom, roomsOf } from '../core/rooms';
 import { UndoStack, placesOf, said } from '../core/undo';
 import { Zoom, reconcileBoard, threadOf, threads as findThreads } from '../core/sense';
 import { LensID } from '../core/story';
-import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic, isVideoFile } from '../core/types';
+import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic, isVideoFile, validProjectName } from '../core/types';
 import { call, ghast, useAppState } from './api';
 import { GridLayer, GridOpts, clickSelect, quickLook, useGrid } from './grid';
 import { layered } from './dialog';
@@ -73,7 +74,12 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const askSeq = useRef(0);
   const openPalette = (start = '') => { setPop(null); setMenu(null); setPalette(p => ({ start, n: (p?.n ?? 0) + 1 })); };
 
-  const current = project ?? state?.settings.currentProject ?? null;
+  // The project on screen can be renamed or deleted while it is open. A rename is followed (`moved` says where to,
+  // from the moment it is asked for); anything else that is gone falls back to where captures land.
+  const moved = useRef<{ from: string; to: string } | null>(null);
+  const exists = (n: string | null | undefined) => !!n && !!state?.projects.some(p => p.name === n);
+  const wanted = project && moved.current?.from === project && exists(moved.current.to) ? moved.current.to : project;
+  const current = (exists(wanted) ? wanted : state?.settings.currentProject) ?? null;
   const entries = useMemo(() => (state?.entries ?? []).filter(e => e.project === current).sort(byTime), [state?.entries, current]);
   const threads = useMemo(() => findThreads(entries), [entries]);
   const focused = focus ? state?.entries.find(e => e.id === focus) ?? null : null;
@@ -123,6 +129,15 @@ export function App({ initialRoute }: { initialRoute: string }) {
   if (!state) return <div className="boot"><Ghost size={44} mood="sleepy" float /></div>;
 
   const open = (name: string) => { setAsked(null); setProject(name); setView('project'); setTab('blocks'); setFocus(null); selection.clear(); setQuery(''); setPop(null); call('saveSettings', { currentProject: name }); };
+  // A new project by name. Some names can't be one (they start with @, or are words like "constructor"); say so rather than open nothing.
+  const start = async (name: string) => {
+    const n = name.replace(/\s+/g, ' ').trim();
+    if (!n) return;
+    if (!validProjectName(n)) { toast(`A project can’t be called “${n}”. Try another name.`); return; }
+    const had = state.projects.some(p => p.name === n);
+    await call('createProject', n); open(n); if (!had) toast(`Started ${n}`);
+  };
+  const rename = async (from: string, to: string) => { moved.current = { from, to }; await call('updateProject', from, { name: to }); if (project === from) setProject(to); };
   const openEntry = (id: string, e?: React.MouseEvent) => {
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey)) { clickSelect(id, e); return; }
     if (selection.get().ids.size) selection.set({ ids: new Set(), anchor: null });
@@ -161,7 +176,12 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const saveDraft = async () => {
     const text = draft.trim();
     if (!text || !current) return;
-    if (pop === 'link') await call('addNote', current, { kind: 'link', link: /^https?:/i.test(text) ? text : `https://${text}`, label: text.replace(/^https?:\/\//i, '') });
+    if (pop === 'link') {
+      // Only an address is kept as a link; anything else would be a block that opens nothing.
+      const link = detectURL(text);
+      if (!link) { toast('That doesn’t read as a web address. Plain words can be kept as a note.'); return; }
+      await call('addNote', current, { kind: 'link', link, label: text.replace(/^https?:\/\//i, '') });
+    }
     else await call('addNote', current, { kind: 'note', body: text });
     setDraft(''); setPop(null); toast(`Kept in ${current}`);
   };
@@ -370,7 +390,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
               return <button key={p.name} className={`side-item pop-row ${p.name === current ? 'on' : ''}`} onClick={() => open(p.name)}><span>{p.name}</span>{p.name === state.settings.currentProject && <i className="live" title="New captures land here" />}<em>{n || ''}</em></button>;
             })}
           </div>
-          <input className="side-new" aria-label="New project" placeholder="New project…" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); const v = (e.target as HTMLInputElement).value.trim(); if (v) { call('createProject', v); open(v); } } }} />
+          <input className="side-new" aria-label="New project" placeholder="New project…" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); start((e.target as HTMLInputElement).value); } }} />
         </Pop>
       )}
       {pop === 'me' && (
@@ -436,12 +456,12 @@ export function App({ initialRoute }: { initialRoute: string }) {
         onThemes={() => { if (focused.project !== current) open(focused.project); setTab('themes'); setView('project'); setFocus(null); }}
         onEvolution={id => { if (focused.project !== current) open(focused.project); setThread(id); setTab('evolution'); setView('project'); setFocus(null); }} />}
       {palette && <Palette key={palette.n} cmds={commands()} scope={view === 'project' ? current : null} names={state.projects.map(p => p.name)} rooms={rooms.map(r => r.title)} model={model} mac={state.platform === 'darwin'} start={palette.start}
-        onAsk={runAsk} onNew={(what, name) => { if (what === 'project') { call('createProject', name); open(name); toast(`Started ${name}`); } else { const made = addRoom(rooms, name); saveRooms(made.rooms); setRoom(made.room.id); setLib('rooms'); setView('home'); setFocus(null); toast(`Made a room: ${made.room.title}`); } }}
+        onAsk={runAsk} onNew={(what, name) => { if (what === 'project') start(name); else { const made = addRoom(rooms, name); saveRooms(made.rooms); setRoom(made.room.id); setLib('rooms'); setView('home'); setFocus(null); toast(`Made a room: ${made.room.title}`); } }}
         onClose={() => setPalette(null)} />}
       {menu && menuEntry && <ContextMenu at={menu} items={menuFor(menuEntry)} onClose={() => setMenu(null)} />}
       {settings && <SettingsPage state={state} onClose={() => setSettings(false)} toast={toast} onAccount={() => setSheet('account')} onProfile={() => { setSettings(false); setWhere({ at: 'person', handle: state.account!.handle }); setLib('people'); setView('home'); setFocus(null); }} />}
       {sheet === 'account' && <AccountSheet state={state} onClose={() => setSheet(null)} toast={toast} />}
-      {sheet === 'project' && meta && <ProjectSheet key={meta.name} project={meta} state={state} count={entries.length} onClose={() => setSheet(null)} toast={toast} />}
+      {sheet === 'project' && meta && <ProjectSheet project={meta} state={state} count={entries.length} onClose={() => setSheet(null)} toast={toast} onRename={to => rename(meta.name, to)} onDeleted={() => { setSheet(null); setProject(null); setFocus(null); setView('home'); setLib('projects'); toast(`${meta.name} deleted`); }} />}
       {dropping && <div className="dropzone" role="status"><div>Drop to bring into <b>{current}</b></div></div>}
       <GridLayer entries={state.entries} projects={names} rooms={rooms} current={current} onOpen={id => setFocus(id)} />
       {toastText && <div className={`toast ${toastAct ? 'act' : ''}`} role="status"><span>{toastText}</span>{toastAct && <button onClick={toastAct.run}>{toastAct.label}<kbd>{state.platform === 'darwin' ? '⌘Z' : 'Ctrl Z'}</kbd></button>}</div>}

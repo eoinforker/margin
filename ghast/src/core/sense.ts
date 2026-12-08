@@ -298,16 +298,23 @@ export function words(text: string): string[] {
   return (text.toLowerCase().match(/[a-z][a-z'’-]{2,}/g) ?? []).map(w => w.replace(/[’']s$/, '')).filter(w => !STOP.has(w) && w.length > 3);
 }
 
-export function projectStats(entries: Entry[], names: string[]): { stats: ProjectStat[]; start: number; weekCount: number } {
-  const times = entries.map(e => Date.parse(e.createdAt)).filter(Number.isFinite);
-  const start = times.length ? Math.min(...times) : Date.now();
-  const end = times.length ? Math.max(...times) : Date.now();
+/** The most weeks a lane is drawn for: ten years. */
+export const MAX_LANE_WEEKS = 522;
+
+export function projectStats(entries: Entry[], names: string[], now = Date.now()): { stats: ProjectStat[]; start: number; weekCount: number } {
   const WEEK = 7 * 86400_000;
-  const weekCount = Math.max(1, Math.ceil((end - start + 1) / WEEK));
+  // One stray date (a file stamped 1970, a clock set to 2999) must not stretch the lanes over centuries:
+  // nothing is later than now, and the span is the last ten years at most.
+  let start = Infinity, end = -Infinity;
+  for (const e of entries) { const t = Date.parse(e.createdAt); if (Number.isFinite(t)) { if (t < start) start = t; if (t > end) end = t; } }
+  if (!Number.isFinite(start)) start = end = now;
+  end = Math.min(end, Math.max(now, start));
+  start = Math.max(start, end - MAX_LANE_WEEKS * WEEK + 1);
+  const weekCount = Math.max(1, Math.min(MAX_LANE_WEEKS, Math.ceil((end - start + 1) / WEEK)));
   const stats = names.map(name => {
     const list = entries.filter(e => e.project === name).sort(byTime);
     const weeks = new Array(weekCount).fill(0);
-    for (const e of list) weeks[Math.min(weekCount - 1, Math.floor((Date.parse(e.createdAt) - start) / WEEK))]++;
+    for (const e of list) { const t = Date.parse(e.createdAt); if (Number.isFinite(t)) weeks[Math.max(0, Math.min(weekCount - 1, Math.floor((t - start) / WEEK)))]++; }
     const cover = [...list].reverse().find(e => e.imageFile && (e.pivot || e.favorite)) ?? [...list].reverse().find(e => e.imageFile && !isAutomatic(e)) ?? list.find(e => e.imageFile);
     return {
       name, count: list.length, keyMoments: list.filter(isKeyMoment).length,

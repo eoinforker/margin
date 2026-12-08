@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Entry, ProjectMeta, Settings, ThemeBoard } from '../core/types';
 import type { UpdateState } from '../core/update';
+import { byName } from '../core/types';
 
 export interface AppState {
   entries: Entry[]; projects: ProjectMeta[]; themes: Record<string, ThemeBoard>; settings: Settings;
@@ -28,8 +29,10 @@ export const media = (file?: string | null) => file ? `ghast-media://m/${encodeU
 export function useAppState(): AppState | null {
   const [state, setState] = useState<AppState | null>(null);
   useEffect(() => {
-    call<AppState>('state').then(setState);
-    return ghast.on('state', (s: AppState) => setState(s));
+    // Boards are looked up by project name; a project called "constructor" must find nothing, not Object's own.
+    const take = (s: AppState) => setState(s && { ...s, themes: byName(s.themes) });
+    call<AppState>('state').then(take);
+    return ghast.on('state', take);
   }, []);
   return state;
 }

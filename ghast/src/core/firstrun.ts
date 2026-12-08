@@ -1,4 +1,4 @@
-import { Entry, ProjectMeta, hasWhy, isAutomatic } from './types';
+import { Entry, ProjectMeta, hasWhy, isAutomatic, validProjectName } from './types';
 
 /**
  * The first run, as a sequence. It is something the person does rather
@@ -12,11 +12,16 @@ export const STEPS: Step[] = ['hello', 'name', 'first', 'why', 'rhythm', 'ready'
 export const COUNTED: Step[] = ['name', 'first', 'why', 'rhythm'];
 
 /** Where a first run was left, kept in settings so a restart (macOS asks for one after a permission) picks up there. */
-export interface FirstRun { step: Step; project?: string }
+export interface FirstRun {
+  step: Step; project?: string;
+  /** True when this run made the project. One that was already there (an example, say) was only chosen, and is never renamed from here. */
+  made?: boolean;
+}
 
 /** A project name as typed: one line, no stray space, not endless. */
 export function cleanName(raw: string): string {
-  return raw.replace(/\s+/g, ' ').trim().slice(0, 60).trim();
+  // Cut by character, not by code unit, so an emoji at the limit isn't left as half of one.
+  return [...raw.replace(/\s+/g, ' ').trim()].slice(0, 60).join('').trim();
 }
 
 /**
@@ -49,7 +54,7 @@ export interface Progress { name: string; blocks: number }
 
 /** Whether the main button does anything yet. */
 export function canContinue(step: Step, p: Progress): boolean {
-  if (step === 'name') return cleanName(p.name).length > 0;
+  if (step === 'name') return validProjectName(cleanName(p.name));
   if (step === 'first') return p.blocks > 0;
   return true;
 }
@@ -76,8 +81,22 @@ export function resume(saved: FirstRun | undefined, projects: ProjectMeta[], ent
   if (!saved || !STEPS.includes(saved.step)) return { step: 'hello' };
   const project = saved.project && projects.some(p => p.name === saved.project) ? saved.project : undefined;
   if (!project) return { step: saved.step === 'hello' ? 'hello' : 'name' };
-  if (saved.step === 'why' && !firstBlock(entries, project)) return { step: 'first', project };
-  return { step: saved.step, project };
+  const made = saved.made ? { made: true } : {};
+  if (saved.step === 'why' && !firstBlock(entries, project)) return { step: 'first', project, ...made };
+  return { step: saved.step, project, ...made };
+}
+
+/**
+ * What naming the project does. Going back and changing the name renames the
+ * project this run made, rather than leave a stray one behind; a project that
+ * was already there is opened as it is, and never renamed.
+ */
+export function naming(typed: string, run: Pick<FirstRun, 'project' | 'made'>, projects: ProjectMeta[]): { name: string; do: 'keep' | 'rename' | 'create' | 'adopt'; made: boolean } {
+  const name = cleanName(typed), exists = projects.some(p => p.name === name);
+  if (run.project === name) return { name, do: 'keep', made: !!run.made };
+  if (exists) return { name, do: 'adopt', made: false };
+  if (run.project && run.made && projects.some(p => p.name === run.project)) return { name, do: 'rename', made: true };
+  return { name, do: 'create', made: true };
 }
 
 const NOUN: Record<string, [string, string]> = {

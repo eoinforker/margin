@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { EventEmitter } from 'node:events';
-import { DEFAULT_SETTINGS, Entry, ProjectMeta, Settings, ThemeBoard, byTime, filesOf, iso } from './types';
+import { DEFAULT_SETTINGS, Entry, KIND_LABEL, ProjectMeta, Settings, ThemeBoard, byName, byTime, filesOf, iso, validProjectName } from './types';
 export { byTime, filesOf } from './types';
 export type { ThemeBoard, ThemeGroup } from './types';
 
@@ -20,7 +20,7 @@ export type { ThemeBoard, ThemeGroup } from './types';
 export class Archive extends EventEmitter {
   entries: Entry[] = [];
   projects: ProjectMeta[] = [];
-  themes: Record<string, ThemeBoard> = {};
+  themes: Record<string, ThemeBoard> = byName();
   settings: Settings = { ...DEFAULT_SETTINGS };
   /** Extra places a picture may be (the shipped examples). */
   mediaFallbacks: ((file: string) => string | null)[] = [];
@@ -40,7 +40,7 @@ export class Archive extends EventEmitter {
   load() {
     this.entries = normalize(readJSON<any[]>(this.file('entries.json'), []));
     this.projects = readJSON<ProjectMeta[]>(this.file('projects.json'), []);
-    this.themes = readJSON(this.file('themes.json'), {});
+    this.themes = byName(readJSON<Record<string, ThemeBoard>>(this.file('themes.json'), {}));
     this.settings = { ...DEFAULT_SETTINGS, ...readJSON<Partial<Settings>>(this.file('settings.json'), {}) };
     this.settings.ai = { ...DEFAULT_SETTINGS.ai, ...(this.settings.ai ?? {}) };
     this.stamp = mtime(this.file('entries.json'));
@@ -88,12 +88,12 @@ export class Archive extends EventEmitter {
 
   updateProject(name: string, patch: Partial<ProjectMeta>) {
     const p = this.project(name);
-    const renamed = patch.name && patch.name !== name ? patch.name.trim() : null;
+    const renamed = patch.name && patch.name !== name && validProjectName(patch.name) ? patch.name.trim() : null;
     Object.assign(p, patch, { name });
     if (renamed && !this.projects.some(x => x.name === renamed)) {
       p.name = renamed;
       for (const e of this.entries) if (e.project === name) e.project = renamed;
-      if (this.themes[name]) { this.themes[renamed] = this.themes[name]; delete this.themes[name]; this.saveThemes(); }
+      if (validProjectName(name) && this.themes[name]) { this.themes[renamed] = this.themes[name]; delete this.themes[name]; this.saveThemes(); }
       if (this.settings.currentProject === name) this.saveSettings({ currentProject: renamed });
       this.saveEntries();
     }
@@ -106,7 +106,7 @@ export class Archive extends EventEmitter {
     if (cover) try { fs.unlinkSync(path.join(this.imagesDir, path.basename(cover))); } catch { /* not there */ }
     this.entries = this.entries.filter(e => e.project !== name);
     this.projects = this.projects.filter(p => p.name !== name);
-    delete this.themes[name];
+    if (validProjectName(name)) delete this.themes[name]; // a project an agent filed as "@rooms" doesn't take the rooms with it
     this.syncProjects();
     this.saveEntries(); this.saveProjects(); this.saveThemes();
     this.emit('change');
@@ -156,7 +156,7 @@ export class Archive extends EventEmitter {
     const have = new Set(this.entries.map(e => e.id));
     const back = list.filter(e => !have.has(e.id));
     if (!back.length) return 0;
-    this.entries.push(...back);
+    this.entries = this.entries.concat(back);
     for (const e of back) if (!this.projects.some(p => p.name === e.project)) this.projects.push({ name: e.project });
     this.saveEntries(); this.saveProjects();
     this.emit('change');
@@ -249,8 +249,8 @@ function normalize(raw: any[]): Entry[] {
     out.push({
       ...r,
       id: String(r.id ?? cryptoId()),
-      kind: r.kind ?? 'note',
-      createdAt: typeof r.createdAt === 'string' ? r.createdAt : iso(new Date()),
+      kind: Object.hasOwn(KIND_LABEL, r.kind) ? r.kind : 'note', // a kind this version doesn't know is still words
+      createdAt: typeof r.createdAt === 'string' && Number.isFinite(Date.parse(r.createdAt)) ? r.createdAt : iso(new Date()), // a date that can't be read would sort and draw as nonsense
       title: r.title ?? '', body: r.body ?? '', rationale: r.rationale ?? '',
       alternatives: r.alternatives ?? '', link: r.link ?? '', tags: Array.isArray(r.tags) ? r.tags : [],
     });

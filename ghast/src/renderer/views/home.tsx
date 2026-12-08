@@ -28,7 +28,7 @@ export function Home({ state, where, go, onAccount, view, setView, rooms, saveRo
   const active = lines.find(l => l.term === term) ?? null;
   const live = stats.filter(s => s.count);
   const whys = entries.filter(e => e.rationale.trim()).length;
-  const maxWeek = Math.max(1, ...live.flatMap(s => s.weeks));
+  const maxWeek = live.reduce((m, s) => s.weeks.reduce((a: number, n: number) => Math.max(a, n), m), 1);
   const months = useMemo(() => {
     const out: { label: string; at: number }[] = [];
     const d = new Date(start); d.setDate(1); d.setHours(0, 0, 0, 0);

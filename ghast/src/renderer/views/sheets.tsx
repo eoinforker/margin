@@ -1,6 +1,6 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { updateRow } from '../../core/update';
-import { ProjectMeta, Settings } from '../../core/types';
+import { ProjectMeta, Settings, validProjectName } from '../../core/types';
 import { AppState, call } from '../api';
 import { useLayer, useScrim } from '../dialog';
 import { Icon, I, Mark, Seg } from '../parts';
@@ -165,17 +165,26 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
   );
 }
 
-export function ProjectSheet({ project, state, onClose, toast, count }: { project: ProjectMeta; state: AppState; onClose: () => void; toast: (t: string) => void; count: number }) {
+export function ProjectSheet({ project, state, onClose, toast, count, onRename, onDeleted }: { project: ProjectMeta; state: AppState; onClose: () => void; toast: (t: string) => void; count: number; onRename: (to: string) => void; onDeleted: () => void }) {
   const [name, setName] = useState(project.name);
   const [about, setAbout] = useState(project.about ?? '');
   const [figma, setFigma] = useState(project.figmaFile ?? '');
   const [busy, setBusy] = useState('');
   const up = (patch: Partial<ProjectMeta>) => call('updateProject', project.name, patch);
+  useEffect(() => setName(project.name), [project.name]);
+  // A name that is empty, taken, or can't be a project's goes back to what it was, and says why.
+  const rename = () => {
+    const n = name.replace(/\s+/g, ' ').trim();
+    if (!n || n === project.name) return setName(project.name);
+    if (state.projects.some(p => p.name === n)) { toast(`There is already a project called ${n}`); return setName(project.name); }
+    if (!validProjectName(n)) { toast(`A project can’t be called “${n}”`); return setName(project.name); }
+    onRename(n);
+  };
   const report = (r: any, what: string) => { setBusy(''); if (!r) return; toast(r.error ? r.error : r.added ? `${r.added} ${what} brought in` : 'Nothing new'); };
 
   return (
     <Sheet title="Project" onClose={onClose} wide>
-      <input className="p-title" aria-label="Project name" value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name !== project.name && up({ name: name.trim() })} />
+      <input className="p-title" aria-label="Project name" value={name} onChange={e => setName(e.target.value)} maxLength={60} onBlur={rename} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
       <textarea className="p-about" aria-label="About this project" rows={3} placeholder="What is this project, in your words? Goes to your agent with every handoff." value={about} onChange={e => setAbout(e.target.value)} onBlur={() => about !== (project.about ?? '') && up({ about })} />
 
       <h3>Let it document itself</h3>
@@ -196,7 +205,7 @@ export function ProjectSheet({ project, state, onClose, toast, count }: { projec
       <Row label="Bring files in" hint="Pictures, recordings, notes and HTML files come in as themselves, dated when they were made. Or drop them on the window."><button className="btn" onClick={async () => { const n = await call('pickFiles', project.name); if (n) toast(`${n} brought in`); }}>Choose files…</button></Row>
 
       <h3>Danger</h3>
-      <Row label="Delete this project" hint={`${count} moments and their files. This can’t be undone.`}><button className="btn danger" onClick={() => { if (confirm(`Delete “${project.name}” and its ${count} moments? This can’t be undone.`)) { call('removeProject', project.name); onClose(); } }}>Delete project</button></Row>
+      <Row label="Delete this project" hint={`${count} moments and their files. This can’t be undone.`}><button className="btn danger" onClick={() => { if (confirm(`Delete “${project.name}” and its ${count} moments? This can’t be undone.`)) { call('removeProject', project.name).then(onDeleted); } }}>Delete project</button></Row>
     </Sheet>
   );
 }

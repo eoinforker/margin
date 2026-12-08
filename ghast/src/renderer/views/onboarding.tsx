@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Step, after, allQuiet, before, blocksIn, canContinue, cleanName, counter, firstBlock, resume, standing, tally } from '../../core/firstrun';
+import { Step, after, allQuiet, before, blocksIn, canContinue, cleanName, counter, firstBlock, naming, resume, standing, tally } from '../../core/firstrun';
 import { DoubleTap, KEYS, gestureKeys } from '../../core/gesture';
-import { Entry, Settings, hasWhy } from '../../core/types';
+import { Entry, Settings, hasWhy, validProjectName } from '../../core/types';
 import { AppState, call, ghast } from '../api';
 import { Block, Ghost, Icon, I, Mark, Mood } from '../parts';
 import { MODES } from './sheets';
@@ -23,6 +23,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
   const [step, setStep] = useState<Step>(start.step);
   const [project, setProject] = useState<string | undefined>(start.project);
   const [name, setName] = useState(start.project ?? '');
+  const [made, setMade] = useState(!!start.made);
   const [note, setNote] = useState<string | null>(null);
   const [why, setWhy] = useState('');
   const [whyID, setWhyID] = useState<string | null>(null);
@@ -40,7 +41,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
   const landed = !!whyID && !!target && hasWhy(target);
   const can = canContinue(step, { name, blocks: blocks.length }) && !busy;
 
-  const go = (to: Step, p = project) => { setSaid(''); setNote(null); setStep(to); save({ firstRun: { step: to, project: p } }); };
+  const go = (to: Step, p = project, m = made) => { setSaid(''); setNote(null); setStep(to); save({ firstRun: { step: to, project: p, made: m } }); };
 
   // Leaving is the last piece of motion: the sequence lifts away and the project is underneath.
   const leave = (open?: string) => {
@@ -52,13 +53,13 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
   const next = async () => {
     if (!can) return;
     if (step === 'name') {
-      const n = cleanName(name);
-      // Going back and changing the name renames the project rather than leaving a stray one behind.
-      if (project && project !== n && !state.projects.some(p => p.name === n)) await call('updateProject', project, { name: n });
-      else await call('createProject', n);
+      // Going back and changing the name renames the project this run made. One that was already there is only opened.
+      const { name: n, do: what, made: m } = naming(name, { project, made }, state.projects);
+      if (what === 'rename') await call('updateProject', project, { name: n });
+      else if (what !== 'keep') await call('createProject', n);
       await save({ currentProject: n });
-      setProject(n); setName(n);
-      return go('first', n);
+      setProject(n); setName(n); setMade(m);
+      return go('first', n, m);
     }
     if (step === 'why' && !landed) {
       const text = why.trim();
@@ -179,6 +180,8 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
       <h1>What is being <em>worked on?</em></h1>
       <input className="ob-line" data-first autoFocus value={name} maxLength={60} placeholder="A name will do" aria-label="Project name" spellCheck={false} onChange={e => setName(e.target.value)} />
       <p>A project is one piece of work from start to finish. It can be renamed later, and there can be as many as needed.</p>
+      {cleanName(name) && !validProjectName(cleanName(name)) && <p className="fine" role="status">A project can’t be called that. Any other name will do.</p>}
+      {cleanName(name) !== project && state.projects.some(p => p.name === cleanName(name)) && <p className="fine" role="status">There is already a project called {cleanName(name)}. Setup will carry on inside it.</p>}
     </>,
     first: <>
       <span className="ob-eyebrow">The first block</span>

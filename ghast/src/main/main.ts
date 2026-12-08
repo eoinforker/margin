@@ -8,7 +8,7 @@ import { Archive } from '../core/store';
 import { ROOMS_KEY, publishPage, roomContext } from '../core/rooms';
 import { Online, RemoteBlock } from './online';
 import { LensID, agentPrompt, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../core/story';
-import { Entry, ProjectMeta, Settings, ThemeBoard, displayTitle, isImageFile, iso, newEntry } from '../core/types';
+import { Entry, ProjectMeta, Settings, ThemeBoard, displayTitle, isImageFile, iso, newEntry, validProjectName } from '../core/types';
 import { frameName } from '../core/frame';
 import { ASK_SYSTEM, askPrompt, linesFor } from '../core/ask';
 import { aiErrorMessage, modelOf, planAsk } from './ai';
@@ -376,7 +376,7 @@ function wireIPC() {
     },
 
     // Projects
-    createProject: (name: string) => { const n = name.trim(); if (!n) return; archive.project(n); archive.saveSettings({ currentProject: n }); archive.emit('change'); },
+    createProject: (name: string) => { const n = String(name ?? '').trim(); if (!validProjectName(n)) return false; archive.project(n); archive.saveSettings({ currentProject: n }); archive.emit('change'); return true; },
     updateProject: (name: string, patch: Partial<ProjectMeta>) => { archive.updateProject(name, patch); sources.rewatch(); },
     removeProject: (name: string) => archive.removeProject(name),
     saveThemes: (project: string, board: ThemeBoard) => { archive.themes[project] = board; archive.saveThemes(); archive.emit('change'); },
