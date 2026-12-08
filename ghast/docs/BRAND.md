@@ -1,55 +1,162 @@
-# Ghast, the brand
+# Ghast, the brand (v5)
 
-**Ghast is to design what Phantom is to finance:** the friendly ghost that
-owns its category. Three things in proportion:
+**Sublime meets Luma meets Gamma.** Ghast is a place people keep their work
+in because they love being there: a safe haven, a digital garden. It is
+still the friendly ghost that owns its category, with Phantom's maturity
+and Ramp's sophistication, and Duolingo's playfulness from time to time.
+What v5 adds is what the earlier versions took away: colour, light and a
+sense of occasion. Ghast should make a person's work look better than they
+made it, and never louder than it is.
 
-- **Maturity** (Phantom). A ghost as the whole brand, drawn as a mark, not a
-  cartoon. Confident, plain headlines. Nothing explains itself twice.
-- **Sophistication** (Ramp). Ink on warm paper, hairlines, tight type, real
-  numbers set like a statement. Dense where the work is, empty elsewhere.
-- **Playfulness, from time to time** (Duolingo). A handful of small moments
-  where the ghost does something. Never decoration, never on every screen.
+- **Sublime** gives the editorial warmth: big confident serif moments,
+  pictures treated as precious objects, tactile cards, generous space,
+  curation as an art.
+- **Luma** gives the covers: everything has one, its colour comes from what
+  is in it, cards are layered and glossy, and small moments delight (a card
+  leans toward the pointer, light passes over a cover, the prints on it fan
+  out).
+- **Gamma** gives the confidence: rich mesh colour that feels premium,
+  themes a person can choose, a type pairing with character, motion with a
+  purpose.
+
+Not childish, not noisy. One ghost, never a mascot with props. Colour comes
+from the work or from a curated theme, never from decoration for its own
+sake. Ink on paper is still where words are read.
+
+## What changed from v4, and why
+
+v4 was correct and bland: grey pills, centred sentences for empty pages,
+flat paper and ink, one green used sparingly, no gradients, no shadows. Each
+rule had a reason, and together they made a place nobody would screenshot.
+These rules are gone:
+
+| v4 said | v5 says | Why |
+|---|---|---|
+| No gradients | Covers are meshes; the add button and the garden are lit | A mesh drawn from a person's pictures is their work's colour, not decoration. It is what makes a library feel like theirs. |
+| No drop-shadow cards | Cards are layered with soft light under them | Depth says what can be picked up. Shadows are soft and long, never hard or dark. |
+| Green is the only colour | Green is the signature; the covers bring every other colour | One colour made every project look the same. |
+| Green appears in four places only | Green is the garden: the add button, decisions, the library's cover, focus | Still never a whole surface of the interface; it is a cover or a card. |
+| Captures keep square corners | Captures are mounted: a 6px corner and a soft shadow, never cropped or filtered in their grid or on their page | A print on a table, not a cell in a spreadsheet. On a cover a picture may be cut to a print's shape. |
+| The export studio offers no gradients | It offers the covers: the picture's own colours, or any theme | Sharing is where the work should look its best. |
+| Empty states are a small ghost and a sentence | Every empty page is a scene: a cover, panes of glass, the ghost | An empty page is the first impression of a place. |
 
 ## The everyday register
 
 | | |
 |---|---|
-| Paper | `#fcfbf9`, raised `#f5f3ee` |
+| Paper | `#fcfbf9` by day, `#131418` by night |
+| Card | `#ffffff`, `#1b1c21` by night: everything that can be picked up stands on paper as a card |
 | Ink | `#16171b`, with 70% for secondary text and 63% for quiet text (56% at night) |
-| The rail | `#121317`, dark in both themes: the night the ghost lives in |
-| Ghost light | `#3ddba4`, deep `#0c7a57`. One colour, small amounts |
+| Ghost light | `#3ddba4`, deep `#0c7a57`: the signature, and the garden theme |
 | Highlighter | `#ffe270`, only for "yours to write" and turning points |
 
-- **Type.** Geist for the interface and headlines (medium, tight); the
-  second half of a headline may step back to the quiet ink, never to the
-  serif. Geist Mono for dates, counts and small capital labels. Newsreader
-  italic for *your own words*, and for nothing else. The serif italic is the
-  one rule worth remembering: if it's italic, a person wrote it.
-- **Shape.** 7 to 10px corners, 1px hairlines, flat fills. Primary buttons
-  are ink. No drop-shadow cards, no gradients, no thick outlines.
-- **Colour.** Green appears on the Capture button, the "captures land here"
-  dot, the island's label and focus rings. That's the list.
-- **Captures** keep square corners and are never restyled, so your work and
-  Ghast's interface never blur.
+- **Type.** Geist for the interface. **Newsreader upright** (500) for
+  Ghast's big moments: a project's name on its cover, the library, an empty
+  page's title, a question, a celebration, a decision card. Geist Mono for
+  dates, counts and small capital labels. **Newsreader italic is still only
+  ever a person's own words**: a why, a note they wrote, a question they
+  asked. Placeholders are Ghast's words, so they are never in the italic,
+  and words quoted from elsewhere (a text clipping) are set upright, with
+  quotation marks.
+- **Depth and light.** Three elevations (`--sh-1` resting, `--sh-2` lifted,
+  `--sh-3` floating: the dock, menus, sheets), each a hairline, a contact
+  shadow and a long soft one, with a 1px highlight along the top edge
+  (`--rim`). Things that float over the page are glass: the dock, menus,
+  the palette, the map's tools. Glass is used where something sits over
+  the work and the work should still be felt under it; nowhere else.
+- **Shape.** Cards 18 to 22px, covers 16px inside their card, bands 26px,
+  pills fully round, captures 6px.
+
+## The colour system
+
+Every colour in Ghast either comes from the work or from the curated themes
+(`src/core/cover.ts`, `THEMES`). Each theme is four colours: the top of the
+wash, the deep foot, and two that bloom over it.
+
+| Theme | | Theme | |
+|---|---|---|---|
+| Garden (Ghast's own) | `#0b3d2e` `#0c7a57` `#3ddba4` `#c8f169` | Rose | `#4c0519` `#be123c` `#fb7185` `#fecdd3` |
+| Dusk | `#2a1b4d` `#6b3fa0` `#ff8a5b` `#f2c6de` | Sky | `#0c1e4a` `#4f46e5` `#60a5fa` `#e0e7ff` |
+| Tide | `#082f49` `#1d4ed8` `#22d3ee` `#a5f3fc` | Clay | `#3a1d12` `#9a4a2a` `#e07a4f` `#f5d0b5` |
+| Ember | `#3b0d0c` `#b3261e` `#ff5a36` `#ffc857` | Lagoon | `#003c3c` `#0f766e` `#2dd4bf` `#fde68a` |
+| Orchid | `#2e1065` `#7e22ce` `#c084fc` `#fbcfe8` | Sage | `#1f3326` `#40513b` `#9dc08b` `#edf1d6` |
+| Citrus | `#2f3a05` `#ea8f0c` `#facc15` `#bef264` | Night | `#0c0d10` `#1b1d24` `#3b3f4a` `#8b93a7` |
+
+The kinds of block have colours of their own, used on their cards only:
+a note is a ruled page (warm, `#fffdf7`), a decision is the garden, a link
+is sky, a commit is night with a green label, a quotation from elsewhere
+has a violet label. The start page's doors each take a theme's colour.
+
+## Covers
+
+Every project and every room has a cover (`src/core/cover.ts`, drawn by
+`src/renderer/cover.tsx`). A cover is a mesh: a wash from the theme's vivid
+colour down to its deep one, with three soft ellipses over it, light from
+above and weight at the foot.
+
+- **Where its colours come from**, in order: a theme the person chose (the
+  *Cover* button on a project's band); the project's own latest pictures,
+  read small and counted on the computer, a small vivid accent weighed above
+  a large expanse of white or black; or, with nothing vivid to draw from, a
+  theme picked by the name. The same inputs always draw the same cover.
+- **A framed picture** made the project's cover in the export studio fills
+  the cover instead.
+- **The pictures on it** are the latest three, laid like prints: fanned,
+  each with its own soft shadow, spreading a little when the pointer comes.
+- **Words on a cover always read at AA.** The cover is sampled exactly as
+  the browser composites it, and words are set in white or ink, whichever
+  needs less help; where neither reads at 4.5:1 (with a margin for the
+  grain), a veil of the cover's own deep colour, or of white, is laid only
+  where the words are. The unit tests sample every theme and hard palettes
+  to hold this.
+- **Where covers are.** The library's project and room cards; the band
+  across the top of a project's pages (full on its front page, slimmer over
+  the other views); an open room's head; a person's page; the export studio's
+  backdrops; and the public pages the service serves, where a room's cover
+  is the theme its address falls to, so the app's People and the web agree.
+- **A block's page** lights the picture with a halo of its own most vivid
+  colours, behind it on the stage.
+
+## Motion
+
+Purposeful, soft and quick to settle (`--spring-soft`), and always calmed
+by reduced motion, where nothing tilts, lifts, fans, shimmers or drifts.
+
+- A card leans toward the pointer a few degrees and lifts; the prints on
+  its cover fan out; light passes over the cover once.
+- The ghost blinks, bobs on an empty cover, peeks in on the first run.
+- Being caught up throws paper in every theme's colour, once.
+- Menus and popovers spring from where they were opened. Nothing loops for
+  attention, and nothing moves to bring anyone back.
+
+## Empty pages
+
+An empty page is a scene, never a lone sentence: a small cover in a theme,
+three panes of glass drifting on it, and the ghost (asleep where there is
+nothing yet, smiling where something can start). Then the title in the
+upright serif, one plain sentence, and what can be done. An empty project
+says *Inbox, ready when you are.* and offers its doors as cards, each with
+its own colour.
 
 ## How the interface is arranged
 
 The shape is borrowed from three places, studied on their own sites.
 
-- **Are.na** gives the model. A project is a channel: a breadcrumb for a
-  title, what's known about it in three ruled columns, then every capture
-  as a block in an even grid. Opening a block puts the thing on the left
-  and its facts, a Connect button and its connections on the right.
-  A column only rules off what it has: with nothing connected, or no
-  themes yet, it holds one plain sentence, never a list of dashes.
-- **Sublime** gives the chrome. No sidebar. Views are pills top left, search
-  top right, a dock bottom left (library, project, look back, Ghast), and one
-  round button bottom right to add. Under an open block is a soft sheet of
+- **Are.na** gives the model. A project is a channel: its cover band, what's
+  known about it in three columns of cards, then every capture as a block in
+  an even grid. Opening a block puts the thing on the left and its facts, a
+  Connect button and its connections on the right. A column only lists what
+  it has: with nothing connected, or no themes yet, it holds one plain
+  sentence, never a list of dashes.
+- **Sublime** gives the chrome. No sidebar. Views are a row of pills in a
+  soft rail top left (the one in use raised as a card), search top right, a
+  glass dock bottom left (library, project, look back, Ghast), and one round
+  green button bottom right to add. Under an open block is a soft sheet of
   what's related. An empty project offers what it could bring in.
 - **Raindrop** gives the menus. One view menu (grid, moodboard or list; sort;
   what to show) and a right-click menu on every block. Every menu is the
-  app's own popover, in Settings and in the selection's bar too: nothing
-  is a system menu.
+  app's own popover, glass over the page, in Settings and in the selection's
+  bar too: nothing is a system menu.
 - **A picture stands on the foot of its square.** In every grid a block's
   picture sits at the bottom left of its space and its caption starts
   right under it, at the left: title, then the why in the serif. Rows read
@@ -59,8 +166,6 @@ The shape is borrowed from three places, studied on their own sites.
   read downwards it slides away, and it is back on the way up, at either
   end, when the pointer comes for it or the keyboard is in it. Every page
   ends with room for it.
-
-The dark rail is gone; green is still the only colour.
 
 ## The house
 
@@ -105,7 +210,7 @@ their own proportions, and one floating bar for zoom.
 ## The ghost
 
 Drawn in code (`src/renderer/ghost.tsx`): one silhouette, one flat colour,
-two eyes. No arms, no props, no mouth. The eyes are the whole vocabulary.
+two eyes. On a cover it is white. No arms, no props, no mouth. The eyes are the whole vocabulary.
 The app's icon is the same mark, white on the rail's near-black, one flat
 fill with no glow (`scripts/icons.cjs` draws every size).
 
@@ -123,7 +228,8 @@ fill with no glow (`scripts/icons.cjs` draws every size).
    moves to one side and watches. It winks when the first block lands.
 2. **Keeping something.** It hops into the island and winks.
 3. **Asking.** It looks sideways at the question it just asked.
-4. **Finishing.** A pleased face, two sparkles, a dozen bits of paper. Once.
+4. **Finishing.** A pleased face, two sparkles, a dozen bits of paper in
+   the themes' colours. Once.
 5. **The wordmark.** Hover it and it tilts.
 
 Everything else is still. No streaks, no scores, no guilt. Ghast speaks in
@@ -140,7 +246,8 @@ thing on screen at a time, the person's own input set large, nothing that
 is only a claim.
 
 - **Words on the left, the project on the right.** The right-hand panel is
-  the channel taking shape: its name appears as it is typed, blocks land in
+  a card, the garden cover while the ghost arrives, then the channel taking
+  shape: its name appears as it is typed, blocks land in
   it, the why settles under its block. At the end the sequence lifts away
   and that project is what is underneath.
 - **Five moves.** Arrive. Name what is being worked on. Put something in it
@@ -383,11 +490,13 @@ menus: small exact controls in ruled groups, not a settings form.
 - **The preview has the room.** One raised surface, the framed picture in
   the middle at the largest size that fits. What is drawn there is what
   is exported, by the same code at a different size.
-- **Backdrops are quiet.** Six swatches (paper, linen, stone, sage, clay,
-  sky), each with a night version under *Tone*. Then the picture itself
-  out of focus, nothing at all (the PNG stays see-through), a colour of
-  one's own, or a picture of one's own, chosen or dropped on the preview.
-  No gradients are offered.
+- **Backdrops.** Six quiet swatches (paper, linen, stone, sage, clay,
+  sky), each with a night version under *Tone*. Then the covers: one in
+  the picture's own colours and one in each theme, drawn on the canvas by
+  the same arithmetic as everywhere else, with the caption in the cover's
+  own ink. Then the picture itself out of focus, nothing at all (the PNG
+  stays see-through), a colour of one's own, or a picture of one's own,
+  chosen or dropped on the preview.
 - **Three measures.** Padding, corners, shadow: a name, a hairline track
   with an ink thumb, and the number in mono. The arrows move them, the
   number can be typed, a double-click on the name puts it back.
@@ -637,7 +746,14 @@ the person: every word in italics is still theirs.
 
 ## References
 
-Patterns studied, not copied. No assets from these are used.
+Patterns studied, not copied. No assets, text or code from these are used.
+
+- Sublime: editorial warmth, the serif set large, pictures as objects,
+  collectible cards, generous space.
+- Luma: a cover for everything with its colour drawn from its pictures,
+  glossy layered cards, small delights, an event card worth sharing.
+- Gamma: mesh colour that feels premium, themes, a rich type pairing,
+  motion with a purpose.
 
 - Phantom (via Mobbin): the position, a ghost as the whole brand, restraint.
 - Ramp (via Mobbin): warm neutrals, near-black, hairline rules, figures set
@@ -653,6 +769,7 @@ Patterns studied, not copied. No assets from these are used.
   handle, a row of facts, tabs. Only that arrangement was taken. Its
   figures (followers, rank, returns) are exactly what this page leaves out.
 
-Green rather than Phantom's lavender or Ramp's yellow. A note on the name:
+Green rather than Phantom's lavender or Ramp's yellow: the garden is the
+signature, and every other colour belongs to someone's work. A note on the name:
 "Ghast" is also a creature in Minecraft. This ghost is its own drawing, but
 check the name before shipping commercially.
