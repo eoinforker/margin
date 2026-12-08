@@ -166,6 +166,10 @@ export interface Mention {
 export function mentions(text: string, mode: Mode = 'why'): Mention[] {
   const toks = tokenize(text);
   const out: Mention[] = [];
+  // Each clause's words, read once: a long why stays quick to read.
+  const clauses = new Map<number, string[]>();
+  for (const t of toks) { const l = clauses.get(t.clause); if (l) l.push(t.w); else clauses.set(t.clause, [t.w]); }
+  const had = new Set<string>();
   for (let i = 0; i < toks.length;) {
     const skip = NOT_IDEAS.find(p => p.every((w, k) => toks[i + k]?.w === w && toks[i + k].clause === toks[i].clause));
     if (skip) { i += skip.length; continue; }
@@ -188,10 +192,11 @@ export function mentions(text: string, mode: Mode = 'why'): Mention[] {
     // "X, not Y" and "X not Y": X is chosen.
     const contrast = (() => { const next = toks[i + n]; if (!next) return false; const gap = text.slice(last.end, next.at); return (next.w === 'not' || next.w === 'over' || (next.w === 'instead' && toks[i + n + 1]?.w === 'of') || (next.w === 'rather' && toks[i + n + 1]?.w === 'than')) && /^[\s,]*$/.test(gap) && toks[i + n + 1] !== undefined; })();
     // "between lightweight and heavy-handed", "from light to heavy": a range, not a judgement.
-    const clause = toks.filter(t => t.clause === first.clause).map(t => t.w);
+    const clause = clauses.get(first.clause) ?? [];
     const range = clause.includes('spectrum') || (clause.includes('between') && clause.includes('and')) || (clause.includes('from') && clause.includes('to'));
     // "chronological works but it's so flat": both, so neither.
-    const rest = toks.slice(i + n).filter(t => t.clause === last.clause).map(t => t.w), but = rest.indexOf('but');
+    const rest: string[] = []; for (let k = i + n; k < toks.length && toks[k].clause === last.clause; k++) rest.push(toks[k].w);
+    const but = rest.indexOf('but');
     const mixed = but >= 0 && but < 4 && rest.slice(but + 1, but + 5).some(w => BAD_AFTER.has(w) || NO_BEFORE.has(w));
     if (negated) j = -1;
     else if (range || mixed) j = 0;
@@ -207,7 +212,7 @@ export function mentions(text: string, mode: Mode = 'why'): Mention[] {
         if (mode === 'proposal') k = 1;
         else if (c.valenced && !range && !mixed) k = hit.good ? 1 : -1;
       }
-      if (k && !out.some(m => m.concept === c.id && m.said === text.slice(first.at, last.end) && m.at === first.at)) out.push({ concept: c.id, stance: (k * (hit.good ? 1 : -1)) as 1 | -1, said: text.slice(first.at, last.end), judged: j !== 0, at: first.at, ...(only ? { only: true } : {}) });
+      if (k && !had.has(`${c.id}@${first.at}`) && had.add(`${c.id}@${first.at}`)) out.push({ concept: c.id, stance: (k * (hit.good ? 1 : -1)) as 1 | -1, said: text.slice(first.at, last.end), judged: j !== 0, at: first.at, ...(only ? { only: true } : {}) });
     }
     i += n;
   }
