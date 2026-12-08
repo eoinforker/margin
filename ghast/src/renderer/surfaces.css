@@ -68,7 +68,7 @@
 
 /* Sharing: who can see it, in one sentence, with what that means in grey under it; the address as a ruled line. */
 .share-pop { gap: 8px; padding: 18px; }
-.share-who { display: flex; align-items: center; gap: 9px; font: 650 17px/1.2 var(--display); letter-spacing: -.015em; color: var(--ink); }
+.room .share-pop .share-who { display: flex; align-items: center; gap: 9px; font: 650 17px/1.2 var(--display); letter-spacing: -.015em; color: var(--ink); }
 .share-who svg { color: var(--ink2); flex: none; }
 .share-means { margin: -2px 0 6px 24px; font-size: 12.5px; line-height: 1.45; }
 .share-pop .pub-line { padding: 10px 0; background: none; border-radius: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); gap: 6px 14px; }
