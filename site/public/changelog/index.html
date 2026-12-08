@@ -44,15 +44,15 @@
 <div class="page-head room themed raisedroom">
   <span class="label"><i class="dot"></i>Changelog</span>
   <h1>What changed, <em>and when.</em></h1>
-  <p class="lede"><span>Ghast keeps a record of its own process too. Builds are on the <a href="https://github.com/eoinforker/margin/releases">releases page</a>.</span></p>
+  <p class="lede"><span>Ghast keeps a record of its own process too. Builds are published on the <a href="https://github.com/eoinforker/margin/releases">releases page</a>.</span></p>
 </div>
 <section class="page">
   <div class="log">
     <article>
-      <header><b>0.7.0</b><span class="label">December 2026<br>The first Ghast</span></header>
+      <header><b>0.7.0</b><span class="label">In preparation<br>The first Ghast</span></header>
       <div>
-        <h2>A new name, a new shape, and Windows</h2>
-        <p>The app that began as Margin, a Mac app, has been rebuilt to run on Mac and Windows, and renamed for the ghost that now lives in it. An archive made with Margin opens as it is.</p>
+        <h2>A new name, a new shape, and two more systems</h2>
+        <p>The app that began as Margin, a Mac app, has been rebuilt to run on Mac, Windows and Linux, and renamed for the ghost that now lives in it. An archive made with Margin opens as it is.</p>
         <h3>Arranged around blocks</h3>
         <ul>
           <li>A project is a channel: what is known about it in ruled columns, then every capture as a block in an even grid.</li>
@@ -70,14 +70,20 @@
         <ul>
           <li>A service for sharing: sign in, and a room can be made public at its own address.</li>
           <li>Follow people, and keep one of their blocks in a room of your own, marked with where it came from.</li>
-          <li>Public rooms are plain pages with no scripts.</li>
+          <li>Public rooms are plain pages with no scripts. Each block has a page of its own, and a room or a person can be followed by RSS.</li>
+          <li>A <code>ghast://</code> link opens a public room or a person straight in the app.</li>
         </ul>
         <h3>For agents</h3>
         <ul>
           <li>The MCP server gains <code>list_rooms</code> and <code>get_room</code>, so an agent can read your guidelines before it builds.</li>
         </ul>
+        <h3>Installing and staying current</h3>
+        <ul>
+          <li>Installers for Mac (Apple silicon and Intel), Windows and Linux (AppImage and .deb).</li>
+          <li>Ghast looks for a newer version now and then, fetches it in the background, and puts one row in its menu when it is ready. It never restarts without being asked, and Settings has a switch to stop it looking. A copy that cannot replace itself (an unsigned build, or the .deb) only says a newer one is out.</li>
+        </ul>
         <h3>Not carried over from Margin yet</h3>
-        <p>The export studio (backgrounds, trims, zooms, GIF), the Figma plugin bridge, coding-session hooks, the phone inbox, voice input, Ask, and the updater.</p>
+        <p>The export studio (backgrounds, trims, zooms, GIF), the Figma plugin bridge, coding-session hooks, the phone inbox and voice input.</p>
       </div>
     </article>
     <article>
@@ -111,6 +117,7 @@
         <li><a href="/#house">Rooms</a></li>
         <li><a href="/#agents">For agents</a></li>
         <li><a href="/#people">Public rooms</a></li>
+        <li><a href="https://ghast.eoinfr7.workers.dev/">Explore</a></li>
       </ul>
       <ul>
         <li><a href="/manifesto/">Manifesto</a></li>

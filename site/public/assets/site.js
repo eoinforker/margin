@@ -29,13 +29,15 @@
   each('.links a', function (a) { if (a.getAttribute('href') === location.pathname) a.setAttribute('aria-current', 'page'); });
 
   // The newest release: point each button at its own file. Until a release
-  // with Ghast's files exists, the buttons keep pointing at the releases page.
+  // with Ghast's files exists, the buttons keep pointing at the releases page
+  // and the page says that nothing has been released.
   // (The list is asked for, not "latest", which answers 404 while there is none.)
   var rel = $('[data-release]');
   if (rel && win.fetch) {
     var mine = function (x) { return /^Ghast[-_.]/i.test(x.name); };
     var point = function (r) {
-      if (!r) return;
+      // The list came back and no release in it carries Ghast: say so, rather than leave buttons that look like downloads.
+      if (!r) { each('[data-unreleased]', function (el) { el.hidden = false; }); return; }
       each('[data-asset]', function (a) {
         var want = new RegExp(a.getAttribute('data-asset'), 'i');
         var hit = r.assets.filter(function (x) { return mine(x) && want.test(x.name); })[0];

@@ -63,7 +63,9 @@ In a page: `{{ghost:mood:size}}` and `{{mark:size}}` draw the ghost inline
 its states and the mood class picks one). `{{art:name}}` is one of the drawn
 captures, `{{blk:name|Title|why}}` a whole block, `{{sprite}}` the symbols
 they refer to (put it once on a page that uses them). `{{version}}` is read
-from `ghast/package.json`; `{{repo}}` is set at the top of `build.mjs`.
+from `ghast/package.json`; `{{repo}}` and `{{service}}` (where public rooms
+live, for the footer's Explore link; `SERVICE_URL` overrides it) are set at
+the top of `build.mjs`.
 
 Screenshots in `public/shots/` are WebP copies of `ghast/docs/*.png`. When
 the app's look changes, re-export them (any tool; they were made with Pillow
@@ -91,7 +93,8 @@ address is relative (`/og.png`), which most link previews will not follow.
 The download page links to this repository's GitHub releases. Its script
 asks the GitHub API for the recent releases, takes the newest one that carries Ghast files, and points each button at the
 matching file, by the names electron-builder gives them
-(`Ghast-<version>-mac-arm64.dmg`, `-mac-x64.dmg`, `-win-x64.exe`; for Linux
-an `.AppImage`, `.deb` or `-linux-*.tar.gz`). Until a release carries those
-files, every button opens the releases page. If the artifact names change,
+(`Ghast-<version>-mac-arm64.dmg`, `-mac-x64.dmg`, `-win-x64.exe`,
+`-linux-x86_64.AppImage`, `-linux-amd64.deb`). Until a published release
+carries those files, every button opens the releases page and the page says
+that nothing has been released yet (drafts and pre-releases do not count). If the artifact names change,
 change the `data-asset` patterns in `src/pages/download.html`.

@@ -587,6 +587,9 @@ html:not(.js) .toy, html:not(.js) .switch, html:not(.js) .pub-state, html:not(.j
 @media (prefers-color-scheme: dark) { .get.on { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); } }
 @media (max-width: 900px) { .gets { grid-template-columns: 1fr; } .get { min-height: 0; } }
 .release { margin-top: 22px; min-height: 1em; }
+.unreleased { max-width: var(--wide); margin: 28px auto 0; padding: 14px 16px; border-radius: 12px; background: var(--mark); color: var(--mark-ink); font-size: 15.5px; text-wrap: pretty; }
+.unreleased a { text-decoration: underline; text-underline-offset: 3px; }
+[data-os="phone"] .unreleased { display: none; }
 .phone { display: none; max-width: var(--wide); margin: 28px auto 0; padding: 14px 16px; border-radius: 12px; background: var(--mark); color: var(--mark-ink); font-size: 15.5px; }
 [data-os="phone"] .phone { display: block; }
 

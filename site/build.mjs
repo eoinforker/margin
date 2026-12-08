@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, 'src'), out = join(here, 'public');
 const REPO = 'eoinforker/margin';
+// Where public rooms live (ghast/service). The footer's Explore link goes there; set SERVICE_URL when it gets a domain.
+const SERVICE = (process.env.SERVICE_URL || 'https://ghast.eoinfr7.workers.dev').replace(/\/$/, '');
 const SITE = (process.env.SITE_URL || '').replace(/\/$/, '');
 const version = JSON.parse(readFileSync(join(here, '..', 'ghast', 'package.json'), 'utf8')).version;
 
@@ -45,7 +47,7 @@ for (const file of readdirSync(join(src, 'pages')).filter((f) => f.endsWith('.ht
   const meta = Object.fromEntries(head.trim().split('\n').map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]));
   const path = meta.path || '/';
   const vars = {
-    repo: REPO, version, year: '2026',
+    repo: REPO, service: SERVICE, version, year: '2026',
     title: esc(meta.title), description: esc(meta.description), path,
     canonical: SITE && meta.robots !== 'noindex' ? `<link rel="canonical" href="${SITE}${path}">\n<meta property="og:url" content="${SITE}${path}">` : '',
     robots: meta.robots ? `<meta name="robots" content="${meta.robots}">` : '',

@@ -16,11 +16,12 @@ path: /privacy/
     <ul>
       <li>Your archive (captures, pictures, your reasons, projects, rooms, settings) is currently stored on your computer, as plain files you can copy or move.</li>
       <li>The app has no analytics, no crash reporting and no advertising, and it does not need an account.</li>
+      <li>A released copy of the app asks GitHub now and then whether a newer version exists, and downloads it from there. GitHub sees that request and the address it came from; nothing about you or your work is sent with it. Settings has a switch to stop it.</li>
       <li>If you connect a project to Figma, the app asks Figma for that file&rsquo;s named versions using the token you gave it. If you connect it to a git repository, it reads the log on your computer.</li>
     </ul>
 
     <h2>If you turn on AI</h2>
-    <p>This is off unless you add your own key from Anthropic or Google in Settings. With a key, Ghast sends the picture of a capture to that company to get a one-line description, which makes search better. Their terms apply to what is sent. Ghast never asks them to write your reasons. Remove the key and it stops.</p>
+    <p>This is off unless you add your own key from Anthropic or Google in Settings. With a key, Ghast sends the picture of a capture to that company to get a short description, which makes search better. When you ask a question of your archive, it also sends the question with the titles and reasons of your captures, so the model can suggest what to look for. Their terms apply to what is sent. Ghast never asks them to write your reasons. Remove the key and it stops.</p>
 
     <h2>If you sign in and make a room public</h2>
     <p>Signing in exists so that a room can have a public address. If you do, the Ghast service stores:</p>
@@ -29,8 +30,12 @@ path: /privacy/
       <li>A hash of each sign-in token, so you stay signed in.</li>
       <li>The rooms you made public: their titles, notes, blocks, your reasons for those blocks, and their pictures.</li>
       <li>Who you follow, and which public blocks you kept from someone else.</li>
+      <li>The address (handle and room name, nothing else) of a room you have made private again, so its old link can say it is gone rather than pretend it never existed.</li>
+      <li>Reports people send about a public room: the reason, what they wrote, when, and the sender&rsquo;s handle if they were signed in.</li>
     </ul>
-    <p>A public room can be read by anyone with its address. Rooms you have not made public, and everything else in your archive, are not uploaded. Make a room private and it is taken down. Delete your account and your rooms go with it.</p>
+    <p>To slow down abuse, the service counts requests such as sign-in attempts against a shortened hash of the address they come from, and writes one log line per request with that hash, the path and, if you are signed in, your handle. A hash of an address is not anonymous: it could be matched back to the address. <mark>[How long these counts and logs are kept.]</mark></p>
+    <p>If the service has email switched on, your address is passed to the company that delivers it, to confirm the address and to reset a password. Today it is switched off and no email is sent. <mark>[Name the email provider before switching it on.]</mark></p>
+    <p>A public room can be read by anyone with its address. Rooms you have not made public, and everything else in your archive, are not uploaded. Make a room private and it is taken down, though a copy a browser has already loaded can linger there, and a block someone else kept stays with them. Deleting an account removes its rooms and pictures from the service.</p>
     <p>The service runs on Cloudflare, which processes requests, including IP addresses, in order to deliver them. <mark>[Where the data is stored, how long server logs are kept, and any other processors.]</mark></p>
 
     <h2>This website</h2>
@@ -39,7 +44,7 @@ path: /privacy/
     <h2>Your choices</h2>
     <ul>
       <li>To see or move your data: open the archive folder. It is plain files.</li>
-      <li>To remove what is public: make the room private, or delete your account in the app.</li>
+      <li>To remove what is public: make the room private. The app has no button for deleting an account yet; until it does, ask at the address below and it will be done for you.</li>
       <li>To ask anything, or to exercise rights you have under laws such as GDPR or CCPA: <mark>[contact address]</mark>.</li>
     </ul>
 
