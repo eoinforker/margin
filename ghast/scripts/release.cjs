@@ -85,11 +85,13 @@ function plan(env, platform, tmp = os.tmpdir()) {
     if (release) out.updates = 'auto';
   }
 
-  if (out.updates) out.config.extraMetadata = { ghastUpdates: out.updates };
-
   // Where the app will look for newer builds: this repository's releases. Without one the build carries no update feed at all.
   const slug = /^([\w.-]+)\/([\w.-]+)$/.exec((env.GHAST_REPOSITORY || env.GITHUB_REPOSITORY || '').trim());
   out.config.publish = slug ? { provider: 'github', owner: slug[1], repo: slug[2], releaseType: 'draft' } : null;
+  // The package's website is the repository it was built from, worked out here so no address has to be written into package.json.
+  const meta = { ...(out.updates ? { ghastUpdates: out.updates } : {}), ...(slug ? { homepage: `https://github.com/${slug[1]}/${slug[2]}` } : {}) };
+  if (Object.keys(meta).length) out.config.extraMetadata = meta;
+  if (!slug && platform === 'linux') out.notices.push('The repository this was built from is not known, so the packages carry no website and a .deb cannot be made. Set GHAST_REPOSITORY to owner/name.');
   if (release && !slug) out.errors.push('A release has to know its repository: set GITHUB_REPOSITORY (GitHub Actions does) or GHAST_REPOSITORY to owner/name.');
   if (env.GHAST_REQUIRE_SIGNING === '1' && platform !== 'linux' && !(out.signed && (platform !== 'darwin' || out.notarized)))
     out.errors.push('GHAST_REQUIRE_SIGNING is set, and this build would not be fully signed.');

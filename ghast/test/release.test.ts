@@ -140,7 +140,20 @@ describe('how a build is signed', () => {
       expect(p.updates).toBeNull();
       expect(p.config.extraMetadata).toBeUndefined();
     }
-    expect(release.plan({ ...R, ...mac, ...key }, 'darwin').config.extraMetadata).toEqual({ ghastUpdates: 'auto' });
+    expect(release.plan({ ...R, ...mac, ...key }, 'darwin').config.extraMetadata.ghastUpdates).toBe('auto');
+  });
+
+  it('says who made the package without an address written down anywhere', () => {
+    // No placeholder and nobody's mailbox in package.json: the website is the repository the build came from.
+    const pkg = JSON.parse(read('package.json'));
+    expect(JSON.stringify(pkg)).not.toMatch(/example\.(com|org)|@[\w-]+\.\w+/);
+    expect(pkg.author).toEqual({ name: 'Ghast' });
+    expect(pkg.homepage).toBeUndefined();
+    expect(pkg.build.linux.maintainer).toBe('The Ghast contributors'); // a .deb will not build without one
+    expect(release.plan({ GHAST_REPOSITORY: 'someone/ghast' }, 'linux').config.extraMetadata).toEqual({ homepage: 'https://github.com/someone/ghast' });
+    const lost = release.plan({}, 'linux');
+    expect(lost.config.extraMetadata).toBeUndefined();
+    expect(lost.notices.join(' ')).toMatch(/GHAST_REPOSITORY/);
   });
 
   it('signs and notarizes a Mac build with an App Store Connect key', () => {
@@ -322,5 +335,17 @@ describe('what gets packaged', () => {
     expect(yml).toMatch(/gh release create[^\n]*--draft/);
     expect(yml).not.toMatch(/--latest(?!=false)/);
     expect(yml).not.toMatch(/--publish (always|onTag)/);
+  });
+
+  it('Margin’s old release workflow only runs by hand, and can never take "latest" from Ghast', () => {
+    const yml = fs.readFileSync(path.join(__dirname, '../../.github/workflows/release.yml'), 'utf8');
+    const on = /^on:\n((?:[ \t]+.*\n|\n)+)/m.exec(yml)![1];
+    // The only top-level trigger is workflow_dispatch: no push, no tags, no schedule, nothing called from elsewhere.
+    expect([...on.matchAll(/^  (\w+):/gm)].map(m => m[1])).toEqual(['workflow_dispatch']);
+    expect(yml).not.toMatch(/^\s+(push|schedule|pull_request|workflow_call|workflow_run|release):/m);
+    expect(yml).toMatch(/gh release create[^\n]*--latest=false/);
+    expect(yml).not.toMatch(/--latest(?!=false)/);
+    // Its tags are Margin's own, never the plain v* that releases Ghast.
+    expect(yml).toContain('[[ "$TAG" == margin-v* ]] || TAG="margin-${TAG}"');
   });
 });

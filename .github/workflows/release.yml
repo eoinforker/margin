@@ -1,29 +1,18 @@
-name: Release
+name: Release Margin (manual)
 
-# Builds Margin.dmg on a Mac and attaches it to a GitHub release.
-# Runs on every push to main that changes the app (a release numbered
-# <version in Info.plist>.<commit count>, so installed copies see it as newer
-# and update themselves), from the Actions tab (Run workflow), or for a tag
-# like margin-v0.6.0 (released as v0.6.0).
-# The link https://github.com/luis-soma/margin/releases/latest/download/Margin.dmg
-# always points at the newest one.
+# Builds Margin.dmg, the original Swift app, on a Mac and attaches it to a
+# GitHub release. Margin is kept as the reference and is no longer released
+# as a matter of course, so this runs only when someone starts it by hand
+# from the Actions tab (Run workflow). It never runs on a push or a tag, and
+# the release it makes is never marked as the latest: "latest" belongs to
+# Ghast (ghast-release.yml), which the website and the app's updates read.
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag (empty for <version>.<commit count>)
+        description: Release tag (empty for margin-v<version>.<commit count>)
         default: ""
-  push:
-    # Plain v* tags now release Ghast (ghast-release.yml). Margin keeps its own prefix.
-    tags: ["margin-v*"]
-    branches: [main]
-    paths:
-      - "Sources/**"
-      - "Resources/**"
-      - "Package.swift"
-      - "scripts/build-app.sh"
-      - "scripts/package-release.sh"
 
 permissions:
   contents: write
@@ -48,14 +37,16 @@ jobs:
         run: |
           if [[ -n "$INPUT_TAG" ]]; then
             TAG="$INPUT_TAG"
-          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            TAG="${GITHUB_REF_NAME#margin-}"
           else
             BASE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
-            TAG="v$BASE.$(git rev-list --count HEAD)"
+            TAG="margin-v$BASE.$(git rev-list --count HEAD)"
           fi
+          # Plain v* tags are Ghast's. A Margin release is always under its own prefix, so the two can never collide.
+          [[ "$TAG" == margin-v* ]] || TAG="margin-${TAG}"
+          VERSION="${TAG#margin-v}"; VERSION="${VERSION#margin-}"
           # The app says the same version as its release.
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${TAG#v}" Resources/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Resources/Info.plist
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Releasing $TAG"
       - name: Toolchain
@@ -79,10 +70,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION="${TAG#v}"
+          # Never the latest release: that name is Ghast's.
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "Margin $VERSION" --notes-file Resources/Release/NOTES.md --latest
+            gh release create "$TAG" --title "Margin $VERSION" --notes-file Resources/Release/NOTES.md --latest=false
           fi
           gh release upload "$TAG" dist/Margin.dmg --clobber
       - name: Keep the log

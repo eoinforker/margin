@@ -251,28 +251,35 @@ before release day. Its builds are attached to the run.
 - [ ] Open `ghast://person/<a real handle>` from a browser's address bar.
 - [ ] The notes read well to someone who does not build Ghast.
 
-## Placeholders to replace before the first public release
+## What the packages say about who made them
 
 In `ghast/package.json`:
 
-- `author.email` (`hello@example.com`) and `homepage` (`https://example.com`):
-  the .deb shows them as maintainer and website.
-- `build.copyright` (`Copyright © 2026 Ghast`): the legal owner's name.
+- There is no `homepage`. `scripts/release.cjs` gives each package the
+  address of the repository it was built from (`GITHUB_REPOSITORY`, or
+  the `origin` remote), and the .deb shows that as its website. To point
+  somewhere else, add `homepage` once the website has a domain.
+- `author` is `Ghast`, with no address, and `build.linux.maintainer` is
+  `The Ghast contributors`: the .deb needs a maintainer, and there is no
+  mailbox to name. Put a real contact address in `build.linux.maintainer`
+  (`Name <address>`) once one exists; a distribution's archive would ask
+  for it.
+- `build.copyright` (`Copyright © 2026 Ghast`): the legal owner's name, to
+  be set by whoever that is.
 - `build.appId` (`app.ghast.desktop`): fine as it is, but it can never
   change after the first release without breaking updates and, on a Mac,
   the permissions people have granted.
 
 ## Things to know
 
-- **Margin's releases live in the same repository.** The old workflow
-  (`.github/workflows/release.yml`) now only answers to tags named
-  `margin-v…`, so a `v…` tag releases Ghast alone. It still releases Margin
-  on pushes to `main` that touch the Swift sources and marks that release
-  "latest". If that happens after a Ghast release, publish order decides
-  what `releases/latest` points at: Ghast's updater and the website would
-  then see Margin and find nothing. Either retire that workflow or make it
-  pass `--latest=false`. The reverse is also true: once a Ghast release is
-  the latest, old copies of Margin stop finding `Margin.dmg` there.
+- **Margin's releases live in the same repository, and can't get in the
+  way.** The old workflow (`.github/workflows/release.yml`) runs only when
+  someone starts it by hand from the Actions tab: never on a push, never on
+  a tag. What it makes is tagged `margin-v…` and created with
+  `--latest=false`, so `releases/latest` always points at Ghast, which is
+  what Ghast's updater and the website read. The other side of that: old
+  copies of Margin look for `Margin.dmg` on the latest release and no
+  longer find one. Margin is kept as the reference, not as a product.
 - **Versions only go up.** The updater ignores anything not newer than what
   is installed, and a published release is never edited by the workflow.
 - **Prereleases** (`1.0.0-beta.1`) are drafted as prereleases and are not
