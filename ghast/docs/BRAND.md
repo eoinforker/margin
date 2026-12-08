@@ -949,3 +949,6 @@ Read `docs/POSITIONING.md` first: standards for one person (consistency, documen
 
 ## The owner's taste
 Read `docs/TASTE.md` before any design change. Its Picks section is decided: library tiles as a cover of the latest captures, the floating dock and tabs, flat captures with a hairline and no shadow, quiet motion (fades, edge darkens on hover, crossfade between views; no springs, lifts or slides on content). Where this guide says otherwise, TASTE.md wins.
+
+## Lines
+The owner dislikes visible lines: no underlined links, no rules between rows or sections, no hairline boxes. Separate with space and type. See TASTE.md; it wins over anything here that says hairlines.

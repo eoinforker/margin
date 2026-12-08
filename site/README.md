@@ -283,3 +283,6 @@ The third is on the page: the reasons (the habit) are its subject and the standa
 
 ## What Ghast is
 Read `ghast/docs/POSITIONING.md` first: the owner's framing (standards for one person: consistency, documented workflow, publishing, context for agents). The home page's features follow its four jobs, in order.
+
+## Lines (owner, December 2026)
+No underlined links and no rules between sections, rows or footer columns; separate with space and type, as Are.na does. See ghast/docs/TASTE.md.

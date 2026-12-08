@@ -19,6 +19,7 @@ If a screen is merely correct, it isn't done.
 - Maturity like Phantom, sophistication like Ramp, a little playfulness like Duolingo now and then.
 
 ## Hates
+- **Lines everywhere.** Underlined links, rules between every row, hairlines boxing sections, divider after divider. "Arena's lack of corny lines everywhere on details is great; I kinda hate the underlined or obvious line separation look."
 - Anything that looks AI-generated: mesh/aurora gradients, glow, glass as a house style, gradient text, tilt-to-pointer, confetti, eyebrow labels over every section, rows of three icon cards, purple-blue palettes, generic slogans. "Any hint of AI gen makes me feel icky."
 - Childish or cutesy; mascots everywhere; scary or eerie imagery.
 - Boards and mock-ups that look thin next to the real thing; anything that reads as unfinished (flat colour tiles, solid black slabs).
@@ -29,7 +30,10 @@ If a screen is merely correct, it isn't done.
 - The work is the loudest thing on screen; chrome is quiet, labelled and few.
 - Every list or grid shows real things at their real shapes.
 - Empty means "what to do next", in one line, never a blank tile.
-- One accent (malachite green), flat; greys for the quiet voice; hairlines over boxes.
+- One accent (malachite green), flat; greys for the quiet voice.
+- **Separate with space and type, not lines.** No rules between list rows, sections or footer columns; no boxes around groups. A line is allowed only where nothing else can do the job (for example the edge of a white picture on a white page), and then it is barely there.
+- **No underlined links.** Links are set apart by colour or weight; an underline may appear on hover only, if at all.
+- Captures: no outline at rest when the picture has its own edge; a white or text block gets the faintest edge so it doesn't dissolve. On hover the edge darkens (pick 5).
 - Every icon in navigation has a word under or beside it.
 
 ## Motion (draft)
