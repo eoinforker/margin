@@ -5,6 +5,7 @@ import { ProjectMeta, Settings, validProjectName } from '../../core/types';
 import { AppState, call } from '../api';
 import { useLayer, useLeave, useScrim } from '../dialog';
 import { frontSays } from '../../core/front';
+import { statusLine } from '../../core/syncstatus';
 import { Choose, Icon, I, Mark, Seg } from '../parts';
 
 export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
@@ -155,18 +156,23 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
             <Row label="Figma token" hint={`Only for pulling a file’s named versions into a project. A personal access token with file read access. ${kept}`}><input className="wide" aria-label="Figma token" type="password" value={figma} onChange={e => setFigma(e.target.value)} onBlur={() => (figma.trim() || undefined) !== s.figmaToken && save({ figmaToken: figma.trim() || undefined })} /></Row>
           </> })}
 
-          {Section({ id: 'account', note: 'An account is only for the rooms made public, and for following other people’s. Everything else stays on this computer.', children: state.account
+          {Section({ id: 'account', note: 'An account keeps a private copy of the archive, so it is there on every computer signed in to it, and it is where rooms are shared from. Only the account can read its copy. Nothing is public unless it is shared.', children: state.account
             ? <>
               <Row label={`@${state.account.handle}`} hint={`Signed in to ${host}.`}><button className="btn" onClick={onProfile}>Open your page</button></Row>
+              <Row label="Private copy" hint={s.sync === true
+                ? `${statusLine(state.sync) || 'On'}. The whole archive is kept in @${state.account.handle}’s account on ${host}, where only this account can read it, and comes to any computer signed in to it. A project can be left out from its own sheet.`
+                : `Off. Nothing of the archive is sent to ${host}. Turn it on to have the archive on every computer signed in to @${state.account.handle}.`}>
+                <Toggle label="Keep a private copy of the archive in the account" on={s.sync === true} set={v => { save({ sync: v }); toast(v ? 'A private copy is being kept in your account' : 'Stopped. What is already in the account stays there until the account is deleted'); }} />
+              </Row>
               <AccountRows key={state.account.handle} host={host ?? ''} handle={state.account.handle} toast={toast} />
             </>
-            : <Row label="Not signed in" hint="Nothing has left this computer."><button className="btn" onClick={onAccount}>Sign in or create an account</button></Row> })}
+            : <Row label="Not signed in" hint="Everything is on this computer, and nowhere else."><button className="btn" onClick={onAccount}>Sign in or create an account</button></Row> })}
 
           {Section({ id: 'about', children: <>
             <Row label={`Ghast ${state.version}`} hint={update ? update.text : state.platform === 'darwin' ? 'For macOS.' : state.platform === 'win32' ? 'For Windows.' : 'For Linux.'}>{update && <button className="btn" onClick={() => call(update.action === 'restart' ? 'updateRestart' : 'updateDownload')}>{update.button}</button>}</Row>
             {state.update && (state.update.mode !== 'off' || s.updates === false) && <Row label="Look for new versions" hint="Now and then Ghast asks GitHub whether a newer version exists. Nothing about you or your work is sent, and nothing restarts without asking."><Toggle label="Look for new versions" on={s.updates !== false} set={v => save({ updates: v })} /></Row>}
           </> })}
-          <p className="set-foot"><Mark size={12} /> The archive never leaves this computer unless it is handed off or a room is made public.</p>
+          <p className="set-foot"><Mark size={12} /> The archive lives on this computer and, with an account, privately in that account. Nothing is public unless it is shared.</p>
         </div>
       </div>
     </div>
@@ -187,6 +193,19 @@ export function ProjectSheet({ project, state, onClose, toast, count, onRename, 
     if (state.projects.some(p => p.name === n)) { toast(`There is already a project called ${n}`); return setName(project.name); }
     if (!validProjectName(n)) { toast(`A project can’t be called “${n}”`); return setName(project.name); }
     onRename(n);
+  };
+  const signed = !!state.account && state.settings.sync === true;
+  // Private, by a link nobody could guess, or public. Going from private asks first, in words that say exactly what is sent.
+  const share = async (how: 'private' | 'link' | 'public') => {
+    if (how !== 'private' && !state.account) return toast('Sign in first: a shared page lives on the service.');
+    if (how === 'private') { if (!project.pub) return; setBusy('share'); const r = await call('unshareProject', project.name); setBusy(''); return toast(r?.error ?? `${project.name} is private again`); }
+    if (!project.pub && !confirm(how === 'link'
+      ? `Share “${project.name}” by link?\n\nIts ${count} block${count === 1 ? '' : 's'}, with their titles and your whys, go on one page that only people with the link can open. It is in no list. Nothing else is shared.`
+      : `Make “${project.name}” public?\n\nIts ${count} block${count === 1 ? '' : 's'}, with their titles and your whys, go on one page anyone can find. Nothing else is made public.`)) return;
+    setBusy('share'); const r = await call('shareProject', project.name, how); setBusy('');
+    if (r?.error) return toast(r.error);
+    if (how === 'link') call('copy', r.url);
+    toast(r.dropped ? `Shared, with its newest ${r.count} blocks. A shared page holds no more.` : how === 'link' ? 'Shared by link. The link is copied' : 'This project is public');
   };
   const report = (r: any, what: string) => { setBusy(''); if (!r) return; toast(r.error ? r.error : r.added ? `${r.added} ${what} brought in` : 'Nothing new'); };
 
@@ -212,11 +231,28 @@ export function ProjectSheet({ project, state, onClose, toast, count, onRename, 
       </Row>
       <Row label="Bring files in" hint="Pictures, recordings, notes and HTML files come in as themselves, dated when they were made. Or drop them on the window."><button className="btn" onClick={async () => { const n = await call('pickFiles', project.name); if (n) toast(`${n} brought in`); }}>Choose files…</button></Row>
 
+      <h3>Where it lives</h3>
+      <p className="set-note">{signed ? 'On this computer and, privately, in the account, like everything else. Nobody else sees it unless it is shared.' : 'On this computer. With an account it would also be kept there, privately.'}</p>
+      <Row label="Keep on this computer only" hint={project.localOnly ? 'On. Nothing of this project is sent. It is not in the account, or on any other computer.' : signed ? 'Off. This project is kept in the account privately, and is on every computer signed in to it.' : 'Off. Turn it on now, and this project will never be sent when there is an account.'}>
+        <Toggle label="Keep on this computer only" on={!!project.localOnly} set={async v => {
+          if (v && signed && !confirm(`Keep “${project.name}” on this computer only?\n\nIts copy is removed from the account, and from any other computer signed in to it.${project.pub ? ' The page it is shared on is taken down.' : ''} It stays here.`)) return;
+          const r = await call('keepLocal', project.name, v);
+          toast(r?.error ?? (v ? `${project.name} is kept on this computer only` : signed ? `${project.name} is kept in the account again` : `${project.name} will travel with an account`));
+        }} />
+      </Row>
+      {!project.localOnly && <Row label="Share" hint={project.pub ? <>{project.pub.how === 'link' ? 'Anyone with the link can read it. It is in no list.' : 'Public: anyone can find and read it.'}<br /><span className="path">{project.pub.url.replace(/^https?:\/\//, '')}</span></> : 'Private. Shared, the whole project becomes one page that can be read and not changed: by link, or publicly.'}>
+        {project.pub && <button className="btn quiet" onClick={() => { call('copy', project.pub!.url); toast('Link copied'); }}>Copy link</button>}
+        {project.pub && <button className="btn quiet" disabled={!!busy} onClick={() => share(project.pub!.how === 'link' ? 'link' : 'public')}>Update</button>}
+        <Choose up label="Who can see this project" value={project.pub ? (project.pub.how === 'link' ? 'link' : 'public') : 'private'} options={[['private', 'Private'], ['link', 'Anyone with the link'], ['public', 'Public']] as const} set={share} />
+      </Row>}
+
       <h3>Danger</h3>
       <Row label="Delete this project" hint={`${count} moments and their files. This can’t be undone.`}><button className="btn danger" onClick={() => { if (confirm(`Delete “${project.name}” and its ${count} moments? This can’t be undone.`)) { call('removeProject', project.name).then(onDeleted); } }}>Delete project</button></Row>
     </Sheet>
   );
 }
+
+const bytes = (n: number) => n >= 1024 ** 3 ? `${+(n / 1024 ** 3).toFixed(1)} GB` : n >= 1024 ** 2 ? `${Math.round(n / 1024 ** 2)} MB` : n > 0 ? `${Math.max(1, Math.round(n / 1024))} KB` : 'Nothing yet';
 
 /** What the archive holds, with the examples that came with Ghast said apart from the person's own work. */
 function inIt(state: AppState): string {
@@ -262,7 +298,7 @@ export function ReportSheet({ handle, slug, title, block, onClose, toast }: { ha
  * signing out, and deleting it. What a service can't do (one with no way to send email) is said, not offered.
  */
 function AccountRows({ host, handle, toast }: { host: string; handle: string; toast: (t: string) => void }) {
-  const [mine, setMine] = useState<{ email: string; emailVerified: boolean } | null>(null);
+  const [mine, setMine] = useState<{ email: string; emailVerified: boolean; usage?: { archiveBytes?: number }; limits?: { archiveBytes?: number } } | null>(null);
   const [mail, setMail] = useState<boolean | null>(null);
   const [sheet, setSheet] = useState<'password' | 'delete' | null>(null);
   const [sent, setSent] = useState(false);
@@ -280,12 +316,13 @@ function AccountRows({ host, handle, toast }: { host: string; handle: string; to
     {mine && <Row label="Email" hint={`${mine.email}. ${mine.emailVerified ? 'Confirmed.' : mail === false ? `${host} doesn’t send email, so addresses aren’t confirmed there.` : sent ? 'Not confirmed yet. Open the link in the email.' : 'Not confirmed yet.'}`}>
       {!mine.emailVerified && mail && <button className="btn" disabled={sent} onClick={again}>{sent ? 'Sent' : 'Send the link again'}</button>}
     </Row>}
+    {mine?.limits?.archiveBytes ? <Row label="In the account" hint={`${bytes(mine.usage?.archiveBytes ?? 0)} of the private copy, of ${bytes(mine.limits.archiveBytes)} an account may hold. The limit is only there to stop misuse.`} /> : null}
     <Row label="Password" hint="Changing it signs out every other computer."><button className="btn" onClick={() => setSheet('password')}>Change…</button></Row>
-    <Row label="Sign out" hint="Public rooms stay public. Nothing on this computer changes.">
+    <Row label="Sign out" hint="What is shared stays shared, and the private copy stays in the account. Nothing on this computer changes; it stops sending and receiving.">
       <button className="btn quiet" onClick={async () => { const r = await call('signOutEverywhere'); toast(r?.error ?? 'Signed out everywhere'); }}>Everywhere</button>
       <button className="btn" onClick={async () => { await call('signOut'); toast('Signed out'); }}>Sign out</button>
     </Row>
-    <Row label="Delete account" hint={`Takes @${handle}, its public rooms and their pictures off ${host}. Nothing on this computer is deleted.`}><button className="btn danger" onClick={() => setSheet('delete')}>Delete…</button></Row>
+    <Row label="Delete account" hint={`Takes @${handle}, the private copy of the archive and everything shared off ${host}. Nothing on this computer is deleted.`}><button className="btn danger" onClick={() => setSheet('delete')}>Delete…</button></Row>
     {/* Drawn at the top of the page, not inside the row that opened them, so they look like every other sheet. */}
     {sheet === 'password' && createPortal(<PasswordSheet onClose={() => setSheet(null)} toast={toast} />, document.body)}
     {sheet === 'delete' && createPortal(<DeleteAccountSheet handle={handle} host={host} onClose={() => setSheet(null)} toast={toast} />, document.body)}
@@ -329,7 +366,7 @@ function DeleteAccountSheet({ handle, host, onClose, toast }: { handle: string; 
   };
   return (
     <Sheet title="Delete account" onClose={onClose}>
-      <p className="set-note">This takes @{handle} off {host}: the page, every public room and the pictures in them, and who follows whom. It can’t be undone. Your archive, your rooms and everything in them stay on this computer; the rooms just stop being public.</p>
+      <p className="set-note">This takes @{handle} off {host}: the private copy of the archive, the page, everything shared and the pictures in it, and who follows whom. It can’t be undone. Your archive, your rooms and everything in them stay on this computer; they just stop being shared, and stop travelling.</p>
       <form className="acct" onSubmit={e => { e.preventDefault(); if (ready && !busy) go(); }}>
         <label>Type your handle to go ahead<input className="wide" data-autofocus="" value={typed} placeholder={handle} spellCheck={false} autoCapitalize="off" onChange={e => setTyped(e.target.value)} /></label>
         {error && <p className="acct-error" role="alert">{error}</p>}
@@ -393,7 +430,7 @@ export function AccountSheet({ state, onClose, toast }: { state: AppState; onClo
   return (
     <Sheet title="Ghast account" onClose={onClose}>
       <Seg wide label="Sign in or create an account" value={mode} options={[['in', 'Sign in'], ['new', 'Create an account']] as const} set={setMode} />
-      <p className="set-note">An account is only for the rooms you choose to make public, and for following other people’s. Everything else stays on this computer.</p>
+      <p className="set-note">Signing in keeps a private copy of the archive in the account, so it is there on any computer signed in to it. Only the account can read it. Nothing is public unless it is shared.</p>
       <form className="acct" onSubmit={e => { e.preventDefault(); if (ready && !busy) go(); }}>
         {mode === 'new' && <label>Name<input className="wide" data-autofocus="" value={name} placeholder="How you want to appear" onChange={e => setName(e.target.value)} /></label>}
         <label>{mode === 'new' ? 'Handle' : 'Handle or email'}<input className="wide" data-autofocus={mode === 'new' ? undefined : ''} value={handle} placeholder={mode === 'new' ? 'letters, numbers, dashes' : ''} onChange={e => setHandle(e.target.value)} spellCheck={false} autoCapitalize="off" /></label>

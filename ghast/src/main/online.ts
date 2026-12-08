@@ -1,6 +1,7 @@
 // The app's side of the Ghast service. Nothing here runs until someone
-// signs in, and nothing is sent until they make a room public: then that
-// room's blocks, and only those, are uploaded.
+// signs in. Signing in keeps a private copy of the archive in their account
+// (src/main/sync.ts does that, through `own` and `ownBytes` here); a room
+// or project is only ever seen by anyone else when they share it.
 
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
@@ -8,7 +9,7 @@ import * as path from 'node:path';
 import { net } from 'electron';
 import { ROOMS_KEY, Room, roomEntries } from '../core/rooms';
 import { Archive } from '../core/store';
-import { Entry, KIND_LABEL, displayTitle, newEntry } from '../core/types';
+import { Entry, KIND_LABEL, Shared, byTime, displayTitle, newEntry } from '../core/types';
 import { opened, sealed } from './vault';
 
 export interface Account { url: string; handle: string; name: string }
@@ -75,6 +76,26 @@ export class Online {
     return data;
   }
   private base(): string { const a = this.account; if (!a) throw new Error('Sign in first.'); return a.url; }
+
+  /** The account's private archive: a request only this session can make, to addresses that answer nobody else. */
+  own<T = any>(method: string, pathname: string, body?: unknown, raw?: { bytes: Buffer; type: string }): Promise<T> {
+    if (!/^\/api\/sync(\/|\?|$)/.test(pathname)) throw new Error('Ghast doesn’t send that.');
+    return this.req<T>(this.base(), method, pathname, body, raw);
+  }
+  /** One part of a file from the private archive, as bytes, and no more of them than a part may be. */
+  async ownBytes(pathname: string, most: number): Promise<Buffer> {
+    if (!/^\/api\/sync\/blobs\/[a-f0-9]{64}\/\d{1,3}$/.test(pathname)) throw new Error('Ghast doesn’t read that.');
+    const token = this.token(), base = this.base();
+    let res: Response;
+    try { res = await net.fetch(base + pathname, { headers: token ? { authorization: `Bearer ${token}` } : {} }); }
+    catch { throw trouble('Ghast couldn’t reach the service. Check the address and your connection.', 'unreachable'); }
+    if (res.status === 401 && token) { this.forget(); throw trouble('You’ve been signed out. Sign in again.', 'signed-out'); }
+    if (!res.ok) throw trouble(`The service answered ${res.status}.`, res.status === 404 || res.status === 410 ? 'missing' : res.status >= 500 ? 'unreachable' : 'refused');
+    if (Number(res.headers.get('content-length')) > most) throw trouble('That is more than a part of a file.', 'refused');
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (bytes.length > most) throw trouble('That is more than a part of a file.', 'refused');
+    return bytes;
+  }
   private forget() { const s = this.archive.settings.service; this.archive.saveSettings({ service: s ? { url: s.url, handle: '', token: '' } : undefined }); this.changed(); }
 
   async signUp(url: string, handle: string, email: string, password: string, name: string): Promise<Account> {
@@ -89,8 +110,9 @@ export class Online {
     const r = await this.req(base, 'POST', '/api/login', { id, password });
     return this.keepSession(base, r);
   }
-  private keepSession(url: string, r: { token: string; handle: string; name: string; mail?: string; emailVerified?: boolean }): Account & { mail?: string } {
-    this.archive.saveSettings({ service: { url, handle: r.handle, name: r.name, token: this.seal(r.token) } });
+  private keepSession(url: string, r: { token: string; handle: string; name: string; mail?: string; emailVerified?: boolean }, fresh = true): Account & { mail?: string } {
+    // Signing in is what turns the private copy on: the sheet says so before the button is pressed. It can be turned off in Settings.
+    this.archive.saveSettings({ service: { url, handle: r.handle, name: r.name, token: this.seal(r.token) }, ...(fresh ? { sync: true } : {}) });
     this.changed();
     // "sent" after signing up: a link to confirm the address is on its way, and the window says so.
     return { ...this.account!, mail: typeof r.mail === 'string' ? r.mail : undefined };
@@ -120,13 +142,16 @@ export class Online {
   /** A new password. The service ends every other session and hands back a new one for this computer. */
   async changePassword(current: string, password: string): Promise<Account> {
     const base = this.base();
-    return this.keepSession(base, await this.req(base, 'POST', '/api/me/password', { current, password }));
+    return this.keepSession(base, await this.req(base, 'POST', '/api/me/password', { current, password }), false);
   }
   /** Deletes the account and everything public under it. What is on this computer stays; its rooms just stop being public. */
   async deleteAccount(): Promise<void> {
     await this.req(this.base(), 'DELETE', '/api/me');
     this.archive.themes[ROOMS_KEY] = { groups: this.rooms().map(r => r.pub ? { ...r, pub: undefined } : r), touched: true };
     this.archive.saveThemes();
+    let shared = false;
+    for (const p of this.archive.projects) if (p.pub) { delete p.pub; shared = true; }
+    if (shared) this.archive.saveProjects();
     this.forget();
   }
   /** Tells whoever runs the service about a public room. Signing in isn't needed. */
@@ -142,14 +167,46 @@ export class Online {
     this.archive.saveThemes(); this.changed();
   }
 
-  /** Makes a room public, or brings its public copy up to date. Uploads only pictures the service doesn't have. */
-  async publish(roomID: string): Promise<{ url: string; count: number; skipped: number; dropped: number }> {
-    const base = this.base(), room = this.rooms().find(r => r.id === roomID);
+  /**
+   * Shares a room: publicly, or by a link nobody could guess (`how`), or brings the shared copy up to date as it
+   * already is. Uploads only pictures the service doesn't have.
+   */
+  async publish(roomID: string, how?: 'public' | 'link') {
+    const room = this.rooms().find(r => r.id === roomID);
     if (!room) throw new Error('That room is gone.');
-    const entries = roomEntries(room, this.archive.entries);
+    // A block of a project kept on this computer only stays here, whatever room it sits in.
+    const here = new Set(this.archive.projects.filter(p => p.localOnly).map(p => p.name)), all = roomEntries(room, this.archive.entries), list = all.filter(e => !here.has(e.project));
+    const r = await this.send(room.title, room.note ?? '', list, room.pub?.slug ?? slug(room.title), how ?? (room.pub?.how === 'link' ? 'link' : 'public'), 'room');
+    this.saveRoom(roomID, { pub: r.pub });
+    return { ...r, kept: all.length - list.length };
+  }
+  async unpublish(roomID: string) {
+    const room = this.rooms().find(r => r.id === roomID);
+    // A page that is already gone is as private as it gets: carry on and forget the address.
+    if (room?.pub) await this.req(this.base(), 'DELETE', `/api/rooms/${room.pub.slug}`).catch(e => { if (e?.code !== 'missing') throw e; });
+    this.saveRoom(roomID, { pub: undefined });
+  }
+  /** Shares a whole project as one read-only page, by link or publicly: its blocks, newest first, the examples left out. */
+  async shareProject(name: string, how?: 'public' | 'link') {
+    const p = this.archive.projects.find(x => x.name === name);
+    if (!p) throw new Error('That project is gone.');
+    if (p.localOnly) throw trouble('This project is kept on this computer only. Turn that off to share it.', 'refused');
+    const entries = this.archive.entries.filter(e => e.project === name && !e.example).sort(byTime).reverse();
+    const r = await this.send(name, p.about ?? '', entries, p.pub?.slug ?? `p-${slug(name)}`.slice(0, 60), how ?? (p.pub?.how === 'link' ? 'link' : 'public'), 'project');
+    this.archive.updateProject(name, { pub: r.pub }); this.changed();
+    return r;
+  }
+  async unshareProject(name: string) {
+    const p = this.archive.projects.find(x => x.name === name);
+    if (p?.pub) await this.req(this.base(), 'DELETE', `/api/rooms/${p.pub.slug}`).catch(e => { if (e?.code !== 'missing') throw e; });
+    if (p) { this.archive.updateProject(name, { pub: undefined }); this.changed(); }
+  }
+
+  private async send(title: string, note: string, entries: Entry[], address: string, how: 'public' | 'link', what: 'room' | 'project') {
+    const base = this.base();
     const files = new Map<string, { hash: string; bytes: Buffer; type: string }>();
     let skipped = 0;
-    for (const e of entries) {
+    for (const e of entries.slice(0, 500)) {
       if (!e.imageFile) continue;
       const file = this.archive.mediaPath(e.imageFile), type = TYPES[path.extname(e.imageFile).slice(1).toLowerCase()];
       if (!file || !type) { skipped++; continue; }
@@ -159,7 +216,7 @@ export class Online {
     }
     const hashes = [...new Set([...files.values()].map(f => f.hash))];
     const { missing } = hashes.length ? await this.req<{ missing: string[] }>(base, 'POST', '/api/files/missing', { hashes }) : { missing: [] as string[] };
-    // A file named .png that isn't a picture inside is refused by the service. That is one block without its picture, not a room that can't be public.
+    // A file named .png that isn't a picture inside is refused by the service. That is one block without its picture, not a room that can't be shared.
     const refused = new Set<string>();
     for (const h of missing) {
       const f = [...files.values()].find(f => f.hash === h)!;
@@ -170,17 +227,15 @@ export class Online {
       id: e.id, title: displayTitle(e), why: e.via ? '' : e.rationale, kind: KIND_LABEL[e.kind], body: e.kind === 'text' || e.kind === 'note' || e.kind === 'decision' ? e.body : '',
       link: e.via ? '' : e.link, project: e.via ? '' : e.project, madeAt: e.createdAt, file: files.get(e.id)?.hash ?? '', w: e.width, h: e.height, via: e.via,
     }));
-    const address = room.pub?.slug ?? slug(room.title);
-    const r = await this.req<{ path: string; count: number; dropped?: number }>(base, 'PUT', `/api/rooms/${address}`, { title: room.title, note: room.note ?? '', blocks });
+    const r = await this.req<{ path: string; count: number; dropped?: number; visibility?: string }>(base, 'PUT', `/api/rooms/${address}`, { title, note, blocks, visibility: how, what });
+    // A service from before links existed answers as if it were public, because there it is. Better to say so than to hand over a link that isn't one.
+    if (how === 'link' && r.visibility !== 'link') {
+      await this.req(base, 'DELETE', `/api/rooms/${address}`).catch(() => {});
+      throw trouble('This service can’t share by link yet, so nothing was shared.', 'refused');
+    }
     const url = base + r.path;
-    this.saveRoom(roomID, { pub: { slug: address, url, at: new Date().toISOString() } });
-    return { url, count: r.count, skipped, dropped: Number(r.dropped) || 0 };
-  }
-  async unpublish(roomID: string) {
-    const room = this.rooms().find(r => r.id === roomID);
-    // A page that is already gone is as private as it gets: carry on and forget the address.
-    if (room?.pub) await this.req(this.base(), 'DELETE', `/api/rooms/${room.pub.slug}`).catch(e => { if (e?.code !== 'missing') throw e; });
-    this.saveRoom(roomID, { pub: undefined });
+    const pub: Shared = { slug: address, url, at: new Date().toISOString(), ...(how === 'link' ? { how: 'link' as const } : {}) };
+    return { url, count: r.count, skipped, dropped: Number(r.dropped) || 0, how, pub };
   }
 
   /** Reads from the service: explore, a profile, a room, who you follow. */

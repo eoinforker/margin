@@ -161,20 +161,27 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
   if (room) {
     const list = roomEntries(room, entries);
     const patch = (p: Partial<Room>) => save(rooms.map(r => r.id === room.id ? { ...r, ...p } : r));
-    const publish = async () => {
+    const linked = room.pub?.how === 'link';
+    // Public, or by a link nobody could guess. Either is asked about once, in words that say exactly what goes and who can see it.
+    const publish = async (how: 'public' | 'link' = linked ? 'link' : 'public') => {
       if (!account) return onAccount();
-      if (!room.pub && !confirm(`Make “${room.title}” public?\n\nIts ${list.length} block${list.length === 1 ? '' : 's'}, with their titles and your whys, will be uploaded and visible to anyone with the link. Nothing else in Ghast is sent.`)) return;
-      setBusy(true); const r = await call('publishOnline', room.id); setBusy(false);
-      // What didn't go is said: a picture too large or not a picture, and anything past the most blocks a public room holds.
-      toast(r?.error ?? (r.dropped ? `Public, with its first ${r.count} blocks. A public room holds no more; ${r.dropped} were left out.` : r.skipped ? `Public. ${r.skipped} picture${r.skipped === 1 ? '' : 's'} couldn’t be sent.` : room.pub ? 'Public room updated' : 'This room is public'));
+      const was = room.pub ? (linked ? 'link' : 'public') : null, n = `${list.length} block${list.length === 1 ? '' : 's'}`;
+      if (was !== how && !confirm(how === 'link'
+        ? `Share “${room.title}” by link?\n\nIts ${n}, with their titles and your whys, go on a page that only people with the link can open. It is in no list.${was ? ' Its public address stops working.' : ' Nothing else is shared.'}`
+        : `Make “${room.title}” public?\n\nIts ${n}, with their titles and your whys, go on a page anyone can find.${was ? ' The link that was shared stops working.' : ' Nothing else is made public.'}`)) return;
+      setBusy(true); const r = await call('publishOnline', room.id, how); setBusy(false);
+      if (!r?.error && how === 'link' && was !== 'link') call('copy', r.url);
+      const word = how === 'link' ? 'Shared by link' : 'Public';
+      // What didn't go is said: a picture too large or not a picture, and anything past the most blocks a shared room holds.
+      toast(r?.error ?? (r.kept ? `${word}, without ${r.kept} block${r.kept === 1 ? '' : 's'} of a project kept on this computer only.` : r.dropped ? `${word}, with its first ${r.count} blocks. A shared room holds no more; ${r.dropped} were left out.` : r.skipped ? `${word}. ${r.skipped} picture${r.skipped === 1 ? '' : 's'} couldn’t be sent.` : was === how ? (how === 'link' ? 'Shared page updated' : 'Public room updated') : how === 'link' ? 'Shared by link. The link is copied' : 'This room is public'));
     };
     // Closing a public room takes its page down with it: otherwise the page would stay up with nothing here left to take it down from.
     const close = async () => {
-      if (!confirm(room.pub ? `Close the room “${room.title}”?\n\nIt is public. Its page is taken down with it; the blocks stay where they are.` : `Close the room “${room.title}”? Its blocks stay where they are.`)) return;
+      if (!confirm(room.pub ? `Close the room “${room.title}”?\n\nIt is ${linked ? 'shared by link' : 'public'}. Its page is taken down with it; the blocks stay where they are.` : `Close the room “${room.title}”? Its blocks stay where they are.`)) return;
       if (room.pub) {
         if (!account) { toast('Sign in first, so the public page can be taken down with the room.'); return onAccount(); }
         setBusy(true); const r = await call('unpublish', room.id); setBusy(false);
-        if (r?.error) { toast(`${r.error} The room is still here, and still public.`); return; }
+        if (r?.error) { toast(`${r.error} The room is still here, and still ${linked ? 'shared' : 'public'}.`); return; }
       }
       save(rooms.filter(r => r.id !== room.id)); setOpen(null);
     };
@@ -193,15 +200,17 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
           <div className="row">
             <button className="btn primary" disabled={!list.length} onClick={async () => { await call('roomContext', room.id, true); toast(`${list.length} copied as ${kindWord(kind)}`); }}><Icon d={I.agent} size={14} />Copy as context</button>
             <button className="btn" disabled={!list.length} onClick={() => setShowing(true)}>See what’s sent</button>
-            <button className="btn" disabled={!list.length || busy} onClick={publish}>{busy ? 'Sending…' : room.pub ? 'Update public room' : 'Make public'}</button>
+            <button className="btn" disabled={!list.length || busy} onClick={() => publish()}>{busy ? 'Sending…' : room.pub ? (linked ? 'Update shared page' : 'Update public room') : 'Make public'}</button>
+            {!room.pub && <button className="btn" disabled={!list.length || busy} onClick={() => publish('link')}>Share by link</button>}
             <button className="btn quiet" disabled={!list.length} onClick={async () => { const r = await call('publish', room.title, room.note ?? '', room.ids); if (r) toast('Saved as a page in your documents'); }}>Save as a page</button>
             <span className="quiet small">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</span>
             <button className="btn quiet danger" disabled={busy} onClick={close}>Close room</button>
           </div>
-          {room.pub && <div className="pub-line"><i className="live" /><span>Public at <b>{room.pub.url.replace(/^https?:\/\//, '')}</b></span>
+          {room.pub && <div className="pub-line"><i className="live" /><span>{linked ? 'Anyone with the link, and nobody else:' : 'Public at'} <b>{room.pub.url.replace(/^https?:\/\//, '')}</b></span>
             <button className="link" onClick={() => { call('copy', room.pub!.url); toast('Link copied'); }}>Copy link</button>
             <button className="link" onClick={() => call('openExternal', room.pub!.url)}>Open</button>
-            <button className="link" onClick={async () => { if (confirm('Take this room down? The public page stops working; the room stays here.')) { const r = await call('unpublish', room.id); toast(r?.error ?? 'Room is private again'); } }}>Make private</button></div>}
+            <button className="link" disabled={busy} onClick={() => publish(linked ? 'public' : 'link')}>{linked ? 'Make public' : 'Link only'}</button>
+            <button className="link" onClick={async () => { if (confirm(`Take this room down? The ${linked ? 'shared' : 'public'} page stops working; the room stays here.`)) { const r = await call('unpublish', room.id); toast(r?.error ?? 'Room is private again'); } }}>Make private</button></div>}
         </header>
         {list.length ? <BlockList list={list} view={opts} onOpen={onOpen} onMenu={onMenu} />
           : <Empty title="An empty room" mood="curious"><p className="quiet">Drag blocks onto the project button in the dock and let go on this room, or open a block, choose Connect, and tick it. A block can sit in as many rooms as you like.</p></Empty>}

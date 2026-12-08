@@ -18,6 +18,7 @@ import { Island } from './island';
 import { FrontTracker, startDoubleTap, stopDoubleTap } from './platform';
 import { FrontWhy } from '../core/front';
 import { Sources } from './sources';
+import { Sync } from './sync';
 import { Updates } from './update';
 import { aiOf, keeping, sealStored, sealed } from './vault';
 import { linkInArgs, linkRoute, parseLink, updateRow } from '../core/update';
@@ -53,12 +54,14 @@ let capture: Capture;
 let island: Island;
 let sources: Sources;
 let online: Online;
+let sync: Sync;
 let updates: Updates | undefined;
 // What went wrong, in words, and for the service also in kind (unreachable, signed-out, missing), so the window can say the right thing.
 const fault = (e: unknown) => ({ error: e instanceof Error ? e.message : 'Something went wrong.', ...(typeof (e as any)?.code === 'string' ? { code: (e as any).code as string } : {}) });
 let front: FrontTracker;
 let doubleTapOn = false;
 let quitting = false;
+let lastLook = 0;
 
 if (!testing && !app.requestSingleInstanceLock()) app.quit();
 // Windows and Linux hand a ghast:// link to a second launch; macOS sends open-url, sometimes before Ghast is ready.
@@ -76,6 +79,8 @@ function openLink(url: string) {
 app.whenReady().then(() => {
   archive = new Archive(path.join(app.getPath('userData'), 'Archive'));
   online = new Online(archive, () => broadcast());
+  // What the private copy remembers sits beside the archive, not in it: a folder copied to another computer doesn't bring this one's name along.
+  sync = new Sync(archive, online, path.join(app.getPath('userData'), 'sync.json'), () => broadcast());
   archive.mediaFallbacks.push(file => {
     if (!file.startsWith('demo-')) return null;
     // Only a picture inside the examples' folder: "demo-.." is not a way to the folder above it.
@@ -107,10 +112,12 @@ app.whenReady().then(() => {
         return new Response(res.body, { headers: { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': 'max-age=86400' } });
       }).catch(() => new Response('', { status: 404 }));
     }
-    const file = archive.mediaPath(name);
-    if (!file) return new Response('', { status: 404 });
     // Forwarding the headers keeps range requests working, so recordings can seek.
-    return net.fetch(pathToFileURL(file).toString(), { headers: request.headers });
+    const serve = (file: string) => net.fetch(pathToFileURL(file).toString(), { headers: request.headers });
+    const file = archive.mediaPath(name);
+    if (file) return serve(file);
+    // Not on this computer yet: a picture made on another one is brought down from the account the first time it is looked at, and kept.
+    return sync.fetch(name).then(got => got ? serve(got) : new Response('', { status: 404 })).catch(() => new Response('', { status: 404 }));
   });
 
   front = new FrontTracker();
@@ -140,12 +147,16 @@ app.whenReady().then(() => {
   archive.on('change', () => { broadcast(); refreshTray(); });
   archive.on('settings', () => { applyAppearance(); registerShortcuts(); refreshTray(); broadcast(); sources.rewatch(); updates?.sync(); });
 
+  sync.start();
+  // Coming back to Ghast is a good moment to see what the other computers did.
+  app.on('browser-window-focus', () => { if (sync.on && Date.now() - lastLook > 15_000) { lastLook = Date.now(); sync.poke(300); } });
+
   showMain(pendingRoute); pendingRoute = undefined;
   app.on('activate', () => showMain());
 });
 
 app.on('window-all-closed', () => { /* Ghast keeps running in the tray */ if (testing) app.quit(); });
-app.on('before-quit', () => { quitting = true; emptyBin(); archive?.close(); sources?.stop(); front?.stop(); stopDoubleTap(); });
+app.on('before-quit', () => { quitting = true; emptyBin(); sync?.stop(); archive?.close(); sources?.stop(); front?.stop(); stopDoubleTap(); });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 
 // MARK: Windows
@@ -229,6 +240,8 @@ function snapshot() {
     entries: archive.entries, projects: archive.projects, themes: archive.themes,
     settings: { ...archive.settings, service: undefined, ai: { ...archive.settings.ai, key: archive.settings.ai.key ? HELD : '' }, figmaToken: archive.settings.figmaToken ? HELD : undefined },
     account: online.account, serviceURL: online.defaultURL, update: updates?.state,
+    // Whether a private copy is kept in the account, and how it stands: a few words for the me menu, never a score.
+    sync: sync.on ? sync.status : { state: 'off' as const },
     platform: pretend ?? process.platform, gesture: doubleTapOn ? gestureLabel(process.platform) : shortcutLabel(archive.settings.shortcut),
     doubleTap: doubleTapOn, shortcut: shortcutLabel(archive.settings.shortcut), version: app.getVersion(),
     fullscreen: !!main && !main.isDestroyed() && main.isFullScreen(),
@@ -555,7 +568,20 @@ function wireIPC() {
     signUp: (url: string, handle: string, email: string, password: string, name: string) => online.signUp(url, handle, email, password, name).catch(fault),
     signIn: (url: string, id: string, password: string) => online.signIn(url, id, password).catch(fault),
     signOut: () => online.signOut().catch(fault),
-    publishOnline: (roomID: string) => online.publish(roomID).catch(fault),
+    publishOnline: (roomID: string, how?: 'public' | 'link') => online.publish(roomID, how === 'link' || how === 'public' ? how : undefined).catch(fault),
+    shareProject: (name: string, how?: 'public' | 'link') => Promise.resolve().then(() => online.shareProject(name, how === 'link' || how === 'public' ? how : undefined)).catch(fault),
+    unshareProject: (name: string) => Promise.resolve().then(() => online.unshareProject(name)).catch(fault),
+    // Keeping a project on this computer only: a page it was shared on comes down first, then its copy leaves the account on the next look.
+    keepLocal: async (name: string, on: boolean) => {
+      const p = archive.projects.find(x => x.name === name);
+      if (!p) return { error: 'That project is gone.' };
+      if (on && p.pub) { try { await online.unshareProject(name); } catch (e) { return fault(e); } }
+      archive.updateProject(name, { localOnly: on ? true : undefined });
+      sync.poke(0);
+      return { ok: true };
+    },
+    // The private copy: looked at again now, for the person who asks.
+    syncNow: () => { sync.poke(0); },
     unpublish: (roomID: string) => online.unpublish(roomID).catch(fault),
     remote: (pathname: string) => Promise.resolve().then(() => online.get(pathname)).catch(fault),
     follow: (handle: string, on: boolean) => online.follow(handle, on).catch(fault),
@@ -635,7 +661,7 @@ function wireIPC() {
   });
 
   // For end-to-end tests: drive what a gesture would.
-  if (testing) (globalThis as any).__ghast = { archive, capture, island, sources, front, showMain, gesture, openLink, toPage, get updates() { return updates; } };
+  if (testing) (globalThis as any).__ghast = { archive, capture, island, sources, front, showMain, gesture, openLink, toPage, sync, get updates() { return updates; } };
 }
 
 function ours(e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean {

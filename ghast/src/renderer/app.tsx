@@ -20,6 +20,7 @@ import { Home, LibView } from './views/home';
 import { LookBack } from './views/lookback';
 import { Where } from './views/people';
 import { routeLink, updateRow } from '../core/update';
+import { statusLine } from '../core/syncstatus';
 import { Onboarding } from './views/onboarding';
 import { Cmd, Palette, rememberAsked } from './views/palette';
 import { AccountSheet, ProjectSheet, SettingsPage } from './views/sheets';
@@ -361,7 +362,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       ...(state.account
         ? [{ id: 'do:profile', kind: 'action' as const, title: `Open @${state.account.handle}`, icon: I.out, words: 'profile account me', run: () => { setWhere({ at: 'person', handle: state.account!.handle }); setLib('people'); setView('home'); setFocus(null); } },
            { id: 'do:signout', kind: 'action' as const, title: 'Sign out', icon: I.close, words: 'account log out', run: async () => { await call('signOut'); toast('Signed out'); } }]
-        : [{ id: 'do:signin', kind: 'action' as const, title: 'Sign in to share rooms', icon: I.out, words: 'account log in sign up publish', run: () => setSheet('account') }]),
+        : [{ id: 'do:signin', kind: 'action' as const, title: 'Sign in to sync and share', icon: I.out, words: 'account log in sign up publish share rooms private copy everywhere', run: () => setSheet('account') }]),
       { id: 'do:handoff', kind: 'action', title: 'Hand off to your agent', icon: I.agent, words: 'tell context claude cursor mcp', run: go('tell') },
       { id: 'do:random', kind: 'action', title: 'Open something at random', icon: I.shuffle, words: 'shuffle surprise', run: shuffle },
       ...state.entries.filter(e => !isAutomatic(e)).map((e): Cmd => ({ ...blockItem(e), run: () => setFocus(e.id) })),
@@ -445,8 +446,10 @@ export function App({ initialRoute }: { initialRoute: string }) {
           <hr />
           {state.account
             ? <><button className="pop-row" onClick={() => { setWhere({ at: 'person', handle: state.account!.handle }); setLib('people'); setView('home'); setPop(null); }}><Icon d={I.out} size={14} /><span>@{state.account.handle}</span><em>{state.account.url.replace(/^https?:\/\//, '')}</em></button>
+                {/* How the private copy stands, in a few words. Quiet: it is something to glance at, never something to answer. */}
+                <div className="pop-line sync-line" role="status"><span>Private copy</span><em>{state.settings.sync === true ? statusLine(state.sync) || 'Starting' : 'Off'}</em></div>
                 <button className="pop-row" onClick={async () => { await call('signOut'); setPop(null); toast('Signed out'); }}><Icon d={I.close} size={14} /><span>Sign out</span></button></>
-            : <button className="pop-row" onClick={() => { setSheet('account'); setPop(null); }}><Icon d={I.out} size={14} /><span>Sign in to share rooms</span></button>}
+            : <button className="pop-row" onClick={() => { setSheet('account'); setPop(null); }}><Icon d={I.out} size={14} /><span>Sign in to sync and share</span></button>}
           <hr />
           <button className="pop-row" onClick={() => { setSettings(true); setPop(null); }}><Icon d={I.gear} size={14} /><span>Settings</span><kbd>{state.platform === 'darwin' ? '⌘,' : 'Ctrl ,'}</kbd></button>
           {meta && <button className="pop-row" onClick={() => { setSheet('project'); setPop(null); }}><Icon d={I.git} size={14} /><span>Sources for {current}</span></button>}

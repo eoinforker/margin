@@ -99,6 +99,7 @@ select, .sheet input.wide { background: var(--paper); box-shadow: inset 0 0 0 1p
 .me-card { display: flex; align-items: center; gap: 12px; padding: 14px; margin-bottom: 4px; border-radius: 10px; background: var(--raised); --ghost-eye: var(--raised); } .me-card div { display: grid; } .me-card b { font: 600 17px var(--sans); letter-spacing: -.02em; } .me-card span { font-size: 12px; color: var(--ink3); }
 .pop-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 4px 5px 9px; font-size: 13px; }
 /* A newer Ghast: one ruled row, no colour. It waits; nothing restarts on its own. */
+.pop-line.sync-line { padding: 4px 9px 6px; color: var(--ink2); } .pop-line.sync-line em { font: 400 11px var(--mono); font-style: normal; letter-spacing: .02em; color: var(--ink3); text-align: right; }
 .pop-line.update { padding: 6px 6px 6px 11px; margin: 0 0 4px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; } .pop-line.update .btn { padding: 4px 11px; font-size: 12px; }
 .pop.view-menu { position: fixed; right: 20px; top: 58px; width: 250px; --from: 80% 0; } .seg.wide { display: flex; margin: 0 3px 2px; } .seg.wide button { flex: 1; text-align: center; }
 .pop.add { width: 250px; --from: 100% 100%; } .pop.compose { width: 340px; padding: 10px; gap: 8px; }

@@ -30,7 +30,7 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     const pic = async n => { if (shots) { await sleep(500); await win.screenshot({ path: path.join(shots, n + '.png') }); } };
     const tab = t => win.locator('.tabs button', { hasText: t }).first().click();
     const signUp = async (name, handle) => {
-      await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to share rooms' }).click();
+      await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to sync and share' }).click();
       await win.waitForSelector('.sheet .acct');
       assert.equal(await win.evaluate(() => document.activeElement?.closest('label')?.firstChild.textContent.trim()), 'Handle or email', 'the keyboard starts in the first field, which is not a service address');
       await win.locator('.sheet .seg button', { hasText: 'Create an account' }).click();
@@ -127,7 +127,7 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     await win.waitForSelector('.empty'); assert.match(await win.locator('.empty').innerText(), /Sign in to follow people/); step('signed out: looking still works, following asks for an account');
 
     // Mira comes back, sees who follows her, and changes what her page says.
-    await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to share rooms' }).click();
+    await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to sync and share' }).click();
     // A forgotten password is only offered where it can work: this service has no way to send email, and the sheet says so.
     await win.locator('.acct-forgot').click(); await win.waitForSelector('.sheet[aria-label="Forgotten password"]');
     assert.match(await win.locator('.sheet .set-note').innerText(), /no way to send email/); await pic('svc-forgot');
@@ -176,7 +176,7 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     assert.equal(await win.evaluate(() => window.ghast.call('openPath', '/')), undefined, 'only Ghast’s own folders are opened'); step('what a window may not ask for');
 
     // Jon looks after his account from Settings: the address, the password, and in the end deleting it.
-    await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to share rooms' }).click();
+    await win.locator('.dock .me').click(); await win.locator('.pop-row', { hasText: 'Sign in to sync and share' }).click();
     { const f = win.locator('.acct input'); await f.nth(0).fill('jon'); await f.nth(1).fill('correct horse battery'); await win.locator('.acct .btn.primary').click(); await until('jon signed in', async () => !(await win.locator('.sheet').count())); }
     await win.keyboard.press('Control+,'); await win.waitForSelector('.settings'); await win.locator('.set-nav button', { hasText: 'Account' }).click();
     const acct = win.locator('#set-account');
