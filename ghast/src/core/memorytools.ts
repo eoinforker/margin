@@ -11,6 +11,7 @@
 import { ask, reason } from './ask';
 import { Room } from './rooms';
 import { decisionLog, directionsText, logMarkdown } from './directions';
+import { buildStandards, citedBy, standardsMarkdown } from './standards';
 import { Entry, ProjectMeta, displayTitle } from './types';
 import {
   Check, Memory, buildMemory, checkAgainst, checkMarkdown, citeOf, citeText, citedIn, decisionsAbout, memoryMarkdown, principlesAbout, rejectedAbout, wordsOf,
@@ -43,6 +44,7 @@ export const MEMORY_TOOLS = [
   { name: 'list_directions', description: 'The directions (named branches) the designer took in a project: which are open, which was chosen and which were abandoned as dead ends, each with the designer’s reason in quotes. Do not bring back an abandoned direction without asking.', inputSchema: { type: 'object', properties: { project: PROJECT }, additionalProperties: false } },
   { name: 'get_decision_log', description: 'A project’s decision log: every decision, direction chosen and dead end, in order, each with the designer’s own reason in quotes and the blocks that are its evidence. Read it to know why the design is the way it is before changing it.', inputSchema: { type: 'object', properties: { project: { type: 'string', description: 'A project’s name.' } }, required: ['project'], additionalProperties: false } },
   { name: 'check_against_memory', description: 'Check a proposed design against the designer’s memory before building it: which principles it keeps, which it goes against, and which dead ends it walks back into, each with its reason, the blocks that say so and how sure the reading is (high, medium or low). It reads the design ideas a proposal names (scores and ratings, speed, notifications, folders…), not the words it shares, so “add star ratings” meets a decision against stars and “add a toggle” meets nothing for the word “add”. Read the cited blocks before deciding.', inputSchema: { type: 'object', properties: { description: { type: 'string', description: 'The proposed design in a few sentences.' }, project: PROJECT }, required: ['description'], additionalProperties: false } },
+  { name: 'get_standards', description: 'The designer’s standards for a project, or for all their work: their principles, the palette and type in use, their decisions and dead ends, as one document (the same one they read in Ghast and may publish). Every line cites the captures it stands on, with the designer’s own words in quotes. Read it before designing or building anything for them.', inputSchema: { type: 'object', properties: { project: PROJECT }, additionalProperties: false } },
 ];
 export const MEMORY_TOOL_NAMES = new Set(MEMORY_TOOLS.map(t => t.name));
 
@@ -126,6 +128,10 @@ export function callMemoryTool(name: string, args: any, src: MemorySource): Tool
       if (!description) throw new Error('Describe the proposed design in a few sentences.');
       const c = checkAgainst(m, description);
       return { text: checkMarkdown(c, description), cited: [...new Set([...c.keeps, ...c.breaks].flatMap(v => v.cites.map(x => x.id)))], project, check: c };
+    }
+    case 'get_standards': {
+      const doc = buildStandards({ entries: src.entries, projects: src.projects, rooms: src.rooms, edits: src.edits, scope: project, audience: 'agent', now: src.now });
+      return { text: standardsMarkdown(doc) + allowedLine(src), cited: citedBy(doc), project };
     }
   }
   throw new Error(`Unknown tool: ${name}`);

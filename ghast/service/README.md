@@ -230,8 +230,9 @@ memory token. The threat model is in [../SECURITY.md](../SECURITY.md),
 | `GET /api/memory/why?what=&project=` | A block's own reasons by its id (or its first 8 characters, as cited), or the blocks that answer a topic. |
 | `GET /api/memory/directions?project=` | `{ project, text, blocks }`: the project's directions (or every project's the token may read), open, chosen or abandoned, each with the person's reason once closed. |
 | `GET /api/memory/decision-log?project=` | The same shape: a project's decision log, every decision, merge and abandonment in order with its reason and the ids of its evidence. `project` is required (400 without, and written down). |
+| `GET /api/memory/standards?project=` | The same shape: the standards (principles, palette, type, decisions, dead ends) as one Markdown document, every line citing its blocks. Without `project`, across everything the token may read. |
 | `POST /api/memory/check { description, project? }` | Which principles a proposed design keeps or breaks, and which dead ends it walks back into, with citations. Changes nothing. |
-| `POST /api/memory/mcp` | MCP over HTTP: one JSON-RPC message in, one out, stateless. `initialize`, `tools/list` and `tools/call` for the eight memory tools (with `list_directions` and `get_decision_log`); nothing writes. A notification is 202. `GET` is 405. |
+| `POST /api/memory/mcp` | MCP over HTTP: one JSON-RPC message in, one out, stateless. `initialize`, `tools/list` and `tools/call` for the nine memory tools (with `list_directions`, `get_decision_log` and `get_standards`); nothing writes. A notification is 202. `GET` is 405. |
 
 - **Refusals.** No token, a session, a cookie, a token in the address or
   a malformed token: 401. A revoked or expired token: 401 with `revoked` or
