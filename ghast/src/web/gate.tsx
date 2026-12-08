@@ -39,11 +39,12 @@ export function Gate() {
   const host = location.host;
   return (
     <div className="gate split">
-      {/* One block of Ghast's green with the name of the place and one line on it, as a sign on a door. */}
+      {/* The name of the place large on the paper, one line, and the shape of what is kept: the same quiet mat as the first run. */}
       <aside className="gate-cover">
         <header className="gate-top"><span className="gate-brand"><Mark size={20} />Ghast</span>{web.site && <a className="btn" href={`${web.site}/download/`}>Get Ghast for a computer</a>}</header>
         <h1>{forgot ? 'A new password' : 'Your archive, in a browser'}</h1>
         <p>{forgot ? 'For the account you keep your work in.' : 'Every project and room you keep, and the reasons you wrote down.'}</p>
+        {!forgot && <div className="gate-shape" aria-hidden="true">{['A screen', 'A file', 'A note'].map(w => <span key={w}>{w}</span>)}<i>why, in your words</i></div>}
       </aside>
       <main className="gate-main">
         <div className="gate-card">

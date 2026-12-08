@@ -149,7 +149,13 @@ async function until(what, fn, ms = 8000) {
   await win.locator('.focus').evaluate(el => el.scrollTo(0, 900));
   await win.locator('.related .block').first().click({ button: 'right' });
   await win.waitForSelector('.pop.menu');
-  assert.match(await win.locator('.pop.menu').innerText(), /Open[\s\S]*(Favourite|Remove favourite)[\s\S]*Copy for agent[\s\S]*Delete/); // the favourite row reads either way, by whether the block already is one
+  assert.match(await win.locator('.pop.menu').innerText(), /Open[\s\S]*(Favourite|Remove favourite)[\s\S]*Move to[\s\S]*Share[\s\S]*Delete/); // the favourite row reads either way, by whether the block already is one
+  // One screen, one column: no more than ten rows, and every row has its icon, so the eye runs straight down.
+  const rows = await win.locator('.pop.menu .pop-row').evaluateAll(els => els.map(el => !!el.querySelector('.ic svg')));
+  assert.ok(rows.length <= 10, `the menu fits one screen (${rows.length} rows)`); assert.ok(rows.every(Boolean), 'every row of the menu has an icon');
+  // What sends it elsewhere is under Share, in a list of its own.
+  await win.locator('.pop.menu .pop-row', { hasText: /^Share/ }).click();
+  assert.match(await win.locator('.pop.menu').innerText(), /Share[\s\S]*Copy for agent/);
   await win.mouse.click(5, 5);
   // Deleting from the page closes it, says so, and can be taken back.
   await win.locator('.focus').evaluate(el => el.scrollTo(0, 0));

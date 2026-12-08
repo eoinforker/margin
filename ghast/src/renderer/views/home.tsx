@@ -234,7 +234,9 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
             <button className={`btn glass icon-btn ${roomPop === 'more' ? 'on' : ''}`} aria-haspopup="dialog" aria-expanded={roomPop === 'more'} aria-label="More for this room" title="More" onClick={() => setRoomPop(roomPop === 'more' ? null : 'more')}><Icon d={I.more} size={14} /></button>
             <p className="quiet small room-count">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</p>
             {roomPop === 'share' && <div className="pop room-pop share-pop" role="dialog" aria-label="Share this room">
-              <span className="f-label">Share</span>
+              {/* Who can see it, said first and in one sentence; what that means in a grey line under it. */}
+              <h3 className="share-who"><Icon d={room.pub ? (linked ? I.link : I.out) : I.never} size={15} />{room.pub ? (linked ? 'Anyone with the link can open it' : 'Anyone can find it') : 'Only you can see this room'}</h3>
+              <p className="quiet small share-means">{room.pub ? (linked ? 'It is in no list and no search. Nobody can change it.' : 'It is listed under Explore and on your page. Nobody can change it.') : 'Shared, it becomes one page that can be read and not changed: by a link, or in public.'}</p>
               {room.pub && <div className="pub-line"><i className="live" /><span>{linked ? 'Anyone with the link, and nobody else:' : 'Public at'} <b>{room.pub.url.replace(/^https?:\/\//, '')}</b></span>
                 <button className="link" onClick={() => { call('copy', room.pub!.url); toast('Link copied'); }}>Copy link</button>
                 <button className="link" onClick={() => call('openExternal', room.pub!.url)}>Open</button>

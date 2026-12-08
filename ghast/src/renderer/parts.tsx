@@ -45,6 +45,9 @@ export const I = {
   agent: 'M3 3.5h10v7H8.5L5.5 13v-2.5H3Z',
   frame: 'M4.5 1.5v13m7-13v13M1.5 4.5h13m-13 7h13',
   crop: 'M4 1.5V12h10.5M1.5 4H12v10.5',
+  pivot: 'M8 2.2 13.8 8 8 13.8 2.2 8Z',
+  share: 'M8 10V2.5M5 5.5l3-3 3 3M3.5 8.5v5h9v-5',
+  never: 'M2 8s2.2-4.5 6-4.5S14 8 14 8s-2.2 4.5-6 4.5S2 8 2 8Zm6 1.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6ZM3 13 13 3',
 };
 
 /** Ghast's mark: a gleam across the corner, and the note beside it. */
@@ -173,7 +176,6 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
   const [connecting, setConnecting] = useState(false);
   const [more, setMore] = useState(false);
   useEffect(() => { if (!more) return; const p = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.('.f-actions')) setMore(false); }; window.addEventListener('pointerdown', p, true); return () => window.removeEventListener('pointerdown', p, true); }, [more]);
-  const [below, setBelow] = useState<'related' | 'connections'>('related');
   const page = useRef<HTMLDivElement>(null), canFrame = useRef(false), canCrop = useRef(false);
   useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); setConnecting(false); setMore(false); setFraming(frameFirst === entry.id); setCropping(false); setDuration(entry.duration ?? 0); page.current?.scrollTo(0, 0); }, [entry.id]);
   // The cut as it was last sent. What comes back from the archive is taken only once it has caught up with that, so
@@ -304,8 +306,8 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
           </dl>
 
           <div className="f-connect">
-            <button className="btn" onClick={() => setConnecting(!connecting)}>Connect <Icon d={I.arrow} size={13} /></button>
-            {src && (src.href || !onWeb) && <button className="btn" onClick={() => src.href ? call('openExternal', src.href) : src.path && call('revealPath', src.path)} title={src.label}><Icon d={I.out} size={13} />{src.href ? 'Open the real thing' : 'Show the original'}</button>}
+            <button className={`btn f-link ${connecting ? 'on' : ''}`} onClick={() => setConnecting(!connecting)} aria-expanded={connecting}>Connect <Icon d={I.arrow} size={13} /></button>
+            {src && (src.href || !onWeb) && <button className="btn f-link quiet" onClick={() => src.href ? call('openExternal', src.href) : src.path && call('revealPath', src.path)} title={src.label}><Icon d={I.out} size={13} />{src.href ? 'Open the real thing' : 'Show the original'}</button>}
             {connecting && (
               <div className="pop connect">
                 <label className="f-label">Rooms</label>
@@ -323,9 +325,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
             )}
           </div>
 
-          <div className="f-tabs">
-            <button className={below === 'related' ? 'on' : ''} onClick={() => setBelow('related')}>Connections <em>{1 + mine.length + (group ? 1 : 0) + (thread ? 1 : 0)}</em></button>
-          </div>
+          <h3 className="f-head">Connections <em>{1 + mine.length + (group ? 1 : 0) + (thread ? 1 : 0)}</em></h3>
           <div className="f-conns">
             <button onClick={() => { onProject(entry.project); }}><span>{entry.project}</span><em>{inProject}</em><i>Project</i></button>
             {mine.map(r => <button key={r.id} onClick={() => onRoom(r.id)}><span>{r.title}</span><em>{r.ids.length}</em><i>Room</i></button>)}
@@ -344,7 +344,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
 
           {film && <FilmExport key={film} entry={entry} file={film} trim={trim} duration={duration} toast={toast} onWhole={wholeFilm} onFrame={framable ? () => setFraming(true) : undefined} />}
 
-          {/* One thing to do with it, lit; everything else in one menu, the app's own glass. */}
+          {/* One thing to do with it; everything else in one menu. */}
           <div className="f-actions">
             {framable && !film ? <button className="f-frame primary" onClick={() => setFraming(true)} title="Frame this picture for sharing (E)"><Icon d={I.frame} />Frame for sharing</button>
               : <button className="primary" onClick={async () => { await call('copyContext', entry.project, [entry.id]); toast('Copied for your agent'); }}><Icon d={I.agent} />Copy for agent</button>}
@@ -364,8 +364,8 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
           </div>
         </aside>
       </div>
-      <section className="related">
-        <div className="seg"><button className="on">Related</button></div>
+      <section className="related" aria-label="Related">
+        <h3 className="f-head">Related</h3>
         {near.length ? <div className="blocks">{near.map(e => <Block key={e.id} entry={e} why onClick={() => onGo(e.id)} />)}</div>
           : <p className="quiet">Nothing sits near this one yet. Related captures share a theme, a name or your own words.</p>}
       </section>

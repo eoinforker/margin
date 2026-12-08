@@ -114,13 +114,15 @@ export function Palette({ cmds, scope, names, rooms, model, mac, start = '', onA
     else if (e.key === 'Backspace' && asking && !q) { e.preventDefault(); setQuery(''); }
   };
 
+  // On a phone the field says only what fits.
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 600;
   let n = -1;
   return (
     <div className="pal-scrim" onMouseDown={onClose}>
       <div ref={box} className="palette" role="dialog" aria-modal aria-label="Go to, do, or ask" onMouseDown={e => e.stopPropagation()}>
         <label className="pal-field">
           {asking ? <Mark size={18} /> : <Icon d={I.search} size={17} />}
-          <input ref={input} value={query} spellCheck={false} placeholder="Go to a project, do something, or ask a question" role="combobox" aria-expanded aria-controls="pal-list" aria-activedescendant={rows[at] ? 'pal-' + at : undefined}
+          <input ref={input} value={query} spellCheck={false} placeholder={narrow ? 'Search or ask' : 'Go to a project, do something, or ask a question'} role="combobox" aria-expanded aria-controls="pal-list" aria-activedescendant={rows[at] ? 'pal-' + at : undefined}
             onChange={e => setQuery(e.target.value)} onKeyDown={key} />
           <kbd>esc</kbd>
         </label>
@@ -161,14 +163,16 @@ export function Palette({ cmds, scope, names, rooms, model, mac, start = '', onA
   );
 }
 
+// A block with no picture is said by its kind's mark, never by letters that read as a broken picture.
+const ENTRY_ICON: Partial<Record<string, string>> = { note: I.note, text: I.note, decision: 'M3.5 8.5l3 3 6-7', link: I.link, iteration: I.agent, recording: I.play, inspiration: I.star };
 const KIND_ICON: Record<string, string> = { project: I.folder, room: 'M3.5 13.5v-11h9v11M2 13.5h12M10 8.2v.6', view: I.arrow, action: I.arrow };
 
 function CmdRow({ hit }: { hit: Hit<Cmd> }) {
   const c = hit.item, e = c.entry;
   return <>
-    {e ? <span className="pal-thumb">{e.imageFile ? <img src={media(e.imageFile)} alt="" loading="lazy" /> : <span>{KIND_LABEL[e.kind].slice(0, 2)}</span>}</span>
+    {e ? e.imageFile ? <span className="pal-thumb"><img src={media(e.imageFile)} alt="" loading="lazy" /></span> : <span className="pal-ic" title={KIND_LABEL[e.kind]}><Icon d={ENTRY_ICON[e.kind] ?? I.note} size={15} /></span>
       : <span className="pal-ic"><Icon d={c.icon ?? KIND_ICON[c.kind]} size={15} /></span>}
-    <span className="pal-t"><b>{runs(c.title, hit.at).map((r, i) => r.on ? <u key={i}>{r.text}</u> : r.text)}</b>{c.why && <i>{c.why}</i>}</span>
+    <span className="pal-t"><b>{runs(c.title, hit.at).map((r, i) => r.on ? <strong key={i}>{r.text}</strong> : r.text)}</b>{c.why && <i>{c.why}</i>}</span>
     {e ? <em>{e.project} · {fmtDay(e.createdAt)}</em> : c.sub && <em>{c.sub}</em>}
     {c.hint && <kbd>{c.hint}</kbd>}
   </>;

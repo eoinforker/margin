@@ -19,6 +19,7 @@ import '../renderer/cover.css';
 import '../renderer/directions.css';
 import './web.css';
 import '../renderer/occasion.css';
+import '../renderer/surfaces.css';
 import { detectURL } from '../core/detect';
 import { App } from '../renderer/app';
 import { Empty } from '../renderer/parts';

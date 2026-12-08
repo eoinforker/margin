@@ -1,0 +1,147 @@
+/* The second pass of the system (docs/BRAND.md, "The system"; docs/APP-COOKBOOK.md): a block's own page, menus, the
+   palette, sharing, settings, the memory, a team's page, the decisions and the phone. Read last, so it speaks over the
+   older sheets; every value comes from the tokens at the top of styles.css and cover.css. */
+
+/* A block's page: the thing on the paper, its words and facts beside it, one action, the rest in one menu. */
+.focus-nav .pos { font: 400 12.5px var(--sans); font-variant-numeric: tabular-nums; color: var(--ink3); }
+.focus-side .f-title { font: 650 30px/1.1 var(--display); letter-spacing: -.03em; }
+.focus-side .f-why { font: italic 400 23px/1.3 var(--serif); color: var(--ink); }
+.focus-side .meta { margin-top: 18px; }
+.f-connect { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; margin-top: 16px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.f-connect .btn.f-link { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0; background: none; box-shadow: none; border-radius: 0; font: 500 14px var(--sans); color: var(--g-deep); }
+.f-connect .btn.f-link:hover, .f-connect .btn.f-link.on { background: none; text-decoration: underline; text-underline-offset: 4px; }
+.f-connect .btn.f-link svg { transition: transform var(--t-quick) var(--ease); } .f-connect .btn.f-link:hover svg { transform: translateX(2px); }
+.f-connect .btn.f-link.quiet { color: var(--ink2); font-weight: 400; }
+.f-head { display: flex; align-items: baseline; gap: 8px; margin: 26px 0 0; padding-bottom: 9px; border-bottom: 1px solid var(--line); font: 600 15px/1.2 var(--display); letter-spacing: -.01em; color: var(--ink); }
+.f-head em { font: 400 12.5px var(--sans); font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink3); }
+/* Connections are ruled rows: the name, its count and its kind in grey. */
+.f-conns { display: grid; gap: 0; padding-top: 0; }
+.f-conns button { display: flex; align-items: baseline; gap: 8px; padding: 11px 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); font-size: 14px; }
+.f-conns button:hover { background: none; box-shadow: none; } .f-conns button:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.f-conns em { font: 400 12.5px var(--sans); font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink3); }
+.f-conns i { font: 400 12.5px var(--sans); font-style: normal; color: var(--ink3); }
+/* The one action is a plain button, not a slab that outweighs the why. */
+.f-actions { margin-top: 22px; }
+.f-actions > button.primary { flex: none; justify-content: center; height: 38px; padding: 0 16px; border-radius: 999px; background: var(--fill2); color: var(--ink); font: 500 13.5px var(--sans); }
+.f-actions > button.primary:hover { background: var(--edge); color: var(--ink); }
+.f-actions > button.f-more { width: 38px; height: 38px; border-radius: 999px; box-shadow: none; background: none; } .f-actions > button.f-more:hover, .f-actions > button.f-more.on { background: var(--fill2); }
+.f-actions .pop.f-menu { left: 0; right: auto; }
+/* Related, shown at once under a hairline, on the same paper. */
+.focus .related { margin: 0; padding: 8px 64px 160px; border-radius: 0; background: none; box-shadow: none; min-height: 0; }
+.focus .related > .f-head { margin: 0 0 22px; font-size: 18px; }
+.focus .related > .quiet { text-align: left; }
+.focus .related .b-words { --fade: var(--card); }
+
+/* Menus: one column of icons, short groups between hairlines, keys said in grey at the right rather than drawn as caps. */
+.pop.menu { min-width: 236px; padding: 5px; }
+.pop.menu .pop-row { min-height: 32px; padding: 6px 9px; font-size: 13.5px; }
+.pop.menu .ic { color: var(--ink2); } .pop.menu .pop-row.danger .ic { color: var(--danger); }
+.pop .pop-row kbd { padding: 0; border: 0; background: none; font: 400 12px var(--sans); color: var(--ink3); }
+.pop .pop-row em, .dir-pop .pop-row em { font: 400 12px var(--sans); font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink3); }
+.pop.menu .pop-row.on:not(.radio):not(.check) { background: none; font-weight: 400; }
+.pop.menu .pop-row.on:not(.radio):not(.check)::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--accent); flex: none; }
+.pop.menu .pop-row.on:not(.radio):not(.check):hover { background: var(--fill2); }
+.pop hr { margin: 4px 4px; width: auto; }
+
+/* The palette: the matched run in bold rather than underlined letter by letter; facts in grey words; keys in grey. */
+.pal-t b { font-weight: 400; } .pal-t strong { font-weight: 650; color: var(--ink); }
+.pal-row em { font: 400 12.5px var(--sans); font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink3); }
+.pal-row > kbd, .pal-field kbd { padding: 0; border: 0; background: none; font: 400 12px var(--sans); color: var(--ink3); }
+.pal-thumb { border-radius: 0; background: var(--card-2, var(--fill)); }
+.pal-foot { font: 400 12px var(--sans); }
+.pal-foot kbd { font: 400 11px var(--sans); }
+.pal-none b { font: 600 16px/1.25 var(--display); letter-spacing: -.01em; }
+.pal-list h4 { font: 500 12.5px var(--sans); }
+@media (max-width: 600px) {
+  .pal-scrim { padding: 10px 8px; align-items: start; }
+  .pal-field { height: 52px; padding: 0 14px; }
+  .pal-foot { display: none; }
+  .pal-row em { max-width: 38%; }
+}
+
+/* Settings: the section list in the interface's size; on a phone, a rail that scrolls and fades at its end. */
+.set-nav button { font-size: 13.5px; }
+@media (max-width: 700px) {
+  .settings .set-nav { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); scroll-snap-type: x proximity; }
+  .settings .set-nav button { scroll-snap-align: start; }
+}
+
+/* Sharing: who can see it, in one sentence, with what that means in grey under it; the address as a ruled line. */
+.share-pop { gap: 8px; padding: 18px; }
+.share-who { display: flex; align-items: center; gap: 9px; font: 650 17px/1.2 var(--display); letter-spacing: -.015em; color: var(--ink); }
+.share-who svg { color: var(--ink2); flex: none; }
+.share-means { margin: -2px 0 6px 24px; font-size: 12.5px; line-height: 1.45; }
+.share-pop .pub-line { padding: 10px 0; background: none; border-radius: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); gap: 6px 14px; }
+.share-pop .pub-line .live { box-shadow: none; }
+.share-pop .pub-line .link { color: var(--g-deep); font-weight: 500; }
+.share-pop > .quiet.small:last-child { margin-top: 2px; }
+.share-pop .row { margin-top: 4px; }
+
+/* The memory: principles as ruled rows on the paper, not cards; where each comes from in grey words. */
+.mem-principles { gap: 0; margin-top: 12px; border-top: 1px solid var(--edge); }
+.mem-p { padding: 16px 0 14px; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); }
+.mem-p.pinned { box-shadow: none; }
+.mem-p.pinned .mem-p-head > p::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 10px 2px 0; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.mem-p.struck { background: none; box-shadow: none; }
+.mem-p-acts .btn { background: none; color: var(--ink2); border-radius: 999px; } .mem-p-acts .btn:hover { background: var(--fill2); color: var(--ink); }
+.mem-p-acts .btn.on { color: var(--g-deep); }
+.mem-date { font: 400 12px/1.6 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink3); }
+.mem-basis { font: 400 12.5px/1.5 var(--sans); color: var(--ink3); }
+.mem-cites { border-top: 0; padding-top: 2px; }
+.mem-kind { font: 400 12px var(--sans); color: var(--ink3); }
+.mem-tag.pivot { font: 500 11.5px var(--sans); border-radius: 999px; }
+.mem-chip { box-shadow: inset 0 0 0 1px var(--line); background: none; } .mem-chip em { font: 400 12px var(--sans); font-style: normal; font-variant-numeric: tabular-nums; }
+.mem-swatch { box-shadow: 0 0 0 1px var(--line); }
+
+/* The Decisions tab: the title says what the page is, no label over it; the ways out are quiet words; directions sit on
+   the paper like covers on a shelf (prints on a mat, words under them); a reason is the person's italic, with no rule
+   beside it. */
+.dl-head { align-items: flex-end; padding-bottom: 22px; border-bottom: 1px solid var(--line); margin-bottom: 30px; }
+.dl-head h2 { font: 700 clamp(32px, 3.6vw, 46px)/1.02 var(--display); letter-spacing: -.04em; margin: 0 0 10px; }
+.dl-out { gap: 2px 4px; }
+.dl-out .btn { background: none; color: var(--ink2); border-radius: 999px; padding: 6px 10px; }
+.dl-out .btn:hover { background: var(--fill2); color: var(--ink); }
+.dl-out .btn.dl-frame { background: var(--fill2); color: var(--ink); font-weight: 500; }
+.dl-sub h3 { font-size: 22px; }
+.dir-cards { gap: 30px 22px; }
+.dir-card, .dir-card:hover { background: none; box-shadow: none; overflow: visible; border-radius: 0; }
+.dir-prints { height: auto; aspect-ratio: 16 / 7; padding: 10px; gap: 3px; border-radius: var(--r); background: var(--card-2, var(--raised)); box-shadow: 0 0 0 1px var(--line); margin: 0; }
+.dir-prints.none { aspect-ratio: auto; height: 0; padding: 0; box-shadow: none; }
+.dir-card.merged .dir-prints { background: var(--g-tint); }
+.dir-card.current .dir-prints { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent); }
+.dir-card.picked .dir-prints { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+.dir-card.current, .dir-card.picked { box-shadow: none; }
+.dir-body { padding: 12px 0 0; }
+.dir-body blockquote.said, .dl-item blockquote.said { padding-left: 0; border-left: 0; }
+.dir-card.new { box-shadow: none; border-top: 1px solid var(--edge); }
+.dir-card.new .dir-body { padding-top: 14px; }
+.dir-card.new input { background: none; border-radius: 0; padding: 0; height: 40px; border-bottom: 1px solid var(--edge); }
+.dir-card.new input:focus { box-shadow: none; border-bottom-color: var(--accent); }
+.dl-ev img, .dl-ev .ph { border-radius: 0; }
+
+/* A team's page: names and roles are words, so they are in the interface's face; pictures keep square corners. */
+.tp-who em, .ti-guest em, .team-card em, .dir-chip i { font: 400 12px var(--sans); font-style: normal; color: var(--ink3); }
+.tp-role { font: 500 12px var(--sans); }
+.tp-sso { font: 400 12.5px var(--sans); }
+.space-word { font: 400 12.5px var(--sans); box-shadow: 0 0 0 1px var(--line); }
+.space-blocks img { border-radius: 0; }
+.ti-made, .join-peek { box-shadow: 0 0 0 1px var(--line); background: none; }
+.dir-chip { box-shadow: inset 0 0 0 1px var(--line); background: none; }
+
+/* The web's sign-in: no slab of colour. The place's name large on the paper, one line, and the shape of what is kept on
+   a quiet mat, as in the first run; the form beside it, past a hairline. */
+.gate-cover { margin: 0; padding: 0 56px 64px; border-radius: 0; min-height: 0; background: none; color: var(--ink); border-right: 1px solid var(--line); justify-content: flex-end; }
+.gate-cover .gate-brand { color: var(--ink); font: 650 18px/1 var(--display); letter-spacing: -.03em; }
+.gate-cover .gate-top .btn { background: var(--fill2); color: var(--ink); }
+.gate-cover h1 { color: var(--ink); font: 700 clamp(44px, 5vw, 72px)/.98 var(--display); letter-spacing: -.045em; max-width: 11ch; }
+.gate-cover p { color: var(--ink2); font-size: 17px; }
+.gate-shape { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 520px; margin-top: 28px; padding: 14px; border-radius: var(--r); background: var(--card-2, var(--raised)); box-shadow: 0 0 0 1px var(--line); }
+.gate-shape span { aspect-ratio: 4 / 3; display: grid; place-items: center; border: 1.5px dashed var(--edge); border-radius: var(--r); font: 500 13px var(--sans); color: var(--ink3); }
+.gate-shape i { grid-column: 1 / -1; font: italic 400 17px/1.3 var(--serif); color: var(--ink3); }
+.gate-card .btn.primary:disabled { opacity: 1; background: var(--fill2); color: var(--ink3); }
+@media (max-width: 860px) {
+  .gate-cover { padding: 0 18px 22px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .gate-cover .gate-top { position: static; padding: 14px 0 26px; }
+  .gate-cover h1 { font-size: 40px; }
+  .gate-shape { display: none; }
+}

@@ -9,13 +9,14 @@ import { History, placesOf, said } from '../core/undo';
 import { Zoom, reconcileBoard, threadOf, threads as findThreads } from '../core/sense';
 import { LensID } from '../core/story';
 import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic, isVideoFile, own, validProjectName } from '../core/types';
-import { call, ghast, media, useAppState } from './api';
+import { call, ghast, media, onWeb, useAppState } from './api';
 import { THEMES } from '../core/cover';
 import { coverStyle, useCover } from './cover';
 import { Avatar } from './avatar';
 import { GridLayer, GridOpts, clickSelect, quickLook, useGrid } from './grid';
 import { layered } from './dialog';
 import { Choose, ContextMenu, Focus, Ghost, Icon, I, MenuItem, Pop, Seg, useToast } from './parts';
+import { Keys } from './keys';
 import { selection, useSelection } from './selection';
 import { AskState, AskView } from './views/ask';
 import { Blocks, DEFAULT_VIEW, ViewOptions } from './views/blocks';
@@ -65,6 +66,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const [thread, setThread] = useState<string | null>(null);
   const [lens, setLens] = useState<LensID>('agent');
   const [sheet, setSheet] = useState<'project' | 'account' | null>(null);
+  const [keys, setKeys] = useState(false);
+  const goKey = useRef(0);
   // Settings is a page of its own, so a sheet (signing in) can open over it.
   const [settings, setSettings] = useState(false);
   // The Memory page, for one project or the whole archive (null).
@@ -145,10 +148,20 @@ export function App({ initialRoute }: { initialRoute: string }) {
       if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); setPop(null); setMenu(null); setSettings(true); return; }
       if (layered()) return; // a menu or popover is open: its keys are its own
       if (!typing && !focus && !e.metaKey && !e.ctrlKey && e.key >= '1' && e.key <= '7') { setAsked(null); setView('project'); setTab(TABS[Number(e.key) - 1].id); }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      // ? shows every key; G then a letter goes somewhere, as in Linear.
+      if (e.key === '?') { e.preventDefault(); setKeys(true); return; }
+      const k = e.key.toLowerCase();
+      if (Date.now() - goKey.current < 1200 && 'lpr'.includes(k)) {
+        goKey.current = 0; e.preventDefault(); setAsked(null); setFocus(null);
+        if (k === 'p') setView('project'); else { setLib(k === 'r' ? 'rooms' : 'projects'); setRoom(null); setView('home'); }
+        return;
+      }
+      if (k === 'g' && !focus) goKey.current = Date.now();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [focus, pop, onboarded, !!palette, settings, sheet]);
+  }, [focus, pop, onboarded, !!palette, settings, sheet, keys]);
   // An answer is a temporary group: going anywhere else lets it go.
   useEffect(() => { askSeq.current++; setAsked(null); selection.clear(); }, [view, tab, lib, room, project]);
   useEffect(() => { if (focus) setAsked(a => { const i = a ? a.answer.hits.findIndex(h => h.id === focus) : -1; return a && i >= 0 && i !== a.at ? { ...a, at: i } : a; }); }, [focus]);
@@ -330,16 +343,19 @@ export function App({ initialRoute }: { initialRoute: string }) {
       ...(focus ? [] : [{ label: 'Quick look', icon: I.search, hint: 'Space', run: () => { selection.setCursor(e.id); quickLook(true); } }]),
       null,
       { label: e.favorite ? 'Remove favourite' : 'Favourite', icon: I.star, on: !!e.favorite, run: () => call('update', e.id, { favorite: !e.favorite }) },
-      { label: e.pivot ? 'Not a turning point' : 'Turning point', on: !!e.pivot, run: () => call('update', e.id, { pivot: !e.pivot }) },
+      { label: e.pivot ? 'Not a turning point' : 'Turning point', icon: I.pivot, on: !!e.pivot, run: () => call('update', e.id, { pivot: !e.pivot }) },
       null, ...places, null,
-      { label: 'Copy for agent', icon: I.agent, run: async () => { await call('copyContext', e.project, [e.id]); toast('Copied for your agent'); } },
-      { label: 'Never share', on: !!e.neverShare, run: () => { call('update', e.id, { neverShare: !e.neverShare }); toast(e.neverShare ? 'Can be shared again' : 'Never given to an agent, or put on a page'); } },
-      ...(e.imageFile ? [{ label: 'Copy picture', icon: I.copy, run: () => { call('copyImage', e.imageFile); toast('Picture copied'); } },
-        { label: 'Save picture…', icon: I.out, run: async () => { if (await call('saveImage', e.imageFile, displayTitle(e))) toast('Picture saved'); } }] : []),
-      ...(e.imageFile && !/\.html?$/i.test(e.mediaFile ?? '') ? [{ label: isVideoFile(e.mediaFile) ? 'Frame the poster…' : 'Frame for sharing…', icon: I.frame, run: () => { setFrameFirst(e.id); selection.setCursor(e.id); setFocus(e.id); } }] : []),
+      // Everything that sends it somewhere else, in one place: the menu stays one screen tall.
+      { label: 'Share…', icon: I.share, more: () => [
+        ...(e.imageFile && !/\.html?$/i.test(e.mediaFile ?? '') ? [{ label: isVideoFile(e.mediaFile) ? 'Frame the poster…' : 'Frame for sharing…', icon: I.frame, hint: 'E', run: () => { setFrameFirst(e.id); selection.setCursor(e.id); setFocus(e.id); } }] : []),
+        ...(e.imageFile ? [{ label: 'Copy picture', icon: I.copy, run: () => { call('copyImage', e.imageFile); toast('Picture copied'); } },
+          { label: 'Save picture…', icon: I.out, run: async () => { if (await call('saveImage', e.imageFile, displayTitle(e))) toast('Picture saved'); } }] : []),
+        { label: 'Copy for agent', icon: I.agent, run: async () => { await call('copyContext', e.project, [e.id]); toast('Copied for your agent'); } },
+      ] },
+      { label: 'Never share', icon: I.never, on: !!e.neverShare, run: () => { call('update', e.id, { neverShare: !e.neverShare }); toast(e.neverShare ? 'Can be shared again' : 'Never given to an agent, or put on a page'); } },
       ...(e.imageFile || e.mediaFile ? [{ label: 'Show file', icon: I.folder, run: () => call('reveal', e.mediaFile ?? e.imageFile) }] : []),
       null,
-      ...(openRoom?.ids.includes(e.id) && e.imageFile ? [{ label: openRoom.cover === e.id ? 'The room’s cover' : 'Use as the room’s cover', on: openRoom.cover === e.id, run: () => { saveRooms(roomsNow.current.map(r => r.id === openRoom.id ? { ...r, cover: r.cover === e.id ? undefined : e.id } : r)); toast(openRoom.cover === e.id ? 'Back to the first picture as the cover' : `Cover of ${openRoom.title}`); } }] : []),
+      ...(openRoom?.ids.includes(e.id) && e.imageFile ? [{ label: openRoom.cover === e.id ? 'The room’s cover' : 'Use as the room’s cover', icon: I.frame, on: openRoom.cover === e.id, run: () => { saveRooms(roomsNow.current.map(r => r.id === openRoom.id ? { ...r, cover: r.cover === e.id ? undefined : e.id } : r)); toast(openRoom.cover === e.id ? 'Back to the first picture as the cover' : `Cover of ${openRoom.title}`); } }] : []),
       ...(openRoom?.ids.includes(e.id) ? [{ label: 'Take out of this room', icon: I.close, run: () => disconnectIDs([e.id], openRoom.id) }] : []),
       { label: 'Delete', icon: I.trash, danger: true, hint: '⌫', run: () => { if (focus === e.id) setFocus(null); removeIDs([e.id]); } },
     ];
@@ -351,7 +367,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
     e.preventDefault(); openMenu(el.dataset.id!, e);
   };
   gridOpts.current = {
-    on: onboarded && !focus && !palette && !sheet && !settings && !pop && !asked && !menu,
+    on: onboarded && !focus && !palette && !sheet && !settings && !pop && !asked && !menu && !keys,
     entries: state.entries, rooms, room: openRoom,
     open: id => { selection.setCursor(id); setFocus(id); }, remove: removeIDs, moveTo: moveIDs, connect: connectIDs, rearrange, undo: undoLast, redo: redoLast,
   };
@@ -581,6 +597,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       {palette && <Palette key={palette.n} cmds={commands()} scope={view === 'project' ? current : null} names={state.projects.map(p => p.name)} rooms={rooms.map(r => r.title)} model={model} mac={state.platform === 'darwin'} start={palette.start}
         onAsk={runAsk} onNew={(what, name) => { if (what === 'project') start(name); else { const made = addRoom(rooms, name); saveRooms(made.rooms); setRoom(made.room.id); setLib('rooms'); setView('home'); setFocus(null); toast(`Made a room: ${made.room.title}`); } }}
         onClose={() => setPalette(null)} />}
+      {keys && <Keys mac={state.platform === 'darwin'} web={onWeb} onClose={() => setKeys(false)} />}
       {menu && menuEntry && <ContextMenu at={menu} items={menuFor(menuEntry)} onClose={() => setMenu(null)} />}
       {memory && <MemoryPage state={state} scope={memory.scope} onClose={() => setMemory(null)} onOpen={id => { setMemory(null); setFocus(id); }} toast={toast} />}
       {settings && <SettingsPage state={state} onClose={() => setSettings(false)} toast={toast} onAccount={() => setSheet('account')} onProfile={toMyPage} onTeam={id => { setSettings(false); setTeamOpen(id); }} />}

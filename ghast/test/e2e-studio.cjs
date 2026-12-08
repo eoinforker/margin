@@ -200,6 +200,7 @@ async function until(what, fn, ms = 8000) {
   // The library's projects are covers now; their blocks are met under Everything, where every block has its menu.
   await win.locator('.tabs button', { hasText: 'Everything' }).click();
   await win.locator('.home .block:has(.b-pic > img)').first().click({ button: 'right' });
+  await win.locator('.pop.menu .pop-row', { hasText: /^Share/ }).click();
   await win.locator('.pop.menu .pop-row', { hasText: 'Frame for sharing' }).click();
   await win.waitForSelector('.studio canvas');
   await win.keyboard.press('Escape'); await win.waitForSelector('.zoomer img'); await win.keyboard.press('Escape');
