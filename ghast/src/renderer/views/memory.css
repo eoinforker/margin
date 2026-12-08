@@ -6,7 +6,7 @@
 .memory .focus-top .choose-btn { max-width: 220px; }
 .memory .focus-top .btn.primary { display: inline-flex; align-items: center; gap: 7px; }
 
-.mem-head { position: relative; display: grid; gap: 8px; padding: 26px 26px 24px; margin-bottom: 40px; border-radius: 22px; color: var(--cover-ink, #fff); box-shadow: var(--sh-1), var(--rim); overflow: hidden; }
+.mem-head { position: relative; display: grid; gap: 8px; padding: 26px 26px 24px; margin-bottom: 40px; border-radius: 22px; color: var(--cover-ink, #fff); box-shadow: var(--sh-1), var(--rim); overflow: hidden; --ghost: #fff; --ghost-eye: #0b3d2e; }
 .mem-head h1 { font: 500 34px/1.1 var(--display); letter-spacing: -.02em; margin: 6px 0 0; color: inherit; }
 .mem-head p { max-width: 58ch; line-height: 1.5; font-size: 14px; opacity: .92; }
 .mem-head .ex-tag { position: absolute; top: 18px; right: 18px; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }

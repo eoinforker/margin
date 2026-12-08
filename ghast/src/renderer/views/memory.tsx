@@ -299,8 +299,8 @@ export function ConnectSheet({ state, scope, onClose, toast }: { state: AppState
         {!onWeb && <Seg wide label="Where the agent runs" value={where} options={[['local', 'On this computer'], ['remote', 'From anywhere, with a token']] as const} set={w => { setWhere(w); setPreview(null); }} />}
         {where === 'local' ? <>
           <p className="set-note">Claude Code, Cursor or another agent on this computer starts Ghast’s agent server itself and reads the archive here. Nothing goes through the internet.</p>
-          <div className="mem-switch"><div><b>Let agents on this computer read the memory</b><p>{allowed ? 'On. Turn it off and the next read is refused.' : 'Off. They are refused until this is on.'}</p></div>
-            <button className={`toggle ${allowed ? 'on' : ''}`} role="switch" aria-checked={allowed} aria-label="Let agents on this computer read the memory" onClick={() => call('saveSettings', { agents: { local: !allowed } })}><i /></button></div>
+          <div className="mem-switch"><div><b>Let agents on this computer read your archive and its memory</b><p>{allowed ? 'On. Turn it off and the next call to any tool is refused.' : 'Off. Every tool is refused until this is on.'}</p></div>
+            <button className={`toggle ${allowed ? 'on' : ''}`} role="switch" aria-checked={allowed} aria-label="Let agents on this computer read your archive and its memory" onClick={() => call('saveSettings', { agents: { local: !allowed } })}><i /></button></div>
         </> : !state.account ? <p className="set-note">A cloud agent reads the private copy in your account, so this needs you signed in. Nothing about the memory leaves this computer until you make a token.</p> : <>
           <p className="set-note">The token reads only the projects you choose, only reads, and ends when it expires or you revoke it. It is shown once. Each read is written down on the Memory page.</p>
           {!made ? <div className="mem-form">
