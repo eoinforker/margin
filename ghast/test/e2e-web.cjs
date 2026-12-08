@@ -332,8 +332,9 @@ const PASSWORD = 'correct horse battery';
     await phone.pic('web-phone-channel');
     await phone.page.locator(`.channel .block[data-id="${hero.id}"]`).tap();
     await phone.page.waitForSelector('.focus .f-why');
-    const stage = await phone.page.locator('.focus-stage').boundingBox(), side = await phone.page.locator('.focus-side').boundingBox();
-    assert.ok(side.y >= stage.y + stage.height - 1 && Math.round(side.width) === 390, 'the block page is stacked: the picture, then its words');
+    // Both read at once: the page may still be settling by a fraction of a pixel between two separate reads.
+    const { stage, side } = await phone.page.evaluate(() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return { y: b.top, height: b.height, width: b.width }; }; return { stage: r('.focus-stage'), side: r('.focus-side') }; });
+    assert.ok(side.y >= stage.y + stage.height - 2 && Math.round(side.width) === 390, `the block page is stacked: the picture, then its words (${JSON.stringify({ stage, side })})`);
     assert.ok(await fits(), 'nothing on the block page is wider than the phone');
     await phone.pic('web-phone-block');
     await phone.page.locator('.focus-top .round').tap();

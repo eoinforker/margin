@@ -68,7 +68,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await c.win.locator('.acct .btn.primary').click();
     await until('signed in', async () => !(await c.win.locator('.sheet').count()));
   };
-  const db = () => new (require('node:sqlite').DatabaseSync)(path.join(data, 'ghast.sqlite'), { readOnly: true });
+  // The service may be mid-write when the test reads; wait for it rather than fail with "database is locked".
+  const db = () => { const d = new (require('node:sqlite').DatabaseSync)(path.join(data, 'ghast.sqlite'), { readOnly: true }); d.exec('PRAGMA busy_timeout = 5000'); return d; };
   /** Everything the service holds, as text: every row of every table, and every stored file. */
   const held = () => {
     const d = db(); let all = '';
