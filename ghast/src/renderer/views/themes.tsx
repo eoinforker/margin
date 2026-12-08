@@ -18,7 +18,7 @@ export function Themes({ project, entries, saved, onOpen }: { project: string; e
   useEffect(() => { setBoard(reconcileBoard(saved, entries)); }, [project, entries.length]);
   const commit = (b: ThemeBoard) => { setBoard(b); call('saveThemes', project, { ...b, touched: true }); };
 
-  if (!entries.length) return <Empty title="Nothing to arrange yet" prop="cards"><p className="quiet">Captures land here once the project has some.</p></Empty>;
+  if (!entries.length) return <Empty title="Nothing to arrange yet"><p className="quiet">Captures land here once the project has some.</p></Empty>;
 
   const drop = (group: string, before?: string) => {
     const id = dragging.current; dragging.current = null; setOver(null);

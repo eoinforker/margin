@@ -207,6 +207,8 @@ describe('questions', () => {
     const r = answer(q, 'User tests all week.');
     expect(r.add).toMatchObject({ kind: 'note', project: 'P', body: 'User tests all week.' });
     expect(Date.parse(r.add!.createdAt)).toBeLessThan(Date.parse(b.createdAt));
+    // Once answered, the same gap isn't asked again.
+    expect(questionsFor([a, b, r.add!]).some(q => q.kind === 'gap')).toBe(false);
   });
 });
 

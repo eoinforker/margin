@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { projectStats, rhythm, throughlines } from '../../core/sense';
 import { Entry, ProjectMeta, displayTitle } from '../../core/types';
 import { fmtDay, media } from '../api';
-import { Ghost, Thumb } from '../parts';
+import { Thumb } from '../parts';
 
 /**
  * Every project at once. After a few years the hard question isn't what
@@ -17,6 +17,7 @@ export function Home({ entries, projects, onProject, onOpen }: { entries: Entry[
   const [term, setTerm] = useState<string | null>(null);
   const active = lines.find(l => l.term === term) ?? null;
   const live = stats.filter(s => s.count);
+  const whys = entries.filter(e => e.rationale.trim()).length;
   const maxWeek = Math.max(1, ...live.flatMap(s => s.weeks));
   const months = useMemo(() => {
     const out: { label: string; at: number }[] = [];
@@ -29,16 +30,14 @@ export function Home({ entries, projects, onProject, onOpen }: { entries: Entry[
   return (
     <div className="home">
       <header className="home-head">
-        <div>
-          <h1>Everything you’ve made, <em>and what runs through it.</em></h1>
-          <div className="tiles">
-            <div className="tile sky"><b>{entries.length}</b><span>moments kept</span></div>
-            <div className="tile sun"><b>{entries.filter(e => e.rationale.trim()).length}</b><span>with your why</span></div>
-            <div className="tile pink"><b>{live.length}</b><span>project{live.length === 1 ? '' : 's'}</span></div>
-            <div className="tile mint"><b>{lines.length}</b><span>throughlines</span></div>
-          </div>
-        </div>
-        <Ghost size={210} mood="happy" prop="wave" />
+        <span className="eyebrow">All projects</span>
+        <h1>Everything you’ve made, <em>and what runs through it.</em></h1>
+        <dl className="figures">
+          <div><dt>Moments kept</dt><dd>{entries.length}</dd></div>
+          <div><dt>With your why</dt><dd>{whys}<small>{entries.length ? Math.round((whys / entries.length) * 100) : 0}%</small></dd></div>
+          <div><dt>Project{live.length === 1 ? '' : 's'}</dt><dd>{live.length}</dd></div>
+          <div><dt>Throughlines</dt><dd>{lines.length}</dd></div>
+        </dl>
       </header>
 
       <section className="proj-grid">

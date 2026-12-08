@@ -1,72 +1,70 @@
 # Ghast, the brand
 
 **Ghast is to design what Phantom is to finance:** the friendly ghost that
-owns its category. The position is Phantom's; the feel is closer to Duolingo:
-a character you like opening the app to see.
+owns its category. Three things in proportion:
 
-Four ideas carry it.
+- **Maturity** (Phantom). A ghost as the whole brand, drawn as a mark, not a
+  cartoon. Confident, plain headlines. Nothing explains itself twice.
+- **Sophistication** (Ramp). Ink on warm paper, hairlines, tight type, real
+  numbers set like a statement. Dense where the work is, empty elsewhere.
+- **Playfulness, from time to time** (Duolingo). A handful of small moments
+  where the ghost does something. Never decoration, never on every screen.
 
-## 1. A mascot who does things
+## The everyday register
 
-Ghast is drawn in code (`src/renderer/ghost.tsx`), so it is one character
-everywhere, and it always holds what it is doing.
-
-| Holding | Where |
+| | |
 |---|---|
-| a camera | hello, the timeline, the island when something is kept |
-| a magnifying glass | Evolution, searches that find nothing |
-| a hand of cards | Themes |
-| a pencil | Look back, where it asks you the questions |
-| a megaphone | Tell |
-| a star | when you're all caught up |
-| nothing, waving | All projects |
+| Paper | `#fcfbf9`, raised `#f5f3ee` |
+| Ink | `#16171b`, with 70% and 46% for secondary text |
+| The rail | `#121317`, dark in both themes: the night the ghost lives in |
+| Ghost light | `#3ddba4`, deep `#0c7a57`. One colour, small amounts |
+| Highlighter | `#ffe270`, only for "yours to write" and turning points |
 
-Its face has five moods (happy, curious, proud, sleepy, wow). It floats,
-blinks and waves. It speaks in the first person when you meet it and when it
-asks you something, and is otherwise quiet.
+- **Type.** Geist for the interface and headlines (medium, tight). Geist Mono
+  for dates, counts and small capital labels. Newsreader italic for *your own
+  words*, and for the second half of a headline. The serif italic is the one
+  rule worth remembering: if it's italic, a person wrote it.
+- **Shape.** 7 to 10px corners, 1px hairlines, flat fills. Primary buttons
+  are ink. No drop-shadow cards, no gradients, no thick outlines.
+- **Colour.** Green appears on the Capture button, the "captures land here"
+  dot, the island's label and focus rings. That's the list.
+- **Captures** keep square corners and are never restyled, so your work and
+  Ghast's interface never blur.
 
-It never guilt-trips. No streaks to lose, no scores. Confetti is for when you
-finish something, not a hook to bring you back.
+## The ghost
 
-## 2. Colour with a job
+Drawn in code (`src/renderer/ghost.tsx`): one silhouette, one flat colour,
+two eyes. No arms, no props, no mouth. The eyes are the whole vocabulary.
 
-Ghast is blue. Each area of the app has its own colour, used for its banner,
-its tab, its selected states and its one primary button.
+| Eyes | When |
+|---|---|
+| open, blinking now and then | the wordmark |
+| a wink | the island, the instant something is kept |
+| looking sideways | beside a look-back question |
+| closed, with a small z | empty states |
+| smiling | when you're all caught up |
 
-| | Colour | |
-|---|---|---|
-| Ghast, Timeline | `#3aa8ff` | deep `#1b84d9` |
-| Evolution | `#a56bff` | deep `#7f45dd` |
-| Themes | `#ff6fa8` | deep `#db4a86` |
-| Look back | `#ffb11f` | deep `#db8c00` |
-| Tell | `#22c58b` | deep `#109c6a` |
-| Ink | `#1d2b4f` | navy, never black |
+## Where it plays
 
-Blue, because Phantom's ghost is purple and Duolingo's owl is green.
+1. **First run.** It comes up over the edge of the panel to have a look.
+2. **Keeping something.** It hops into the island and winks.
+3. **Asking.** It looks sideways at the question it just asked.
+4. **Finishing.** A pleased face, two sparkles, a dozen bits of paper. Once.
+5. **The wordmark.** Hover it and it tilts.
 
-## 3. Depth you can press
-
-Buttons, tabs and cards have a 2px outline and a thicker bottom edge in a
-darker shade; pressing sinks them into it. No drop shadows.
-
-Captures are the exception: anything you made keeps square corners and is
-never restyled, so your work and Ghast's interface never blur.
-
-## 4. Type
-
-**Fredoka** for headlines, **Nunito** (600 and 800) for everything else,
-your own words in Nunito italic.
+Everything else is still. No streaks, no scores, no guilt. Ghast speaks in
+the third person and never writes your reasons for you.
 
 ## References
 
 Patterns studied, not copied. No assets from these are used.
 
-- Duolingo (iOS and web, via Mobbin): the mascot holding props, asking one
-  question from a speech bubble, the lesson progress bar, pressable buttons,
-  coloured stat tiles on the finish screen, a colour per unit.
-- Phantom (iOS and site, via Mobbin): the position, a ghost as the whole
-  brand, and plain confident headlines.
-- Gamma (via Mobbin): rounded floating panels over the work.
+- Phantom (via Mobbin): the position, a ghost as the whole brand, restraint.
+- Ramp (via Mobbin): warm neutrals, near-black, hairline rules, figures set
+  plainly, one bright accent kept for the main action.
+- Duolingo (via Mobbin): a character with moods, one question at a time, a
+  small celebration at the end.
 
-A note on the name: "Ghast" is also a creature in Minecraft. This ghost is
-its own drawing, but check the name before shipping commercially.
+Green rather than Phantom's lavender or Ramp's yellow. A note on the name:
+"Ghast" is also a creature in Minecraft. This ghost is its own drawing, but
+check the name before shipping commercially.

@@ -34,7 +34,7 @@ Ghast was rebuilt around the feedback from the competition panel.
 | Screenshots should connect back to the real thing. | Every capture keeps its way back: the Figma frame, the page, the file, the commit. *Open the real thing* is the first action on a capture. |
 | Tailor the story to the audience; more than a case study. | **Tell** cuts the same archive eight ways: agent context, stakeholder update, startup (speed and craft), larger company (problem and judgement), visual design, range, a presentation, a launch film shot list. |
 | Bring stakeholders along weekly. | The stakeholder update covers the last week, and a weekly look-back is offered on a day and hour you choose. |
-| Don't use Inter. | Fredoka for headlines and Nunito for the interface, with a ghost mascot who holds what it's doing and a colour for each area. See [the brand notes](ghast/docs/BRAND.md). |
+| Don't use Inter. | Geist for the interface, Geist Mono for dates and counts, and Newsreader italic for your own words; ink on warm paper with one green, and a ghost that is a mark rather than a cartoon. See [the brand notes](ghast/docs/BRAND.md). |
 
 ## Run it
 
@@ -105,5 +105,5 @@ Margin was designed and built by Luis Somasundaram, Edna Ho and Sarah
 Kwakkelaar. Winner of the SVSD Design Competition 2026. Ghast is a rebuild of
 their work for Mac and Windows.
 
-Fonts: Fredoka and Nunito in Ghast; Mona Sans and Geist Mono in Margin (`Resources/Fonts`).
+Fonts: Geist, Geist Mono and Newsreader in Ghast; Mona Sans and Geist Mono in Margin (`Resources/Fonts`).
 All under the SIL Open Font License.

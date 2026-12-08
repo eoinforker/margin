@@ -7,7 +7,7 @@ is a folder on your computer.
 |---|---|
 | ![Hello](docs/hello.png) | ![Look back](docs/lookback.png) |
 | ![Evolution](docs/evolution.png) | ![Tell](docs/tell.png) |
-| ![All projects](docs/home.png) | ![The island](docs/island.png) |
+| ![All projects](docs/home.png) | ![All caught up](docs/caughtup.png) |
 
 The look is described in [docs/BRAND.md](docs/BRAND.md).
 

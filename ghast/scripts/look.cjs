@@ -34,6 +34,11 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.locator('.mode-line .icon').click(); await shot('11-settings'); await win.keyboard.press('Escape');
   await win.locator('.scrim').click({ position: { x: 5, y: 5 } }).catch(() => {});
   await win.locator('.proj-title').click(); await shot('12-project'); 
+  await win.keyboard.press('Escape'); await win.locator('.scrim').click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await win.locator('.tabs button', { hasText: 'Look back' }).click();
+  for (let i = 0; i < 60 && await win.locator('.q-ask textarea').count(); i++) { await win.locator('.q-ask textarea').fill('Because the first version buried the point.'); await win.locator('.q-ask .btn.primary').click(); await win.waitForTimeout(300); }
+  await win.waitForTimeout(250); await win.screenshot({ path: path.join(out, '13-caughtup.png') });
+  await win.locator('.side-item.add').click(); await win.locator('.side-new').fill('Fresh'); await win.keyboard.press('Enter'); await shot('14-empty');
   console.log(JSON.stringify({ errors, windows: app.windows().map(w => w.url()) }, null, 1));
   await app.close();
 })().catch(e => { console.error(e); process.exit(1); });

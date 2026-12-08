@@ -24,9 +24,9 @@ export const I = {
 };
 
 /** Ghast's mark: a gleam across the corner, and the note beside it. */
-export { Confetti, Ghost, Mark, Says } from './ghost';
-export type { Mood, Prop } from './ghost';
-import { Ghost, Mood, Prop } from './ghost';
+export { Confetti, Ghost, Mark } from './ghost';
+export type { Mood } from './ghost';
+import { Ghost, Mood } from './ghost';
 
 /** A capture as it sits on the table: the picture, or its words when it has none. */
 export function Thumb({ entry, height, onClick, selected, caption, why, draggable, onDragStart }: {
@@ -187,6 +187,6 @@ export function useToast(): [string | null, (t: string) => void] {
   return [text, (t: string) => { setText(t); clearTimeout(timer.current); timer.current = window.setTimeout(() => setText(null), 2200); }];
 }
 
-export function Empty({ title, children, mood = 'sleepy', prop }: { title: string; children?: React.ReactNode; mood?: Mood; prop?: Prop }) {
-  return <div className="empty"><div className="blob"><Ghost size={150} mood={mood} prop={prop} /></div><h2>{title}</h2><div>{children}</div></div>;
+export function Empty({ title, children, mood = 'sleepy' }: { title: string; children?: React.ReactNode; mood?: Mood }) {
+  return <div className="empty"><Ghost size={52} mood={mood} float /><h2>{title}</h2><div>{children}</div></div>;
 }

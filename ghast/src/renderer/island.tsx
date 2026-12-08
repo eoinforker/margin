@@ -11,8 +11,8 @@ type State =
   | { type: 'review'; moments: number; questions: number };
 interface Rect { x: number; y: number; width: number; height: number }
 
-import { Ghost, Mood, Prop } from './parts';
-const Mark = ({ mood = 'happy' as Mood, prop, size = 40 }: { mood?: Mood; prop?: Prop; size?: number }) => <Ghost size={size} mood={mood} prop={prop} float={false} />;
+import { Ghost, Mood } from './parts';
+const Mark = ({ mood = 'happy' as Mood, size = 24 }: { mood?: Mood; size?: number }) => <Ghost size={size} mood={mood} />;
 
 /** The pill at the top centre of the screen. */
 export function IslandView() {
@@ -54,7 +54,7 @@ function Card({ entry, ask, text }: { entry: Entry; ask: boolean; text?: string 
   return (
     <div className="card">
       <div className="top">
-        <Mark prop="camera" size={58} />
+        <Mark mood="wink" size={26} />
         {entry.imageFile ? <img src={media(entry.imageFile)} alt="" /> : <div className="ph">{entry.kind === 'text' ? '“”' : entry.kind === 'link' ? '↗' : '·'}</div>}
         <div className="what">
           <span className="kept">{text ?? `Kept in ${entry.project}`}</span>

@@ -75,7 +75,8 @@ export function questionsFor(entries: Entry[], opts: { since?: number; limit?: n
   for (let i = 1; i < sorted.length; i++) {
     const a = sorted[i - 1], b = sorted[i];
     const gap = Date.parse(b.createdAt) - Date.parse(a.createdAt);
-    if (gap >= 3 * 86400_000 && recent(b)) {
+    // A note at the far end of a gap is the answer to it; asking again would never end.
+    if (gap >= 3 * 86400_000 && recent(b) && b.kind !== 'note') {
       push({
         id: `gap:${a.id}:${b.id}`, kind: 'gap',
         text: `Nothing was captured between ${fmt(a.createdAt)} and ${fmt(b.createdAt)}. What happened in between?`,

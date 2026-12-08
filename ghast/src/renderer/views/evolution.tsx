@@ -15,7 +15,7 @@ export function Evolution({ threads, active, setActive, onOpen }: { threads: Thr
   const withPics = useMemo(() => threads.filter(t => t.entries.filter(e => e.imageFile).length >= 2), [threads]);
   const thread = withPics.find(t => t.id === active) ?? withPics[0];
   if (!thread) {
-    return <Empty title="Nothing has a second version yet" mood="curious" prop="glass">
+    return <Empty title="Nothing has a second version yet" mood="curious">
       <p>When you capture the same Figma frame, page or file again, or name captures alike (“Card v1”, “Card v2”), Ghast lines the versions up here.</p>
     </Empty>;
   }

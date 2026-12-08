@@ -17,11 +17,13 @@ await Promise.all([
 fs.copyFileSync('src/renderer/index.html', `${out}/index.html`);
 // Type: Fredoka for headlines, Nunito for everything else. Both SIL OFL.
 const fonts = {
-  'display-600.woff2': '@fontsource/fredoka/files/fredoka-latin-600-normal.woff2',
-  'text-600.woff2': '@fontsource/nunito/files/nunito-latin-600-normal.woff2',
-  'text-800.woff2': '@fontsource/nunito/files/nunito-latin-800-normal.woff2',
-  'text-700-italic.woff2': '@fontsource/nunito/files/nunito-latin-700-italic.woff2',
-  'Fredoka-OFL.txt': '@fontsource/fredoka/LICENSE',
-  'Nunito-OFL.txt': '@fontsource/nunito/LICENSE',
+  'sans-400.woff2': '@fontsource/geist-sans/files/geist-sans-latin-400-normal.woff2',
+  'sans-500.woff2': '@fontsource/geist-sans/files/geist-sans-latin-500-normal.woff2',
+  'sans-600.woff2': '@fontsource/geist-sans/files/geist-sans-latin-600-normal.woff2',
+  'mono-400.woff2': '@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff2',
+  'mono-500.woff2': '@fontsource/geist-mono/files/geist-mono-latin-500-normal.woff2',
+  'serif-400-italic.woff2': '@fontsource/newsreader/files/newsreader-latin-400-italic.woff2',
+  'Geist-OFL.txt': '@fontsource/geist-sans/LICENSE',
+  'Newsreader-OFL.txt': '@fontsource/newsreader/LICENSE',
 };
 for (const [to, from] of Object.entries(fonts)) fs.copyFileSync(path.join('node_modules', from), path.join(out, 'fonts', to));
