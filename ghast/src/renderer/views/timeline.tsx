@@ -54,9 +54,9 @@ export function Timeline({ entries, zoom, setZoom, query, onOpen, gesture }: Tim
   useShown(useMemo(() => byDay ? dayList.flatMap(d => d.entries.map(e => e.id)) : null, [dayList, byDay]));
   const long = visible.length > LONG;
 
-  if (!entries.length && onWeb) return <Empty title="Nothing here yet" mood="happy"><p>What is added to this project is set out here in the order it was made.</p></Empty>;
+  if (!entries.length && onWeb) return <Empty title="Nothing here yet"><p>What is added to this project is set out here in the order it was made.</p></Empty>;
   if (!entries.length) {
-    return <Empty title="Nothing here yet" mood="happy">
+    return <Empty title="Nothing here yet">
       <p>Tap <kbd>{gesture}</kbd> anywhere to keep what you’re looking at. Select a frame, some text or a link first and Ghast keeps it as what it is.</p>
       <p className="quiet">Or just work. Ghast keeps a picture when your design moves on, and picks up the screenshots you already take.</p>
     </Empty>;
@@ -80,7 +80,7 @@ export function Timeline({ entries, zoom, setZoom, query, onOpen, gesture }: Tim
       </div>
 
       {searching && <p className="tl-count">{visible.length} of {entries.length} captures</p>}
-      {!visible.length && <Empty title="Nothing matches" mood="curious"><p className="quiet">Try fewer words, or clear the filter.</p></Empty>}
+      {!visible.length && <Empty title="Nothing matches"><p className="quiet">Try fewer words, or clear the filter.</p></Empty>}
 
       {byDay && dayList.map((d, n) => {
         const key = zoom === 1 && !searching, height = key ? 190 : 132;

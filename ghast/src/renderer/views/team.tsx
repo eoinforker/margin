@@ -5,7 +5,7 @@ import { agentConfigs } from '../../core/memorytools';
 import { AppState, ago, call, fmtDay, onWeb, teamPicture } from '../api';
 import { CoverArt, coverStyle, useCover } from '../cover';
 import { useLayer } from '../dialog';
-import { Choose, Ghost, Icon, I, Pop } from '../parts';
+import { Choose, Icon, I, Mark, Pop } from '../parts';
 import { Row, Sheet, Toggle } from './sheets';
 import './team.css';
 
@@ -69,7 +69,7 @@ export function TeamsPop({ state, current, onOpen, onClose, onAccount, toast }: 
   return (
     <Pop className="teams-pop" label="Teams" onClose={onClose}>
       <span className="f-label">Where you are</span>
-      <button className={`pop-row ${current ? '' : 'on'}`} aria-current={current ? undefined : 'true'} onClick={() => onOpen(null)}><Ghost size={16} /><span>Just you</span><em>{PLANS.free.price}</em></button>
+      <button className={`pop-row ${current ? '' : 'on'}`} aria-current={current ? undefined : 'true'} onClick={() => onOpen(null)}><Mark size={16} /><span>Just you</span><em>{PLANS.free.price}</em></button>
       {state.account ? <>
         {(teams ?? []).map(t => <button key={t.id} className={`pop-row ${current === t.id ? 'on' : ''}`} aria-current={current === t.id ? 'true' : undefined} onClick={() => onOpen(t.id)}><TeamDot name={t.name} /><span>{t.name}</span><em>{roleWord(t.role)}</em></button>)}
         <hr />
@@ -235,9 +235,8 @@ export function TeamPage({ state, id, onClose, onSwitch, toast }: { state: AppSt
           {sections.map(([s, name]) => <button key={s} className={at === s ? 'on' : ''} aria-current={at === s ? 'true' : undefined} onClick={() => go(s)}>{name}</button>)}
         </nav>
         <div className="set-main">
-          <header className="mem-head team-head" style={coverStyle(cover)}>
-            <Ghost size={34} mood="happy" />
-            <h1>{info?.team.name ?? 'A team'}</h1>
+          <header className="mem-head team-head">
+            <h1><i className="team-swatch" style={{ background: cover.fill }} aria-hidden />{info?.team.name ?? 'A team'}</h1>
             <p>{info ? <>{roleWord(info.team.role)} · {plural(info.team.people, 'person').replace('persons', 'people')} · {plural(info.team.shares, 'share')}. {ROLE_SAYS[info.team.role]}</> : error ? error.text : 'Opening…'}</p>
             <span className="team-plan">{PLANS.team.name} · {PLANS.team.price.toLowerCase()}</span>
           </header>
@@ -261,7 +260,7 @@ export function TeamPage({ state, id, onClose, onSwitch, toast }: { state: AppSt
           {info && can(role, 'see-members') && Section({ s: 'record', note: can(role, 'audit') ? `Every read of the team’s memory and space, by its people and its agents, and what was done in the team. Kept ${info.team.retentionDays ? `for ${info.team.retentionDays} days` : 'for as long as the team exists'}.` : 'The reads that cited your blocks: who, when, what. The whole record is for the owner and admins.', children: <Record id={id} audit={can(role, 'audit')} /> })}
 
           {info && Section({ s: 'settings', children: <TeamSettings info={info} base={onWeb ? location.origin : state.account?.url ?? ''} toast={toast} changed={changed} gone={gone} /> })}
-          <p className="set-foot"><Ghost size={12} /> {PRICING_WORDS.teams}</p>
+          <p className="set-foot"><Mark size={12} /> {PRICING_WORDS.teams}</p>
         </div>
       </div>
     </div>

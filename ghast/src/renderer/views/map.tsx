@@ -55,8 +55,8 @@ export function ThemeMap({ project, board, entries, commit, onOpen, onRemove }: 
   const byID = useMemo(() => new Map(entries.map(e => [e.id, e])), [entries]);
   const layout = useMemo(() => layoutMap(board, id => { const e = byID.get(id); return e?.imageFile && e.width && e.height ? e.width / e.height : e?.imageFile ? 1.5 : undefined; }), [board, byID]);
   const links = useMemo(() => themeLinks(board, entries), [board, entries]);
-  // Every group is a pile on a mat of its own theme's colour; a thread between two runs from one colour to the other.
-  const tint = (id: string) => { const g = board.groups.find(x => x.id === id); return themeFor(g?.title ?? id).stops[2]; };
+  // Every group has a colour of its own, used for its dot and the threads that leave it; the mat itself stays plain.
+  const tint = (id: string) => { const g = board.groups.find(x => x.id === id); return themeFor(g?.title ?? id).fill; };
   const fits = useMemo(() => offers(board, entries), [board, entries]);
   const onMap = useMemo(() => { const ids = new Set(board.groups.flatMap(g => g.ids)); return entries.filter(e => ids.has(e.id)); }, [board, entries]);
   const where = useMemo(() => { const m = new Map<string, { x: number; y: number }>(); for (const c of layout.clusters) for (const it of c.items) m.set(it.id, { x: it.x + it.w / 2, y: it.y + (it.h - CELL.caption) / 2 }); return m; }, [layout]);

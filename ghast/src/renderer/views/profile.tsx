@@ -4,7 +4,7 @@ import { Room } from '../../core/rooms';
 import { Entry, byTime } from '../../core/types';
 import { AppState, call, fmtDay, picture } from '../api';
 import { Avatar, KeepsakeArt } from '../avatar';
-import { BlankCovers, Block, Empty, Icon, I } from '../parts';
+import { Block, Empty, Icon, I } from '../parts';
 import { CoverArt } from '../cover';
 import { PWork, WorkCards } from './process';
 
@@ -166,11 +166,11 @@ export function Profile({ p, mine, state, rooms, go, onAccount, onOpen, toast, a
             <span className="cc-body"><b>{r.title}</b><span className="cc-meta">{r.count} block{r.count === 1 ? '' : 's'}</span></span>
           </button>
         </div>))}</section>
-      : <Empty title="No public rooms yet" mood="sleepy" art={<BlankCovers />}>{mine && <p className="quiet">{signedIn ? 'Open one of your rooms and choose Make public. Only that room is sent.' : 'A room is made public from its own page, with an account. Until then every room stays here.'}</p>}</Empty>)}
+      : <Empty title="No public rooms yet">{mine && <p className="quiet">{signedIn ? 'Open one of your rooms and choose Make public. Only that room is sent.' : 'A room is made public from its own page, with an account. Until then every room stays here.'}</p>}</Empty>)}
 
     {tab === 'kept' && (mine
       ? (localKept.length ? <><p className="quiet small pf-note">What you kept from other people, marked with whose it was. Only what sits in a public room of yours is on your page.</p><div className="blocks">{localKept.map(e => <Block key={e.id} entry={e} onClick={() => onOpen(e.id)} />)}</div></>
-        : <Empty title="Nothing kept from anyone yet" mood="sleepy"><p className="quiet">Open a block in someone’s public room and choose Keep. A copy lands in your archive, marked as theirs.</p></Empty>)
+        : <Empty title="Nothing kept from anyone yet"><p className="quiet">Open a block in someone’s public room and choose Keep. A copy lands in your archive, marked as theirs.</p></Empty>)
       : theirs.error ? <p className="quiet pf-note">{theirs.error}</p>
       : !theirs.data ? <p className="quiet pf-note">Fetching…</p>
       : theirs.data.blocks.length ? <div className="blocks">{theirs.data.blocks.map(b => (
@@ -178,17 +178,17 @@ export function Profile({ p, mine, state, rooms, go, onAccount, onOpen, toast, a
             <div className="b-pic">{b.file ? <img src={pic(b.file)} loading="lazy" alt={b.title} draggable={false} /> : <div className="b-words"><span className="k">{b.kind}</span><p>{(b.body || b.link || b.title).slice(0, 260)}</p></div>}</div>
             <figcaption><span className="t">{b.title}</span><span className="pf-via">{b.via ? `from @${b.via.handle} · ` : ''}in {b.room}</span></figcaption>
           </figure>))}</div>
-      : <Empty title="Nothing kept from anyone else is public here" mood="sleepy" />)}
+      : <Empty title="Nothing kept from anyone else is public here" />)}
 
-    {tab === 'following' && (!signedIn ? <Empty title="Following needs an account" mood="curious"><p className="quiet">It is a list you make yourself, kept against an account.</p></Empty>
+    {tab === 'following' && (!signedIn ? <Empty title="Following needs an account"><p className="quiet">It is a list you make yourself, kept against an account.</p></Empty>
       : following.error ? <p className="quiet pf-note">{following.error}</p> : !following.data ? <p className="quiet pf-note">Fetching…</p>
       : following.data.people.length ? <section className="fans following"><div className="line-chips">{following.data.people.map(x => <button key={x.handle} className="chip" onClick={() => go({ at: 'person', handle: x.handle })}>{x.name}<span>@{x.handle}</span></button>)}</div><p className="quiet small">Only you see this list.</p></section>
-      : <Empty title="This is empty on purpose" mood="sleepy"><p className="quiet">Ghast won’t suggest people to fill it. Follow someone from their page and they are listed here.</p></Empty>)}
+      : <Empty title="This is empty on purpose"><p className="quiet">Ghast won’t suggest people to fill it. Follow someone from their page and they are listed here.</p></Empty>)}
 
-    {tab === 'followers' && (!signedIn ? <Empty title="Followers need an account" mood="curious"><p className="quiet">Nobody can follow a page that is only on this computer.</p></Empty>
+    {tab === 'followers' && (!signedIn ? <Empty title="Followers need an account"><p className="quiet">Nobody can follow a page that is only on this computer.</p></Empty>
       : fans.error ? <p className="quiet pf-note">{fans.error}</p> : !fans.data ? <p className="quiet pf-note">Fetching…</p>
       : fans.data.people.length ? <section className="fans"><div className="line-chips">{fans.data.people.map(x => <button key={x.handle} className="chip" onClick={() => go({ at: 'person', handle: x.handle })} title={`${x.since ? `Since ${fmtDay(x.since)}` : ''}${x.followed ? ' · you follow them too' : ''}`}>{x.name}<span>@{x.handle}{x.followed ? ' · you follow them' : ''}</span></button>)}</div><p className="quiet small">Only you see this list.</p></section>
-      : <Empty title="Nobody yet" mood="sleepy"><p className="quiet">When someone follows you, they are listed here, for you alone.</p></Empty>)}
+      : <Empty title="Nobody yet"><p className="quiet">When someone follows you, they are listed here, for you alone.</p></Empty>)}
   </>;
 }
 

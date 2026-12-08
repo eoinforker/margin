@@ -330,7 +330,7 @@ function Stage({ step, name, live, blocks, target, draft, landed, mode, mood }: 
   // The panel is the project's cover the whole way through: a theme picked by the name as it is typed, then the
   // colours of the first picture once one has landed, as the project's own cover will be.
   const files = blocks.filter(b => b.imageFile).map(b => b.imageFile!);
-  const cover = useCover(shown || 'Ghast', files, step === 'hello' ? 'garden' : undefined, .5);
+  const cover = useCover(shown || 'Ghast', files, step === 'hello' ? 'garden' : undefined);
   return (
     <aside className={`ob-stage s-${step} ${files.length ? 'has-print' : ''}`} style={coverStyle(cover)} data-from={cover.from}>
       <div className="ob-crumb">
@@ -349,7 +349,7 @@ function Stage({ step, name, live, blocks, target, draft, landed, mode, mood }: 
         </div>
       )}
       {step === 'ready' && blocks.some(hasWhy) && <p className="ob-draft ob-ready-why">{blocks.find(hasWhy)!.rationale.trim()}</p>}
-      <div className={`ob-ghost ${mood === 'curious' && step !== 'name' ? 'left' : ''}`}><Ghost size={240} mood={mood} float={step === 'hello'} /></div>
+      <div className={`ob-ghost ${mood === 'curious' && step !== 'name' ? 'left' : ''}`}><Ghost size={240} mood={mood} /></div>
     </aside>
   );
 }

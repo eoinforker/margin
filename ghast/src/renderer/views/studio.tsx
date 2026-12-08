@@ -34,36 +34,19 @@ function cover(ctx: Ctx, img: ImageBitmap, W: number, H: number, over = 1) {
   ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
 }
 
-/** A cover, drawn on a canvas exactly as the CSS of the same cover draws it: the wash, then each ellipse fading to nothing. */
-export function paintMesh(ctx: Ctx, c: Cover, W: number, H: number) {
-  const wash = ctx.createLinearGradient(0, 0, 0, H); wash.addColorStop(0, c.top); wash.addColorStop(1, c.foot);
-  ctx.fillStyle = wash; ctx.fillRect(0, 0, W, H);
-  for (const b of c.blobs) {
-    ctx.save(); ctx.translate(b.x * W, b.y * H); ctx.scale(b.rx * W, b.ry * H);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, b.c); g.addColorStop(1, b.c + '00');
-    ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
-  }
-}
-
 /**
  * Draws the framed picture. `k` is how many canvas pixels one of the
  * picture's own pixels gets, so the preview and the export are the same
  * drawing at different sizes.
  */
-function paint(ctx: Ctx, l: Layout, k: number, s: FrameStyle, pic: ImageBitmap, bg: ImageBitmap | null, lines: string[], mesh?: Cover | null) {
+function paint(ctx: Ctx, l: Layout, k: number, s: FrameStyle, pic: ImageBitmap, bg: ImageBitmap | null, lines: string[], under?: Cover | null) {
   const W = Math.round(l.w * k), H = Math.round(l.h * k);
   ctx.clearRect(0, 0, W, H);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   const flat = backdropColor(s);
   if (flat) { ctx.fillStyle = flat; ctx.fillRect(0, 0, W, H); }
-  else if (mesh) paintMesh(ctx, mesh, W, H);
+  else if (under) { ctx.fillStyle = under.fill; ctx.fillRect(0, 0, W, H); }
   else if (s.backdrop === 'image' && bg) cover(ctx, bg, W, H);
-  else if (s.backdrop === 'blur') {
-    // The picture itself, far out of focus, with a wash so it stays behind.
-    ctx.save(); ctx.fillStyle = s.dark ? '#121317' : '#fcfbf9'; ctx.fillRect(0, 0, W, H);
-    ctx.filter = `blur(${Math.max(2, Math.round(Math.max(W, H) * 0.07))}px) saturate(1.2)`; cover(ctx, pic, W, H, 1.35); ctx.restore();
-    ctx.fillStyle = s.dark ? 'rgba(14,15,19,.5)' : 'rgba(252,251,249,.32)'; ctx.fillRect(0, 0, W, H);
-  }
   const x = Math.round(l.pic.x * k), y = Math.round(l.pic.y * k), w = Math.round(l.pic.w * k), h = Math.round(l.pic.h * k), r = l.radius * k;
   // The picture is cut to its corners on its own sheet first, so the shadow follows what is really there.
   const sheet = new OffscreenCanvas(Math.max(1, w), Math.max(1, h)), sc = sheet.getContext('2d')!;
@@ -159,9 +142,9 @@ export function Studio({ entry, file, page, project, saved, toast, onClose, onOp
 
   // A cover behind the picture: in a theme, or in the picture's own colours. Words on it take the cover's own ink.
   const own = usePalette(file ? [file] : []);
-  const meshFor = (b: string) => { const t = coverBackdrop(b); return t ? coverOf({ seed: title || 'Ghast', theme: t === 'own' ? undefined : t, colours: t === 'own' ? own ?? [] : undefined, words: s.caption && why ? .7 : 1 }) : null; };
-  const mesh = useMemo(() => meshFor(s.backdrop), [s.backdrop, (own ?? []).join(), title, s.caption && !!why]);
-  useEffect(() => { if (mesh && s.dark !== (mesh.ink === '#ffffff')) set({ dark: mesh.ink === '#ffffff' }); }, [mesh?.ink]);
+  const coverFor = (b: string) => { const t = coverBackdrop(b); return t ? coverOf({ seed: title || 'Ghast', theme: t === 'own' ? undefined : t, colours: t === 'own' ? own ?? [] : undefined }) : null; };
+  const under = useMemo(() => coverFor(s.backdrop), [s.backdrop, (own ?? []).join(), title, s.caption && !!why]);
+  useEffect(() => { if (under && s.dark !== (under.ink === '#ffffff')) set({ dark: under.ink === '#ffffff' }); }, [under?.ink]);
   const size = pic ? { w: pic.width, h: pic.height } : null;
   const lines = useMemo(() => {
     if (!size || !s.caption || !why) return [];
@@ -177,15 +160,15 @@ export function Studio({ entry, file, page, project, saved, toast, onClose, onOp
     if (!c || !l || !pic || !room.w) return;
     const dpr = window.devicePixelRatio || 1, k = fit * dpr;
     c.width = Math.max(1, Math.round(l.w * k)); c.height = Math.max(1, Math.round(l.h * k));
-    paint(c.getContext('2d')!, l, k, s, pic, bg, lines, mesh);
-  }, [l, pic, bg, lines, fit, room.w, room.h, mesh]);
+    paint(c.getContext('2d')!, l, k, s, pic, bg, lines, under);
+  }, [l, pic, bg, lines, fit, room.w, room.h, under]);
 
   const out = async (how: Out) => {
     if (!l || !pic || busy) return;
     setBusy(how);
     try {
       const c = new OffscreenCanvas(Math.round(l.w * scale), Math.round(l.h * scale));
-      paint(c.getContext('2d')!, l, scale, s, pic, bg, lines, mesh);
+      paint(c.getContext('2d')!, l, scale, s, pic, bg, lines, under);
       const png = await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer();
       const r = page ? (how === 'save' || how === 'copy' ? await call<{ path?: string; id?: string; error?: string } | null>('pageOut', png, how, page.title) : null)
         : await call<{ path?: string; id?: string; error?: string } | null>('frameOut', png, how, entry!.id);
@@ -219,7 +202,7 @@ export function Studio({ entry, file, page, project, saved, toast, onClose, onOp
     if (name) ownPicture(name); else toast('That isn’t a picture Ghast can put behind this one.');
   };
   const named = SWATCHES.find(x => x.id === s.backdrop);
-  const says = named ? named.name : coverBackdrop(s.backdrop) ? (coverBackdrop(s.backdrop) === 'own' ? 'A cover in its colours' : `${themeOf(coverBackdrop(s.backdrop))!.name}, a cover`) : s.backdrop === 'blur' ? 'From the picture' : s.backdrop === 'none' ? 'Nothing behind' : s.backdrop === 'color' ? 'Your colour' : 'Your picture';
+  const says = named ? named.name : coverBackdrop(s.backdrop) ? (coverBackdrop(s.backdrop) === 'own' ? 'Its own colour' : themeOf(coverBackdrop(s.backdrop))!.name) : s.backdrop === 'none' ? 'Nothing behind' : s.backdrop === 'color' ? 'Your colour' : 'Your picture';
   const isCover = !!entry && project?.cover?.from === entry.id;
   const changed = !sameFrame({ ...s, image: undefined }, { ...DEFAULT_FRAME, image: undefined });
 
@@ -241,9 +224,8 @@ export function Studio({ entry, file, page, project, saved, toast, onClose, onOp
             <h4>Backdrop<em>{says}</em></h4>
             <div className="st-swatches" role="radiogroup" aria-label="Backdrop">
               {SWATCHES.map(x => <button key={x.id} role="radio" aria-checked={s.backdrop === x.id} aria-label={x.name} title={x.name} className={s.backdrop === x.id ? 'on' : ''} style={{ background: s.dark ? x.dark : x.light }} onClick={() => set({ backdrop: x.id })} />)}
-              {file && <button role="radio" aria-checked={s.backdrop === 'cover:own'} aria-label="A cover in the picture’s own colours" title="A cover in the picture’s own colours" className={`mesh ${s.backdrop === 'cover:own' ? 'on' : ''}`} style={{ background: meshFor('cover:own')!.css }} onClick={() => set({ backdrop: 'cover:own' })} />}
-              {THEMES.map(t => <button key={t.id} role="radio" aria-checked={s.backdrop === `cover:${t.id}`} aria-label={`${t.name}, a cover`} title={`${t.name}, a cover`} className={`mesh ${s.backdrop === `cover:${t.id}` ? 'on' : ''}`} style={{ background: meshFor(`cover:${t.id}`)!.css }} onClick={() => set({ backdrop: `cover:${t.id}` })} />)}
-              {file && <button role="radio" aria-checked={s.backdrop === 'blur'} aria-label="From the picture" title="From the picture" className={`blur ${s.backdrop === 'blur' ? 'on' : ''}`} onClick={() => set({ backdrop: 'blur' })}><img src={media(file)} alt="" /></button>}
+              {file && <button role="radio" aria-checked={s.backdrop === 'cover:own'} aria-label="The picture’s own colour" title="The picture’s own colour" className={`flat ${s.backdrop === 'cover:own' ? 'on' : ''}`} style={{ background: coverFor('cover:own')!.css }} onClick={() => set({ backdrop: 'cover:own' })} />}
+              {THEMES.map(t => <button key={t.id} role="radio" aria-checked={s.backdrop === `cover:${t.id}`} aria-label={t.name} title={t.name} className={`flat ${s.backdrop === `cover:${t.id}` ? 'on' : ''}`} style={{ background: coverFor(`cover:${t.id}`)!.css }} onClick={() => set({ backdrop: `cover:${t.id}` })} />)}
               <button role="radio" aria-checked={s.backdrop === 'none'} aria-label="Nothing behind" title="Nothing behind: the PNG is see-through there" className={`none ${s.backdrop === 'none' ? 'on' : ''}`} onClick={() => set({ backdrop: 'none' })}><Icon d={G.none} size={14} /></button>
               <label role="radio" aria-checked={s.backdrop === 'color'} title="Your colour" className={`well ${s.backdrop === 'color' ? 'on' : ''}`} style={{ background: s.color }} onClick={() => s.backdrop !== 'color' && set({ backdrop: 'color', dark: isDark(s.color) })}>
                 <input type="color" aria-label="Your colour" value={s.color} onChange={e => set({ backdrop: 'color', color: e.target.value, dark: isDark(e.target.value) })} />

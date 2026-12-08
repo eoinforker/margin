@@ -4,7 +4,7 @@ import { Hit, PaletteItem, flatten, looksLikeQuestion, remember, runs, search, s
 import { Entry, KIND_LABEL, validProjectName } from '../../core/types';
 import { fmtDay, media } from '../api';
 import { useLayer, useScrim } from '../dialog';
-import { Ghost, Icon, I } from '../parts';
+import { Icon, I, Mark } from '../parts';
 
 /** Something the palette can reach: an item to match, and what choosing it does. */
 export interface Cmd extends PaletteItem { icon?: string; run: () => void; entry?: Entry }
@@ -119,13 +119,13 @@ export function Palette({ cmds, scope, names, rooms, model, mac, start = '', onA
     <div className="pal-scrim" onMouseDown={onClose}>
       <div ref={box} className="palette" role="dialog" aria-modal aria-label="Go to, do, or ask" onMouseDown={e => e.stopPropagation()}>
         <label className="pal-field">
-          {asking ? <Ghost size={22} mood="curious" /> : <Icon d={I.search} size={17} />}
+          {asking ? <Mark size={18} /> : <Icon d={I.search} size={17} />}
           <input ref={input} value={query} spellCheck={false} placeholder="Go to a project, do something, or ask a question" role="combobox" aria-expanded aria-controls="pal-list" aria-activedescendant={rows[at] ? 'pal-' + at : undefined}
             onChange={e => setQuery(e.target.value)} onKeyDown={key} />
           <kbd>esc</kbd>
         </label>
         <div className="pal-list" id="pal-list" role="listbox" ref={list}>
-          {nothing && <div className="pal-none"><Ghost size={40} mood="curious" /><div><b>Nothing is called “{q.length > 38 ? q.slice(0, 36) + '…' : q}”.</b><span>It can still be asked of the archive, or made.</span></div></div>}
+          {nothing && <div className="pal-none"><div><b>Nothing is called “{q.length > 38 ? q.slice(0, 36) + '…' : q}”.</b><span>It can still be asked of the archive, or made.</span></div></div>}
           {asking && !q && <div className="pal-none"><div><b>Ask in your own words.</b><span>The answer is your own blocks, gathered where they can be stepped through. {model ? `${model} reads titles and whys to plan the search.` : 'Matched on this computer.'}</span></div></div>}
           {sections.map(s => (
             <section key={s.label}>
@@ -136,7 +136,7 @@ export function Palette({ cmds, scope, names, rooms, model, mac, start = '', onA
                   <button key={row.key} id={'pal-' + i} role="option" aria-selected={i === at} className={`pal-row r-${row.type} ${i === at ? 'on' : ''}`} onMouseMove={() => i !== at && setAt(i)} onClick={() => choose(row)}>
                     {row.type === 'cmd' ? <CmdRow hit={row.hit} />
                       : row.type === 'ask' ? <>
-                          <span className="pal-ic"><Ghost size={18} mood="curious" /></span>
+                          <span className="pal-ic"><Mark size={16} /></span>
                           <span className="pal-t"><span className="lead">Ask {row.scope ?? 'everything'}</span><i>{row.q}</i></span>
                           <em>{row.old ? '' : model ? `${model} reads titles and whys` : 'On this computer'}</em>
                           {!row.old && row.scope === scope && <kbd>tab</kbd>}

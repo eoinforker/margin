@@ -237,7 +237,7 @@ export function Decisions({ meta, entries, frame, onOpen, onCompare, toast, stat
 
       <section className="dl-log" aria-label="The log">
         <div className="dl-sub"><h3>The log</h3><span className="quiet small">In order, as it happened. Words in italics are yours.</span></div>
-        {!log.items.length ? <Empty title="No decisions yet" mood="curious"><p className="quiet">Mark a block a decision, or open a direction and choose it or let it go, with a reason. Each one lands here.</p></Empty> : (
+        {!log.items.length ? <Empty title="No decisions yet"><p className="quiet">Mark a block a decision, or open a direction and choose it or let it go, with a reason. Each one lands here.</p></Empty> : (
           <ol className="dl-items">
             {log.items.map((i, n) => <Item key={`${i.kind}${i.id ?? ''}${n}`} i={i} onOpen={onOpen} />)}
           </ol>
@@ -286,7 +286,7 @@ export function DirectionsStage({ meta, entries, a, b, setPair, onOpen }: { meta
   const [mode, setMode] = useState<'wipe' | 'side'>('side');
   const [split, setSplit] = useState(.5);
   const dirs = directionsOf(meta);
-  if (!cmp) return <Empty title="Pick two directions" mood="curious"><p className="quiet">Compare two directions of this project, side by side, with every reason on each.</p></Empty>;
+  if (!cmp) return <Empty title="Pick two directions"><p className="quiet">Compare two directions of this project, side by side, with every reason on each.</p></Empty>;
   const side = (s: Side, which: 'a' | 'b') => (
     <section className={`ds-side ${s.direction.state}`}>
       <span className="f-label">{which === 'a' ? 'This direction' : 'Against this one'}</span>

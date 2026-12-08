@@ -34,7 +34,7 @@ class Whole extends Component<{ children: ReactNode }, { fault: Error | null }> 
     if (!this.state.fault) return this.props.children;
     return (
       <div className="app fault" role="alert">
-        <Empty title="This page tripped over something.">
+        <Empty ghost title="This page couldn’t be drawn.">
           <p className="quiet">Nothing in the archive was changed. Opening the page again usually clears it.</p>
           <p className="fault-said">{String(this.state.fault.message || this.state.fault).slice(0, 240)}</p>
           <button className="btn primary" autoFocus onClick={() => location.reload()}>Open it again</button>
@@ -64,7 +64,7 @@ function Root() {
     document.addEventListener('paste', paste);
     return () => document.removeEventListener('paste', paste);
   }, [phase]);
-  if (phase === 'boot') return <div className="boot"><Ghost size={44} mood="sleepy" float /></div>;
+  if (phase === 'boot') return <div className="boot"><Ghost size={44} mood="sleepy" /></div>;
   if (phase === 'gate') return <Gate />;
   return <Whole><App initialRoute={route} /></Whole>;
 }

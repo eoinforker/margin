@@ -108,7 +108,7 @@ export function Seasons({ entries, frame, onOpen, toast }: { entries: Entry[]; f
   }
 
   if (!list.length) return (
-    <Empty title="No season has ended yet" mood="sleepy">
+    <Empty title="No season has ended yet">
       <p className="quiet">When a month ends, and when a year does, a letter is put together here from your own whys and pictures. There is nothing to do to earn it, and it does not come looking for you.</p>
     </Empty>
   );

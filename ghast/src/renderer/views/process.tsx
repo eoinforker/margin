@@ -51,7 +51,7 @@ export function ProcessView({ handle, slug, state, back }: { handle: string; slu
     call('remote', `/api/process/${handle}/${slug}`).then((r: any) => { if (live) set(r?.error ? { data: null, error: r.error } : { data: r, error: null }); });
     return () => { live = false; };
   }, [handle, slug]);
-  if (s.error) return <Empty title="That process isn’t public" mood="sleepy"><p className="quiet">Its owner may have taken it off their page, or made the project private.</p><button className="btn" onClick={back}>See @{handle}</button></Empty>;
+  if (s.error) return <Empty title="That process isn’t public"><p className="quiet">Its owner may have taken it off their page, or made the project private.</p><button className="btn" onClick={back}>See @{handle}</button></Empty>;
   if (!s.data) return <p className="quiet people-wait">Fetching the process…</p>;
   const { room: r, trail: t, marks, key } = s.data, verified = Object.keys(marks).length;
   const web = (p: string) => call('openExternal', base + p);

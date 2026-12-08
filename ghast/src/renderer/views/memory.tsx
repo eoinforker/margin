@@ -5,9 +5,9 @@ import { AgentRead, agentConfigs } from '../../core/memorytools';
 import { roomsOf } from '../../core/rooms';
 import { Entry, isImageFile, iso } from '../../core/types';
 import { AppState, ago, call, onWeb } from '../api';
-import { coverStyle, useCover } from '../cover';
+
 import { useLayer } from '../dialog';
-import { Choose, Ghost, Icon, I, Seg } from '../parts';
+import { Choose, Icon, I, Seg } from '../parts';
 import { Sheet } from './sheets';
 import './memory.css';
 
@@ -60,7 +60,6 @@ export function MemoryPage({ state, scope: start, onClose, onOpen, toast }: { st
   const save = (next: MemoryEdits) => call('saveSettings', { memory: next });
   const never = (id: string, on: boolean) => { call('updateMany', [id], { neverShare: on }); toast(on ? 'Never shared with an agent, or on a page' : 'Can be shared again'); };
   const names = state.projects.filter(p => !p.archived).map(p => p.name);
-  const cover = useCover('Memory', [], 'garden');
 
   const onScroll = () => {
     const el = main.current; if (!el) return;
@@ -93,8 +92,7 @@ export function MemoryPage({ state, scope: start, onClose, onOpen, toast }: { st
           {SECTIONS.map(([id, name]) => <button key={id} className={at === id ? 'on' : ''} aria-current={at === id ? 'true' : undefined} onClick={() => go(id)}>{name}</button>)}
         </nav>
         <div className="set-main">
-          <header className="mem-head" style={coverStyle(cover)}>
-            <Ghost size={34} mood="happy" />
+          <header className="mem-head">
             <h1>What Ghast has learned</h1>
             <p>{m.blocks ? <>From {m.blocks} block{m.blocks === 1 ? '' : 's'} {scope ? <>in {scope}</> : 'across your projects'}, {m.worded} with your own words. Worked out on this {onWeb ? 'page' : 'computer'} from what you wrote; no model wrote any of it.</>
               : scope ? <>Nothing kept in {scope} yet.</> : <>Nothing of your own yet. The examples are never counted as yours: choose one above to see what Ghast would learn from it.</>}</p>

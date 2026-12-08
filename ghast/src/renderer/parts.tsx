@@ -50,7 +50,7 @@ export const I = {
 };
 
 /** Ghast's mark: a gleam across the corner, and the note beside it. */
-export { Confetti, Ghost, Mark } from './ghost';
+export { Ghost, Mark } from './ghost';
 export type { Mood } from './ghost';
 import { Ghost, Mood } from './ghost';
 
@@ -147,19 +147,14 @@ const lean = {
 /** The site a link goes to, without its scheme or www. */
 export const domainOf = (url?: string) => { try { return new URL(url ?? '').hostname.replace(/^www\./, ''); } catch { return (url ?? '').replace(/^\w+:\/\//, '').split('/')[0]; } };
 
-/**
- * A link, as a card worth sharing: a cover meshed from the Sky theme (the same for the same site, so a site
- * keeps its look), the site's mark in a white tile, its title in the serif, and the address in a pill.
- */
+/** A link: where it goes, then its title. Plain, like a reference written on a card. */
 export function LinkCard({ entry }: { entry: Entry }) {
   const domain = domainOf(entry.link) || 'link';
   const title = (entry.label && entry.label !== entry.link ? entry.label : '') || entry.title || domain;
-  const cover = useMemo(() => coverOf({ seed: domain, theme: 'sky', words: .7 }), [domain]);
   return (
-    <div className="b-words k-link b-linkcard" style={coverStyle(cover)}>
-      <span className="lc-mark" aria-hidden>{domain.replace(/^[^a-z0-9]+/i, '').charAt(0).toUpperCase() || '↗'}</span>
+    <div className="b-words k-link b-linkcard">
+      <span className="lc-domain">{domain} ↗</span>
       <p className="lc-title">{title.slice(0, 120)}</p>
-      <span className="lc-domain">{domain}</span>
     </div>
   );
 }
@@ -260,11 +255,6 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
   const wholeFilm = () => { const was = trim, all = { from: 0, to: duration }; setTrim(all); keepTrim(all); did?.('The whole film again', () => { keepTrim(was); return 'Cut again'; }, () => { keepTrim(all); }); };
   const dropVoice = () => { const v = entry.voice; call('dropVoice', entry.id); if (v) did?.('Voice note taken off', () => { call('restoreVoice', entry.id, v); return 'The voice note is back'; }); };
 
-  // The picture is lit by its own colours: a soft halo of what is most vivid in it, behind it on the stage.
-  const own = usePalette(image ? [image] : []);
-  const halo = (own ?? []).filter(h => vividness(parseHex(h)) > .16);
-  const haloStyle = halo.length ? { ['--halo-a' as any]: halo[0], ['--halo-b' as any]: halo[1] ?? halo[0] } : undefined;
-
   if (framing && framable) return (
     <div className="focus framing" ref={page}>
       <div className="focus-top">
@@ -287,7 +277,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
         </div>
       </div>
       <div className="focus-sheet">
-        <div className={`focus-stage ${haloStyle ? 'lit' : ''}`} style={haloStyle}>
+        <div className="focus-stage">
           {film ? <FilmStage entry={entry} file={film} trim={trim} setTrim={setTrim} duration={duration} setDuration={setDuration} onKeep={keepTrim} />
             : cropping && croppable ? <CropStage key={entry.id} entry={entry} onKeep={keepCrop} onCancel={() => setCropping(false)} />
             : live && onWeb ? (image ? <Zoomable key={image} file={image} title={displayTitle(entry)} toast={toast} /> : <div className="focus-words"><OnComputer>This is a page that was kept whole. It opens in Ghast on a computer.</OnComputer></div>)
@@ -408,38 +398,11 @@ export function useToast(): [string | null, (t: string, action?: ToastAction) =>
 }
 
 /**
- * An empty page. Each kind is its own scene: by default the ghost in a soft light of the page's own theme (no tile,
- * no panes), the title in the serif; `art` puts something else there; `plain` is a single line with no scene at all.
+ * An empty page: a title and a sentence or two, set where the content would be. No picture stands in for content;
+ * the ghost appears only where the whole window has nothing else to show (`ghost`).
  */
-export function Empty({ title, children, mood = 'sleepy', seed, theme, art, plain }: { title: string; children?: React.ReactNode; mood?: Mood; seed?: string; theme?: string; art?: React.ReactNode; plain?: boolean }) {
-  if (plain) return <div className="empty plain"><h2>{title}</h2><div>{children}</div></div>;
-  return <div className="empty">{art ?? <Glow seed={seed ?? title} theme={theme} mood={mood} />}<h2>{title}</h2><div>{children}</div></div>;
-}
-
-/** Three public rooms that are not there yet: blank covers in three themes, fading out. */
-export function BlankCovers({ themes = ['dusk', 'tide', 'citrus'] }: { themes?: string[] }) {
-  return <div className="blank-covers" aria-hidden>{themes.map((t, i) => <span key={t} className={`bc bc${i}`} style={coverStyle(coverOf({ seed: t, theme: t }))}><i /><i /></span>)}</div>;
-}
-
-/** The ghost in a pool of light the colour of a theme. */
-export function Glow({ seed, theme, mood = 'sleepy' }: { seed: string; theme?: string; mood?: Mood }) {
-  const c = useMemo(() => coverOf({ seed, theme, words: 0 }), [seed, theme]);
-  return <div className="glow" aria-hidden><span className="gl-light" style={coverStyle(c)} /><Ghost size={64} mood={mood} float /></div>;
-}
-
-/**
- * The scene for a project with nothing in it: a print's frame waiting on the project's own cover, a dashed mat
- * where the first block goes, and the ghost looking in from its corner.
- */
-export function Scene({ seed, mood = 'sleepy', theme, size = 46, caption }: { seed: string; mood?: Mood; theme?: string; size?: number; caption?: string }) {
-  const c = useMemo(() => coverOf({ seed, theme, words: 1 }), [seed, theme]);
-  return (
-    <div className="scene" aria-hidden>
-      <span className="sc-mesh" style={coverStyle(c)} />
-      <span className="sc-print"><span className="sc-mat">{caption && <span>{caption}</span>}</span></span>
-      <span className="sc-ghost"><Ghost size={size} mood={mood} float /></span>
-    </div>
-  );
+export function Empty({ title, children, ghost, plain }: { title: string; children?: React.ReactNode; ghost?: boolean; plain?: boolean }) {
+  return <div className={`empty ${plain ? 'plain' : ''}`}>{ghost && <Ghost size={48} mood="sleepy" />}<h2>{title}</h2><div>{children}</div></div>;
 }
 
 /** One of a few, side by side. Arrow keys move between them, as radio buttons do. */

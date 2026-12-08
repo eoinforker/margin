@@ -148,7 +148,7 @@ export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onM
       </section>
       {query.trim() && <p className="tl-count">{list.length} of {entries.length} match “{query.trim()}”</p>}
       {list.length ? <BlockList list={list} view={view} threadSize={threadSize} onOpen={onOpen} onMenu={onMenu} />
-        : <Empty title="Nothing matches" mood="curious"><p className="quiet">Try fewer words, or change what the view shows.</p></Empty>}
+        : <Empty title="Nothing matches"><p className="quiet">Try fewer words, or change what the view shows.</p></Empty>}
     </div>
   );
 }

@@ -4,9 +4,8 @@ import { Entry, ProjectMeta, RoomKind, byTime, displayTitle, isAutomatic, own } 
 import { ROOM_KINDS, Room, STARTER_ROOMS, addRoom, kindOf, roomEntries, roomFace } from '../../core/rooms';
 import { AppState, call, fmtDay, media, onWeb } from '../api';
 import { useLayer, useLeave, useScrim } from '../dialog';
-import { Block, Empty, Icon, I, Scene, Thumb, press } from '../parts';
+import { Block, Empty, Icon, I, Thumb, press } from '../parts';
 import { CoverArt } from '../cover';
-import { Ghost } from '../ghost';
 import { BlockList, ViewOptions, applyView } from './blocks';
 import { People, Where } from './people';
 import { Seasons } from './seasons';
@@ -122,7 +121,7 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
       {view === 'rooms' && <Rooms state={state} account={state.account} onAccount={onAccount} rooms={rooms} save={saveRooms} open={room} setOpen={setRoom} entries={entries} opts={opts} onOpen={onOpen} onMenu={onMenu} toast={toast} />}
 
       {view === 'blocks' && (all.length ? <BlockList list={all} view={opts} onOpen={onOpen} onMenu={onMenu} />
-        : <Empty title="Nothing matches" mood="curious"><p className="quiet">Try fewer words, or change what the view shows.</p></Empty>)}
+        : <Empty title="Nothing matches"><p className="quiet">Try fewer words, or change what the view shows.</p></Empty>)}
 
       {view === 'seasons' && <Seasons entries={mine} frame={frame} onOpen={id => onOpen(id)} toast={toast} />}
 
@@ -264,16 +263,15 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
           </div>
         </header>
         {list.length ? <BlockList list={list} view={opts} onOpen={onOpen} onMenu={onMenu} />
-          : <Empty title="An empty room" mood="curious"><p className="quiet">Drag blocks onto the project button in the dock and let go on this room, or open a block, choose Connect, and tick it. A block can sit in as many rooms as you like.</p></Empty>}
+          : <Empty title="An empty room"><p className="quiet">Drag blocks onto the project button in the dock and let go on this room, or open a block, choose Connect, and tick it. A block can sit in as many rooms as you like.</p></Empty>}
         {showing && <RoomContext room={room} kind={kind} count={list.length} setKind={k => patch({ kind: k })} onClose={() => setShowing(false)} toast={toast} />}
       </section>
     );
   }
   if (!rooms.length) return (
     <div className="start">
-      <Scene seed="Rooms" theme="dusk" mood="happy" />
-      <h2>Open a room.</h2>
-      <p>Projects are where the work happened. Rooms are what you keep for good, whatever project it came from.</p>
+      <h2>No rooms yet</h2>
+      <p>A room keeps things for good, from any project: guidelines, references, context for an agent.</p>
       <div className="tiles">{STARTER_ROOMS.map(r => <button key={r.title} onClick={() => make(r.title, r.note, r.kind)}><Icon d={I.plus} size={18} /><span>{r.title}</span></button>)}</div>
     </div>
   );

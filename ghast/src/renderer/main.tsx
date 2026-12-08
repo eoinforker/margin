@@ -31,7 +31,7 @@ class Whole extends Component<{ children: ReactNode }, { fault: Error | null }> 
     if (!this.state.fault) return this.props.children;
     return (
       <div className="app fault" role="alert">
-        <Empty title="This window tripped over something.">
+        <Empty ghost title="This window couldn’t be drawn.">
           <p className="quiet">Nothing in the archive was changed. Opening the window again usually clears it.</p>
           <p className="fault-said">{String(this.state.fault.message || this.state.fault).slice(0, 240)}</p>
           <button className="btn primary" autoFocus onClick={() => location.reload()}>Open it again</button>

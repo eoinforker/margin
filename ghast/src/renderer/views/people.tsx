@@ -3,7 +3,7 @@ import { Room } from '../../core/rooms';
 import { Connected } from '../../core/rewards';
 import { AppState, call, picture } from '../api';
 import { layered } from '../dialog';
-import { BlankCovers, ContextMenu, Empty, Icon, I, MenuItem } from '../parts';
+import { ContextMenu, Empty, Icon, I, MenuItem } from '../parts';
 import { CoverArt } from '../cover';
 import { ConnectedLines, Profile } from './profile';
 import { ReportSheet } from './sheets';
@@ -118,7 +118,7 @@ export function People({ state, where, go, rooms, onAccount, onOpen, toast }: { 
     </>;
   }
   if (!base) return (
-    <Empty title="Not connected to a Ghast service" mood="sleepy">
+    <Empty title="Not connected to a Ghast service">
       <p className="quiet">Public rooms live on a Ghast service. Sign in with its address to see other people’s rooms and publish your own. Everything else in Ghast works without one.</p>
       <button className="btn primary" onClick={onAccount}>Sign in or create an account</button>
     </Empty>
@@ -135,20 +135,20 @@ export function People({ state, where, go, rooms, onAccount, onOpen, toast }: { 
         : <span className="people-state"><i />Looking around {host(base)} without an account<button className="link" onClick={onAccount}>Sign in</button></span>}
     </div>
   );
-  if (offline) return <>{bar}<Empty title="No connection" mood="sleepy">
+  if (offline) return <>{bar}<Empty title="No connection">
     <p className="quiet">Other people’s rooms are on {host(base)}, and this computer is offline. Your own projects, rooms and blocks are all here and work as usual. This page fills in again when the connection is back.</p>
     <button className="btn" onClick={() => setTick(tick + 1)}>Try again</button>
   </Empty></>;
-  if ((ended || state.sessionEnded) && !signedIn) return <>{bar}<Empty title="Signed out" mood="curious">
+  if ((ended || state.sessionEnded) && !signedIn) return <>{bar}<Empty title="Signed out">
     <p className="quiet">{host(base)} no longer recognises this computer’s session. Nothing was lost: your rooms stay here, and the public ones stay public.</p>
     <button className="btn primary" onClick={onAccount}>Sign in again</button><button className="btn" onClick={() => { setEnded(false); call('sessionSeen'); go({ at: 'explore' }); }}>Look around instead</button>
   </Empty></>;
   // A project's process reads its own address, and says itself when it isn't there.
   if (where.at === 'process') return <>{bar}<ProcessView key={where.handle + '/' + where.slug} handle={where.handle} slug={where.slug} state={state} back={() => go({ at: 'person', handle: where.handle })} /></>;
-  if (where.at === 'following' && !signedIn) return <>{bar}<Empty title="Sign in to follow people" mood="curious"><p className="quiet">Following is a list you make yourself. It needs an account to be kept against. Explore works without one.</p><button className="btn primary" onClick={onAccount}>Sign in or create an account</button></Empty></>;
+  if (where.at === 'following' && !signedIn) return <>{bar}<Empty title="Sign in to follow people"><p className="quiet">Following is a list you make yourself. It needs an account to be kept against. Explore works without one.</p><button className="btn primary" onClick={onAccount}>Sign in or create an account</button></Empty></>;
   if (error) return <>{bar}{
-    code === 'missing' ? <Empty title={where.at === 'person' ? 'Nobody by that name' : where.at === 'block' ? 'That block isn’t public any more' : 'That room isn’t public any more'} mood="sleepy"><p className="quiet">It may have been made private, renamed or taken down.</p><button className="btn" onClick={() => go(where.at === 'block' ? { at: 'room', handle: where.handle, slug: where.slug } : where.at === 'room' ? { at: 'person', handle: where.handle } : { at: 'explore' })}>{where.at === 'block' ? 'Back to the room' : where.at === 'room' ? `See @${where.handle}` : 'Back to Explore'}</button></Empty>
-    : <Empty title={code === 'unreachable' ? `Couldn’t reach ${host(base)}` : 'The service said no'} mood="sleepy"><p className="quiet">{error}{code === 'unreachable' ? ' Nothing of yours depends on it: your archive is on this computer.' : ''}</p><button className="btn" onClick={() => setTick(tick + 1)}>Try again</button></Empty>
+    code === 'missing' ? <Empty title={where.at === 'person' ? 'Nobody by that name' : where.at === 'block' ? 'That block isn’t public any more' : 'That room isn’t public any more'}><p className="quiet">It may have been made private, renamed or taken down.</p><button className="btn" onClick={() => go(where.at === 'block' ? { at: 'room', handle: where.handle, slug: where.slug } : where.at === 'room' ? { at: 'person', handle: where.handle } : { at: 'explore' })}>{where.at === 'block' ? 'Back to the room' : where.at === 'room' ? `See @${where.handle}` : 'Back to Explore'}</button></Empty>
+    : <Empty title={code === 'unreachable' ? `Couldn’t reach ${host(base)}` : 'The service said no'}><p className="quiet">{error}{code === 'unreachable' ? ' Nothing of yours depends on it: your archive is on this computer.' : ''}</p><button className="btn" onClick={() => setTick(tick + 1)}>Try again</button></Empty>
   }</>;
   if (loading || !data) return <>{bar}<p className="quiet people-wait">Fetching from {host(base)}…</p></>;
 
@@ -159,7 +159,7 @@ export function People({ state, where, go, rooms, onAccount, onOpen, toast }: { 
       {lines}
       {where.at === 'following' && (data.people ?? []).length > 0 && <div className="line-chips people-chips">{data.people.map((p: any) => <button key={p.handle} className="chip" onClick={() => go({ at: 'person', handle: p.handle })}>{p.name}<span>@{p.handle}</span></button>)}</div>}
       {list.length ? <section className="chans">{list.map(r => <Chan key={r.handle + r.slug} r={r} owner go={go} />)}</section>
-        : <Empty title={where.at === 'following' ? 'This is empty on purpose' : 'No public rooms yet'} mood="sleepy" art={where.at === 'following' ? undefined : <BlankCovers />}>
+        : <Empty title={where.at === 'following' ? 'This is empty on purpose' : 'No public rooms yet'}>
             <p className="quiet">{where.at === 'following' ? 'Ghast won’t suggest people to fill it. Follow someone from their room and what they publish shows up here.' : 'Make one of your rooms public and it’s the first.'}</p>
           </Empty>}
     </>;

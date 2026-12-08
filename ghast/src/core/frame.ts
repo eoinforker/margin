@@ -22,11 +22,12 @@ export const SWATCHES: Swatch[] = [
 ];
 
 /**
- * A swatch id, or: the picture itself out of focus, nothing at all, one colour, a picture of the person's own, or a
- * cover (core/cover.ts): `cover:own` drawn from the picture's own colours, or `cover:<theme>` in one of the themes.
+ * A swatch id, or: nothing at all, one colour, a picture of the person's own, or a cover's flat colour
+ * (core/cover.ts): `cover:own` sampled from the picture itself, or `cover:<theme>` in one of the themes. The picture
+ * blurred behind itself was offered once; a style that still asks for it gets the picture's own colour instead.
  */
 export type Backdrop = string;
-export const SPECIAL = ['blur', 'none', 'color', 'image'] as const;
+export const SPECIAL = ['none', 'color', 'image'] as const;
 /** The theme a cover backdrop is in, 'own' for the picture's own colours, or null when the backdrop is not a cover. */
 export const coverBackdrop = (b: string): string | null => b.startsWith('cover:') && (b === 'cover:own' || !!themeOf(b.slice(6))) ? b.slice(6) : null;
 
@@ -55,7 +56,7 @@ export const isHex = (v: unknown): v is string => typeof v === 'string' && /^#[0
 export function frameStyle(raw: unknown): FrameStyle {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<FrameStyle>, d = DEFAULT_FRAME;
   const image = typeof r.image === 'string' && r.image ? r.image : undefined;
-  let backdrop = typeof r.backdrop === 'string' && (SWATCHES.some(s => s.id === r.backdrop) || (SPECIAL as readonly string[]).includes(r.backdrop) || coverBackdrop(r.backdrop)) ? r.backdrop : d.backdrop;
+  let backdrop = r.backdrop === 'blur' ? 'cover:own' : typeof r.backdrop === 'string' && (SWATCHES.some(s => s.id === r.backdrop) || (SPECIAL as readonly string[]).includes(r.backdrop) || coverBackdrop(r.backdrop)) ? r.backdrop : d.backdrop;
   if (backdrop === 'image' && !image) backdrop = d.backdrop;
   return {
     backdrop, color: isHex(r.color) ? r.color.toLowerCase() : d.color, image,

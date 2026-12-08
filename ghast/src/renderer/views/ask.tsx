@@ -71,7 +71,7 @@ export function AskView({ ask, entries, blocked, onStep, onOpen, onKeep, onAgain
             );
           })}
         </div>
-      ) : !ask.busy && <div className="ask-none"><Ghost size={52} mood="sleepy" float /></div>}
+      ) : null}
 
       <div className="askbar" role="toolbar" aria-label="This answer">
         {hits.length > 1 && <>

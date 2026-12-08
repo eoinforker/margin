@@ -37,7 +37,9 @@ describe('the backdrop', () => {
   });
   it('is the person’s colour when they chose one, and nothing flat otherwise', () => {
     expect(backdropColor({ ...DEFAULT_FRAME, backdrop: 'color', color: '#336699' })).toBe('#336699');
-    expect(backdropColor({ ...DEFAULT_FRAME, backdrop: 'blur' })).toBeNull();
+    expect(backdropColor({ ...DEFAULT_FRAME, backdrop: 'cover:own' })).toBeNull();
+    // The picture blurred behind itself is no longer offered: a style that asks for it gets the picture's own colour.
+    expect(frameStyle({ backdrop: 'blur' }).backdrop).toBe('cover:own');
     expect(backdropColor({ ...DEFAULT_FRAME, backdrop: 'none' })).toBeNull();
   });
   it('puts light words on dark', () => {

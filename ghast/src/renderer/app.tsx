@@ -172,7 +172,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   }, []);
   useEffect(() => { setAway(false); }, [view, tab, lib, room, project, focus]);
 
-  if (!state) return <div className="boot"><Ghost size={44} mood="sleepy" float /></div>;
+  if (!state) return <div className="boot"><Ghost size={44} mood="sleepy" /></div>;
 
   const open = (name: string) => { setAsked(null); setProject(name); setView('project'); setTab('blocks'); setFocus(null); selection.clear(); setQuery(''); setPop(null); call('saveSettings', { currentProject: name }); };
   // A new project by name. Some names can't be one (they start with @, or are words like "constructor"); say so rather than open nothing.
@@ -202,7 +202,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const focusThread = focused ? threadOf(focused.project === current ? threads : findThreads(focusEntries), focused.id) : null;
   const whys = entries.filter(hasWhy).length;
   // The band's pictures: the latest three kept on purpose, newest first.
-  const bandFiles = entries.filter(e => e.imageFile && !isAutomatic(e)).slice(-3).reverse().map(e => e.imageFile!);
+  const bandFiles = entries.filter(e => e.imageFile && !isAutomatic(e)).slice(-4).reverse().map(e => e.imageFile!);
   // Where the app in front can't be known (Wayland, no X11 tool), quiet and remind can't run: what is in effect is Off, and that is what is said.
   const canFront = state.front?.ok !== false;
   // In a browser nothing is captured on its own: there is no screen to watch, so documenting has no modes there.
@@ -423,7 +423,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
 
   // The cover band heads every page and scrolls away with it, so the work has the whole window once it is being read.
   const band = (
-    <Band slim={!asked && view === 'home' && ((lib === 'rooms' && !!room) || lib === 'projects')} compact={!!asked || (view === 'home' ? lib !== 'projects' : tab !== 'blocks')} ghost={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
+    <Band slim={!asked && view === 'home' && ((lib === 'rooms' && !!room) || lib === 'projects')} compact={!!asked || (view === 'home' ? lib !== 'projects' : tab !== 'blocks')} plain={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
       look={!asked && view === 'project' && meta ? { open: pop === 'look', toggle: () => setPop(pop === 'look' ? null : 'look') } : undefined}>
       <h1>
         <span className="trail"><button onClick={() => { setAsked(null); setView('home'); }}>Ghast</button><i>/</i>
@@ -497,7 +497,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       )}
       {pop === 'me' && (
         <Pop className="me-menu" label="Ghast" onClose={() => setPop(null)}>
-          <div className="me-card"><Ghost size={40} mood={mode === 'off' && !web ? 'sleepy' : 'happy'} /><div><b>Ghast</b><span>{web ? 'Your archive, in this browser' : mode === 'quiet' ? 'Documenting quietly' : mode === 'remind' ? 'Documenting, with reminders' : 'Automatic capture is off'}</span></div></div>
+          <div className="me-card"><div><b>Ghast</b><span>{web ? 'Your archive, in this browser' : mode === 'quiet' ? 'Documenting quietly' : mode === 'remind' ? 'Documenting, with reminders' : 'Automatic capture is off'}</span></div></div>
           {update && <div className="pop-line update"><span>{update.text}</span><button className="btn" onClick={() => call(update.action === 'restart' ? 'updateRestart' : 'updateDownload')}>{update.button}</button></div>}
           {web ? null : canFront ? <div className="pop-line"><span>Documenting</span><Seg label="Documenting" value={mode} options={MODES.map(m => [m.id, m.name] as const)} set={m => call('saveSettings', { mode: m })} /></div>
             : <div className="pop-line"><span>Quiet and Remind can’t run on this desktop</span><button className="btn" onClick={() => { setSettings(true); setPop(null); }}>Why</button></div>}
@@ -534,8 +534,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
       )}
 
       {pop === 'look' && meta && (
-        <Pop className="looks" label="Cover" onClose={() => setPop(null)}>
-          <span className="f-label">Cover</span>
+        <Pop className="looks" label="The cover’s colour" onClose={() => setPop(null)}>
+          <span className="f-label">The cover’s colour</span>
           <div className="looks-grid">
             {[undefined, ...THEMES.map(t => t.id)].map(id => (
               <button key={id ?? 'auto'} className={`pop-row ${(meta.look ?? undefined) === id ? 'on' : ''}`} aria-pressed={(meta.look ?? undefined) === id} onClick={() => call('updateProject', meta.name, { look: id })}>
@@ -618,21 +618,18 @@ function SelBar({ current, projects, rooms, room, toast, onMove, onConnect, onTa
 }
 
 /**
- * A project's cover, across the top of its pages: its colours drawn from its
- * latest pictures (or the theme chosen for it), those pictures laid on the
- * right, the name set large. The library's is the garden, with the ghost.
+ * A project's cover, across the top of its pages: one flat colour sampled from its latest pictures (or the colour
+ * chosen for it), the name set large on it, and those pictures edge to edge on the right. Pages that are not a
+ * project's (the library, an answer) have no cover: their title is set on the paper.
  */
-function Band({ seed, theme, files, look, slim, compact, ghost, children }: { seed: string; theme?: string; files: string[]; look?: { open: boolean; toggle: () => void }; slim?: boolean; compact?: boolean; ghost?: boolean; children: React.ReactNode }) {
-  // Full on a project's front page and the library's; a slimmer band of the same cover over the other views.
-  const cover = useCover(seed, files, theme, compact ? .18 : .42);
-  // The chrome takes the cover's light: the rail's current view and the dock glow in it.
-  useEffect(() => { document.documentElement.style.setProperty('--cover-glow', cover.glow); }, [cover.glow]);
+function Band({ seed, theme, files, look, slim, compact, plain, children }: { seed: string; theme?: string; files: string[]; look?: { open: boolean; toggle: () => void }; slim?: boolean; compact?: boolean; plain?: boolean; children: React.ReactNode }) {
+  const cover = useCover(seed, files, theme);
+  const pics = files.slice(0, compact ? 3 : 4);
   return (
-    <div className={`crumb cover-band ${slim ? 'slim' : ''} ${compact ? 'compact' : ''}`} style={coverStyle(cover)} data-from={cover.from}>
-      {files.length ? <span className="band-pics" aria-hidden>{files.slice(0, 3).map((f, i) => <img key={f} className={`p${i}`} src={media(f)} alt="" draggable={false} />)}</span>
-        : ghost && !slim ? <span className="band-ghost" aria-hidden><Ghost size={104} mood="happy" /></span> : null}
+    <div className={`crumb cover-band ${slim ? 'slim' : ''} ${compact ? 'compact' : ''} ${plain ? 'plain' : ''}`} style={plain ? undefined : coverStyle(cover)} data-from={plain ? undefined : cover.from}>
       {children}
-      {look && <button className="band-look" onClick={look.toggle} aria-haspopup="dialog" aria-expanded={look.open} aria-label="Choose the cover" title="Choose the cover"><i style={{ background: cover.css }} />Cover</button>}
+      {!plain && pics.length > 0 && <span className={`band-pics n${pics.length}`} aria-hidden>{pics.map((f, i) => <img key={f} className={`p${i}`} src={media(f)} alt="" draggable={false} />)}</span>}
+      {look && <button className="band-look" onClick={look.toggle} aria-haspopup="dialog" aria-expanded={look.open} aria-label="Choose the cover’s colour" title="Choose the cover’s colour">Colour</button>}
     </div>
   );
 }

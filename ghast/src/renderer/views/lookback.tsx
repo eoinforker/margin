@@ -3,9 +3,8 @@ import { Question, questionsFor } from '../../core/questions';
 import { Ago, agoToday, wroteWhy } from '../../core/rewards';
 import { Entry, displayTitle, hasWhy, isAutomatic, own } from '../../core/types';
 import { call, fmtDay, media } from '../api';
-import { Confetti, Empty, Ghost, Icon, I, press } from '../parts';
-import { CoverArt, useCover } from '../cover';
-import { paintMesh } from './studio';
+import { Empty, Ghost, Icon, I, press } from '../parts';
+import { coverStyle, useCover } from '../cover';
 
 const SKIP_KEY = 'ghast.skipped';
 const loadSkipped = (): Set<string> => { try { return new Set(JSON.parse(localStorage.getItem(SKIP_KEY) ?? '[]')); } catch { return new Set(); } };
@@ -43,7 +42,7 @@ function AgoCard({ ago, onOpen, onAway }: { ago: Ago; onOpen: (id: string) => vo
 export function LookBack(props: { entries: Entry[]; all?: Entry[]; example?: boolean; onOpen: (id: string) => void; toast: (t: string) => void; onBack?: () => void }) {
   // Only the person's own work is looked back on. In a project that came with Ghast there is nothing of theirs to ask about.
   const mine = useMemo(() => own(props.entries), [props.entries]);
-  if (props.example && !mine.length) return <Empty plain title="Nothing to look back on here" mood="sleepy"><p className="quiet">This is an example project. The look-back asks about work that is yours, in a project of your own.</p></Empty>;
+  if (props.example && !mine.length) return <Empty plain title="Nothing to look back on here"><p className="quiet">This is an example project. The look-back asks about work that is yours, in a project of your own.</p></Empty>;
   return <Asking entries={mine} all={props.all ?? props.entries} onOpen={props.onOpen} toast={props.toast} onBack={props.onBack} />;
 }
 
@@ -100,7 +99,7 @@ function Asking({ entries, all, onOpen, toast, onBack }: { entries: Entry[]; all
         done > 0 ? (
           <Keepsake entries={entries} said={said} byID={byID} toast={toast} onBack={onBack} />
         ) : (
-          <Empty mood={entries.length ? 'proud' : 'sleepy'} title={entries.length ? 'Nothing to ask' : 'Nothing here yet'}>
+          <Empty title={entries.length ? 'Nothing to ask' : 'Nothing here yet'}>
             <p className="quiet">{entries.length ? (scope === 'week' ? 'Nothing from this week needs your words. Try the whole project.' : 'Everything worth explaining already has your words on it.') : 'Questions appear once the project has captures.'}</p>
           </Empty>
         )
@@ -120,7 +119,6 @@ function Asking({ entries, all, onOpen, toast, onBack }: { entries: Entry[]; all
           </div>
           <div className="q-ask">
             <div className="q-meta">
-              <Ghost size={26} mood="curious" />
               <span className="q-left">Question {done + 1} of {done + questions.length}</span>
               <div className="q-progress"><i style={{ width: `${Math.round((done / (done + questions.length)) * 100)}%` }} /></div>
             </div>
@@ -145,13 +143,14 @@ const existing = (e?: Entry) => e?.rationale.trim() || '';
 const latest = (entries: Entry[]) => entries.reduce((m, e) => Math.max(m, Date.parse(e.createdAt)), 0) || Date.now();
 
 /**
- * Caught up: a keepsake, not a score. One card in the project's colours, the stretch's dates, the pictures that were
- * answered fanned on it, and the best of what was written, in the person's own italic. No numbers. It can be kept as a picture.
+ * Caught up: a keepsake, not a score. One card in the colour of the project's pictures, the stretch's dates, the
+ * pictures that were answered side by side, and the best of what was written, in the person's own italic. No
+ * numbers. It can be kept as a picture, drawn exactly as it is shown.
  */
 function Keepsake({ entries, said, byID, toast, onBack }: { entries: Entry[]; said: { ids: string[]; text: string }[]; byID: Map<string, Entry>; toast: (t: string) => void; onBack?: () => void }) {
   const project = entries[0]?.project ?? 'Ghast';
   const answered = [...new Set(said.flatMap(s => s.ids))].map(id => byID.get(id)).filter((e): e is Entry => !!e);
-  const files = answered.filter(e => e.imageFile).map(e => e.imageFile!).slice(0, 3);
+  const files = answered.filter(e => e.imageFile).map(e => e.imageFile!).slice(0, 4);
   const best = said.reduce((a, b) => b.text.length > a.length && b.text.length < 180 ? b.text : a, said[0]?.text ?? '');
   const times = answered.map(e => Date.parse(e.createdAt)).filter(Number.isFinite);
   const day = (t: number) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -161,26 +160,23 @@ function Keepsake({ entries, said, byID, toast, onBack }: { entries: Entry[]; sa
   const keep = async () => {
     setBusy(true);
     try {
-      const W = 1080, H = 1440, c = new OffscreenCanvas(W, H), ctx = c.getContext('2d')!;
-      ctx.save(); const r = 64; ctx.beginPath(); ctx.roundRect(0, 0, W, H, r); ctx.clip(); paintMesh(ctx, cover, W, H);
-      const fall = ctx.createLinearGradient(0, H * .5, 0, H); fall.addColorStop(0, 'rgba(6,8,10,0)'); fall.addColorStop(1, 'rgba(6,8,10,.6)'); ctx.fillStyle = fall; ctx.fillRect(0, 0, W, H);
-      const pics = await Promise.all(files.map(async f => { const b = await call<Uint8Array | null>('readMedia', f); return b ? createImageBitmap(new Blob([b as BlobPart])) : null; }));
-      const spots = [[.5, .34, -3], [.27, .3, -10], [.73, .28, 9]];
-      pics.map((p, i) => [p, i] as const).reverse().forEach(([p, i]) => {
-        if (!p) return; const [x, y, rot] = spots[i], w = 520, h = w * .75;
-        ctx.save(); ctx.translate(x * W, y * H); ctx.rotate(rot * Math.PI / 180);
-        ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 30; ctx.fillStyle = '#fff'; ctx.fillRect(-w / 2 - 14, -h / 2 - 14, w + 28, h + 28); ctx.shadowColor = 'transparent';
-        const k = Math.max(w / p.width, h / p.height); ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.clip(); ctx.drawImage(p, -p.width * k / 2, -h / 2, p.width * k, p.height * k); ctx.restore();
+      // The card as it is on the page: the flat colour, the pictures edge to edge in one row, the words in the cover's ink.
+      const W = 1080, H = 1440, P = 80, c = new OffscreenCanvas(W, H), ctx = c.getContext('2d')!;
+      ctx.fillStyle = cover.fill; ctx.fillRect(0, 0, W, H);
+      const pics = (await Promise.all(files.map(async f => { const b = await call<Uint8Array | null>('readMedia', f); return b ? createImageBitmap(new Blob([b as BlobPart])) : null; }))).filter((p): p is ImageBitmap => !!p);
+      const gap = 8, w = pics.length ? (W - P * 2 - gap * (pics.length - 1)) / pics.length : 0, h = pics.length > 2 ? w * 1.25 : w * .75, top = 260;
+      pics.forEach((p, i) => {
+        const x = P + i * (w + gap), k = Math.max(w / p.width, h / p.height);
+        ctx.save(); ctx.beginPath(); ctx.rect(x, top, w, h); ctx.clip(); ctx.drawImage(p, x + (w - p.width * k) / 2, top, p.width * k, p.height * k); ctx.restore();
       });
-      const css = getComputedStyle(document.documentElement), serif = css.getPropertyValue('--serif').trim(), display = css.getPropertyValue('--display').trim(), mono = css.getPropertyValue('--mono').trim();
-      ctx.fillStyle = '#fff'; ctx.font = `500 30px ${mono}`; ctx.fillText(span.toUpperCase(), 80, 110);
-      ctx.font = `500 76px ${display}`; ctx.fillText(project, 80, H - 330);
-      ctx.font = `italic 46px ${serif}`;
+      const css = getComputedStyle(document.documentElement), serif = css.getPropertyValue('--serif').trim(), display = css.getPropertyValue('--display').trim(), sans = css.getPropertyValue('--sans').trim();
+      ctx.fillStyle = cover.ink; ctx.font = `500 32px ${sans}`; ctx.fillText(span, P, 120);
+      ctx.font = `500 84px ${display}`; ctx.fillText(project, P, 210);
+      ctx.font = `italic 48px ${serif}`;
       const words = `“${best}”`.split(' '), lines: string[] = []; let line = '';
-      for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > W - 160 && line) { lines.push(line); line = w; } else line = t; }
+      for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > W - P * 2 && line) { lines.push(line); line = w; } else line = t; }
       if (line) lines.push(line);
-      lines.slice(0, 4).forEach((l, i) => ctx.fillText(l, 80, H - 250 + i * 58));
-      ctx.restore();
+      if (best) lines.slice(0, 5).forEach((l, i) => ctx.fillText(l, P, top + (pics.length ? h + 110 : 60) + i * 62));
       const png = await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer();
       const out = await call<{ path?: string; error?: string } | null>('pageOut', png, 'save', `${project} · ${span}`);
       if (out?.error) toast(out.error); else if (out) toast('Kept as a picture');
@@ -189,18 +185,14 @@ function Keepsake({ entries, said, byID, toast, onBack }: { entries: Entry[]; sa
   };
   return (
     <div className="cheer keepsake-moment">
-      <Confetti />
-      <figure className="keepsake" aria-label={`${project}, ${span}`}>
-        <CoverArt seed={project} files={files} className="ks-art">
-          <span className="ks-dates">{span}</span>
-          <figcaption>
-            <b>{project}</b>
-            {best && <q>{best}</q>}
-          </figcaption>
-        </CoverArt>
+      <figure className="keepsake" style={coverStyle(cover)} aria-label={`${project}, ${span}`}>
+        <span className="ks-dates">{span}</span>
+        <b>{project}</b>
+        {files.length > 0 && <span className={`ks-pics n${files.length}`} aria-hidden>{files.map(f => <img key={f} src={media(f)} alt="" draggable={false} />)}</span>}
+        {best && <q>{best}</q>}
       </figure>
-      <h2>All caught up.</h2>
-      <p>That’s the thinking behind this stretch, in your own words.</p>
+      <h2>Caught up</h2>
+      <p>Every question from this stretch has an answer.</p>
       <div className="row ks-acts">
         <button className="btn primary" disabled={busy} onClick={keep}>{busy ? 'Making it…' : 'Save as picture'}</button>
         {onBack && <button className="btn" onClick={onBack}>Back to the project</button>}
