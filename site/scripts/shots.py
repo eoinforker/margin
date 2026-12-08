@@ -43,7 +43,7 @@ for scheme in ('light', 'dark'):
     x0, y0 = round(b['x']) - 24, round(b['y']) - 37
     save(Image.open(f / 'landed.png').convert('RGB').crop((2 * x0, 2 * y0, 2 * (x0 + 640), 2 * (y0 + 400))), f'landed-{scheme}', 1280)
 # Tell, cut to what it says about agents. That part of the page is night in both themes, so only the night one.
-save(Image.open(shots / 'tell-dark.png').convert('RGB').crop((2 * 292, 2 * 112, 2 * 1348, 2 * 640)), 'agent', 1800)
+save(Image.open(shots / 'tell-dark.png').convert('RGB').crop((2 * 292, 2 * 128, 2 * 1348, 2 * 640)), 'agent', 1800)
 # The island is dark in both themes, and see-through round its edge.
 save(Image.open(films['light'] / 'island.png'), 'island', q=90)
 examples()

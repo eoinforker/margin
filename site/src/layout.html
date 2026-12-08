@@ -7,8 +7,8 @@
 <meta name="description" content="{{description}}">
 {{robots}}
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#fcfbf9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131418" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ghast">
 <meta property="og:title" content="{{title}}">
@@ -22,61 +22,55 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/newsreader-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="{{body_class}}">
 <a class="skip" href="#main">Skip to the page</a>
-<header class="nav">
-  <a class="brand" href="/" aria-label="Ghast, home">{{mark:22}}<span>Ghast</span></a>
-  <nav class="links" aria-label="Site">
-    <a href="/#capture">How it works</a>
-    <a href="/#house">Rooms</a>
-    <a href="/#agents">For agents</a>
-    <a href="/manifesto/">Manifesto</a>
-    <a href="/changelog/">Changelog</a>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Ghast, home">{{mark:24}}<span>Ghast</span></a>
+  <nav class="bar-pills" aria-label="Site">
+    <a class="pill" href="/manifesto/">Manifesto</a>
+    <a class="pill go" href="/download/" data-get>Get Ghast</a>
   </nav>
-  <a class="pill ink" href="/download/">Get Ghast</a>
 </header>
 
 <main id="main">
 {{content}}
 </main>
 
-<footer class="foot" data-foot>
+<footer class="foot">
+  <p class="foot-note">Made by a designer who kept losing the why. How it is made is on the <a href="/colophon/">colophon</a>.</p>
   <div class="foot-panel">
     <div class="foot-top">
-      <p class="foot-line">Keep why you designed it that way. <span>Free, open source, yours.</span></p>
-      <span class="foot-btns"><a class="pill" href="https://github.com/{{repo}}">Source</a><a class="pill ink" href="/download/">Get Ghast</a></span>
+      <a class="brand" href="/" aria-label="Ghast, home">{{mark:28}}</a>
+      <span class="foot-word">Ghast</span>
+      <span class="foot-pills"><a class="pill" href="https://github.com/{{repo}}">Source</a><a class="pill go" href="/download/">Get Ghast</a></span>
     </div>
     <nav class="foot-cols" aria-label="Everything on this site">
-      <div><h2 class="label">Get it</h2><ul>
+      <ul>
         <li><a href="/download/">Mac</a></li>
         <li><a href="/download/">Windows</a></li>
         <li><a href="/download/">Linux</a></li>
-      </ul></div>
-      <div><h2 class="label">The app</h2><ul>
-        <li><a href="/#capture">Capturing</a></li>
-        <li><a href="/#umbrella">An example</a></li>
-        <li><a href="/#project">A project</a></li>
-        <li><a href="/#house">Rooms</a></li>
-        <li><a href="/#agents">For agents</a></li>
-        <li><a href="/#people">Public rooms</a></li>{{explore}}
-      </ul></div>
-      <div><h2 class="label">Ghast</h2><ul>
-        <li><a href="/manifesto/">Manifesto</a></li>
+      </ul>
+      <ul>
+        <li><a href="/pricing/">Pricing</a></li>
         <li><a href="/changelog/">Changelog</a></li>
-        <li><a href="https://github.com/{{repo}}/releases">Releases</a></li>
-      </ul></div>
-      <div><h2 class="label">Small print</h2><ul>
         <li><a href="/privacy/">Privacy</a></li>
         <li><a href="/terms/">Terms</a></li>
+      </ul>
+      <ul>
+        <li><a href="/manifesto/">Manifesto</a></li>
         <li><a href="/colophon/">Colophon</a></li>
-      </ul></div>
+        <li><a href="/compare/">How is it different?</a></li>{{explore}}
+      </ul>
+      <ul>
+        <li><a href="https://github.com/{{repo}}">GitHub</a></li>
+        <li><a href="https://github.com/{{repo}}/releases">Releases</a></li>
+      </ul>
     </nav>
-    <p class="foot-legal"><span>&copy; Ghast {{year}}</span><span>v{{version}}</span><span>No trackers, no cookies</span><span class="foot-boo">Type &ldquo;boo&rdquo;.</span></p>
-    <div class="foot-giant" aria-hidden="true" data-word><span class="fw-g">G</span><span>h</span><span class="fw-a">a<span class="foot-ghost">{{ghost:sleepy:120}}</span></span><span>s</span><span>t</span></div>
+    <p class="foot-legal">&copy; Ghast {{year}} &middot; v{{version}} &middot; No trackers, no cookies</p>
   </div>
 </footer>
 <script src="/assets/site.js" defer></script>
