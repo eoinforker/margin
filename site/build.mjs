@@ -105,15 +105,14 @@ const STD = JSON.parse(readFileSync(join(src, 'standards.json'), 'utf8'));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
 const citeList = (cs, most = 2) => cs.slice(0, most).map((c) => `${esc(c.title)}, ${day(c.at)}`).join(' · ') + (cs.length > most ? ` · and ${cs.length - most} more` : '');
-// A colour is said in the first two pictures it is in, then how many more.
-const citeNames = (cs, most = 2) => cs.slice(0, most).map((c) => esc(c.title)).join(', ') + (cs.length > most ? ` and ${cs.length - most} more` : '');
 const TYPE_REFS = ['type-newsreader', 'type-dm-sans', 'type-poppins'];
 const standards = () => {
   const part = (h, body) => `<section class="std-part"><h3>${h}</h3>${body}</section>`;
-  const principles = part('Principles', `<ol class="std-list">${STD.principles.map((p) => `<li><p class="std-say">${esc(p.text)}</p><span class="cites">Said in ${p.cites.length} reasons: ${citeList(p.cites)}</span></li>`).join('')}</ol>`);
+  const principles = part('Principles', `<ol class="std-list">${STD.principles.map((p) => `<li><p class="std-say">${esc(p.text)}</p><span class="cites">Said in ${p.cites.length} reasons: ${p.cites.slice(0, 2).map((c) => esc(c.title)).join(' · ')}${p.cites.length > 2 ? ` · and ${p.cites.length - 2} more` : ''}</span></li>`).join('')}</ol>`);
   // A decision leads with the call itself, in the designer's words; the block it was written on is named in grey.
   const decisions = part('Decisions', `<ol class="std-list">${STD.decisions.map((d) => `<li><i class="why">${esc(d.why)}</i><span class="cites">Decided ${day(d.cite.at)}, on ${esc(d.title)}</span></li>`).join('')}</ol>`);
-  const colour = part('Colour, from the pictures', `<ul class="swatches">${STD.palette.map((s) => `<li><span class="sw" style="--sw: ${s.hex};"></span><code>${s.hex}</code><span class="cites">In ${citeNames(s.cites, 1)}</span></li>`).join('')}</ul>`);
+  // A colour names the first picture it is in, nothing more: the swatch is the point.
+  const colour = part('Colour, from the pictures', `<ul class="swatches">${STD.palette.map((s) => `<li><span class="sw" style="--sw: ${s.hex};"></span><code>${s.hex}</code><span class="cites">In ${esc(s.cites[0].title)}</span></li>`).join('')}</ul>`);
   const type = part('Type', `${STD.type.length ? `<ul class="std-list">${STD.type.map((t) => `<li><p class="std-t"><b>${esc(t.name)}</b> <span class="cites">${citeList(t.cites, 1)}</span></p></li>`).join('')}</ul>` : '<p class="std-note">No typeface named in a reason yet. Kept as references:</p>'}<ul class="type-refs">${TYPE_REFS.map((n) => `<li>${pic(n)}<span>${esc(STD.titles[n])}</span></li>`).join('')}</ul>`);
   const dropped = part('Dropped, and why', `<ol class="std-list">${STD.rejected.map((r) => `<li><p class="std-t"><b>${esc(r.what)}</b> <span class="cites">Dropped ${day(r.cite.at)}</span></p><i class="why">${esc(r.why)}</i></li>`).join('')}</ol>`);
   return `<figure class="std" aria-label="Umbrella’s standards, as Ghast works them out from the example project’s captures and reasons"><figcaption class="std-head"><b>Umbrella</b><span>Standards, from ${STD.blocks} captures, ${STD.worded} with a reason in the designer’s words</span></figcaption><div class="std-grid"><div>${principles}${dropped}</div><div>${colour}${type}${decisions}</div></div></figure>`;

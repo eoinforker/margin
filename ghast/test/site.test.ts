@@ -200,8 +200,11 @@ describe('website', () => {
     for (const r of m.rejected) expect(unesc(std)).toContain(r.why);
     expect([...std.matchAll(/style="--sw: (#[0-9a-f]{6});"/g)].map(x => x[1])).toEqual(m.palette.map(s => s.hex));
     expect([...std.matchAll(/<p class="std-t"><b>([^<]+)<\/b> <span class="cites">Specimen/g)].map(x => x[1])).toEqual(m.type.map(t => t.name));
-    // It says plainly that a standards page of its own is still to be built.
-    expect(home).toMatch(/standards page of its own[^<]*is the next thing being built/);
+    // The Standards page is built: the line under the example names it as the app's, with what it does, and promises nothing more.
+    const end = home.match(/<section class="feat f-standards"[\s\S]*?<\/section>/)![0].match(/<div class="feat-end">\s*<p>([^<]+)<\/p>/)![1];
+    expect(end).toMatch(/^In the app this is the Standards page, for a project or all your work:/);
+    expect(end).toMatch(/publish it as a room/); expect(end).toMatch(/Markdown/);
+    expect(end).not.toMatch(/next thing|coming|soon|being built/i);
   });
 
   it('is social the communal way: what is built is shown as built, what is coming is marked coming, and nobody is counted', () => {

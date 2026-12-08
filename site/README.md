@@ -52,9 +52,9 @@ pictures, type and colour:
       an interface fragment built in HTML/CSS from `src/standards.json`
       (principles with the reasons they were said in, decisions, the colours
       in the pictures, type, and what was dropped, each with its date and the
-      captures it came from). Under it, the honest line: today this is a
-      project's Memory page and a team's design memory; a standards page of
-      its own is the next thing being built.
+      captures it came from). Under it, one line: in the app this is the
+      Standards page, for a project or all your work, corrected a line at a
+      time, published as a room or exported as Markdown.
    2. *Write down how you work, while you work*: capture (the island types a
       real why, then the block lands in the row running off both edges; then
       one short line on finding it by why, beside a field that types a real
