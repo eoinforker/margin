@@ -302,7 +302,7 @@ function wireIPC() {
     askAccessibility: () => hasAccessibility(true),
     openAccessibilitySettings: () => { if (isMac) shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'); },
     /** A permission may have been granted in System Settings since the last look. */
-    recheck: () => { registerShortcuts(); broadcast(); },
+    recheck: () => { if (!testing && archive.settings.doubleTap && !doubleTapOn) doubleTapOn = startDoubleTap(gesture); broadcast(); },
 
     // Sources
     pickRepo: async (project: string) => {

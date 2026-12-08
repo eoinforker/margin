@@ -90,7 +90,8 @@ two eyes. No arms, no props, no mouth. The eyes are the whole vocabulary.
 
 ## Where it plays
 
-1. **First run.** It comes up over the edge of the panel to have a look.
+1. **First run.** It comes up over the edge of the panel to have a look, then
+   moves to one side and watches. It winks when the first block lands.
 2. **Keeping something.** It hops into the island and winks.
 3. **Asking.** It looks sideways at the question it just asked.
 4. **Finishing.** A pleased face, two sparkles, a dozen bits of paper. Once.
@@ -98,6 +99,36 @@ two eyes. No arms, no props, no mouth. The eyes are the whole vocabulary.
 
 Everything else is still. No streaks, no scores, no guilt. Ghast speaks in
 the third person and never writes your reasons for you.
+
+## The first run
+
+![The first run, at the why](first-run.png)
+
+The first run is not a tour. It is the product done once, slowly, in the
+whole window (`src/renderer/views/onboarding.tsx`, rules in
+`src/core/firstrun.ts`). The manner is borrowed from Dia's onboarding: one
+thing on screen at a time, the person's own input set large, nothing that
+is only a claim.
+
+- **Words on the left, the project on the right.** The right-hand panel is
+  the channel taking shape: its name appears as it is typed, blocks land in
+  it, the why settles under its block. At the end the sequence lifts away
+  and that project is what is underneath.
+- **Five moves.** Arrive. Name what is being worked on. Put something in it
+  (double-tap to capture, or a git history, a folder, files, a note). Write
+  one why. Choose quiet, remind or off, drawn as the same working day three
+  ways. Then a ruled summary and one button to open the project.
+- **Permissions when they matter.** On a Mac, Screen Recording is explained
+  on the capture step and again beside the quiet modes; Accessibility is
+  explained at the end, next to the gesture it makes work everywhere.
+- **The keyboard is enough.** Enter goes on, Escape goes back, arrows move
+  between modes. Skip is always there. If macOS reopens Ghast after a
+  permission, the run picks up on the step it was left on.
+- **Motion** is a slow rise for the words, a spring for a block landing, one
+  highlighter flash when the why lands, and the ghost. With reduced motion
+  all of it is still and nothing waits on an animation.
+
+Copy is third person and plain. It never says "you'll love" anything.
 
 ## References
 
@@ -108,6 +139,9 @@ Patterns studied, not copied. No assets from these are used.
   plainly, one bright accent kept for the main action.
 - Duolingo (via Mobbin): a character with moods, one question at a time, a
   small celebration at the end.
+- Dia, The Browser Company: an onboarding that is unhurried, full-window and
+  done by doing. Worked from what is publicly known of it; Mobbin had no
+  flows for it when this was built.
 
 Green rather than Phantom's lavender or Ramp's yellow. A note on the name:
 "Ghast" is also a creature in Minecraft. This ghost is its own drawing, but
