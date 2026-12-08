@@ -23,6 +23,7 @@
     "e2e:web": "node build.mjs && node test/e2e-web.cjs",
     "e2e:memory": "node build.mjs && node test/e2e-memory.cjs",
     "e2e:directions": "node build.mjs && node test/e2e-directions.cjs",
+    "e2e:process": "node build.mjs && node test/e2e-process.cjs",
     "service": "node build.mjs && node --no-warnings dist/service-dev.js",
     "icons": "node scripts/icons.cjs",
     "look": "node build.mjs && node scripts/look.cjs shots",

@@ -60,6 +60,8 @@ jobs:
         run: xvfb-run -a node test/e2e-memory.cjs
       - name: End to end, design version control with reasons
         run: xvfb-run -a node test/e2e-directions.cjs
+      - name: End to end, the verified process profile
+        run: xvfb-run -a node test/e2e-process.cjs
 
   build:
     needs: test
