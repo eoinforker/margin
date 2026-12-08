@@ -224,3 +224,21 @@ Read `reports/Arena Sublime and Figma teardown.md` before changing the site. The
 - **No AI tells.** No mesh or aurora gradients, glow, glass, gradient text, floating tilted objects, confetti, highlighter swipes, eyebrow labels over every section, or rows of three icon cards. Newer tells too: cream "paper" backgrounds, italic serif display headlines, and mono used for a technical feel rather than for machine data.
 - **Specific over clever.** Every line must fail the competitor-swap test (a competitor could not say it). Prefer dated, checkable facts. Admit what is not built.
 - **Still to do from the report:** a "Ghast on Ghast" public room with the redesign's signed decisions; honest compare pages (Are.na, Sublime, Figma's version history) that say where each is better; an agents quickstart (Claude Code, Cursor, any MCP client); importers listed once built; a students page; open numbers only when they are real.
+
+### The structure to follow (from the owner's recording of sublime.app, December 2026)
+
+Frames from the recording are in the session scratchpad at `ref-video/` (not in the repo). Follow this order and rhythm, in Ghast's own words, pictures, type and colour:
+
+1. **Bar:** tiny wordmark left; two small buttons right (sign in, a filled "get" button). Nothing else.
+2. **Hero:** one huge, tightly set headline, very tight tracking, sitting over one big photographic object made from Ghast's own world (not a 3D render or a stock picture), with a tiny caption under it in small grey type. One small living detail (Sublime uses a butterfly; ours must be our own and drawn by hand, for example the ghost mark).
+3. **Manifesto scroll:** centred, narrow column, short paragraphs in a book serif, broken by large serif statements on their own (one idea each). It argues what is wrong today and what Ghast believes. It ends on a warm line ("If you made it this far…"-style, in our words) and a large soft button.
+4. **A second picture statement:** another big headline over another photographic object, with a few lines of origin story under it.
+5. **A plain-talk turn:** one large grey sans line that speaks directly to designers, then the features begin.
+6. **Features, one per screen:** a small centred grey heading (one plain sentence), two lines of small text, a small "try" link; real content scattered around it (real blocks from the example project at true aspect ratio, labelled by kind). Ghast's set: capture with a why; directions and the decision log; find anything however you remember it; design memory for your agents; the verified process; rooms you share.
+7. **Video:** the maker on camera explaining why, then a screen recording of the product.
+8. **People:** a short video testimonial from a real user, when there is one (never invented).
+9. **Last call:** a large soft button and one line under it (our version of "free until…": Ghast is free for one person, forever).
+10. **Footer:** a small rounded bar with the wordmark, sign in, get, and a short row of links (app, pricing, manifesto, colophon, source).
+11. A small sound toggle in the corner is optional; if used, sound is off by default.
+
+Type: the hero and feature headings in a tight grotesque (Geist), statements in a book serif (Newsreader upright, never italic for headlines). Lots of white space; content sits in a narrow centre column. Colour comes only from the pictures and one flat green button.

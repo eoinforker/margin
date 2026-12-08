@@ -59,7 +59,7 @@ async function launch(data, env = {}) {
     await win.locator('.dock .lib').click(); await tab('Projects');
     assert.equal(await win.locator('.home .chan-info').count(), 0, 'no boxes of figures on the shelf');
     const info = (await win.locator('.shelf-head').innerText()).replace(/\s+/g, ' ');
-    assert.match(info, /^Good (morning|afternoon|evening|night)\. 2 projects/, 'the greeting counts the person’s own projects, and only those: ' + info);
+    assert.match(info, /^Library 2 projects\b/, 'the shelf says what it is and counts the person’s own projects, and only those, with no greeting: ' + info);
     assert.doesNotMatch(info, /%|17\d|research|story|nudge|blocks|with your why/i, 'no score, and nothing drawn from the examples');
     assert.match(info, /“contrast” in 2 of your projects/); assert.doesNotMatch(info, /“(should|said|asked|name)”/, 'filler is never a throughline');
     assert.equal(await win.locator('.chan-card.ex .ex-tag').count(), 2, 'both example projects are marked');
@@ -86,13 +86,13 @@ async function launch(data, env = {}) {
     const deck = (await win.locator('.channel .deck').innerText()).replace(/\s+/g, ' ');
     assert.doesNotMatch(deck, /—/, 'no dashes standing in for nothing'); assert.match(deck, /Started .+ · Modified .+/); assert.doesNotMatch(deck, /\d+ blocks/, 'the figures are said once, on the cover'); assert.match(await win.locator('.cover-band').first().innerText(), /\d+ blocks/);
     assert.ok(await win.locator('.channel .deck .chip').count() >= 2, 'themes and sources are chips');
-    // Every capture is mounted like a print: captions start at the mat's left edge, right under it, and a row's captions share one top.
+    // Every capture is shown as itself (Brand v6): no mat, no card around it, the picture full width at its true aspect ratio; captions start at its left edge, right under it, and a row's captions share one top.
     const cells = await win.locator('.channel .block').evaluateAll(els => els.filter(el => el.querySelector('.b-pic > img')?.complete && el.querySelector('figcaption')).slice(0, 8).map(el => {
       const pic = el.querySelector('.b-pic').getBoundingClientRect(), img = el.querySelector('.b-pic > img').getBoundingClientRect(), cap = el.querySelector('figcaption').getBoundingClientRect(), s = getComputedStyle(el.querySelector('.b-pic'));
-      return { gap: Math.round(cap.top - pic.bottom), inside: img.left >= pic.left && img.right <= pic.right + 1 && img.bottom <= pic.bottom + 1, align: getComputedStyle(el.querySelector('figcaption')).textAlign, capLeft: Math.round(el.querySelector('figcaption .t').getBoundingClientRect().left - pic.left), mat: parseFloat(s.paddingLeft), outline: s.outlineStyle };
+      return { gap: Math.round(cap.top - pic.bottom), inside: img.left >= pic.left && img.right <= pic.right + 1 && img.bottom <= pic.bottom + 1, align: getComputedStyle(el.querySelector('figcaption')).textAlign, capLeft: Math.round(el.querySelector('figcaption .t').getBoundingClientRect().left - pic.left), mat: parseFloat(s.paddingLeft), full: Math.abs(img.width - pic.width) <= 1 || Math.abs(img.height - pic.height) <= 1 || img.width >= el.querySelector('.b-pic > img').naturalWidth - 1, iw: Math.round(img.width), ih: Math.round(img.height), pw: Math.round(pic.width), ph: Math.round(pic.height), nw: el.querySelector('.b-pic > img').naturalWidth, ratio: Math.abs(img.width / img.height - el.querySelector('.b-pic > img').naturalWidth / el.querySelector('.b-pic > img').naturalHeight) < 0.02, shadow: s.boxShadow, outline: s.outlineStyle };
     }));
     assert.ok(cells.length >= 3, 'some pictures to measure');
-    for (const c of cells) { assert.ok(c.gap >= 0 && c.gap <= 18, 'no dead band between a print and its caption: ' + JSON.stringify(c)); assert.ok(c.inside, 'the picture sits on its mat'); assert.ok(c.mat >= 10 && c.mat <= 12, 'a mat of 10 to 12px'); assert.match(c.align, /left|start/); assert.equal(c.capLeft, 0); }
+    for (const c of cells) { assert.ok(c.gap >= 0 && c.gap <= 18, 'no dead band between a print and its caption: ' + JSON.stringify(c)); assert.ok(c.inside, 'the picture sits on its mat'); assert.equal(c.mat, 0, 'no mat: the picture is the card'); assert.ok(c.full && c.ratio, 'the picture fills its cell (or shows at its own size, never blown up) at its own aspect ratio: ' + JSON.stringify(c)); assert.equal(c.shadow, 'none', 'no shadow under a print'); assert.match(c.align, /left|start/); assert.equal(c.capLeft, 0); }
     const rowsLine = await win.locator('.channel .blocks > div').evaluateAll(els => { const byTop = new Map(); for (const el of els) { const b = el.getBoundingClientRect(), cap = el.querySelector('figcaption')?.getBoundingClientRect(); if (!cap) continue; const k = Math.round(b.top); byTop.set(k, [...(byTop.get(k) ?? []), Math.round(cap.top)]); } return [...byTop.values()].every(tops => Math.max(...tops) - Math.min(...tops) <= 1); });
     assert.ok(rowsLine, 'captions in a row share one top, whatever the kind of block');
     step('an example project says so; a project’s header is one editorial line; captures are prints in rows that line up');

@@ -48,7 +48,7 @@ async function until(what, fn, ms = 8000) {
   const shown = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => /index\.html$/.test(w.webContents.getURL()) && w.isVisible()));
   await win.waitForSelector('.onboarding .ob-step.s-hello');
   assert.equal(await win.locator('.topbar').count(), 0, 'the first run has the window to itself');
-  assert.equal(await win.locator('.ob-step.s-hello h1 em').evaluate(el => getComputedStyle(el).fontStyle), 'normal', 'a headline is Ghast’s words, so none of it is in the serif italic');
+  assert.deepEqual(await win.locator('.ob-step.s-hello h1').evaluate(el => [el, ...el.querySelectorAll('*')].map(x => getComputedStyle(x).fontStyle).filter(x => x !== 'normal')), [], 'a headline is Ghast’s words, so none of it is in the serif italic');
   await pic(win, 'e2e-first-run');
   await win.keyboard.press('Enter');
   await win.waitForSelector('.ob-step.s-name');
@@ -195,7 +195,7 @@ async function until(what, fn, ms = 8000) {
   await until('palette runs an action', async () => (await state()).settings.appearance === 'dark');
   await call('saveSettings', { appearance: 'system' });
   await palette('');
-  assert.equal(await win.locator('.pal-list h4').first().innerText(), 'RECENT');
+  assert.equal(await win.locator('.pal-list h4').first().innerText(), 'Recent', 'a plain label in sentence case, never spaced capitals');
   assert.match(await top(), /Dark theme/, 'the last thing used is first');
   await win.keyboard.press('ArrowUp'); await win.keyboard.press('ArrowDown'); // wraps round the end and back
   assert.match(await top(), /Dark theme/);

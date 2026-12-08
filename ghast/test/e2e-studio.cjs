@@ -107,10 +107,12 @@ async function until(what, fn, ms = 8000) {
   await win.locator('.st-swatches [aria-label="Nothing behind"]').click();
   f = await exported(); r = await read(f, 2, 2);
   assert.equal(r.px[3], 0, 'transparent at the corner');
-  // The picture itself, out of focus.
-  await win.locator('.st-swatches [aria-label="From the picture"]').click();
+  // The picture's own colour: one flat fill sampled from it, never the picture blurred behind itself.
+  await win.locator('.st-swatches [aria-label="The picture’s own colour"]').click();
   f = await exported(); r = await read(f, 2, 2);
   assert.equal(r.px[3], 255);
+  const r2 = await read(f, 6, 6);
+  assert.ok(near(r.px, r2.px), 'the backdrop is one flat colour, not a blur: ' + r.px + ' ' + r2.px);
   // A colour of one's own, typed.
   await win.locator('.st-swatches .well').click({ force: true }); await win.keyboard.press('Escape');
   await win.locator('.st-hex').fill('#2F4B3C');
