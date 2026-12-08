@@ -228,7 +228,7 @@ const toolCall = (id, name, args = {}) => ({ jsonrpc: '2.0', id, method: 'tools/
     out = await stdio(root, archive, [toolCall(1, 'list_directions', { project: 'Pricing' }), toolCall(2, 'get_decision_log', { project: 'Pricing' }), toolCall(3, 'check_against_memory', { project: 'Pricing', description: 'Three tiers in a comparison table' })]);
     assert.match(out[0].result.content[0].text, /- three tiers \[d[a-z0-9]+\]: abandoned on .*Why: “People compared tiers/);
     assert.match(out[1].result.content[0].text, /### \d{4}-\d\d-\d\d · Chose usage slider/);
-    assert.match(out[2].result.content[0].text, /A direction abandoned: The “three tiers” direction/);
+    assert.match(out[2].result.content[0].text, /## Breaks\n- Brings back something turned down: Let go of the “three tiers” direction: “People compared tiers instead of choosing one\. Too much table\.” The proposal shares the word “tier” with what was taken as a direction and abandoned; it may be the same thing\. Confidence: low\. \[[0-9A-F]{8} · /);
     step('an agent here lists directions, reads the decision log, and is warned off the dead end');
 
     // 11. Signed in, the private copy carries it all; the same log on a phone, light and dark.

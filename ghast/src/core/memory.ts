@@ -587,7 +587,7 @@ export function checkAgainst(m: Memory, description: string): Check {
     const theirs = distinct(r.how === 'considered' ? r.what : r.what.replace(/^The “|” direction$/g, '')), mine = distinct(description);
     const shared = theirs.filter(w => holds(mine, w));
     if ((shared.length >= 2 && shared.length * 2 >= theirs.length) || (r.how === 'abandoned' && theirs.length === 1 && shared.length === 1)) {
-      breaks.push({ kind: 'rejected', key, text: line, on: shared, cites: [r.cite], reason: `The proposal shares the words ${shared.map(q).join(', ')} with what was ${HOW[r.how]}; it may be the same thing.`, confidence: 'low' });
+      breaks.push({ kind: 'rejected', key, text: line, on: shared, cites: [r.cite], reason: `The proposal shares the word${shared.length === 1 ? '' : 's'} ${shared.map(q).join(', ')} with what was ${HOW[r.how]}; it may be the same thing.`, confidence: 'low' });
     }
   }
 
@@ -658,7 +658,7 @@ export function memoryMarkdown(m: Memory, parts: ('principles' | 'decisions' | '
 }
 
 export function checkMarkdown(c: Check, description: string): string {
-  const stop = (t: string) => /[.!?…]$/.test(t) ? t : `${t}.`;
+  const stop = (t: string) => /[.!?…]”?$/.test(t) ? t : `${t}.`;
   const head = (x: Verdict, against: boolean) => x.kind === 'principle' ? `${against ? 'Goes against' : 'In keeping with'} the principle “${x.text}”${/[.!?…]$/.test(x.text) ? '' : '.'}`
     : x.kind === 'rejected' ? stop(`${against ? 'Brings back something turned down' : 'Stays clear of something turned down'}: ${x.text}`)
     : stop(x.text);
