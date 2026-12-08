@@ -5,19 +5,23 @@ service until someone signs in and makes a room public, and then only that
 room's blocks are uploaded.
 
 One dependency-free fetch handler (`src/app.ts`) that runs on Cloudflare
-Workers with D1 and R2, and on Node with SQLite and a folder for local
-development and tests.
+Workers with D1 and R2 (or KV), and on Node with SQLite and a folder for
+local development and tests.
 
 ## What it does
 
 | | |
 |---|---|
-| Accounts | handle, email, password (PBKDF2-SHA256, salted). Session tokens are stored hashed. Delete your account and its rooms go with it. |
+| Accounts | handle, email, password (PBKDF2-SHA256, salted). Delete your account and its rooms and pictures go with it. |
+| Sessions | tokens are stored hashed and end ninety days after they were last used. Sign out here, or everywhere. |
+| Email | confirming an address and resetting a password, through Resend. Off until configured, and the answers say so. |
 | Rooms | `PUT /api/rooms/:slug` publishes or updates one; `DELETE` takes it down. |
 | Pictures | content-addressed by SHA-256, so a picture is stored once. PNG, JPEG, WebP and GIF only, 10 MB each. |
+| Limits | 500 blocks and 500 MB of pictures a room; 200 rooms and 2 GB of pictures an account. Tries at signing up, signing in and uploading are counted. |
 | People | follow and unfollow; `/api/following` is only who you chose. |
 | Connections | a block kept from someone else's room carries where it came from, and the original counts it. |
-| Pages | `/`, `/:handle` and `/:handle/:slug` are plain HTML with no scripts. |
+| Reports | anyone can report a public room; an admin with the secret can take a room down, block its pictures, or suspend an account. |
+| Pages | `/`, `/:handle` and `/:handle/:slug` are plain HTML with no scripts. So are the two with a form: `/reset` and `/report/:handle/:slug`. |
 
 ## Run it here
 
@@ -25,6 +29,8 @@ development and tests.
     GHAST_SERVICE=http://localhost:8787 npm start
 
 `npm test` covers the handler; `npm run e2e:service` drives the app against it.
+The local server reads the same settings as the Worker from the environment
+(`ADMIN_SECRET=dev npm run service`).
 
 ## Where it runs
 
@@ -38,15 +44,144 @@ To deploy a change:
     cd service
     npx wrangler deploy
 
-After a schema change, apply it first:
+There is no separate schema step: see Migrations below.
 
-    npx wrangler d1 execute ghast --remote --file=schema.sql
+## Settings
 
-The app uses this address by default; `GHAST_SERVICE` overrides it.
+All optional. Plain ones go under `[vars]` in `wrangler.toml`; secrets are set
+with `npx wrangler secret put NAME` and never written down.
+
+| | |
+|---|---|
+| `ADMIN_SECRET` (secret) | Opens `/api/admin`. Without it those addresses answer 404. Use a long random value. |
+| `RESEND_API_KEY` (secret), `MAIL_FROM` | Turn email on. Both are needed; `MAIL_FROM` must be on a domain verified with Resend. |
+| `PUBLIC_URL` | Where links in emails point. Falls back to the address the request came to. |
+| `REQUIRE_VERIFIED_EMAIL` | `1`: uploading and publishing need a confirmed address. Ignored while email is off. |
+| `MAX_ACCOUNT_BYTES`, `MAX_ROOM_BYTES`, `MAX_ROOMS` | The size limits, if the defaults above don't suit. |
+
+## For the app: what is new
+
+Everything the app already calls answers as before, with a few fields added.
+Errors are still `{ "error": "a sentence to show" }`, sometimes with more
+beside it. What the app can now use:
+
+**What this service can do.** `GET /api/status` →
+`{ email, requireVerifiedEmail, reportReasons, limits }`. Ask before offering
+"Forgot password?" or "Confirm your email": when `email` is false the service
+has no sender and those can't work.
+
+**Confirming an email address.**
+- `POST /api/signup` and `POST /api/login` now also return `emailVerified`.
+  Sign-up returns `mail`: `"sent"`, `"off"` (no sender here) or `"failed"`.
+- `GET /api/me` also returns `email`, `emailVerified`, `usage: { bytes, rooms }`
+  and `limits`. Its rooms include ones taken down, marked
+  `takenDown: { at, reason }`; nobody else is shown those.
+- `POST /api/verify/send` (signed in) sends the link again. 501 with
+  `mail: "off"` when there is no sender.
+- The link opens `/verify?token=…` in the browser, which confirms it. The app
+  only has to read `emailVerified` from `/api/me` afterwards.
+- With `REQUIRE_VERIFIED_EMAIL=1`, uploads and `PUT /api/rooms/:slug` answer
+  403 with `needsVerification: true` until then.
+
+**Resetting a password.** `POST /api/password/forgot { email }` always answers
+`{ ok, message }` when email is on, whether or not the address has an account
+(501 with `mail: "off"` when it isn't). The emailed link opens `/reset?token=…`,
+a page with one field; the person chooses a password there and signs in again
+in the app. Nothing else is needed from the app. (`POST /api/password/reset
+{ token, password }` does the same for a client that has the token.) A reset
+signs every device out.
+
+**Changing a password, signing out everywhere.**
+- `POST /api/me/password { current, password }` → a new `{ token, handle, name }`
+  to keep in place of the old one. Every other session ends.
+- `POST /api/logout/all` ends every session of the account, this one included.
+- A session unused for ninety days ends; the app already treats 401 as
+  "signed out".
+
+**Reporting a room.** `POST /api/report { handle, slug, reason, details?, block? }`
+→ 201. `reason` is one of `reportReasons`. Signing in is optional. Public
+room pages link to a form that does the same.
+
+**Limits the app may meet.**
+- 429 with `retryAfter` (seconds) and a `Retry-After` header: too many tries.
+  Uploads allow 1,500 an hour per account, so publishing a full room fits.
+- 413 on `PUT /api/files/:hash`: the account's space is full. 413 on
+  `PUT /api/rooms/:slug`: that room's pictures are over the room limit.
+- 403 on `PUT /api/rooms/:slug` with `takenDown: true`: the room was taken
+  down by a moderator and can't be published at that address again. 403 with
+  `limit`: the account has its most rooms already.
+- 403 on sign-in with `suspended: true`.
+- `PUT /api/rooms/:slug` still keeps the first 500 blocks of a longer room,
+  and now says `dropped: n` when it left some out.
+
+**Pages of results.** `GET /api/explore`, `/api/u/:handle`, `/api/following`
+and `/api/u/:handle/:slug` take `?limit=` and `?cursor=`. When there is more,
+the answer has `next`; pass it back as `cursor`. Without `limit` the first
+three return what they always did (48, 60 and 60 rooms) plus `next`, and a room
+returns all its blocks. A profile also has `roomCount`, the total.
+
+## Moderation
+
+Every call carries `Authorization: Bearer $ADMIN_SECRET`.
+
+    GET  /api/admin/reports?status=open            # or dismissed, actioned; ?limit, ?cursor
+    POST /api/admin/reports/:id   {"status":"dismissed"}
+    POST /api/admin/takedown      {"handle":"mira","slug":"brand","reason":"…","files":true}
+    POST /api/admin/restore       {"handle":"mira","slug":"brand"}
+    POST /api/admin/suspend       {"handle":"mira","reason":"…"}
+    POST /api/admin/unsuspend     {"handle":"mira"}
+    POST /api/admin/sweep         # delete stored pictures no room uses and no account owns
+
+A takedown hides the room from everyone but its owner, who is told the reason
+and can't publish over it. With `"files": true` its pictures also stop being
+served anywhere and can't be uploaded again; the answer says how many were
+blocked and how many were deleted from storage. Browsers that already have a
+picture keep their copy (pictures are served as never-changing), and so may a
+cache in front of the Worker: purge it if one is added. Suspending signs the
+account out, refuses sign-in and hides its profile and rooms.
+
+## Migrations
+
+`migrations/` holds numbered SQL files; `schema.sql` is the whole current
+schema, for reading and for making a new database in one go (its last line
+marks every migration as applied). A test checks the two agree.
+
+The runner (`src/migrate.ts`) applies what a database hasn't had yet, one file
+per transaction, and records it in `_migrations`. The Worker runs it the first
+time it handles a request after starting, so `wrangler deploy` is the whole
+release; the local server runs it at start. A database from before migrations
+existed is brought up to date the same way.
+
+To change the schema:
+
+1. Add `migrations/000N_what.sql`. One statement per semicolon, comments on
+   their own lines. Never edit a file that has been applied anywhere.
+2. Add it to the list at the top of `src/worker.ts`.
+3. Make the same change in `schema.sql` and add the id to its last line.
+
+## The log
+
+One JSON line per request: time, method, path, status, milliseconds, a short
+hash of the caller's address, and the handle when signed in. Never the query
+string (emailed links carry their token there), headers, bodies, passwords,
+tokens, email addresses or the address itself. `[observability]` in
+`wrangler.toml` keeps the lines in Workers Logs. Rate-limit counters are
+keyed by the same kind of hash, not by address.
 
 ## Not there yet
 
-- Email is not verified and there is no password reset (needs an email sender).
-- No rate limiting on sign-up or sign-in; put Cloudflare's in front before opening it up.
-- No reporting or moderation tools for public rooms.
+- Email has never been sent for real from here: the Resend adapter is tested
+  against a stand-in, and no key or sending domain is set up. Until one is,
+  addresses stay unconfirmed and a forgotten password can't be recovered.
+- Changing the email address on an account.
+- The admin side is an API only; there is no screen for it, and nobody is
+  notified when a report arrives. Someone has to look.
+- The app doesn't use any of the above yet (see "For the app").
+- Rate limits count in D1, a write per counted request. Fine at this size;
+  Cloudflare's own rate limiting in front is still worth having before a
+  launch, and nothing here stops a flood of reads.
+- Workers' free plan allows fifty calls out per request. Listing and
+  publishing now stay well under it, but deleting pictures is done forty at a
+  time, so storage freed by a large room or a deleted account is reclaimed
+  over later requests (or by `/api/admin/sweep`).
 - No comments, and no private or invite-only rooms: a room is public or it's only on your computer.

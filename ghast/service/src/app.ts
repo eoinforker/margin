@@ -610,7 +610,7 @@ export function createApp(env: Env, opts: Options = {}) {
     // Opening the link in an email. Only GET confirms, so a HEAD from a link checker doesn't.
     if (parts[0] === 'verify' && parts.length === 1) {
       const ok = m === 'GET' && await verifyEmail(url.searchParams.get('token'));
-      return html(ok ? messagePage('Email confirmed', 'That address is confirmed. You can close this and go back to Ghast.') : messagePage('This link has expired', 'It was already used, or it is more than two days old. Ask for a new one from Ghast, under your account.'), ok ? 200 : 400, true);
+      return html(ok ? messagePage('Email confirmed', 'That address is confirmed. You can close this and go back to Ghast.') : messagePage('This link has expired', 'It was already used, or it is more than two days old. If the address still needs confirming, ask for a new link.'), ok ? 200 : 400, true);
     }
     if (!parts.length || (parts[0] === 'explore' && parts.length === 1)) { const { rooms, next } = await explore(pageOf(url, 48, 100)); return html(explorePage(rooms, next)); }
     if (parts.length === 1) { const p = await profile(parts[0], null, pageOf(url, 60, 100)); return p ? html(profilePage(p)) : html(notFoundPage(), 404); }
