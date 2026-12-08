@@ -26,12 +26,13 @@ export function blocksIn(entries: Entry[], project: string | undefined): Entry[]
 }
 
 /**
- * The block the why is asked about: the newest thing they made by hand,
- * else the newest with a picture, else the newest. A commit already says
- * what changed, so it's asked about last.
+ * The block the why is asked about: the newest thing made by hand that has
+ * no reason yet, else the newest with a picture, else the newest. A commit
+ * already says what changed, so it's asked about last. A note is the
+ * person's own words already: with only those, there is nothing to ask.
  */
 export function firstBlock(entries: Entry[], project: string | undefined): Entry | null {
-  const list = blocksIn(entries, project);
+  const list = blocksIn(entries, project).filter(e => !hasWhy(e));
   return list.find(e => e.origin === 'gesture' || e.origin === 'manual') ?? list.find(e => !!e.imageFile) ?? list[0] ?? null;
 }
 
@@ -44,15 +45,15 @@ export function canContinue(step: Step, p: Progress): boolean {
   return true;
 }
 
-/** The step after this one. With nothing in the project there is nothing to ask a why about. */
-export function after(step: Step, blocks: number): Step {
+/** The step after this one. The why is only asked when there is a block waiting for one. */
+export function after(step: Step, ask: boolean): Step {
   const next = STEPS[Math.min(STEPS.indexOf(step) + 1, STEPS.length - 1)];
-  return next === 'why' && blocks === 0 ? 'rhythm' : next;
+  return next === 'why' && !ask ? 'rhythm' : next;
 }
 
-export function before(step: Step, blocks: number): Step {
+export function before(step: Step, ask: boolean): Step {
   const prev = STEPS[Math.max(STEPS.indexOf(step) - 1, 0)];
-  return prev === 'why' && blocks === 0 ? 'first' : prev;
+  return prev === 'why' && !ask ? 'first' : prev;
 }
 
 /** "2 / 4" for the corner, or nothing on the way in and out. */
@@ -66,8 +67,7 @@ export function resume(saved: FirstRun | undefined, projects: ProjectMeta[], ent
   if (!saved || !STEPS.includes(saved.step)) return { step: 'hello' };
   const project = saved.project && projects.some(p => p.name === saved.project) ? saved.project : undefined;
   if (!project) return { step: saved.step === 'hello' ? 'hello' : 'name' };
-  const blocks = blocksIn(entries, project).length;
-  if (saved.step === 'why' && !blocks) return { step: 'first', project };
+  if (saved.step === 'why' && !firstBlock(entries, project)) return { step: 'first', project };
   return { step: saved.step, project };
 }
 

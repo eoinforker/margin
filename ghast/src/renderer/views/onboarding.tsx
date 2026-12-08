@@ -37,7 +37,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
   const save = (patch: Partial<Settings>) => call('saveSettings', patch);
   const blocks = useMemo(() => blocksIn(state.entries, project), [state.entries, project]);
   const target = (whyID ? blocks.find(e => e.id === whyID) : null) ?? firstBlock(state.entries, project);
-  const landed = !!target && hasWhy(target);
+  const landed = !!whyID && !!target && hasWhy(target);
   const can = canContinue(step, { name, blocks: blocks.length }) && !busy;
 
   const go = (to: Step, p = project) => { setSaid(''); setNote(null); setStep(to); save({ firstRun: { step: to, project: p } }); };
@@ -70,9 +70,9 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
       return;
     }
     if (step === 'ready') return leave(project);
-    go(after(step, blocks.length));
+    go(after(step, !!target));
   };
-  const back = () => { if (note !== null) return setNote(null); if (step !== 'hello') go(before(step, blocks.length)); };
+  const back = () => { if (note !== null) return setNote(null); if (step !== 'hello') go(before(step, !!target)); };
 
   // MARK: Putting the first thing in
 
