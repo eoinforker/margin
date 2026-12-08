@@ -224,13 +224,19 @@ memory token. The threat model is in [../SECURITY.md](../SECURITY.md),
 | `GET /api/memory/principles?project=&topic=` | `{ project, text, blocks }`, and the same shape for the rest. |
 | `GET /api/memory/decisions?topic=&project=`, `GET /api/memory/rejected?topic=&project=` | Decisions with their reasons and what else was considered; what was tried and dropped. |
 | `GET /api/memory/why?what=&project=` | A block's own reasons by its id (or its first 8 characters, as cited), or the blocks that answer a topic. |
+| `GET /api/memory/directions?project=` | `{ project, text, blocks }`: the project's directions (or every project's the token may read), open, chosen or abandoned, each with the person's reason once closed. |
+| `GET /api/memory/decision-log?project=` | The same shape: a project's decision log, every decision, merge and abandonment in order with its reason and the ids of its evidence. `project` is required (400 without, and written down). |
 | `POST /api/memory/check { description, project? }` | Which principles a proposed design keeps or breaks, and which dead ends it walks back into, with citations. Changes nothing. |
-| `POST /api/memory/mcp` | MCP over HTTP: one JSON-RPC message in, one out, stateless. `initialize`, `tools/list` and `tools/call` for the six memory tools; nothing writes. A notification is 202. `GET` is 405. |
+| `POST /api/memory/mcp` | MCP over HTTP: one JSON-RPC message in, one out, stateless. `initialize`, `tools/list` and `tools/call` for the eight memory tools (with `list_directions` and `get_decision_log`); nothing writes. A notification is 202. `GET` is 405. |
 
 - **Refusals.** No token, a session, a cookie, a token in the address or
   a malformed token: 401. A revoked or expired token: 401 with `revoked` or
   `expired`. A project the token doesn't name: 403, written down. Too many
   reads: 429 (600 an hour a token; sixty tokens made an hour an account).
+- **No schema change** came with directions: they travel inside the
+  project's and the blocks' existing sync records, and the two new reads
+  are written to `memory_reads` like the rest (`what` is `directions` or
+  `decision-log`).
 - **What is never given:** a block marked never share (`neverShare` on its
   record), and a principle the person struck out (the settings record's
   `memory`).

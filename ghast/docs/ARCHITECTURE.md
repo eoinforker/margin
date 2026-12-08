@@ -47,6 +47,9 @@ ghast/
                     every claim citing its blocks; their edits; checking a proposal
     memorytools.ts  the memory as agent tools, shared by the agent server and the
                     service, and the config to connect an agent
+    directions.ts   design version control: a why kept as a commit, directions
+                    (named branches) chosen or let go with a reason, the history
+                    and the diff of reasons, the decision log, git and Figma
     detect.ts, gesture.ts, quiet.ts, questions.ts
                     what a capture is, the double tap, when to capture and
                     when to stay quiet, the look-back questions
@@ -133,6 +136,9 @@ Everything a person makes is an **entry**: one moment in a project.
 | `pivot`, `favorite`, `tags` | Marks the person made. |
 | `neverShare` | The person said never share it: it is never given to an agent (by any tool, on this computer or from the account) and never put on a shared page, a handoff or a telling. It stays in the archive and the private copy. |
 | `colours` | The colours the picture is made of, read by the window (`core/cover.ts`'s `extractColours`) and kept on the block, for the design memory's palette. Facts about the picture, like `ai`. |
+| `direction` | The direction it was kept on (`core/directions.ts`): one of its project's `directions`. None is the project's own line. |
+| `keptAt`, `commit` | When the why was first kept with it (a commit), and, for blocks kept together under one why, the commit they share. The why is still only ever `rationale`, the person's. |
+| `closes`, `evidence` | On a decision: the direction it chose (`merged`) or let go (`abandoned`), and the blocks it stands on. |
 | `example` | True on the blocks shipped with Ghast to look around in. They are shown, marked, and never counted as the person's own work: totals, throughlines and look-backs are built from `own(entries)`. |
 
 Around entries:
@@ -143,6 +149,10 @@ Around entries:
   shipped with Ghast carry `example: true`. One request (`removeExamples`)
   takes out every shipped block and each example project left empty; an
   example project the person put work of their own in stays, as theirs.
+- A project's **directions** (`directions`: id, name, when opened, `open`,
+  `merged` or `abandoned`, when and by which decision block it was closed,
+  and `from: 'git'` with its `branch` when it is one) and the one work
+  goes on now (`direction`). Both travel with the project's record.
 - A **theme board** per project (`ThemeBoard`) is how its map is arranged:
   groups of entry ids with a title, a note and a position.
 - A **room** is a group that cuts across projects (brand guidelines,
@@ -248,9 +258,10 @@ Nine tools: `list_projects`, `get_context`, `recent_captures`,
 an agent is marked `origin: 'agent'`, and the tool's own description tells
 the agent to record a why only if the person said it.
 
-Six more read the design memory (below): `get_design_memory`,
-`get_principles`, `get_decisions`, `get_rejected`, `why_was` and
-`check_against_memory`. They answer only while the person has switched
+Eight more read the design memory (below): `get_design_memory`,
+`get_principles`, `get_decisions`, `get_rejected`, `why_was`,
+`check_against_memory`, and for design version control `list_directions`
+and `get_decision_log`. They answer only while the person has switched
 *Agents on this computer* on (`settings.agents.local`), and every call,
 refused or not, is written to `agent-reads.json`. No tool, old or new,
 gives a block marked never share.
@@ -283,7 +294,7 @@ same blocks and edits always give the same memory.
 - **Checking a proposal** matches its words against each principle's
   subject and against what the person turned down, minding what the
   proposal itself refuses ("no spinners"). It says it is a word match.
-- **Agents** read it through `src/core/memorytools.ts`: the six tools, and
+- **Agents** read it through `src/core/memorytools.ts`: the eight tools, and
   `narrow`, which leaves only what a grant allows. The agent server on the
   computer and the service's `/api/memory` call the same code.
 - **The Memory page** (`src/renderer/views/memory.tsx`) builds it in the
@@ -291,6 +302,51 @@ same blocks and edits always give the same memory.
   reads the colours of kept pictures that have none yet (`setColours`).
   *Connect an agent* writes the config for Claude Code, Cursor or any MCP
   client (`agentConfigs`) and shows what the agent will be given.
+
+## Design version control
+
+The archive holds every moment; `src/core/directions.ts` gives it the shape
+of a history that reads like version control, with the person's reasons as
+the commit messages. Nothing here is stored that the archive did not already
+hold except the directions and a few marks on blocks, and nothing is
+written for the person.
+
+- **A commit** is a capture kept with its why. The why is `rationale`, as
+  ever; `keepWhy` adds `keptAt` the first time. Several blocks kept with one
+  why (the selection's *Keep with one why*) share a `commit` id.
+  `commitsOf` reads them back. The island and the block's page say *Kept
+  with a reason*.
+- **A direction** is a named branch of a project, opened from the line over
+  its blocks or the Decisions page, and current until another is chosen.
+  `placeOnDirection` puts every new block on the current direction
+  (`Archive.add`, and the browser's backend); histories (git, Figma) say
+  where their blocks go themselves.
+- **Merged or abandoned, only with a reason.** `closeDirection` refuses
+  without one, and otherwise makes a decision block (`closes`, `evidence`:
+  the blocks chosen, or the direction's latest work), titled by Ghast
+  (*Chose X*, *Dead end: X*) with the reason in the person's words. An
+  abandoned direction is a dead end in the design memory (`how:
+  'abandoned'`), and never one of its decisions.
+- **The history of reasons** (`history`) is every why, decision, direction
+  opened, chosen and let go, in order. `reasonsBetween` is Evolution's diff
+  of reasons: what was kept after one point and up to another, on the lines
+  that led to the later one. `compareDirections` sets two directions side
+  by side: their blocks, latest pictures and reasons.
+- **The decision log** (`decisionLog`, `logMarkdown`, `logHTML`) is every
+  decision, merge and abandonment with its reason and evidence. The
+  Decisions page shows it; `logOut` writes it to `Documents/Ghast/<project>/
+  Decision log/` with its pictures (downloaded in a browser); the window
+  draws it as one page for the export studio; Tell has a *Decision log*
+  lens. Blocks marked never share are left out of everything that leaves.
+- **Git and Figma.** `pullGit` reads branches named `direction/<name>` (or
+  `directions/`, `dir/`): their own commits go on that direction, and a
+  merge of one (`Merge branch 'direction/…'`) closes it as chosen, with the
+  merge's message as its reason only when one was written. A Figma named
+  version called `[name] label` or `direction/name: label` lands on that
+  direction (`gitPlan`, `figmaVersion`).
+- **Agents** get `list_directions` and `get_decision_log` among the memory
+  tools, behind the same switch on a computer and the same tokens on the
+  service.
 
 ## The service
 
@@ -447,6 +503,8 @@ Nothing, until one of these. Each row is a decision the person makes.
 | *Show your keepsakes* is switched on (the same) | For each keepsake: which it is, its date and the title of the block it came from. Not the block, its id or its project. | The service, then anyone |
 | A block kept from someone else is in a room made public | As above; and what you wrote as its why goes, once, to the person the block came from. It is on no page. | The service, then that one person |
 | An account is looked after (Settings, or "Forgot your password?") | The email address for a reset link; the old and new password; a request to confirm the address, sign out everywhere or delete the account. Nothing from the archive. | The service |
+| A project's directions and decisions, signed in with *Private copy* on | They are part of the archive: the project's record carries its directions, and each block its direction, commit and what it closed. Nothing more than the row above. | The service, where only that account's session can read it |
+| The decision log is saved or opened as a page | Nothing: it is written into Documents (or downloaded, in a browser). | |
 | A memory token is made (the Memory page or Settings, signed in), and an agent reads with it | Making one: its name, the projects and how long it lasts. Reading: nothing more leaves the computer; the service works the memory out from the private copy and gives it to whoever holds the token, then writes down what was read. | The service, then the agent holding the token |
 | Hand off with "Open in Claude" | The prompt and the handoff folder's path, as a `claude://` link. | The Claude app on the same computer |
 

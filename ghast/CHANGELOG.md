@@ -129,6 +129,31 @@ in it. An archive made with Margin opens as it is.
   People tells you once, in their words if they wrote any.
 - There are no streaks, no scores and no counts of followers.
 
+### Decisions, and why
+
+- **A why is a commit.** A capture kept with its why is said to be *kept
+  with a reason*: on the island, in your words, for a moment, and on the
+  block's page, with when and where. Select several blocks and *Keep with
+  one why* to keep them together under one reason.
+- **Directions.** Try a direction (“dark onboarding”, “three tiers”) from
+  the line over a project's blocks, and what you keep goes on it. Choose
+  one (*we chose this one, because…*) or let it go (*a dead end,
+  because…*): either only with a reason, which becomes a decision with the
+  work it stands on. A direction let go is a dead end in your design
+  memory, so an agent is warned off it.
+- **The decision log** is a project's new *Decisions* page: every decision,
+  direction chosen and dead end, in order, with your reason and the
+  pictures behind it. Copy it, save it as Markdown or a page, frame it in
+  the export studio, or tell it through Tell's new *Decision log* cut.
+- **Evolution as a diff of reasons.** Under two versions, every why kept
+  between them, in order. Or compare two directions side by side, or
+  wiped, with the reasons on each.
+- A git branch named `direction/<name>` is a direction, and merging it
+  chooses it, with the merge's own message as the reason if you wrote one.
+  A Figma version named `[dark onboarding] Welcome` goes on that direction.
+- Directions and decisions travel with the private copy and are in Ghast
+  in a browser too.
+
 ### For agents
 
 - The MCP server gains `list_rooms` and `get_room`, so an agent can read
@@ -154,6 +179,9 @@ in it. An archive made with Margin opens as it is.
   gives the config for Claude Code, Cursor or any MCP client, and shows
   exactly what the agent will be given.
 - Everything an agent read, and when, is listed on the Memory page.
+- Two more tools, on this computer and with a memory token:
+  `list_directions` (what was tried, chosen and let go, with your reasons)
+  and `get_decision_log` (a project's decision log, with its evidence).
 
 ### Installing and staying current
 

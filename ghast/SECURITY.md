@@ -13,8 +13,8 @@ last part matters as much as the first.
 
 | | On the computer | In the account (when signed in, with the private copy on) |
 |---|---|---|
-| Blocks: titles, words, the why, links, dates, marks, where a capture came from (app, window title, the path of the file or repository) | `Archive/entries.json` | One record per block |
-| Projects: name, about, cover, Figma file, whether it is shared | `Archive/projects.json` | One record per project |
+| Blocks: titles, words, the why, links, dates, marks, where a capture came from (app, window title, the path of the file or repository), the direction it was kept on, when its why was kept, the commit it shares, and on a decision the direction it closed and its evidence (block ids) | `Archive/entries.json` | One record per block |
+| Projects: name, about, cover, Figma file, whether it is shared, its directions (names, dates, open, chosen or let go, a git branch's name) and the current one | `Archive/projects.json` | One record per project |
 | A project's repository and followed folders | `Archive/projects.json` | Never sent: they are places on one computer |
 | Theme boards and rooms | `Archive/themes.json` | One record per board, one per room |
 | Pictures, recordings, captured pages, voice notes, the original behind a crop | `Archive/images/` | One blob per file, named by the SHA-256 of its bytes |
@@ -180,6 +180,21 @@ and `test/e2e-memory.cjs`).
   decision or search can reach it. A principle they struck out is never
   given. Both are held in the private copy (the block's `neverShare`, the
   settings' `memory`), so every computer and the service agree.
+- **Directions and the decision log** are read the same way: `GET
+  /api/memory/directions`, `GET /api/memory/decision-log?project=`, and
+  `list_directions` and `get_decision_log` over MCP, with a memory token
+  only, for its projects only, read-only, every read written down. A
+  decision marked never share is left out before the log is built: an
+  abandoned direction whose reason is held back is listed with no reason
+  (*No reason the agent may read*), and its block is never cited. On the
+  computer the two tools answer only while *Agents on this computer* is on.
+- **Directions arrive as data.** From another computer or the service, a
+  project's directions are kept only as ids, names (60 characters), dates,
+  one of three states and a branch name of safe characters; a current
+  direction must be one of them and open. A block's direction, commit,
+  close and evidence are kept only as ids and dates (`cleanDirections`,
+  `cleanVersioning`). The decision log's page escapes every word and runs
+  nothing (`default-src 'none'`).
 - **What the person's edits may be** is checked wherever they arrive
   (`cleanEdits`): known fields, keys of a set shape, short words, and never
   a field every object answers to.
@@ -260,3 +275,5 @@ These are true today. They are decisions or unfinished work.
 | The browser's cookie, its second value, a form from a page with no referrer, and sign-out leaving nothing stored | `test/web.test.ts`, `test/e2e-web.cjs` |
 | A memory token reads only its projects, only reads, opens nothing else, and ends when revoked, expired, after a new password or with the account; never share and struck principles never leave; every read written down | `test/memory-service.test.ts`, "attacked"; `test/e2e-memory.cjs` |
 | The agent server on a computer refuses the memory until allowed, and never gives a block marked never share by any tool | `test/memory.test.ts`, "the agent server on this computer" |
+| Directions and the decision log reach an agent only with a live token for that project, read-only, written down, never with a block marked never share; on a computer only once allowed | `test/memory-service.test.ts`, "directions and the decision log"; `test/directions.test.ts`, "design memory" and "the agent server on this computer" |
+| Directions and versioning fields from another computer are read as data; the log's page is escaped | `test/directions.test.ts`, "data that arrives" and "the decision log" |
