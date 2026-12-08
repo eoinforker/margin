@@ -132,3 +132,513 @@ interface User { id: string; handle: string; email: string; name: string; bio: s
 interface Page { limit: number; cursor?: string }
 type MailState = 'sent' | 'off' | 'failed';
 
+export function createApp(env: Env, opts: Options = {}) {
+  const db = env.DB;
+  const clock = opts.now ?? Date.now;
+  const iso = (ms = clock()) => new Date(ms).toISOString();
+  const mail = opts.mail ?? mailerFrom(env, opts.fetch);
+  const log = opts.log ?? ((line: string) => console.log(line));
+  const rates: Record<RateName, [number, number]> = { ...RATES, ...opts.rates };
+  const max = { accountBytes: Number(env.MAX_ACCOUNT_BYTES) || LIMITS.accountBytes, roomBytes: Number(env.MAX_ROOM_BYTES) || LIMITS.roomBytes, rooms: Number(env.MAX_ROOMS) || LIMITS.rooms };
+  const mustVerify = env.REQUIRE_VERIFIED_EMAIL === '1' && mail.configured;
+  const one = <T = any>(sql: string, ...v: unknown[]) => db.prepare(sql).bind(...v).first<T>();
+  const many = async <T = any>(sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
+  const run = (sql: string, ...v: unknown[]) => db.prepare(sql).bind(...v).run();
+
+  // What the log line for a request may say about who made it. Never the token, never the address itself.
+  const seen = new WeakMap<Request, { ip: string; user?: string }>();
+  // Cloudflare sets CF-Connecting-IP itself, so a caller can't forge it there. The fallbacks are for other hosts and for running locally.
+  const ipOf = (req: Request) => req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'local';
+  const origin = (req: Request) => (env.PUBLIC_URL || new URL(req.url).origin).replace(/\/+$/, '');
+
+  /** Counts one try against a fixed window and refuses once the window is full. Subjects are stored hashed. */
+  async function hit(req: Request, name: RateName, subject?: string): Promise<void> {
+    const [most, secs] = rates[name];
+    if (!most) return;
+    const t = Math.floor(clock() / 1000), until = (Math.floor(t / secs) + 1) * secs;
+    const row = await one<{ n: number }>(`INSERT INTO rate_limits (key, until, n) VALUES (?, ?, 1)
+      ON CONFLICT (key) DO UPDATE SET n = CASE WHEN until = excluded.until THEN n + 1 ELSE 1 END, until = excluded.until RETURNING n`,
+      `${name}:${(await sha256(subject ?? seen.get(req)?.ip ?? ipOf(req))).slice(0, 24)}`, until);
+    if (Math.random() < 0.01) await run('DELETE FROM rate_limits WHERE until < ?', t);
+    if ((row?.n ?? 0) > most) throw new Fail(429, 'Too many tries. Wait a little and try again.', { 'retry-after': String(until - t) }, { retryAfter: until - t });
+  }
+  const forgive = async (name: RateName, subject: string) => run('DELETE FROM rate_limits WHERE key = ?', `${name}:${(await sha256(subject)).slice(0, 24)}`);
+
+  // Sessions last ninety days from when they were last used; the date moves at most once a day.
+  async function who(req: Request): Promise<User | null> {
+    const token = bearer(req);
+    if (!token) return null;
+    const hash = await sha256(token), t = clock();
+    const row = await one<User & { expires_at: string | null }>('SELECT u.*, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?', hash);
+    if (!row) return null;
+    const expires = row.expires_at ? Date.parse(row.expires_at) : 0;
+    if (row.expires_at && expires <= t) { await run('DELETE FROM sessions WHERE token_hash = ?', hash); return null; }
+    if (expires < t + (SESSION_DAYS - 1) * DAY) await run('UPDATE sessions SET expires_at = ? WHERE token_hash = ?', iso(t + SESSION_DAYS * DAY), hash);
+    const ctx = seen.get(req); if (ctx) ctx.user = row.handle;
+    return row;
+  }
+  const need = async (req: Request) => (await who(req)) ?? fail(401, 'Sign in first.');
+  async function session(user: User) {
+    const token = secret(), t = clock();
+    await db.batch([
+      db.prepare('DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?').bind(user.id, iso(t)),
+      db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').bind(await sha256(token), user.id, iso(t), iso(t + SESSION_DAYS * DAY)),
+    ]);
+    return { token, handle: user.handle, name: user.name, emailVerified: !!user.email_verified_at };
+  }
+  const verified = (user: User) => { if (mustVerify && !user.email_verified_at) fail(403, 'Confirm your email address before publishing. The link is in the email Ghast sent you.', { needsVerification: true }); };
+  const password = (v: unknown) => { const p = clip(v, 200); return p.length >= 8 ? p : fail(400, 'Use a password of at least 8 characters.'); };
+
+  // Email: one-time links, stored hashed like sessions. A new link of a kind replaces the last one.
+  async function emailToken(user: User, kind: 'verify' | 'reset', ms: number): Promise<string> {
+    const token = secret(), t = clock();
+    await db.batch([
+      db.prepare('DELETE FROM email_tokens WHERE user_id = ? AND (kind = ? OR expires_at <= ?)').bind(user.id, kind, iso(t)),
+      db.prepare('INSERT INTO email_tokens (token_hash, user_id, kind, expires_at, created_at) VALUES (?, ?, ?, ?, ?)').bind(await sha256(token), user.id, kind, iso(t + ms), iso(t)),
+    ]);
+    return token;
+  }
+  async function redeem(token: unknown, kind: 'verify' | 'reset'): Promise<User | null> {
+    const t = clip(token, 200);
+    if (!t) return null;
+    const row = await one<User & { token_expires: string }>('SELECT u.*, t.expires_at AS token_expires FROM email_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.kind = ?', await sha256(t), kind);
+    return row && row.token_expires > iso() ? row : null;
+  }
+  async function post(what: string, to: string, subject: string, text: string): Promise<MailState> {
+    if (!mail.configured) return 'off';
+    try { await mail.send({ to, subject, text }); return 'sent'; }
+    catch (e) { log(JSON.stringify({ t: iso(), level: 'error', what, error: e instanceof Error ? e.message : 'mail failed' })); return 'failed'; }
+  }
+  async function sendVerify(req: Request, user: User): Promise<MailState> {
+    if (!mail.configured) return 'off';
+    const token = await emailToken(user, 'verify', VERIFY_HOURS * 3_600_000);
+    return post('verify', user.email, 'Confirm your email for Ghast',
+      `Hello ${user.name},\n\nOpen this link to confirm that this address is yours:\n\n${origin(req)}/verify?token=${token}\n\nIt works for ${VERIFY_HOURS} hours. If you didn’t make a Ghast account, ignore this and nothing happens.\n`);
+  }
+  async function verifyEmail(token: unknown): Promise<boolean> {
+    const user = await redeem(token, 'verify');
+    if (!user) return false;
+    await db.batch([
+      db.prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?').bind(iso(), user.id),
+      db.prepare("DELETE FROM email_tokens WHERE user_id = ? AND kind = 'verify'").bind(user.id),
+    ]);
+    return true;
+  }
+  async function forgot(req: Request, address: unknown): Promise<void> {
+    if (!mail.configured) fail(501, 'This service can’t send email, so it can’t reset a password.', { mail: 'off' });
+    await hit(req, 'forgotIP');
+    const email = clip(address, 200).trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail(400, 'That email address doesn’t look right.');
+    await hit(req, 'forgotEmail', email);
+    const user = await one<User>('SELECT * FROM users WHERE email = ?', email);
+    if (!user || user.suspended_at) return;
+    const token = await emailToken(user, 'reset', RESET_MINUTES * 60_000);
+    await post('reset', user.email, 'Choose a new Ghast password',
+      `Hello ${user.name},\n\nOpen this link to choose a new password:\n\n${origin(req)}/reset?token=${token}\n\nIt works once, for ${RESET_MINUTES} minutes. If you didn’t ask for this, ignore it and your password stays as it is.\n`);
+  }
+  /** A new password from an emailed link. Signs the account out everywhere, and counts as proof the address is theirs. */
+  async function reset(req: Request, token: unknown, next: unknown): Promise<void> {
+    await hit(req, 'resetIP');
+    const pass = password(next);
+    const user = (await redeem(token, 'reset')) ?? fail(400, 'That link has expired or was already used. Ask for a new one.');
+    await db.batch([
+      db.prepare('UPDATE users SET pass = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?').bind(await hashPassword(pass), iso(), user.id),
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM email_tokens WHERE user_id = ?').bind(user.id),
+    ]);
+  }
+
+  const cursor = (at: string, rid: string) => url64(btoa(`${at}|${rid}`));
+  function uncursor(c: string): [string, string] {
+    try { const [at, rid] = atob(c.replace(/-/g, '+').replace(/_/g, '/')).split('|'); if (at && rid) return [at, rid]; } catch { /* below */ }
+    return fail(400, 'That page marker isn’t valid.');
+  }
+  /** ?limit and ?cursor. No limit means the default, which is what the app got before pages existed. */
+  function pageOf(url: URL, dflt: number, most: number): Page {
+    const raw = url.searchParams.get('limit'), n = raw === null ? dflt : Number(raw);
+    if (!Number.isInteger(n) || n < 1) fail(400, 'limit must be a whole number above zero.');
+    return { limit: Math.min(n, most), cursor: url.searchParams.get('cursor') || undefined };
+  }
+
+  /** Rooms, newest change first. Rooms taken down, and those of suspended accounts, only show when own is set. */
+  async function roomsOf(conds: string[], values: unknown[], page: Page, own = false): Promise<{ rooms: PublicRoom[]; ids: string[]; next?: string }> {
+    const where = [...conds], v = [...values];
+    if (!own) where.push('r.taken_down_at IS NULL', 'u.suspended_at IS NULL');
+    if (page.cursor) { const [at, rid] = uncursor(page.cursor); where.push('(r.updated_at < ? OR (r.updated_at = ? AND r.id < ?))'); v.push(at, at, rid); }
+    const rows = await many<any>(`SELECT r.id, r.slug, r.title, r.note, r.updated_at, r.taken_down_at, r.taken_down_reason, u.handle, u.name,
+      (SELECT COUNT(*) FROM blocks b WHERE b.room_id = r.id) AS count FROM rooms r JOIN users u ON u.id = r.user_id
+      WHERE ${where.join(' AND ')} ORDER BY r.updated_at DESC, r.id DESC LIMIT ?`, ...v, page.limit + 1);
+    const more = rows.length > page.limit;
+    if (more) rows.pop();
+    // The first six pictures of every room in one query per ninety rooms (D1 binds a hundred values at most).
+    const covers = new Map<string, string[]>();
+    for (const part of chunks(rows.map(r => r.id as string), 90)) {
+      for (const c of await many<{ room_id: string; file: string }>(`SELECT room_id, file FROM (SELECT room_id, file, pos, ROW_NUMBER() OVER (PARTITION BY room_id ORDER BY pos) AS k
+        FROM blocks WHERE room_id IN (${marks(part.length)}) AND file != '') WHERE k <= 6 ORDER BY room_id, pos`, ...part)) covers.set(c.room_id, [...(covers.get(c.room_id) ?? []), c.file]);
+    }
+    const last = rows[rows.length - 1];
+    return {
+      rooms: rows.map(r => ({ handle: r.handle, name: r.name, slug: r.slug, title: r.title, note: r.note, updatedAt: r.updated_at, count: r.count, covers: covers.get(r.id) ?? [],
+        ...(r.taken_down_at ? { takenDown: { at: r.taken_down_at, reason: r.taken_down_reason } } : {}) })),
+      ids: rows.map(r => r.id), next: more ? cursor(last.updated_at, last.id) : undefined,
+    };
+  }
+  const explore = (page: Page) => roomsOf(['EXISTS (SELECT 1 FROM blocks b WHERE b.room_id = r.id)'], [], page);
+  async function profile(handle: string, viewer: User | null, page: Page, own = false): Promise<Profile | null> {
+    const u = await one<User>('SELECT * FROM users WHERE handle = ?', handle);
+    if (!u || (u.suspended_at && !own)) return null;
+    const n = (await one<{ followers: number; following: number; rooms: number }>(`SELECT (SELECT COUNT(*) FROM follows WHERE followee = ?) AS followers, (SELECT COUNT(*) FROM follows WHERE follower = ?) AS following,
+      (SELECT COUNT(*) FROM rooms WHERE user_id = ? AND (taken_down_at IS NULL OR ?)) AS rooms`, u.id, u.id, u.id, own ? 1 : 0))!;
+    const followed = viewer ? !!(await one('SELECT 1 AS x FROM follows WHERE follower = ? AND followee = ?', viewer.id, u.id)) : undefined;
+    const list = await roomsOf(['r.user_id = ?'], [u.id], page, own);
+    return { handle: u.handle, name: u.name, bio: u.bio, joined: u.created_at, followers: n.followers, following: n.following, followed, rooms: list.rooms, roomCount: n.rooms, next: list.next };
+  }
+  /** A room and its blocks: all of them, or with a page, that many after the cursor. */
+  async function room(handle: string, slug: string, page?: Page): Promise<PublicRoom | null> {
+    const { rooms: [r], ids: [rid] } = await roomsOf(['u.handle = ?', 'r.slug = ?'], [handle, slug], { limit: 1 });
+    if (!r) return null;
+    const after = page?.cursor === undefined ? -1 : Number(page.cursor), limit = page?.limit ?? LIMITS.blocks;
+    if (!Number.isInteger(after)) fail(400, 'That page marker isn’t valid.');
+    const rows = await many<any>(`SELECT b.*, (SELECT COUNT(*) FROM blocks c WHERE c.via_id = b.id AND c.via_handle = ? COLLATE NOCASE) AS connections FROM blocks b WHERE b.room_id = ? AND b.pos > ? ORDER BY b.pos LIMIT ?`, handle, rid, after, limit + 1);
+    const more = rows.length > limit;
+    if (more) rows.pop();
+    r.blocks = rows.map(b => ({ id: b.id, title: b.title, why: b.why, kind: b.kind, body: b.body, link: b.link, project: b.project, madeAt: b.made_at, file: b.file, w: b.w ?? undefined, h: b.h ?? undefined,
+      via: b.via_handle ? { handle: b.via_handle, slug: b.via_slug, id: b.via_id } : undefined, connections: b.connections }));
+    if (more) r.next = String(rows[rows.length - 1].pos);
+    return r;
+  }
+
+  async function filesByHash(hashes: string[]): Promise<Map<string, { size: number; blocked_at: string | null }>> {
+    const found = new Map<string, { size: number; blocked_at: string | null }>();
+    for (const part of chunks(hashes, 90)) for (const f of await many<{ hash: string; size: number; blocked_at: string | null }>(`SELECT hash, size, blocked_at FROM files WHERE hash IN (${marks(part.length)})`, ...part)) found.set(f.hash, f);
+    return found;
+  }
+  const usedBytes = async (userID: string) => (await one<{ n: number }>('SELECT COALESCE(SUM(size), 0) AS n FROM files WHERE user_id = ? AND blocked_at IS NULL', userID))!.n;
+  /**
+   * Deletes pictures no room uses any more: this account's, and those left by deleted accounts. A few at a time,
+   * because a Worker may only make so many calls per request. Fresh uploads are left alone: the app sends a room's
+   * pictures first and the room after, and they belong to no room in between.
+   */
+  async function sweep(userID: string, olderThan = 3_600_000, most = 40): Promise<number> {
+    if (!env.FILES.delete) return 0;
+    const rows = await many<{ hash: string }>(`SELECT hash FROM files WHERE (user_id = ? OR user_id = '') AND blocked_at IS NULL AND created_at <= ?
+      AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.file = files.hash) LIMIT ?`, userID, iso(clock() - olderThan), most);
+    const gone = (await Promise.allSettled(rows.map(r => env.FILES.delete!(r.hash)))).flatMap((r, i) => r.status === 'fulfilled' ? [rows[i].hash] : []);
+    for (const part of chunks(gone, 90)) await run(`DELETE FROM files WHERE hash IN (${marks(part.length)})`, ...part);
+    return gone.length;
+  }
+
+  async function report(req: Request, p: any, reporter: User | null): Promise<string> {
+    await hit(req, 'reportIP');
+    const handle = clip(p.handle, 40).toLowerCase(), slug = clip(p.slug, 60), reason = clip(p.reason, 30);
+    if (!(REPORT_REASONS as readonly string[]).includes(reason)) fail(400, `Say why: ${REPORT_REASONS.join(', ')}.`);
+    const { ids: [rid] } = await roomsOf(['u.handle = ?', 'r.slug = ?'], [handle, slug], { limit: 1 });
+    if (!rid) fail(404, 'That room isn’t public.');
+    const rep = id();
+    await run('INSERT INTO reports (id, room_id, handle, slug, block, reason, details, reporter, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', rep, rid, handle, slug, clip(p.block, 80), reason, clip(p.details, 2000), reporter?.handle ?? '', iso());
+    return rep;
+  }
+
+  // Moderation. One shared secret from the environment; without it these addresses don't exist.
+  async function admin(req: Request, parts: string[], url: URL): Promise<Response> {
+    const m = req.method, [b, c] = parts;
+    if (!env.ADMIN_SECRET) fail(404, 'There is nothing at that address.');
+    // Compared as hashes, so the time it takes says nothing about how close a guess was.
+    if ((await sha256(bearer(req) ?? '')) !== (await sha256(env.ADMIN_SECRET!))) { await hit(req, 'adminIP'); fail(401, 'That isn’t the admin secret.'); }
+    seen.get(req)!.user = 'admin';
+    const findRoom = async (p: any) => (await one<{ id: string; handle: string; slug: string }>('SELECT r.id, u.handle, r.slug FROM rooms r JOIN users u ON u.id = r.user_id WHERE u.handle = ? AND r.slug = ?', clip(p.handle, 40), clip(p.slug, 60))) ?? fail(404, 'There is no such room.');
+    const findUser = async (p: any) => (await one<User>('SELECT * FROM users WHERE handle = ?', clip(p.handle, 40))) ?? fail(404, 'Nobody has that handle.');
+
+    if (b === 'reports' && !c && m === 'GET') {
+      const page = pageOf(url, 50, 200), status = url.searchParams.get('status') ?? 'open', v: unknown[] = [status];
+      let more = '';
+      if (page.cursor) { const [at, rid] = uncursor(page.cursor); more = 'AND (created_at < ? OR (created_at = ? AND id < ?))'; v.push(at, at, rid); }
+      const rows = await many<any>(`SELECT * FROM reports WHERE status = ? ${more} ORDER BY created_at DESC, id DESC LIMIT ?`, ...v, page.limit + 1);
+      const next = rows.length > page.limit ? (rows.pop(), cursor(rows[rows.length - 1].created_at, rows[rows.length - 1].id)) : undefined;
+      return json({ reports: rows.map(r => ({ id: r.id, handle: r.handle, slug: r.slug, path: `/${r.handle}/${r.slug}`, block: r.block, reason: r.reason, details: r.details, reporter: r.reporter, status: r.status, createdAt: r.created_at })), next });
+    }
+    if (b === 'reports' && c && m === 'POST') {
+      const status = clip((await body(req)).status, 20);
+      if (!['open', 'dismissed', 'actioned'].includes(status)) fail(400, 'status must be open, dismissed or actioned.');
+      if (!(await one('SELECT 1 AS x FROM reports WHERE id = ?', c))) fail(404, 'There is no such report.');
+      await run('UPDATE reports SET status = ? WHERE id = ?', status, c);
+      return json({ ok: true, id: c, status });
+    }
+    if (b === 'takedown' && m === 'POST') {
+      const p = await body(req), r = await findRoom(p), at = iso();
+      await db.batch([
+        db.prepare('UPDATE rooms SET taken_down_at = ?, taken_down_reason = ? WHERE id = ?').bind(at, clip(p.reason, 300), r.id),
+        db.prepare("UPDATE reports SET status = 'actioned' WHERE room_id = ? AND status = 'open'").bind(r.id),
+      ]);
+      // With files: the room's pictures stop being served anywhere and can't be uploaded again.
+      let filesBlocked = 0, filesDeleted = 0;
+      if (p.files === true) {
+        const hashes = (await many<{ file: string }>("SELECT DISTINCT file FROM blocks WHERE room_id = ? AND file != ''", r.id)).map(f => f.file);
+        for (const part of chunks(hashes, 90)) await run(`UPDATE files SET blocked_at = COALESCE(blocked_at, ?) WHERE hash IN (${marks(part.length)})`, at, ...part);
+        filesBlocked = hashes.length;
+        if (env.FILES.delete) filesDeleted = (await Promise.allSettled(hashes.map(h => env.FILES.delete!(h)))).filter(x => x.status === 'fulfilled').length;
+      }
+      return json({ ok: true, path: `/${r.handle}/${r.slug}`, takenDown: true, filesBlocked, filesDeleted });
+    }
+    if (b === 'restore' && m === 'POST') {
+      const r = await findRoom(await body(req));
+      await run("UPDATE rooms SET taken_down_at = NULL, taken_down_reason = '' WHERE id = ?", r.id);
+      return json({ ok: true, path: `/${r.handle}/${r.slug}`, takenDown: false });
+    }
+    if ((b === 'suspend' || b === 'unsuspend') && m === 'POST') {
+      const p = await body(req), u = await findUser(p);
+      if (b === 'suspend') await db.batch([db.prepare('UPDATE users SET suspended_at = ?, suspended_reason = ? WHERE id = ?').bind(iso(), clip(p.reason, 300), u.id), db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(u.id)]);
+      else await run("UPDATE users SET suspended_at = NULL, suspended_reason = '' WHERE id = ?", u.id);
+      return json({ ok: true, handle: u.handle, suspended: b === 'suspend' });
+    }
+    if (b === 'sweep' && m === 'POST') return json({ ok: true, deleted: await sweep('', 0) });
+    return fail(404, 'There is nothing at that address.');
+  }
+
+  async function api(req: Request, parts: string[], url: URL): Promise<Response> {
+    const m = req.method, [a, b, c] = parts;
+
+    if (a === 'status' && m === 'GET') return json({ ok: true, email: mail.configured, requireVerifiedEmail: mustVerify, reportReasons: REPORT_REASONS,
+      limits: { blocksPerRoom: LIMITS.blocks, pictureBytes: LIMITS.file, roomBytes: max.roomBytes, accountBytes: max.accountBytes, rooms: max.rooms, sessionDays: SESSION_DAYS } });
+    if (a === 'admin') return admin(req, parts.slice(1), url);
+
+    if (a === 'signup' && m === 'POST') {
+      await hit(req, 'signupIP');
+      const p = await body(req);
+      const handle = clip(p.handle, 40).trim().toLowerCase(), email = clip(p.email, 200).trim().toLowerCase();
+      if (!HANDLE.test(handle) || RESERVED.has(handle)) fail(400, 'Pick a handle of 2 to 30 letters, numbers or dashes.');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail(400, 'That email address doesn’t look right.');
+      const pass = password(p.password);
+      if (await one('SELECT 1 AS x FROM users WHERE handle = ?', handle)) fail(409, 'That handle is taken.');
+      if (await one('SELECT 1 AS x FROM users WHERE email = ?', email)) fail(409, 'There is already an account with that email.');
+      const user: User = { id: id(), handle, email, name: clip(p.name, 80).trim() || handle, bio: '', pass: await hashPassword(pass), created_at: iso(), email_verified_at: null, suspended_at: null, suspended_reason: '' };
+      await run('INSERT INTO users (id, handle, email, name, bio, pass, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', user.id, user.handle, user.email, user.name, user.bio, user.pass, user.created_at);
+      // mail says what happened to the confirmation email: sent, off (this service has no sender) or failed.
+      return json({ ...(await session(user)), mail: await sendVerify(req, user) }, 201);
+    }
+    if (a === 'login' && m === 'POST') {
+      await hit(req, 'loginIP');
+      const p = await body(req);
+      const who = clip(p.id ?? p.email ?? p.handle, 200).trim().toLowerCase();
+      await hit(req, 'loginID', who);
+      const user = await one<User>('SELECT * FROM users WHERE email = ? OR handle = ?', who, who);
+      // Checked even when there is no such user, so the answer takes as long either way.
+      const ok = await checkPassword(clip(p.password, 200), user?.pass ?? 'pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
+      if (!user || !ok) fail(401, 'That handle or password isn’t right.');
+      if (user!.suspended_at) fail(403, `This account is suspended${user!.suspended_reason ? `: ${user!.suspended_reason}` : '.'}`, { suspended: true });
+      await forgive('loginID', who);
+      return json(await session(user!));
+    }
+    if (a === 'logout' && !b && m === 'POST') {
+      const token = bearer(req);
+      if (token) await run('DELETE FROM sessions WHERE token_hash = ?', await sha256(token));
+      return json({ ok: true });
+    }
+    // Sign out everywhere: every session of this account, this one included.
+    if (a === 'logout' && b === 'all' && m === 'POST') {
+      const user = await need(req);
+      const n = (await one<{ n: number }>('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?', user.id))!.n;
+      await run('DELETE FROM sessions WHERE user_id = ?', user.id);
+      return json({ ok: true, signedOut: n });
+    }
+    if (a === 'verify' && !b && m === 'POST') return (await verifyEmail((await body(req)).token)) ? json({ ok: true, emailVerified: true }) : fail(400, 'That link has expired or was already used. Ask for a new one.');
+    if (a === 'verify' && b === 'send' && m === 'POST') {
+      const user = await need(req);
+      if (user.email_verified_at) return json({ ok: true, emailVerified: true, mail: 'off' });
+      if (!mail.configured) fail(501, 'This service can’t send email, so addresses aren’t verified here.', { mail: 'off' });
+      await hit(req, 'verifyUser', user.id);
+      const sent = await sendVerify(req, user);
+      return sent === 'sent' ? json({ ok: true, emailVerified: false, mail: sent }) : fail(502, 'The email didn’t go out. Try again in a while.', { mail: sent });
+    }
+    if (a === 'password' && b === 'forgot' && m === 'POST') {
+      await forgot(req, (await body(req)).email);
+      // The same answer whether or not the address has an account, so this can't be used to find out who does.
+      return json({ ok: true, message: 'If there is an account with that address, a link is on its way.' });
+    }
+    if (a === 'password' && b === 'reset' && m === 'POST') { const p = await body(req); await reset(req, p.token, p.password); return json({ ok: true }); }
+    // Change the password while signed in. Every other session ends; the answer carries a new one for this app.
+    if (a === 'me' && b === 'password' && m === 'POST') {
+      const user = await need(req), p = await body(req);
+      await hit(req, 'passwordUser', user.id);
+      if (!(await checkPassword(clip(p.current, 200), user.pass))) fail(403, 'That isn’t your current password.');
+      await db.batch([db.prepare('UPDATE users SET pass = ? WHERE id = ?').bind(await hashPassword(password(p.password)), user.id), db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id)]);
+      return json(await session(user));
+    }
+    if (a === 'me' && !b) {
+      const user = await need(req);
+      if (m === 'PATCH') {
+        const p = await body(req);
+        await run('UPDATE users SET name = ?, bio = ? WHERE id = ?', clip(p.name ?? user.name, 80).trim() || user.handle, clip(p.bio ?? user.bio, 400), user.id);
+      }
+      if (m === 'DELETE') {
+        const rooms = await many<{ id: string }>('SELECT id FROM rooms WHERE user_id = ?', user.id);
+        await db.batch([
+          ...rooms.map(r => db.prepare('DELETE FROM blocks WHERE room_id = ?').bind(r.id)),
+          db.prepare('DELETE FROM rooms WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM follows WHERE follower = ? OR followee = ?').bind(user.id, user.id),
+          db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM email_tokens WHERE user_id = ?').bind(user.id),
+          // Their pictures belong to nobody now; the sweep deletes the ones no other room uses, now and on later sweeps.
+          db.prepare("UPDATE files SET user_id = '' WHERE user_id = ?").bind(user.id), db.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
+        ]);
+        await sweep('', 0);
+        return json({ ok: true });
+      }
+      // Your own profile also says what only you may know: your address, rooms taken down, and how much space is used.
+      const mine = (await profile(user.handle, null, pageOf(url, 60, 100), true))!;
+      return json({ ...mine, email: user.email, emailVerified: !!user.email_verified_at, usage: { bytes: await usedBytes(user.id), rooms: mine.roomCount }, limits: { accountBytes: max.accountBytes, roomBytes: max.roomBytes, rooms: max.rooms } });
+    }
+
+    // Files: pictures, addressed by the hash of their bytes, so the same picture is stored once.
+    if (a === 'files' && b === 'missing' && m === 'POST') {
+      await need(req);
+      const hashes: string[] = [...new Set<string>(((await body(req)).hashes ?? []).filter((h: unknown) => typeof h === 'string' && HASH.test(h)))].slice(0, LIMITS.blocks);
+      const have = await filesByHash(hashes);
+      return json({ missing: hashes.filter(h => !have.has(h)) });
+    }
+    if (a === 'files' && b && m === 'PUT') {
+      const user = await need(req);
+      verified(user);
+      await hit(req, 'uploadUser', user.id); await hit(req, 'uploadIP');
+      const type = (req.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+      if (!IMAGE_TYPES.has(type)) fail(415, 'Only PNG, JPEG, WebP and GIF pictures can be published.');
+      if (Number(req.headers.get('content-length') ?? 0) > LIMITS.file) fail(413, 'That picture is over 10 MB.');
+      const bytes = await req.arrayBuffer();
+      if (bytes.byteLength > LIMITS.file) fail(413, 'That picture is over 10 MB.');
+      if (!HASH.test(b) || (await sha256(bytes)) !== b) fail(400, 'The picture did not arrive intact.');
+      const existing = await one<{ blocked_at: string | null }>('SELECT blocked_at FROM files WHERE hash = ?', b);
+      if (existing?.blocked_at) fail(403, 'That picture was removed from Ghast and can’t be published.');
+      if (!existing) {
+        if ((await usedBytes(user.id)) + bytes.byteLength > max.accountBytes) {
+          // Make room from pictures no room uses any more before saying no.
+          await sweep(user.id);
+          if ((await usedBytes(user.id)) + bytes.byteLength > max.accountBytes) fail(413, `Your account holds ${size(max.accountBytes)} of pictures and is full. Take a room down to make space.`, { limit: max.accountBytes });
+        }
+        await env.FILES.put(b, bytes, { httpMetadata: { contentType: type } });
+        await run('INSERT OR IGNORE INTO files (hash, user_id, type, size, created_at) VALUES (?, ?, ?, ?, ?)', b, user.id, type, bytes.byteLength, iso());
+      }
+      return json({ ok: true, hash: b });
+    }
+
+    // Rooms
+    if (a === 'rooms' && b && m === 'PUT') {
+      const user = await need(req);
+      verified(user);
+      await hit(req, 'publishUser', user.id);
+      if (!SLUG.test(b)) fail(400, 'That room address isn’t valid.');
+      const p = await body(req);
+      const title = clip(p.title, 120).trim() || fail(400, 'A room needs a name.');
+      const all: any[] = Array.isArray(p.blocks) ? p.blocks.filter((k: unknown) => k && typeof k === 'object') : [], list = all.slice(0, LIMITS.blocks);
+      const hashes = [...new Set<unknown>(list.map(k => k.file).filter(Boolean))];
+      const files = hashes.every(h => typeof h === 'string' && HASH.test(h)) ? await filesByHash(hashes as string[]) : new Map();
+      if (files.size < hashes.length) fail(400, 'A picture in this room has not been uploaded yet.');
+      const pictures = [...files.values()];
+      if (pictures.some(f => f.blocked_at)) fail(403, 'A picture in this room was removed from Ghast and can’t be published.');
+      const bytes = pictures.reduce((n, f) => n + f.size, 0);
+      if (bytes > max.roomBytes) fail(413, `A public room can hold ${size(max.roomBytes)} of pictures. This one has ${size(bytes)}.`, { limit: max.roomBytes });
+      const existing = await one<{ id: string; created_at: string; taken_down_at: string | null; taken_down_reason: string }>('SELECT id, created_at, taken_down_at, taken_down_reason FROM rooms WHERE user_id = ? AND slug = ?', user.id, b);
+      if (existing?.taken_down_at) fail(403, `This room was taken down${existing.taken_down_reason ? `: ${existing.taken_down_reason}` : ' and can’t be published again.'}`, { takenDown: true });
+      if (!existing && (await one<{ n: number }>('SELECT COUNT(*) AS n FROM rooms WHERE user_id = ?', user.id))!.n >= max.rooms) fail(403, `An account can have ${max.rooms} public rooms. Take one down to publish another.`, { limit: max.rooms });
+      const roomID = existing?.id ?? id(), at = iso();
+      await db.batch([
+        db.prepare('INSERT INTO rooms (id, user_id, slug, title, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET title = excluded.title, note = excluded.note, updated_at = excluded.updated_at')
+          .bind(roomID, user.id, b, title, clip(p.note), existing?.created_at ?? at, at),
+        db.prepare('DELETE FROM blocks WHERE room_id = ?').bind(roomID),
+        ...list.map((k, i) => db.prepare('INSERT OR REPLACE INTO blocks (room_id, id, pos, title, why, kind, body, link, project, made_at, file, w, h, via_handle, via_slug, via_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(roomID, clip(k.id, 80) || id(), i, clip(k.title, 300), clip(k.why), clip(k.kind, 30) || 'capture', clip(k.body), /^https?:\/\//i.test(k.link ?? '') ? clip(k.link, 2000) : '', clip(k.project, 120), clip(k.madeAt, 40),
+            clip(k.file, 64), Number.isFinite(k.w) ? Math.round(k.w) : null, Number.isFinite(k.h) ? Math.round(k.h) : null, clip(k.via?.handle, 40).toLowerCase(), clip(k.via?.slug, 60), clip(k.via?.id, 80))),
+      ]);
+      // dropped: blocks past the five hundred a public room holds, so the app can say so.
+      return json({ ok: true, handle: user.handle, slug: b, path: `/${user.handle}/${b}`, count: list.length, ...(all.length > list.length ? { dropped: all.length - list.length } : {}) });
+    }
+    if (a === 'rooms' && b && m === 'DELETE') {
+      const user = await need(req);
+      const r = await one<{ id: string }>('SELECT id FROM rooms WHERE user_id = ? AND slug = ?', user.id, b);
+      if (r) {
+        await db.batch([db.prepare('DELETE FROM blocks WHERE room_id = ?').bind(r.id), db.prepare('DELETE FROM rooms WHERE id = ?').bind(r.id)]);
+        await sweep(user.id);
+      }
+      return json({ ok: true });
+    }
+    if (a === 'report' && m === 'POST') return json({ ok: true, id: await report(req, await body(req), await who(req)) }, 201);
+
+    // Reading. Lists come a page at a time: ?limit=, and ?cursor= with the "next" of the page before.
+    if (a === 'explore' && m === 'GET') { const { rooms, next } = await explore(pageOf(url, 48, 100)); return json({ rooms, next }); }
+    if (a === 'following' && m === 'GET') {
+      const user = await need(req);
+      const people = await many<{ handle: string; name: string }>('SELECT u.handle, u.name FROM follows f JOIN users u ON u.id = f.followee WHERE f.follower = ? AND u.suspended_at IS NULL ORDER BY f.created_at DESC', user.id);
+      const { rooms, next } = await roomsOf(['r.user_id IN (SELECT followee FROM follows WHERE follower = ?)'], [user.id], pageOf(url, 60, 100));
+      return json({ people, rooms, next });
+    }
+    if (a === 'u' && b && !c && m === 'GET') return json((await profile(b, await who(req), pageOf(url, 60, 100))) ?? fail(404, 'Nobody has that handle.'));
+    if (a === 'u' && b && c && m === 'GET') return json((await room(b, c, url.searchParams.has('limit') || url.searchParams.has('cursor') ? pageOf(url, 100, LIMITS.blocks) : undefined)) ?? fail(404, 'That room isn’t public.'));
+    if (a === 'follow' && b && (m === 'PUT' || m === 'DELETE')) {
+      const user = await need(req);
+      const them = (await one<User>('SELECT * FROM users WHERE handle = ?', b)) ?? fail(404, 'Nobody has that handle.');
+      if (them.id === user.id) fail(400, 'That’s you.');
+      if (m === 'PUT') await run('INSERT OR IGNORE INTO follows (follower, followee, created_at) VALUES (?, ?, ?)', user.id, them.id, iso());
+      else await run('DELETE FROM follows WHERE follower = ? AND followee = ?', user.id, them.id);
+      return json({ ok: true, following: m === 'PUT' });
+    }
+    return fail(404, 'There is nothing at that address.');
+  }
+
+  /** Everything that isn't /api: pictures and the plain pages, including the two with a form. */
+  async function site(req: Request, parts: string[], url: URL): Promise<Response> {
+    const m = req.method, form = async () => Object.fromEntries(new URLSearchParams(await text(req)));
+    if (parts[0] === 'reset' && parts.length === 1 && (m === 'GET' || m === 'POST')) {
+      if (m === 'GET') return html(resetPage(url.searchParams.get('token') ?? ''), 200, true);
+      const f = await form();
+      try { await reset(req, f.token, f.password); }
+      catch (e) { if (e instanceof Fail && e.status === 400) return html(resetPage(f.token ?? '', e.message), 400, true); throw e; }
+      return html(messagePage('Password changed', 'Your password is changed and every device is signed out. Sign in again in Ghast with the new one.'), 200, true);
+    }
+    if (parts[0] === 'report' && parts.length === 3 && (m === 'GET' || m === 'POST')) {
+      const r = await room(parts[1], parts[2], { limit: 1 });
+      if (!r) return html(notFoundPage(), 404);
+      if (m === 'GET') return html(reportPage(r, REPORT_REASONS), 200, true);
+      const f = await form();
+      try { await report(req, { handle: parts[1], slug: parts[2], reason: f.reason, details: f.details }, null); }
+      catch (e) { if (e instanceof Fail && e.status === 400) return html(reportPage(r, REPORT_REASONS, 'Choose a reason first.'), 400, true); throw e; }
+      return html(messagePage('Report sent', 'Thank you. Someone will look at this room. Reports aren’t shown to the person who made it.'), 200, true);
+    }
+    if (m !== 'GET' && m !== 'HEAD') return fail(405, 'Not here.');
+    if (parts[0] === 'files' && parts[1] && HASH.test(parts[1])) {
+      // Asked every time, so a picture taken down stops being served even if its bytes are still stored.
+      const f = (await one<{ blocked_at: string | null }>('SELECT blocked_at FROM files WHERE hash = ?', parts[1]))?.blocked_at ? null : await env.FILES.get(parts[1]);
+      if (!f) return fail(404, 'No such picture.');
+      const type = f.httpMetadata?.contentType ?? 'application/octet-stream';
+      return new Response(await f.arrayBuffer(), { headers: { 'content-type': IMAGE_TYPES.has(type) ? type : 'application/octet-stream', 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*' } });
+    }
+    // Opening the link in an email. Only GET confirms, so a HEAD from a link checker doesn't.
+    if (parts[0] === 'verify' && parts.length === 1) {
+      const ok = m === 'GET' && await verifyEmail(url.searchParams.get('token'));
+      return html(ok ? messagePage('Email confirmed', 'That address is confirmed. You can close this and go back to Ghast.') : messagePage('This link has expired', 'It was already used, or it is more than two days old. Ask for a new one from Ghast, under your account.'), ok ? 200 : 400, true);
+    }
+    if (!parts.length || (parts[0] === 'explore' && parts.length === 1)) { const { rooms, next } = await explore(pageOf(url, 48, 100)); return html(explorePage(rooms, next)); }
+    if (parts.length === 1) { const p = await profile(parts[0], null, pageOf(url, 60, 100)); return p ? html(profilePage(p)) : html(notFoundPage(), 404); }
+    if (parts.length === 2) { const r = await room(parts[0], parts[1]); return r ? html(roomPage(r)) : html(notFoundPage(), 404); }
+    return html(notFoundPage(), 404);
+  }
+
+  return async function handle(req: Request): Promise<Response> {
+    const started = clock(), ctx: { ip: string; user?: string } = { ip: ipOf(req) };
+    seen.set(req, ctx);
+    let res: Response, path = '';
+    try {
+      const url = new URL(req.url);
+      path = url.pathname;
+      const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
+      if (req.method === 'OPTIONS') res = new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE' } });
+      else res = parts[0] === 'api' ? await api(req, parts.slice(1), url) : await site(req, parts, url);
+    } catch (e) {
+      if (e instanceof Fail) res = json({ error: e.message, ...e.extra }, e.status, e.headers);
+      else if (e instanceof URIError) res = json({ error: 'That address isn’t valid.' }, 400);
+      else {
+        log(JSON.stringify({ t: iso(), level: 'error', path, error: e instanceof Error ? e.message : String(e) }));
+        res = json({ error: 'Something went wrong on our side.' }, 500);
+      }
+    }
+    // One line per request. The path without its query (links from emails carry their token there), no headers,
+    // no bodies, and the caller's address only as a short hash: enough to see one caller's requests together.
+    log(JSON.stringify({ t: iso(started), method: req.method, path, status: res.status, ms: clock() - started, ip: (await sha256(ctx.ip)).slice(0, 12), ...(ctx.user ? { user: ctx.user } : {}) }));
+    return res;
+  };
+}
