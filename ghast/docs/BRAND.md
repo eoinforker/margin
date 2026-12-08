@@ -837,3 +837,6 @@ Green rather than Phantom's lavender or Ramp's yellow: the garden is the
 signature, and every other colour belongs to someone's work. A note on the name:
 "Ghast" is also a creature in Minecraft. This ghost is its own drawing, but
 check the name before shipping commercially.
+
+## On a phone
+Read `docs/MOBILE-REFERENCE.md` before changing the phone layout: patterns from the owner's recordings of the Figma and Bluesky mobile apps (bottom bar, drawer, lists, sheets, settings), each with Ghast's own version, and eight rules for Ghast on a phone.
