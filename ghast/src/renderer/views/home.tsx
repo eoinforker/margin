@@ -5,6 +5,7 @@ import { ROOM_KINDS, Room, STARTER_ROOMS, addRoom, kindOf, roomEntries, roomFace
 import { AppState, call, fmtDay, media, onWeb } from '../api';
 import { useLayer, useLeave, useScrim } from '../dialog';
 import { Block, Empty, Icon, I, Thumb, press } from '../parts';
+import { CoverArt, tilt } from '../cover';
 import { BlockList, ViewOptions, applyView } from './blocks';
 import { People, Where } from './people';
 import { Seasons } from './seasons';
@@ -50,18 +51,21 @@ export function Home({ state, where, go, onAccount, frame, view, setView, rooms,
   const covers = useMemo(() => new Map(projects.filter(p => p.cover?.file).map(p => [p.name, p.cover!.file])), [projects]);
   const all = useMemo(() => view === 'blocks' ? applyView(entries, opts, query) : [], [entries, opts, query, view]);
   const plural = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`;
+  const looks = useMemo(() => new Map(projects.map(p => [p.name, p.look])), [projects]);
+  // Every project is a cover: its colours drawn from its own latest pictures, the pictures laid on it, its name under it.
   const chan = (s: typeof stats[number]) => (
     <div className="chan" key={s.name}>
-      <button className={`chan-card ${examples.has(s.name) ? 'ex' : ''}`} data-drop={`project:${s.name}`} onClick={() => onProject(s.name)}>
-        <b>{s.name}</b>
-        {examples.has(s.name) && <span className="ex-tag">Example</span>}
-        <span>{s.count ? `${plural(s.count, 'block')} · ${s.whys} with a why` : 'Empty'}</span>
-        {s.count > 0 && <span>{fmtDay(s.from!) === fmtDay(s.to!) ? fmtDay(s.from!) : `${fmtDay(s.from!)} – ${fmtDay(s.to!)}`}</span>}
-        {!!s.themes.length && <em>{s.themes.slice(0, 3).join(' · ')}</em>}
+      <button className={`chan-card cover-card ${examples.has(s.name) ? 'ex' : ''}`} data-drop={`project:${s.name}`} onClick={() => onProject(s.name)} {...tilt}>
+        <CoverArt seed={s.name} files={(recent.get(s.name) ?? []).map(e => e.imageFile!)} theme={looks.get(s.name)} picture={covers.get(s.name)} mood={s.count ? 'happy' : 'sleepy'}>
+          {examples.has(s.name) && <span className="ex-tag">Example</span>}
+        </CoverArt>
+        <span className="cc-body">
+          <b>{s.name}</b>
+          <span className="cc-meta">{s.count ? `${plural(s.count, 'block')} · ${s.whys} with a why` : 'Nothing kept here yet'}</span>
+          {s.count > 0 && <span className="cc-when">{fmtDay(s.from!) === fmtDay(s.to!) ? fmtDay(s.from!) : `${fmtDay(s.from!)} – ${fmtDay(s.to!)}`}</span>}
+          {!!s.themes.length && <em>{s.themes.slice(0, 3).join(' · ')}</em>}
+        </span>
       </button>
-      {covers.get(s.name) && <button className="chan-cover" onClick={() => onProject(s.name)} aria-label={`${s.name}, its cover`} title="The cover, framed in the export studio"><img src={media(covers.get(s.name))} loading="lazy" alt="" /></button>}
-      {(recent.get(s.name) ?? []).slice(0, covers.get(s.name) ? 5 : 6).map(e => <Block key={e.id} entry={e} small onClick={ev => onOpen(e.id, ev)} />)}
-      {!s.count && <span className="chan-none">Nothing kept here yet</span>}
     </div>
   );
   const yours = stats.filter(s => !examples.has(s.name)), shipped = stats.filter(s => examples.has(s.name));
@@ -231,16 +235,23 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
   return (
     <section className="chans">
       {rooms.map(r => {
-        const list = roomEntries(r, entries);
+        const list = roomEntries(r, entries), face = roomFace(r, entries);
         return (
           <div className="chan" key={r.id}>
-            <button className="chan-card room-card" data-drop={`room:${r.id}`} onClick={() => setOpen(r.id)}><b>{r.title}</b>{r.pub && <span className="pub">Public</span>}<span>{ROOM_KINDS.find(k => k.id === kindOf(r))!.name}</span><span>{list.length} block{list.length === 1 ? '' : 's'}</span></button>
-            {roomFace(r, entries).map(e => <Block key={e.id} entry={e} small onClick={ev => onOpen(e.id, ev)} />)}
-            {!list.length && <span className="chan-none">{r.note || 'Nothing here yet'}</span>}
+            <button className="chan-card cover-card room-card" data-drop={`room:${r.id}`} onClick={() => setOpen(r.id)} {...tilt}>
+              <CoverArt seed={r.title} files={face.map(e => e.imageFile!).filter(Boolean)} theme={r.look} mood={list.length ? 'happy' : 'sleepy'}>
+                {r.pub && <span className="pub">{r.pub.how === 'link' ? 'By link' : 'Public'}</span>}
+              </CoverArt>
+              <span className="cc-body">
+                <b>{r.title}</b>
+                <span className="cc-meta">{ROOM_KINDS.find(k => k.id === kindOf(r))!.name} · {list.length} block{list.length === 1 ? '' : 's'}</span>
+                {!list.length && r.note && <span className="cc-note">{r.note}</span>}
+              </span>
+            </button>
           </div>
         );
       })}
-      <div className="chan"><button className="chan-card new" onClick={() => make('New room')}><Icon d={I.plus} size={18} /><span>New room</span></button></div>
+      <div className="chan"><button className="chan-card cover-card new" onClick={() => make('New room')}><span className="cc-art new-art"><span className="cc-plus"><Icon d={I.plus} size={22} /></span></span><span className="cc-body"><b>New room</b><span className="cc-meta">Keep things for good</span></span></button></div>
     </section>
   );
 }

@@ -40,6 +40,7 @@ const fonts = {
   'mono-400.woff2': '@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff2',
   'mono-500.woff2': '@fontsource/geist-mono/files/geist-mono-latin-500-normal.woff2',
   'serif-400-italic.woff2': '@fontsource/newsreader/files/newsreader-latin-400-italic.woff2',
+  'serif-500.woff2': '@fontsource/newsreader/files/newsreader-latin-500-normal.woff2',
   'Geist-OFL.txt': '@fontsource/geist-sans/LICENSE',
   'Newsreader-OFL.txt': '@fontsource/newsreader/LICENSE',
 };
