@@ -173,6 +173,34 @@ in it. An archive made with Margin opens as it is.
 - Directions and decisions travel with the private copy and are in Ghast
   in a browser too.
 
+### Teams, in free preview
+
+Ghast is free, forever, for every individual. Teams are the only thing it
+will charge for, and while they are in preview nothing is charged and no
+card is asked for: there is no checkout anywhere.
+
+- **Make a team, or join one,** from the new Teams button in the dock. An
+  owner, admins, members and guests; invitations by a link that works
+  once, or sent to one email address and good only for it.
+- **Nothing of yours is in a team until you share it.** Share a project
+  from its sheet, a room from its page, or a direction from Decisions,
+  each asked first in words that say exactly what the team will see. The
+  team reads it from your private copy as it stands, it stays yours, and
+  it leaves with you. Blocks marked never share stay out.
+- **A team's page** has its space (what was shared, with its pictures,
+  directions and decision log), its design memory merged from what was
+  shared with whose words each claim came from, its people, its agents,
+  the record of every read, and its settings. Team spaces are in the
+  library too.
+- **The team's memory for agents,** with a team token an admin makes:
+  scoped to the team and to projects, revocable, and every read written
+  down, with whose blocks it cited. The same memory API and MCP tools.
+- **Admins** remove people, change roles, hand the team on, choose how
+  long the record is kept, and can require single sign-on with OpenID
+  Connect. SAML isn't built, and says so.
+- A guest sees only what they were invited to. Someone removed loses
+  access at once.
+
 ### For agents
 
 - The MCP server gains `list_rooms` and `get_room`, so an agent can read

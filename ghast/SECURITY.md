@@ -237,6 +237,53 @@ and `test/e2e-memory.cjs`).
   (`cleanEdits`): known fields, keys of a set shape, short words, and never
   a field every object answers to.
 
+## Ghast for teams
+
+A team reads what its members chose to share (`service/src/teams.ts`,
+rules in `src/core/teams.ts`; tested in `test/teams-service.test.ts`,
+"handled roughly", and `test/e2e-teams.cjs`).
+
+- **Nothing is shared by default.** A share is a revocable grant of one
+  project, room or direction, read from its owner's private copy at the
+  moment of reading. It ends when withdrawn, when its owner leaves or is
+  removed, or becomes a guest. A block marked never share, an example, the
+  settings and every other project are never in it.
+- **A team is invisible to outsiders.** Every team address answers the
+  same 404 to anyone not in it, whether it exists or not; a session is
+  required for all of them. Ids are 96 random bits.
+- **Roles.** Only the owner makes admins or hands the team on; admins
+  manage members and guests, never admins or the owner. A guest sees only
+  the shares named for them: not the list of people, not the record, and
+  brings nothing in. The space, memory and pictures are narrowed to that.
+- **Invitations** are `ginv_` and 256 random bits, shown once, stored as a
+  hash, put after `#` in the link so no server logs them, used once by
+  default and for at most thirty days, and revocable. One sent to an
+  address opens only for the account with that address (confirmed, where
+  the service can send email). The email carries the inviter's handle,
+  never the team's name, which is typed by someone.
+- **Pictures** are served from a member's private copy only when a share
+  the asker may see holds that exact hash; only the four picture types,
+  sandboxed, `private` cache.
+- **Team tokens** (`gorg_`) are made only by the owner or an admin, shown
+  once, stored as a hash, scoped to one team and to named projects,
+  read-only, and open nothing but the memory addresses (not `/api/sync`,
+  not `/api/teams`, not a person's tokens). They end when revoked,
+  expired, when their maker's password changes, or when their maker
+  leaves, is removed or stops being an admin. Every read, and every
+  refusal, is written down with the handles whose blocks it cited; a member
+  sees the reads that cited theirs.
+- **Retention** deletes reads and admin events older than the team's
+  setting (7 days to 10 years, or never).
+- **Single sign-on** checks the ID token's signature against the
+  provider's published keys (RS256 or ES256 only; never `none` or a shared
+  secret), issuer, audience, expiry, issue time and the nonce of a sign-in
+  started by that account, with PKCE, a state used once within ten minutes,
+  an optional domain whose address the provider confirmed, and one
+  identity per account per team. The owner is never locked out by it.
+- **Deleting an account** takes it out of every team with its shares; a
+  team it owned passes to its longest-standing admin, else member, or
+  closes.
+
 ## What is not protected
 
 These are true today. They are decisions or unfinished work.
@@ -304,6 +351,11 @@ These are true today. They are decisions or unfinished work.
 - **The log's public lines show their position.** A public line carries the
   hash of the line before it; that says nothing of what the line before
   was, but two public lines of one account show they are not adjacent.
+- **A team member can copy what they see.** Sharing with a team is
+  showing; withdrawing stops future reads, not what someone already saved.
+- **SAML is not built**, and OIDC is a public client with PKCE only: a
+  provider that insists on a client secret can't be used yet. Nothing
+  provisions or deprovisions accounts from the provider (no SCIM).
 - **Limits are for abuse only**: 10 GB an account (`MAX_ARCHIVE_BYTES`),
   200 MB a file, 256 KB a record, and generous hourly counts. An account
   that is full keeps everything on the computer; it only stops sending.
@@ -327,3 +379,5 @@ These are true today. They are decisions or unfinished work.
 | A tampered hash, time or content, a forged signature, another key, and a reordered, cut or mixed log do not verify | `test/attest.test.ts`, "attest: hostile"; `test/process-service.test.ts`, "hostile" |
 | A private block's line, words and picture are on no page; lines of synced, link-shared and unpublished projects are nobody else's; every page escapes the archive's words; only the card may be framed | `test/process-service.test.ts`, "hostile"; `test/e2e-process.cjs` |
 | A mark is checked independently with the published script and by hand; a backdated copy fails | `test/e2e-process.cjs` |
+| A member never reads another member's private archive; a removed member loses the space, memory and pictures at once and their shares leave; a guest sees only their shares; team tokens are scoped to their team and projects and open nothing else; invitations bound to an address; a stranger's guesses get 404 | `test/teams-service.test.ts`, "handled roughly"; `test/e2e-teams.cjs` |
+| An ID token forged, for another issuer, client or sign-in, expired, unsigned or HMAC-signed is refused | `test/teams.test.ts`, "oidc"; `test/teams-service.test.ts`, "single sign-on" |

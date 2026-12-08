@@ -26,6 +26,7 @@ local development and tests.
 | Connections | a block kept from someone else's room carries where it came from, and the original counts it. `GET /api/u/:handle/:slug/:block` is one block as its page shows it: `{ room, block, index, total, prev?, next?, rooms }`, where `rooms` are the public rooms it was connected to. The block's first owner is told once: `GET /api/connections` (signed in) is `{ connections: [{ handle, name, slug, room, block, title, words, at }], until }`, the ones not yet shown, oldest first, twelve at a time; `POST /api/connections/seen { until }` says they were shown, and they are never given again. See "The profile". |
 | Reports | anyone can report a public room; an admin with the secret can take a room down, block its pictures, or suspend an account. |
 | Design memory | `/api/memory/…`: what Ghast has learned of a person's taste, worked out from their private archive by `src/core/memory.ts`, read by the agents they allow with memory tokens (read-only, scoped to projects, revocable, every read written down), as JSON or as MCP over HTTP. See "Design memory". |
+| Teams | `/api/teams/…`: Ghast for teams, the only paid layer, in free preview. Owner, admins, members and guests; invitations; shares read from each member's private copy; the team's space, memory, agent tokens, record of reads, retention and OIDC single sign-on. See "Ghast for teams". |
 | The process record | Every picture and why that reaches an account (synced or shared) gets one line in that account's append-only, hash-chained log, signed with the service's Ed25519 key. A public project can show its process (`/:handle/:slug/process`) with a mark on each step anyone can check at `/verify`. See "The verified process". |
 | Ghast in a browser | `/app`: the built web app (`dist/web/app`, uploaded with the Worker as static assets), served by `src/web.ts` with its own strict policy. `/api/web/…` signs in and out with a cookie instead of a token. See "Ghast in a browser". |
 | Pages | `/`, `/:handle`, `/:handle/:slug` and `/:handle/:slug/:block` are plain HTML with no scripts, in the website's design. So are the two with a form: `/reset` and `/report/:handle/:slug`. See "The public pages". |
@@ -67,6 +68,7 @@ with `npx wrangler secret put NAME` and never written down.
 | `REQUIRE_VERIFIED_EMAIL` | `1`: uploading and publishing need a confirmed address. Ignored while email is off. |
 | `MAX_ACCOUNT_BYTES`, `MAX_ROOM_BYTES`, `MAX_ROOMS` | The size limits for what is published, if the defaults above don't suit. |
 | `ATTEST_KEY` (secret) | The Ed25519 key the process record is signed with: PKCS#8, base64. Make one with `node scripts/attest-key.mjs` and put it straight into `npx wrangler secret put ATTEST_KEY`; keep no other copy. Without it nothing is attested and process pages say so. The local server makes a development key in its data folder (`attest-key.txt`) and says it is one. Changing the key leaves old marks checkable only against the old public key, so keep that public key published somewhere if it is ever changed. |
+| `TEAM_MAX_TEAMS`, `TEAM_MAX_PEOPLE`, `TEAM_MAX_SHARES`, `TEAM_MAX_TOKENS`, `TEAM_MAX_INVITES` | Ghast for teams: teams one person may own (5), people in a team (50), shares in a team (500), live team tokens (20), open invitations (50). Configuration only, there to stop misuse; no plan sells more. |
 | `MAX_ARCHIVE_BYTES` | How much one account's private archive may hold: records and files together. 10 GB (`10737418240`) unless set. It is there to stop abuse and nothing else. |
 
 ## For the app: what is new
@@ -244,6 +246,60 @@ memory token. The threat model is in [../SECURITY.md](../SECURITY.md),
   `memory`).
 - **Tokens end** at their expiry, when revoked, when the password is
   changed or reset, when the account is suspended, and with the account.
+
+## Ghast for teams
+
+Teams, from `src/teams.ts`, with the rules in `../src/core/teams.ts`,
+`../src/core/plans.ts` and `../src/core/oidc.ts`. Migration `0008_teams`.
+The threat model is in [../SECURITY.md](../SECURITY.md), "Ghast for teams".
+Every address needs a session and answers `private, no-store`; a team
+answers 404 to anyone not in it.
+
+| | |
+|---|---|
+| `GET /api/plans` | `{ plans, billing, limits }`. `billing` is `{ state: "preview", provider: null, checkout: false, says }`. |
+| `GET /api/teams`, `POST /api/teams { name }` | Your teams, with your role, counts, plan and billing; make one (you are its owner). |
+| `GET`, `PATCH { name?, retentionDays? }`, `DELETE { confirm: <name> }` `/api/teams/:id` | The team and its people (a guest is shown only themselves); rename and retention (owner, admin); close (owner). |
+| `GET /api/teams/:id/space` | Every share you may see, read now from its owner's private copy: its blocks (title, why, picture hash), directions and decision log, or `available: false` when it is no longer there. Written down as a read. |
+| `GET /api/teams/:id/files/:hash` | A picture in the space, only when a share you may see holds that hash. One part (8 MB) at most. |
+| `GET /api/teams/:id/memory?project=` | The team's design memory, projects named `handle/Project`, with `owners` (whose each cited block is). Written down. |
+| `POST /api/teams/:id/shares { what, ref, direction? }`, `GET …/shares/mine`, `DELETE …/shares/:share` | Share a project (`ref` its name), room (`ref` its id) or direction of yours; 400 with `notSynced` when it isn't in your private copy. Withdraw your own; an owner or admin may take any out. |
+| `GET`, `POST { role, email?, days?, uses?, shares? }`, `DELETE /:invite` `/api/teams/:id/invites` | Invitations (owner, admin). `POST` answers `token` (`ginv_`, once) and `link` (`/app/#join=<token>`), and `mail` when sent to an address. A guest's invitation names the shares they will see. |
+| `POST /api/teams/peek { token }`, `POST /api/teams/join { token }` | What an invitation is for, and accepting it. One to an address opens only for that address. |
+| `PATCH { role }`, `DELETE` `/api/teams/:id/members/:handle` | Change a role, remove someone, or leave (yourself). What a person shared leaves with them; tokens they made are revoked. |
+| `PUT /api/teams/:id/guests/:handle { shares }` | What a guest sees. |
+| `POST /api/teams/:id/transfer { handle }` | The owner hands the team on and stays an admin. |
+| `GET`, `POST { name, projects, days }`, `DELETE /:token` `/api/teams/:id/tokens` | Team tokens (owner, admin): `gorg_`, shown once. An agent uses one on `/api/memory/…` and `/api/memory/mcp` exactly as a person's token, answered from the team's memory. |
+| `GET /api/teams/:id/log`, `GET /api/teams/:id/audit` | Reads of the team's memory and space (everything for the owner and admins; for a member, those that cited their blocks); what was done in the team (owner, admin). Both kept for `retentionDays` (0: always). |
+| `PUT { kind: "oidc", issuer, clientId, domain?, required }`, `DELETE`, `POST …/sso/start` `/api/teams/:id/sso` | Single sign-on. The provider's discovery document is fetched when it is set. `start` answers the provider's address; it sends the person back to `/sso/callback`, a page here. `kind: "saml"` is 501. |
+
+**SSO, as built.** OpenID Connect, authorization code with PKCE, as a
+public client (no client secret is stored anywhere). The ID token is
+checked with WebCrypto: RS256 or ES256 by a published key, issuer,
+audience, expiry, nonce. A domain, when set, must be the address's, and
+confirmed by the provider. The link lasts thirty days for a team that
+requires it; the owner is never required, so a wrong setting can't lock a
+team. Not built: SAML (`SAMLConfig` in `../src/core/oidc.ts` is the
+interface it would fill), confidential clients, SCIM provisioning.
+
+**Billing, as built: nothing.** Teams are free in preview; no payment
+provider is connected and nothing in the service or app takes a card. To
+connect one (Stripe, Paddle or the like) would take:
+
+1. A price, decided and said on the website first, and owners told before
+   anything is charged. Individuals stay free.
+2. A `billing` state per team beyond `preview` (`trial`, `active`,
+   `past_due`, `cancelled`) and the provider's customer and subscription
+   ids, in a new migration; `plans.ts` would gain the price.
+3. Checkout hosted by the provider (no card ever touches this service),
+   started from a team's Settings by its owner, and a customer portal link.
+4. A webhook endpoint that checks the provider's signature with a secret
+   (`wrangler secret put`), is idempotent by event id, and updates
+   `teams.billing`.
+5. What happens when payment stops, decided and written down: a team never
+   loses what its members shared (it is theirs), and individuals are never
+   affected. At most, team features pause.
+6. Tax, invoices, refunds and terms reviewed by someone qualified.
 
 ## The verified process
 
@@ -477,3 +533,6 @@ keyed by the same kind of hash, not by address.
   time, so storage freed by a large room or a deleted account is reclaimed
   over later requests (or by `/api/admin/sweep`).
 - No comments, and no private or invite-only rooms: a room is public or it's only on your computer.
+- Teams: no payment provider (see "Ghast for teams"), no SAML, no SCIM, no
+  email to a member when they are removed, and a picture in a team's space
+  larger than one part (8 MB) is listed with its title but not served.

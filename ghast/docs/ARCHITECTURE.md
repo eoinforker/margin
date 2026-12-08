@@ -391,6 +391,47 @@ project's trail.
 - **Never shown:** a line whose picture and why are on no public process
   page. A block marked never share is never sent, so its line never is.
 
+## Ghast for teams
+
+The only paid layer, in free preview (`src/core/plans.ts`: two plans, no
+payment provider, `BILLING.checkout` is false). Rules in
+`src/core/teams.ts` and `src/core/oidc.ts`; the service side in
+`service/src/teams.ts` (migration `0008_teams`); the app in
+`src/renderer/views/team.tsx`.
+
+- **A share is a grant, not a copy.** `team_shares` names one project (by
+  name), room (by id) or direction (project and direction id) in its
+  owner's private copy. Each read of the space or memory loads the owners'
+  `sync_records` and narrows them with `recordsFor`: never a block marked
+  never share, never an example, never settings (only the struck principles
+  are taken, so the team never gives one anyone struck). Withdrawing,
+  leaving, being removed or becoming a guest deletes the grant. Nothing is
+  copied, so nothing lingers.
+- **The team's memory** is `teamSource`: every share's records through
+  `fromRecords`, projects renamed `handle/Project`, a block once however
+  many shares hold it, and a map of whose each block is. The same
+  `memoryFor`, `callMemoryTool` and Markdown as a person's memory.
+- **Who may.** `can(role, action)` and `mayManage`; a team answers 404 to
+  anyone not in it. A guest's shares are `team_guest_shares`.
+- **Agents.** A `gorg_` token (`team_tokens`) is accepted by
+  `/api/memory/…`: `service/src/memory.ts` asks `teams.reader` for a
+  `Reader` (where its memory comes from, where its reads are written), so
+  the same addresses and MCP answer from the team's memory. Reads go to
+  `team_reads` with the handles cited; admin actions to `team_events`; both
+  pruned by the team's `retention_days`.
+- **Pictures** in the space come from the sharer's private copy through
+  `/api/teams/:id/files/:hash`, only when a share the asker may see holds
+  that hash; the desktop app fetches them with its session through
+  `ghast-media://t/…`, a browser with its cookie.
+- **The app's door.** One bridge method, `teamCall(method, path, body)`,
+  in `main.ts` and `web/backend.ts`, sends only paths `teamPathOK` accepts.
+- **Single sign-on.** OIDC authorization code with PKCE, no client secret;
+  the ID token checked with WebCrypto (`verifyIdToken`). It links the
+  account to the provider's subject for that team; a team that requires it
+  keeps everyone but its owner out of its space until a link younger than
+  thirty days exists. SAML is an interface only (`SAMLConfig`), refused
+  with 501.
+
 ## The service
 
 One fetch handler with no dependencies (`service/src/app.ts`). On Cloudflare
