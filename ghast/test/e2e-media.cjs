@@ -48,6 +48,10 @@ async function until(what, fn, ms = 10000) {
   await win.waitForSelector('.app');
   await win.locator('.onboarding button', { hasText: 'Skip setup' }).click();
   await win.waitForSelector('.topbar');
+  await win.keyboard.press(`${mod}+z`);
+  await until('nothing to undo yet', async () => (await toast()) === 'Nothing to undo');
+  await win.keyboard.press(`${mod}+Shift+z`);
+  await until('nor to redo', async () => (await toast()) === 'Nothing to redo');
 
   // MARK: A recording, cut
   const film = (await state()).entries.find(e => e.mediaFile === 'demo-margin-card-motion-v1.mp4');

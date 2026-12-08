@@ -368,9 +368,10 @@ async function until(what, fn, ms = 8000) {
     const n = (await state()).entries.length;
     await win.keyboard.press('Delete'); await until('deleted without asking', async () => (await state()).entries.length === n - 1);
     assert.equal(await win.locator(`.channel .block[data-id="${ids[1]}"]`).count(), 0);
-    for (let i = 0; i < 3; i++) await win.keyboard.press('Control+z'); // more undos than there is to undo
+    // One undo: the changes made on the map earlier are in the same history now, and further presses would take them back.
+    await win.keyboard.press('Control+z');
     await until('put back', async () => (await state()).entries.length === n);
-    await until('says so when nothing is left', async () => (await toast()) === 'Nothing to undo');
+    await until('says what was put back', async () => (await toast()) === '1 block put back');
     await win.keyboard.press('Control+a'); assert.equal(await selected(), await blocks.count(), 'select all takes the view');
     await win.keyboard.press('Escape'); assert.equal(await selected(), 0, 'Escape lets go'); }
   step('selection and undo');
