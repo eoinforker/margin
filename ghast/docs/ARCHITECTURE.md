@@ -8,11 +8,11 @@ Three programs and a website, sharing very little:
  │  Ghast, the app (Electron)                   │      ┌───────────────────────────┐
  │   windows ── preload ── main process ────────┼─────▶│  The service              │
  │   (React)    one door    capture, sources,   │ only │  Cloudflare Worker        │
- │                          island, updates     │ when │  D1 (rows), R2/KV (pictures)
- │                              │               │ asked│  accounts, public rooms,  │
- │                              ▼               │      │  the public pages         │
- │                    the archive: a folder     │      └───────────────────────────┘
- │                    of plain files            │
+ │                          island, sync        │ when │  D1 (rows), R2/KV (files) │
+ │                              │               │signed│  accounts, each account's │
+ │                              ▼               │  in  │  private archive, shared  │
+ │                    the archive: a folder     │      │  rooms and their pages    │
+ │                    of plain files            │      └───────────────────────────┘
  │                              ▲               │      ┌───────────────────────────┐
  │  ghast-mcp (stdio) ──────────┘               │      │  The website (static)     │
  │   started by the person's coding agent       │      │  site/public              │
@@ -22,8 +22,9 @@ Three programs and a website, sharing very little:
 - **The app** captures, keeps and shows. It owns the archive.
 - **The agent server** (`ghast-mcp`) is a second, small process that reads
   the same folder so a coding agent can ask for design context.
-- **The service** holds accounts and the rooms people chose to make public.
-  The app works fully without it.
+- **The service** holds accounts, a private copy of each account's archive
+  (so it is on every computer that person signs in on), and the rooms and
+  projects they chose to share. The app works fully without it.
 - **The website** is static pages. It talks to nothing but GitHub's public
   API, from the visitor's browser, to find the newest download.
 
@@ -49,12 +50,15 @@ ghast/
     secret.ts       how a key is sealed in settings.json
     gitlog.ts       parsing `git log`
     update.ts       update rules and ghast:// links
+    sync.ts         private sync: the archive as records, noticing and stamping a
+                    change, folding in what arrives. syncstatus.ts is its few words
   src/main/       Electron's main process: the only code with the computer's powers.
     main.ts         windows, menus, tray, and the table of what a window may ask for
     capture.ts      the gesture, the overlay, recording, page previews, imports
     island.ts       the small card at the top of the screen
     sources.ts      watched folders, the screenshot folder, git, Figma versions
-    online.ts       the app's side of the service
+    online.ts       the app's side of the service: the account, sharing
+    sync.ts         private sync: pull, push, files up and down (rules in core/sync.ts)
     ai.ts           the optional model calls
     update.ts       electron-updater, behind the rules in core/update.ts
     platform.ts, clip.ts
@@ -64,7 +68,8 @@ ghast/
   src/renderer/   The windows (React 19): app.tsx is the shell, views/*.tsx.
   src/mcp/        The agent server.
   service/        The hosted service. Its own README explains it.
-  test/           vitest unit tests; e2e.cjs and e2e-service.cjs drive the real app.
+  test/           vitest unit tests; e2e.cjs, e2e-service.cjs and e2e-sync.cjs (two copies
+                  of the app as two computers) drive the real app.
   scripts/        look.cjs (screenshots every view), release.cjs, icons.cjs
 site/             The website: src/ is assembled into public/ by build.mjs.
 Sources/, …       Margin, the original Swift app. Reference only.
@@ -101,7 +106,8 @@ Everything a person makes is an **entry**: one moment in a project.
 Around entries:
 
 - A **project** (`ProjectMeta`) has a name, an "about", and optional
-  sources: a git repository, folders to follow, a Figma file. The two
+  sources: a git repository, folders to follow, a Figma file. It may be
+  kept on this computer only (`localOnly`), or shared as one page (`pub`). The two
   shipped with Ghast carry `example: true`. One request (`removeExamples`)
   takes out every shipped block and each example project left empty; an
   example project the person put work of their own in stays, as theirs.
@@ -109,10 +115,12 @@ Around entries:
   groups of entry ids with a title, a note and a position.
 - A **room** is a group that cuts across projects (brand guidelines,
   references, standing context for agents). Rooms are stored as the theme
-  board under the key `@rooms`. A room that was made public also carries
-  `pub: { slug, url, at }`.
+  board under the key `@rooms`. A room that was shared also carries
+  `pub: { slug, url, at, how? }`: public, or `how: 'link'` for an address
+  nobody could guess.
 - **Settings** hold the current project, the documenting mode, the
-  shortcut, appearance, and the optional keys and sign-in.
+  shortcut, appearance, the optional keys and sign-in, and whether a
+  private copy is kept in the account (`sync`).
 
 Derived things are never stored: threads (versions of one thing), chapters,
 throughlines, related blocks and tellings are worked out from entries each
@@ -140,6 +148,11 @@ The archive is one folder, `Archive`, inside the app's data folder:
 Writes replace a file in one move. The app watches `entries.json`, so a
 note the agent server files appears without a restart.
 
+Beside the archive folder, not in it, is `sync.json`: what this computer
+last agreed with the account (see "Private sync"). A copied archive folder
+does not bring it along, and deleting it only means the next sync compares
+everything again.
+
 Outside the archive, Ghast writes only where the person asked:
 
 | What | Where |
@@ -151,8 +164,9 @@ Outside the archive, Ghast writes only where the person asked:
 
 Environment variables for development and tests: `GHAST_HOME` moves the data
 folder, `GHAST_DOCS` moves the Documents folder, `GHAST_TEST=1` turns off the
-tray, the global listeners, updates and the default service, and
-`GHAST_SERVICE` points the app at another copy of the service.
+tray, the global listeners, updates and the default service,
+`GHAST_SERVICE` points the app at another copy of the service, and
+`GHAST_SYNC_EVERY` (milliseconds, tests only) is how often sync looks.
 
 ## The app: window, door, main process
 
@@ -170,7 +184,9 @@ the archive or settings change; the windows keep no truth of their own.
 
 Pictures reach a window through one custom scheme, `ghast-media:`
 
-- `ghast-media://m/<file name>`: a file from `images/`, by name only;
+- `ghast-media://m/<file name>`: a file from `images/`, by name only. One
+  that a block names but that is not on this computer yet is fetched from
+  the account, checked against its hash, kept, and then served;
 - `ghast-media://shot/<id>`: a frozen screen during a capture;
 - `ghast-media://r/<sha-256>`: a public picture, fetched from the service by
   the main process, so a window itself never loads anything from the network.
@@ -215,18 +231,67 @@ it runs as a Worker with a D1 database and R2 or KV for pictures
 | `reports` | reports of rooms |
 | `rate_limits` | counters for the abuse limits, keyed by a hash |
 | `gone` | addresses of rooms that were unpublished, so their page says 410 |
+| `sync_records` | the private archive: one row per block, project, board, room or settings, per account, with the revision it last changed in |
+| `sync_state` | each account's revision counter |
+| `sync_blobs`, `sync_parts` | the private archive's files, by SHA-256 and account, and which 8 MB parts of each have arrived |
 
-Pictures are stored once under the SHA-256 of their bytes.
+Published pictures are stored once under the SHA-256 of their bytes. A
+private file is stored per account, in parts named for the account, the
+hash and the part, and is never in the published store.
 
-The API is under `/api`; everything else is the public face: `/` (explore),
-`/:handle`, `/:handle/:slug`, `/:handle/:slug/:block`, feeds, a sitemap, and
-three small pages with a purpose (`/verify`, `/reset`, `/report/...`). Pages
+The API is under `/api`; `/api/sync/…` is the private archive and answers
+only the session it belongs to. Everything else is the public face: `/`
+(explore), `/:handle`, `/:handle/:slug`, `/:handle/:slug/:block`, feeds, a
+sitemap, `/s/:link` (a room or project shared by link), and three small
+pages with a purpose (`/verify`, `/reset`, `/report/...`). Pages
 are plain HTML with inline styles and no scripts. `service/README.md` has
 the endpoints, settings, moderation and migrations.
 
-The app's side is `src/main/online.ts`. Publishing a room is: hash the
-room's pictures, ask which hashes the service lacks, upload those, then send
-the room as one JSON document. Unpublishing deletes it.
+The app's side is `src/main/online.ts`. Sharing a room or project is: hash
+its pictures, ask which hashes the service lacks, upload those, then send
+it as one JSON document, public or by link. Making it private deletes it.
+
+## Private sync
+
+When someone is signed in with the private copy on, `src/main/sync.ts`
+keeps the whole archive in their account. The rules are in
+`src/core/sync.ts`; the threat model is in [../SECURITY.md](../SECURITY.md).
+
+- **Records.** Each block, project, theme board and room, and the settings
+  that travel, is one small record: `{ kind, id, project, fields, stamps }`.
+  Every field carries the stamp it was last written with: a clock reading
+  that only goes up, then a random name for the computer.
+- **Later stamp wins, field by field**, in the app and on the service by
+  the same rule, so the order things arrive in never matters and sending
+  twice changes nothing. A delete is a field (`_gone`); a deleted record is
+  a tombstone that holds nothing else.
+- **Noticing a change.** `sync.json` remembers a short hash of every field
+  as last agreed. Whatever no longer hashes the same was changed here and
+  gets a new stamp; whatever is no longer here was deleted. Nothing else in
+  the app has to tell sync anything, so a note the agent server filed
+  travels too.
+- **A cycle**: stamp what changed here; pull everything after the cursor
+  and fold it in; upload the files the service lacks, in 8 MB parts,
+  picking up where a broken upload stopped; push the changed records, at
+  most a hundred at a time; delete from the service the files nothing names
+  any more. It runs at start, when the window is come back to, every
+  minute, and a moment after anything changes.
+- **The service** gives each push one revision number per account, in the
+  same transaction as its writes. `GET /api/sync/pull?since=` returns what
+  changed after a cursor, in order. Two pushes that meet on one record both
+  land: a write names the revision it read, and the loser merges again.
+- **Files** are fetched when first looked at, and the smaller ones (up to
+  25 MB) in the background, two at a time. Each is checked against its
+  hash before it is kept.
+- **Offline** is not an error. Changes wait in `sync.json`; the menu says
+  *Offline, will catch up*.
+- **Kept on this computer only.** A project with `localOnly` is left out
+  of every record: its blocks, its board, itself, and its blocks' places in
+  rooms. Switching it on for a project that was synced sends tombstones,
+  which removes it from the account and from every other computer.
+- **Never sent**: keys, the session, the shortcut, the current project,
+  repositories and followed folders (places on one computer), and the
+  examples every copy already has.
 
 ## What leaves the computer, and when
 
@@ -234,21 +299,24 @@ Nothing, until one of these. Each row is a decision the person makes.
 
 | When | What is sent | To |
 |---|---|---|
-| Never, by default | Nothing. A fresh install with no keys and no account makes no requests about the person's work. | |
+| Never, without an account | Nothing. A fresh install with no keys and no account makes no requests about the person's work. | |
 | A release build is running and "Look for new versions" is on (the default) | A request for the newest release. Nothing about the person or the archive. | GitHub |
 | A link is captured | The page at that link is loaded once, out of sight, to keep a picture and its title. | That website |
 | An AI key is set (Settings) | Each new capture's picture, with the app and window it came from, to get one factual line about it. For Ask: the question and one line per capture (date, kind, title, why). | Anthropic or Google, with the person's own key |
 | A Figma token and file are set for a project | The token and the file's id, to read its named versions and their thumbnails. | Figma |
 | People is opened, or a `ghast://` link is followed | Requests to read public rooms. No account needed, nothing about the archive. | The service |
-| Signing up or in | Handle, email, password, display name. Nothing from the archive. | The service |
-| A room is made public, or updated | That room's blocks: title, the why, kind, words, link, project name, date, and the pictures. Blocks kept from someone else go without the person's own why, link or project. Nothing outside the room. | The service, then anyone |
+| Signing up or in | Handle, email, password, display name. | The service |
+| Signed in, with *Private copy* on (signing in turns it on, and says so first; Settings turns it off) | The archive: every block with its words, why, link, dates and where it was captured; projects, theme boards, rooms; pictures and recordings up to 200 MB each; the settings that travel. Not keys, not repositories or followed folders, not the examples, and nothing of a project kept on this computer only. | The service, where only that account's session can read it |
+| A room or project is shared, or updated | Its blocks: title, the why, kind, words, link, project name, date, and the pictures. Blocks kept from someone else go without the person's own why, link or project; blocks of a project kept on this computer only are left out. | The service, then anyone with the link, or anyone |
 | Follow, keep, report | Who is followed; the report. Keeping a block downloads it. | The service |
 | An account is looked after (Settings, or "Forgot your password?") | The email address for a reset link; the old and new password; a request to confirm the address, sign out everywhere or delete the account. Nothing from the archive. | The service |
 | Hand off with "Open in Claude" | The prompt and the handoff folder's path, as a `claude://` link. | The Claude app on the same computer |
 
-Things that never leave: the archive as a whole, rooms that aren't public,
-settings, and anything an agent reads through the agent server (that goes
-to the agent over a local pipe, and from there wherever the agent sends it).
+Things that never leave: anything at all without an account; with one,
+the keys, a project kept on this computer only, and anything an agent reads
+through the agent server (that goes to the agent over a local pipe, and
+from there wherever the agent sends it). The private copy is private, not
+secret from whoever runs the service: it is not end-to-end encrypted.
 
 What the service keeps about a visitor: one log line per request with the
 path, status, time, and a short hash of the caller's address; and counters
@@ -270,4 +338,5 @@ version exists and links to it.
 - `docs/BRAND.md`: the design language and how the interface is arranged.
 - `service/README.md`: the service in detail.
 - `docs/RELEASING.md`: making a release, and every secret it can use.
-- `../SECURITY.md`: trust boundaries and what is knowingly left open.
+- `../../SECURITY.md`: trust boundaries and what is knowingly left open.
+- `../SECURITY.md`: the threat model for private sync and sharing.

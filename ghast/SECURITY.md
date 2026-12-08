@@ -1,0 +1,189 @@
+# Private sync and sharing: the threat model
+
+This page is about one thing: the copy of a person's archive that Ghast
+keeps in their account when they sign in, and the pages they share from it.
+How to report a problem, and the boundaries of the rest of Ghast (the
+window, the agent server, releases), are in
+[../SECURITY.md](../SECURITY.md).
+
+It says what is protected, from whom, how, and what is not protected. The
+last part matters as much as the first.
+
+## What is kept, and where
+
+| | On the computer | In the account (when signed in, with the private copy on) |
+|---|---|---|
+| Blocks: titles, words, the why, links, dates, marks, where a capture came from (app, window title, the path of the file or repository) | `Archive/entries.json` | One record per block |
+| Projects: name, about, cover, Figma file, whether it is shared | `Archive/projects.json` | One record per project |
+| A project's repository and followed folders | `Archive/projects.json` | Never sent: they are places on one computer |
+| Theme boards and rooms | `Archive/themes.json` | One record per board, one per room |
+| Pictures, recordings, captured pages | `Archive/images/` | One blob per file, named by the SHA-256 of its bytes |
+| Settings that travel: documenting mode and its numbers, design tools, look-back day, theme, how a picture was last framed | `Archive/settings.json` | One record |
+| The AI key, the Figma token, the session token, the shortcut, the current project, the screenshot folder | `Archive/settings.json` (keys sealed by the keychain) | Never sent |
+| The examples that came with Ghast | the app itself | Never sent |
+| Anything in a project switched to *Keep on this computer only* | as above | Never sent, and removed if it was there |
+| What this computer remembers of the last agreement with the service (`sync.json`: stamps, short hashes, file hashes, a random name for this computer) | beside the archive, not in it | Never sent, except the stamps |
+
+Nothing is sent without an account. A fresh install makes no request about
+the person's work. Signing in turns the private copy on, and the sheet says
+so before the button is pressed. A session that was already signed in when
+this arrived sends nothing until the person turns *Private copy* on in
+Settings.
+
+## Who it is protected from
+
+**1. Anyone without the account's session.** This is the main line, and
+it is tested hardest (`test/sync.test.ts`, "attacked"; `test/e2e-sync.cjs`).
+
+- Every address under `/api/sync` needs `Authorization: Bearer <session>`.
+  Without one, with a wrong one, with one that was signed out, with the
+  token in the address or a cookie, or with the admin secret, the answer
+  is 401 and says nothing.
+- There is no public address for a record or a private file. `/files/…`
+  serves only the separate store of pictures people published; a private
+  file is not in it, under its hash or under the name it is stored by.
+  Pages, feeds, the sitemap, explore, a profile and `/api/u/…` are built
+  from shared rooms only and never read the archive's tables.
+- A session token is 256 random bits, stored on the service only as its
+  SHA-256, sent only as a header (so no cross-site request can use it),
+  and kept on the computer sealed by the system keychain. It ends ninety
+  days after last use, on sign-out, and on a password change or reset.
+- Private answers are `Cache-Control: private, no-store`, so nothing
+  between the service and the app keeps a copy. Private files are served as
+  `application/octet-stream` with `nosniff` and a sandboxing policy: opened
+  in a browser by someone holding the token, they still run nothing.
+
+**2. Another account on the same service.**
+
+- Every query names the account from the session, never from the request.
+  A record or file is keyed by account, so the same id or the same bytes in
+  two accounts are two things. Another signed-in account gets 404 for a
+  file's hash, cannot delete or overwrite by reusing ids, and
+  `blobs/missing` answers only about the asker's own files, so it cannot
+  be used to learn whether someone else holds a file.
+- Stored bytes are named `s-<account>-<hash>-<part>`. The account in the
+  name comes from the session.
+
+**3. The service's own public face and its moderators.** The admin secret
+opens reports, takedowns and suspensions of *shared* rooms. No admin
+address reads an archive. Deleting an account deletes its records at once,
+makes its files unreachable at once, and deletes their bytes in the sweeps
+that follow (forty at a time, because a Worker may only make so many calls).
+
+**4. What comes back from the service.** The app treats records it pulls
+as data, not as instructions (`src/core/sync.ts`, `apply`; tested in
+`test/sync-core.test.ts`):
+
+- a file is a name and a hash, never a path; a name with a separator is
+  dropped, and a downloaded file is kept only if its SHA-256 is the one the
+  record named;
+- a project's name must be one a project may have, and its record's id
+  must be the hash of that name;
+- only the settings that travel are taken, and only as the kind of value
+  they are: a pulled record cannot set the service address, a key, the
+  session, or the shortcut;
+- field names that every object answers to (`__proto__`, `constructor`)
+  are refused on both sides.
+
+This limits what a compromised service, or a second computer with a
+tampered copy of the app, can do to this one: it can change or delete the
+person's blocks (that is what sync is), but it cannot write outside
+`images/`, run anything, or read the keys.
+
+**5. Mistakes that would delete everything.** A delete travels, so:
+
+- if the archive folder is found empty at start where the memory of it
+  says there were twenty blocks or more (a new disk, a folder cleared by
+  hand), Ghast brings the archive down again rather than deleting it
+  everywhere;
+- deleting a block in the app keeps its picture until the delete can no
+  longer be undone; Undo puts the block back on every computer.
+
+## Sharing
+
+A room or a project is private, shared by link, or public.
+
+- **By link.** The address is `/s/<43 characters>`: 256 random bits from
+  the service's own generator. It is the whole of the permission; there is
+  no other way to find the page. It is in no list, profile, feed or
+  sitemap, is not at `/<handle>/<slug>`, is served `noindex`, `no-store`
+  and `no-referrer`, and links nowhere that would hand the address to
+  another site without `rel="noreferrer"`. A wrong link is a 404 that
+  looks like any other. The link stays the same while the page stays
+  shared by link, and dies the moment the page is made private or public.
+- **Read-only.** The page is plain HTML with no scripts and no forms,
+  under `default-src 'none'`. Nothing can be changed through it.
+- **What is on it** is a copy made when it was shared or updated: the
+  blocks' titles, whys, words, links, project name, dates and pictures.
+  Blocks of a project kept on this computer only are left out, and the app
+  says how many.
+- Its pictures are in the public picture store, at `/files/<sha-256>`,
+  like a public room's. See below.
+- A shared page can be reported, and taken down by a moderator, like a
+  public room.
+
+## What is not protected
+
+These are true today. They are decisions or unfinished work.
+
+- **The private copy is not end-to-end encrypted.** It is protected by the
+  sign-in, not by a key only the person holds. Whoever runs the service,
+  and Cloudflare, which stores it, can read it; so could anyone who broke
+  into either. It is encrypted in transit (HTTPS; the app refuses to sign
+  in over plain `http://` except to this computer) and at rest by
+  Cloudflare, which is not the same thing. A project that must not be
+  readable by the operator belongs under *Keep on this computer only*.
+- **Whoever has the password has the archive.** There is no second factor.
+  With email off there is no recovery either. Signing in is limited per
+  address and per handle.
+- **A file of several parts is not checked by the service.** A file up to
+  8 MB must hash to its name before it is stored. A longer one (a
+  recording) is stored in 8 MB parts, and the service cannot hash 200 MB
+  in one go, so it trusts the name; the app that brings it down checks the
+  whole file and throws it away if it does not match. A person can
+  therefore store bytes in their own account under a wrong name. Nobody
+  else can read them.
+- **A tombstone remains.** A deleted block leaves its random id and the
+  time it was deleted, so other computers delete it too. Nothing else of
+  it stays: not its words, not its project's name. A project that was
+  synced and then kept on this computer only leaves a tombstone named by a
+  hash of its name, which someone holding the database could test guesses
+  against.
+- **Turning the private copy off does not remove it.** It stops sending
+  and receiving on that computer. The copy stays until the account is
+  deleted, or projects are switched to this computer only. There is no
+  "remove the copy and keep the account" yet.
+- **Keeping a project on one computer removes it from the others.** That
+  is what the switch says, and the sheet asks first, but it is a delete on
+  every other signed-in computer.
+- **A shared page's pictures can be fetched by anyone who knows their
+  hash**, without the link, for as long as the page is shared (and until
+  the next sweep after). The hash is of the bytes, so it is known only to
+  someone who already has the picture. `POST /api/files/missing` tells a
+  signed-in account whether the public store holds a hash, by the same
+  reasoning.
+- **A profile's room count includes rooms shared by link.** The number,
+  not the rooms.
+- **A link is a secret in a URL.** It is in the browser history of
+  whoever opened it, and in whatever they pasted it into. Platform logs
+  (Workers Logs) may record it; the service's own log line leaves it out.
+- **Two computers writing the same field at the same moment**: the later
+  clock wins, and clocks can be wrong. A stamp is never earlier than any
+  stamp the computer has seen, so a slow clock cannot make new edits lose
+  to old ones for long, but a clock set far in the future wins until the
+  others catch up to it.
+- **Limits are for abuse only**: 10 GB an account (`MAX_ARCHIVE_BYTES`),
+  200 MB a file, 256 KB a record, and generous hourly counts. An account
+  that is full keeps everything on the computer; it only stops sending.
+- **The quota counts what an upload says it will be**, at its first part,
+  so an abandoned upload holds its space until it is finished or deleted.
+
+## Where each claim is tested
+
+| Claim | Test |
+|---|---|
+| 401 on every archive address without the right token; other accounts, public addresses, other methods, deleted and suspended accounts | `test/sync.test.ts`, "private archive: attacked" |
+| Tombstones hold nothing; the quota; parts and resuming; two pushes on one record | `test/sync.test.ts` |
+| A link is unguessable, read-only, unlisted, and dies when it should | `test/sync.test.ts`, "shared by link" |
+| A local-only project never leaves, in any form; what arrives is read as data; an archive that went missing is not deleted everywhere | `test/sync-core.test.ts` |
+| Two real copies of the app against a real service; then the service's database and files are searched for what must not be there | `test/e2e-sync.cjs` |

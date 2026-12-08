@@ -13,6 +13,19 @@ The first Ghast. The app that began as Margin, a Mac app, has been rebuilt
 to run on Mac, Windows and Linux, and renamed for the ghost that now lives
 in it. An archive made with Margin opens as it is.
 
+### Everywhere
+
+- Sign in, and a private copy of the archive is kept in the account, so it
+  is there on every computer signed in to it. Only the account can read
+  it. The sign-in sheet says so before anything is sent, and Settings can
+  turn it off.
+- The me menu says how it stands in a few words: *Up to date*, *Sending 3*,
+  *Offline, will catch up*. Offline, everything works and catches up later.
+- A project can be kept on this computer only, from its own sheet. Then
+  nothing of it is sent, and what was in the account is removed.
+- A room or a project can be private, shared by a link nobody could guess,
+  or public. The link opens one read-only page.
+
 ### Arranged around blocks
 
 - A project is a channel: what is known about it in ruled columns, then

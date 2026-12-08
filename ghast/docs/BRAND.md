@@ -88,10 +88,14 @@ The themes map is the original app's idea brought back: one surface you pan
 and zoom, groups as framed piles, faint threads between groups that share
 meaning, and lines to the three nearest captures when you rest on one.
 
-Sharing is opt-in and by the room. Sign in to a Ghast service and a room can
-be made public: it gets an address, other people can follow you, and anyone
-can keep one of your blocks in a room of their own, marked with where it
-came from. Everything you haven't made public stays on your computer.
+The house is on your computer, and, when you sign in, privately in your
+account too, so it is the same house on every computer you sign in on.
+Private is how everything starts. Sharing is opt-in, by the room or the
+project: by a link nobody could guess, or publicly, where it gets an
+address, other people can follow you, and anyone can keep one of your
+blocks in a room of their own, marked with where it came from. Nothing
+you haven't shared is seen by anyone else. A project can be kept on one
+computer only, and then it is nowhere else at all.
 
 The map borrows its manner from canvas tools (Figma, Luma): a neutral
 surface, each group a white frame with a small label above it, pictures at
@@ -331,6 +335,39 @@ agent, by Copy as context or over MCP.
 
 ![The account's rows in Settings](account-settings.png)
 
+## Everywhere
+
+![The me menu, with how the private copy stands](everywhere.png)
+
+Ghast is the same archive on every computer a person signs in on
+(`src/main/sync.ts`, rules in `src/core/sync.ts`). The manner is a
+notebook that is simply there when it is opened: Are.na, Notion, a synced
+folder. It is the quietest feature in the app, on purpose.
+
+- **It is said once, before it happens.** The sign-in sheet says that
+  signing in keeps a private copy of the archive in the account, and that
+  nothing is public unless it is shared. Nothing is sent before that.
+- **One line, in the me menu.** *Private copy*, and how it stands in a few
+  words: *Up to date*, *Sending 3*, *Bringing down 12*, *Offline, will
+  catch up*. No spinner, no badge, no dot on the dock, no toast when it
+  finishes. It is there to be glanced at, never to be answered.
+- **Offline is not a fault.** Nothing goes red and nothing asks to be
+  retried. Everything works; the line says it will catch up, and it does.
+- **A full account is not a loss.** The words say so first: everything is
+  still here. The limit exists to stop misuse and is never sold against.
+- **Keep on this computer only** is a switch in a project's own sheet,
+  under *Where it lives*, off by default. On, the sheet says plainly that
+  nothing of the project is sent; switching it on for a project that
+  already travelled asks first, because it leaves the other computers.
+- **Three ways to be seen**, for a room or a project: private, anyone with
+  the link, public. The line under a shared room says which in words
+  (*Anyone with the link, and nobody else*) and carries the address, Copy
+  link, and the way back to private. The link opens one read-only page.
+- **No counts of devices, no last-seen, no activity.** Sync is not a place
+  to visit.
+
+![A room shared by link, as its page](shared-link.png)
+
 ## The export studio
 
 ![A picture framed for sharing](studio.png)
@@ -381,8 +418,11 @@ Settings is a page, not a dialog (`src/renderer/views/sheets.tsx`,
   control on the right, a hairline under it. The three ways of documenting
   are rows with a mark on the one in use, as in the first run.
 - **Kept as it is changed.** No Save, no Cancel. The top bar says so once.
-- **It says where things stand.** Not signed in: *nothing has left this
-  computer*. Where the archive is, and how much is in it. Which version.
+- **It says where things stand.** Not signed in: *everything is on this
+  computer, and nowhere else*. Signed in: that a private copy is kept in
+  the account, that only the account can read it, how it stands, and a
+  switch to stop. Where the archive is, and how much is in it. Which
+  version.
 - Signing in, and a project's sources, are still sheets: short, with an
   end. Signing in can open over Settings and close back onto it. A sheet
   leaves the way it came: it fades and settles for a moment, however it

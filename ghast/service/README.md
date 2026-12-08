@@ -1,8 +1,11 @@
 # The Ghast service
 
-Accounts and public rooms. The app is local-first: nothing reaches this
-service until someone signs in and makes a room public, and then only that
-room's blocks are uploaded.
+Accounts, each account's private archive, and the rooms and projects people
+share. The app is local-first: nothing reaches this service until someone
+signs in. Then a private copy of their archive is kept here, readable only
+with their session, so it is on every computer they sign in on; and a room
+or project they share gets a page. The threat model for both is in
+[../SECURITY.md](../SECURITY.md).
 
 One dependency-free fetch handler (`src/app.ts`) that runs on Cloudflare
 Workers with D1 and R2 (or KV), and on Node with SQLite and a folder for
@@ -15,7 +18,8 @@ local development and tests.
 | Accounts | handle, email, password (PBKDF2-SHA256, salted). Delete your account and its rooms and pictures go with it. |
 | Sessions | tokens are stored hashed and end ninety days after they were last used. Sign out here, or everywhere. |
 | Email | confirming an address and resetting a password, through Resend. Off until configured, and the answers say so. |
-| Rooms | `PUT /api/rooms/:slug` publishes or updates one; `DELETE` takes it down. |
+| Private archive | `/api/sync/…`: versioned records (blocks, projects, boards, rooms, travelling settings) and files by SHA-256 in 8 MB parts, 200 MB a file, 10 GB an account. Every address needs the session token; none is public. See "The private archive". |
+| Rooms | `PUT /api/rooms/:slug` shares or updates one, publicly or with `visibility: "link"` at an address nobody could guess (`/s/:link`); `DELETE` makes it private. A project is shared the same way, with `what: "project"`. |
 | Pictures | content-addressed by SHA-256, so a picture is stored once. PNG, JPEG, WebP and GIF only, 10 MB each. What a file is, is read from its bytes, not from what the upload calls it. |
 | Limits | 500 blocks and 500 MB of pictures a room; 200 rooms and 2 GB of pictures an account. Tries at signing up, signing in and uploading are counted. |
 | People | follow and unfollow; `/api/following` is only who you chose. `GET /api/followers` (signed in) is who follows you: `{ people: [{ handle, name, since, followed }] }`, told to you alone; a profile only ever gives the number. `PATCH /api/me { name?, bio? }` changes your own page. |
@@ -58,7 +62,8 @@ with `npx wrangler secret put NAME` and never written down.
 | `PUBLIC_URL` | This service's own address: where links in emails, feeds, the sitemap and link previews point. Falls back to the address the request came to. |
 | `SITE_URL` | The website's address. The pages link to its download, manifesto, changelog, privacy and terms; without it those links are left out. |
 | `REQUIRE_VERIFIED_EMAIL` | `1`: uploading and publishing need a confirmed address. Ignored while email is off. |
-| `MAX_ACCOUNT_BYTES`, `MAX_ROOM_BYTES`, `MAX_ROOMS` | The size limits, if the defaults above don't suit. |
+| `MAX_ACCOUNT_BYTES`, `MAX_ROOM_BYTES`, `MAX_ROOMS` | The size limits for what is published, if the defaults above don't suit. |
+| `MAX_ARCHIVE_BYTES` | How much one account's private archive may hold: records and files together. 10 GB (`10737418240`) unless set. It is there to stop abuse and nothing else. |
 
 ## For the app: what is new
 
@@ -135,6 +140,28 @@ the answer has `next`; pass it back as `cursor`. Without `limit` the first
 three return what they always did (48, 60 and 60 rooms) plus `next`, and a room
 returns all its blocks. A profile also has `roomCount`, the total.
 
+## The private archive
+
+Everything here answers only `Authorization: Bearer <session>` and only
+about that session's account. Answers are `Cache-Control: private, no-store`.
+
+| | |
+|---|---|
+| `GET /api/sync` | `{ seq, records, bytes, limit, chunk, blobMax }`: where the account stands. |
+| `POST /api/sync/push { records }` | Up to 200 records, each `{ kind, id, project?, fields, stamps }`. `kind` is `entry`, `project`, `board`, `room` or `settings`. Every field has a stamp (`<13-digit ms>-<device>`); the later stamp wins field by field, so a push can be repeated or arrive in any order. `fields._gone: true` deletes: the record becomes a tombstone holding nothing else, not even its project's name. Answers `{ seq, applied, refused: [{ kind, id, why }] }`; one bad record doesn't refuse the rest. 413 with `full: true` when the account is at its limit (deletes are still taken). |
+| `GET /api/sync/pull?since=<cursor>&limit=` | `{ records, cursor, more }`: what changed after the cursor, in order, each record whole. Start from `0`. A push's records all carry one revision, taken in the same transaction as the writes, so a pull never sees half of one. |
+| `POST /api/sync/blobs/missing { hashes }` | `{ missing }`: which of up to 1,000 SHA-256 hashes this account doesn't hold complete. It says nothing about any other account. |
+| `PUT /api/sync/blobs/:hash/:n?size=<whole file>` | One part: 8 MB, or what is left for the last. A file is `ceil(size / 8 MB)` parts, 200 MB at most. A one-part file must hash to its name; a longer one is checked by the app that brings it down. Answers `{ parts, have, done }`. |
+| `GET /api/sync/blobs/:hash` | `{ size, parts, type, have, done }`, to pick an upload up where it stopped. |
+| `GET /api/sync/blobs/:hash/:n` | That part's bytes, once the file is complete. Always `application/octet-stream`, `nosniff`, sandboxed. |
+| `DELETE /api/sync/blobs/:hash` | Lets a file go. |
+
+On Workers KV every part is its own value, well inside KV's 25 MB. Parts are
+named `s-<account>-<hash>-<n>`; the published pictures' store, and `/files/`,
+never hold them. Deleting an account deletes its records at once, marks its
+files dead (unreachable at once), and removes their bytes forty at a time on
+that request and on each `POST /api/admin/sweep`.
+
 ## The public pages
 
 `src/pages.ts` draws them and `src/feeds.ts` writes what machines read. They
@@ -146,6 +173,7 @@ navigation and footer, with every style inline.
 | `/`, `/explore` | Public rooms, newest change first. |
 | `/:handle` | A person and their rooms. |
 | `/:handle/:slug` | A room: every block in an even grid, each linking to its own page. |
+| `/s/:link` | A room or project shared by link: the same blocks on one read-only page. In no list or feed, `noindex`, never cached, sends no referrer. 404 for anything but the exact link. `/report/s/:link` reports it. |
 | `/:handle/:slug/:block` | One block: the picture large, the owner's why, its facts, the public rooms of other people who connected it, and the blocks before and after it. |
 | `/:handle/feed.json`, `/:handle/feed.xml` | JSON Feed 1.1 and RSS 2.0 of the sixty newest blocks in all of a person's public rooms. |
 | `/:handle/:slug/feed.json`, `.xml` | The same for one room. |

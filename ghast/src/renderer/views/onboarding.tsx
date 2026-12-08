@@ -175,7 +175,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
     hello: <>
       <span className="ob-eyebrow">First run</span>
       <h1>A design leaves a trail. <em>Ghast keeps it.</em></h1>
-      <p>The frames, the builds, the dead ends, and the reasons there were at the time. All of it stays on this computer.</p>
+      <p>The frames, the builds, the dead ends, and the reasons there were at the time. All of it is kept on this computer, and nowhere else unless you sign in.</p>
       <p className="fine">Setting up takes a couple of minutes. It ends inside a project that already has something in it.</p>
     </>,
     name: <>

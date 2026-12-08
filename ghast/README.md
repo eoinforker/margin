@@ -2,6 +2,8 @@
 
 The desktop app: Electron, TypeScript, React 19. The archive is a folder of
 plain files on the person's computer; there is no server the app needs.
+With an account, a private copy of it is kept on the service, so it is on
+every computer they sign in on, and a room or project can be shared from it.
 
 What Ghast is and does is in the [top-level README](../README.md). How it
 fits together, the data model, where everything is on disk and what leaves
@@ -32,6 +34,7 @@ npm run typecheck      # tsc --noEmit
 npm test               # unit tests (vitest)
 npm run e2e            # the real app, end to end
 npm run e2e:service    # the app against a local copy of the service
+npm run e2e:sync       # two copies of the app as two computers, syncing through it
 npm run look           # screenshots of every view into shots/
 node scripts/audit.cjs # names, reach and contrast, on every surface (add: dark, 1024x700)
 npm run service        # the service on http://localhost:8787
@@ -60,6 +63,7 @@ watch mode. Change, `npm start`, look.
 | `GHAST_DOCS` | Where handoffs, tellings and shared rooms are written, instead of Documents. |
 | `GHAST_TEST=1` | No tray, no global key listener, no updates and no default service. The end-to-end tests run this way. |
 | `GHAST_SERVICE` | The service to talk to, e.g. `http://localhost:8787`. |
+| `GHAST_SYNC_EVERY` | With `GHAST_TEST`: how often private sync looks, in milliseconds (a minute otherwise). |
 | `GHAST_ARCHIVE` | For the agent server: which archive to read. |
 | `GHAST_AS`, `GHAST_FRONT`, `GHAST_VAULT`, `GHAST_FAKE_AI`, `GHAST_SAVE_TO`, `GHAST_BACKDROP` | Test seams, honoured only with `GHAST_TEST`: pretend to be another system with no permissions, pretend the app in front can't be known (`wayland`, `tools` or `desktop`), stand in for a keychain on a machine that has none (`test`), stand in for a model's reply, and where Save and the backdrop chooser go instead of a dialog. |
 
@@ -104,9 +108,14 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 
 ### Rules that are not up for negotiation
 
-1. **Local-first.** Nothing leaves the computer unless the person signs in
-   and makes a room public. If a change adds a network request, it goes in
-   the table in ARCHITECTURE.md and needs a reason to exist.
+1. **Local-first, private by default.** The archive on the computer is the
+   archive: everything works with no account and no connection. Nothing
+   leaves the computer until the person signs in. Then a private copy is
+   kept in their account, readable only with their session, and nothing in
+   it is seen by anyone else unless they share it. A project can be kept on
+   one computer only. If a change adds a network request, it goes in the
+   table in ARCHITECTURE.md and needs a reason to exist; if it touches the
+   private copy, it goes in [SECURITY.md](SECURITY.md) too.
 2. **Ghast never writes the why.** `rationale` is only ever set from what
    the person typed. A model's description goes in `ai`, apart from it.
 3. **No streaks, scores or guilt.**
@@ -119,10 +128,13 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 | `test/core.test.ts` | The archive and the logic in `src/core`: detection, quiet mode, threads, tellings, rooms. |
 | `test/interaction.test.ts`, `test/ask.test.ts` | The rules behind the interface (selection, undo, zoom) and Ask. |
 | `test/service.test.ts` | The whole service, on SQLite in memory, including a section that attacks it. |
+| `test/sync.test.ts` | The private archive and sharing by link on the service: records, files in parts, the quota, and every way in without the token. |
+| `test/sync-core.test.ts` | The rules of sync between two pretend computers and the real service handler: edits both ways, deletes, offline, a project that never leaves, and what arrives read as data. |
 | `test/release.test.ts` | Packaging and signing decisions, changelog notes, update rules. |
 | `test/gaps.test.ts` | Examples never counted as the person's work, throughlines without filler, the app in front on Linux, sealed keys, one matcher for the palette and search, a flat icon. |
 | `test/security.test.ts` | What pages written to disk do with text from elsewhere, `ghast://` links, the agent server's limits, and the workflows' handling of secrets. |
 | `test/e2e.cjs`, `test/e2e-service.cjs`, `test/e2e-grid.cjs`, `test/e2e-studio.cjs`, `test/e2e-gaps.cjs` | The built app, driven like a person would. |
+| `test/e2e-sync.cjs` | Two copies of the built app as two computers on one account, then the service's database and files searched for anything that should not be there. |
 
 CI (`.github/workflows/ghast.yml`) runs the type check, the unit tests and
 three of the end-to-end runs (`e2e`, `e2e-service`, `e2e-gaps`) on every push, then builds unsigned installers for the

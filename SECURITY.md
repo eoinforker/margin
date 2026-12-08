@@ -1,7 +1,8 @@
 # Security
 
 Ghast keeps a designer's working material: screenshots of unreleased work,
-notes, links, sometimes API keys. Almost all of it stays on one computer.
+notes, links, sometimes API keys. It lives on their computer and, if they
+sign in, privately in their account.
 This page says how to report a problem, where the lines are drawn, and what
 is knowingly left open.
 
@@ -32,9 +33,15 @@ and is not maintained here.
 1. **Local-first.** The archive is a folder of plain files on the person's
    computer. Nothing in it is sent anywhere unless they do one of the things
    listed under "What leaves the computer" in
-   [ghast/docs/ARCHITECTURE.md](ghast/docs/ARCHITECTURE.md).
-2. **Only a public room is public.** Signing in uploads nothing. Making a
-   room public uploads that room's blocks and pictures and nothing else.
+   [ghast/docs/ARCHITECTURE.md](ghast/docs/ARCHITECTURE.md). Without an
+   account, nothing is sent at all.
+2. **Private by default.** Signing in keeps a private copy of the archive
+   in the account, and says so first. Only that account's session can read
+   it. A project kept on one computer only is never sent. Nothing is seen
+   by anyone else unless it is shared, and sharing a room or project
+   shares that room or project and nothing else. The threat model, and
+   what this does not protect against, is in
+   [ghast/SECURITY.md](ghast/SECURITY.md).
 3. **The why is the person's own.** No part of the system writes a reason on
    someone's behalf, including the agent server and any model.
 
@@ -124,7 +131,9 @@ reaches it is untrusted.
   publishing, password emails, reports and admin guesses, counted in the
   database. An address locked out of admin guessing stays out even with the
   right secret until the window ends.
-- **Uploads** are pictures only, 10 MB each. The type is read from the
+- **The private archive** (`/api/sync`) answers only the session it belongs
+  to. See [ghast/SECURITY.md](ghast/SECURITY.md).
+- **Published uploads** are pictures only, 10 MB each. The type is read from the
   bytes, not from what the upload says. They are addressed by their
   SHA-256, served with `nosniff` and a sandboxing policy, and never as HTML.
   Bodies are read as a stream and dropped at the limit.
