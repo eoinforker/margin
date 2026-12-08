@@ -28,7 +28,7 @@ export const THEMES: readonly CoverTheme[] = [
   { id: 'clay', name: 'Clay', stops: ['#3a1d12', '#9a4a2a', '#e07a4f', '#f5d0b5'] },
   { id: 'lagoon', name: 'Lagoon', stops: ['#003c3c', '#0f766e', '#2dd4bf', '#fde68a'] },
   { id: 'sage', name: 'Sage', stops: ['#1f3326', '#40513b', '#9dc08b', '#edf1d6'] },
-  { id: 'night', name: 'Night', stops: ['#0c0d10', '#1b1d24', '#3b3f4a', '#8b93a7'] },
+  { id: 'night', name: 'Night', stops: ['#0b0c10', '#1a1d29', '#3d4a6e', '#a3b1d6'] },
 ];
 
 export const INK = '#16171b', WHITE = '#ffffff';

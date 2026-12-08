@@ -80,7 +80,7 @@ wash, the deep foot, and two that bloom over it.
 | Tide | `#082f49` `#1d4ed8` `#22d3ee` `#a5f3fc` | Clay | `#3a1d12` `#9a4a2a` `#e07a4f` `#f5d0b5` |
 | Ember | `#3b0d0c` `#b3261e` `#ff5a36` `#ffc857` | Lagoon | `#003c3c` `#0f766e` `#2dd4bf` `#fde68a` |
 | Orchid | `#2e1065` `#7e22ce` `#c084fc` `#fbcfe8` | Sage | `#1f3326` `#40513b` `#9dc08b` `#edf1d6` |
-| Citrus | `#2f3a05` `#ea8f0c` `#facc15` `#bef264` | Night | `#0c0d10` `#1b1d24` `#3b3f4a` `#8b93a7` |
+| Citrus | `#2f3a05` `#ea8f0c` `#facc15` `#bef264` | Night | `#0b0c10` `#1a1d29` `#3d4a6e` `#a3b1d6` |
 
 The kinds of block have colours of their own, used on their cards only:
 a note is a ruled page (warm, `#fffdf7`), a decision is the garden, a link

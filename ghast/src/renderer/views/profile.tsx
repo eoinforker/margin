@@ -106,7 +106,7 @@ export function Profile({ p, mine, state, rooms, go, onAccount, onOpen, toast, a
   return <>
     <header className="room-head person pf-head">
       <button className="link" onClick={() => go({ at: 'explore' })}>Explore</button>
-      <div className="pf-cover"><CoverArt seed={`@${handle}`} files={[]} bare /></div>
+      <div className="pf-cover"><CoverArt seed={`@${handle}`} theme={handle ? undefined : 'garden'} files={[]} bare /></div>
       <div className="pf-who">
         <Avatar handle={handle} kept={kept} size={96} />
         {editing ? (
