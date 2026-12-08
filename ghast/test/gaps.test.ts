@@ -120,7 +120,10 @@ describe('the app in front, on Linux', () => {
     expect(platform).toContain("run('xprop', ['-root', '_NET_ACTIVE_WINDOW']");
     expect(platform).toContain("run('xdotool', ['getactivewindow', 'getwindowpid', 'getwindowname']");
     expect(platform).toContain('UIAutomationClient');
-    expect(platform).toContain('barAddress(j.bar)');
+    expect(platform).toContain('done(barAddress(said))');
+    // The address is asked for at capture time, by a shell of its own: the one that watches the foreground window is as it was.
+    const tracker = platform.slice(platform.indexOf('private startWindows()'), platform.indexOf('private windowsAddress()'));
+    expect(tracker).not.toMatch(/UIAutomation|ReadLine/); expect(tracker).toContain('Start-Sleep -Milliseconds 2500');
     expect(JSON.parse(read('package.json')).dependencies).toEqual({ '@anthropic-ai/sdk': expect.any(String), 'electron-updater': expect.any(String), 'uiohook-napi': expect.any(String) });
   });
 

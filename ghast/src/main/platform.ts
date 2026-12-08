@@ -22,8 +22,9 @@ const isWin = process.platform === 'win32';
  * and automatic capture only runs in design tools.
  * - Mac: `lsappinfo` (no permission needed) for the app; the window title
  *   and a browser's address are asked for only at capture time.
- * - Windows: one long-lived PowerShell that reports the foreground window,
- *   and for a browser what its address bar holds (through UI Automation).
+ * - Windows: one long-lived PowerShell that reports the foreground window.
+ *   At capture time a second one reads a browser's address bar through
+ *   UI Automation.
  * - Linux on X11: `xprop` asked for the active window and its class, or
  *   `xdotool` for its process when xprop is not installed. On
  *   Wayland, or with neither tool installed, it can't be known: `support`
@@ -94,7 +95,7 @@ export class FrontTracker {
     this.timer = setInterval(tick, 2500);
   }
 
-  stop() { clearInterval(this.timer); this.shell?.kill(); }
+  stop() { clearInterval(this.timer); this.shell?.kill(); this.bar?.kill(); }
 
   private set(f: Front) {
     this.current = f;
@@ -113,29 +114,15 @@ $sig = @'
 '@
 Add-Type -MemberDefinition $sig -Name W -Namespace G
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-# A browser's address is read from its address bar through UI Automation, which ships with Windows. If it can't be loaded, there is simply no address.
-$uia = $false
-try { Add-Type -AssemblyName UIAutomationClient; Add-Type -AssemblyName UIAutomationTypes; $uia = $true } catch {}
-$browsers = @('chrome', 'msedge', 'firefox', 'brave', 'vivaldi', 'opera', 'arc')
 while ($true) {
   $h = [G.W]::GetForegroundWindow()
   $sb = New-Object System.Text.StringBuilder 512
   [void][G.W]::GetWindowText($h, $sb, 512)
   $procId = 0
   [void][G.W]::GetWindowThreadProcessId($h, [ref]$procId)
-  $name = ''; $p = $null
+  $name = ''
   try { $p = Get-Process -Id $procId -ErrorAction Stop; $name = $p.ProcessName; try { $d = $p.MainModule.FileVersionInfo.FileDescription; if ($d) { $name = $d } } catch {} } catch {}
-  $bar = ''
-  if ($uia -and $p -and ($browsers -contains $p.ProcessName.ToLower())) {
-    try {
-      $win = [System.Windows.Automation.AutomationElement]::FromHandle($h)
-      $isEdit = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
-      $edit = $win.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $isEdit)
-      # While the bar is being typed in it holds what is being typed, not where the page is.
-      if ($edit -and -not $edit.Current.HasKeyboardFocus) { $bar = $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value }
-    } catch {}
-  }
-  [Console]::Out.WriteLine((@{ app = $name; title = $sb.ToString(); bar = $bar } | ConvertTo-Json -Compress))
+  [Console]::Out.WriteLine((@{ app = $name; title = $sb.ToString() } | ConvertTo-Json -Compress))
   Start-Sleep -Milliseconds 2500
 }`;
     try {
@@ -148,7 +135,7 @@ while ($true) {
           const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
           try {
             const j = JSON.parse(line);
-            this.set({ app: friendlyWin(j.app), title: cleanWindowTitle(j.title ?? '', friendlyWin(j.app)), url: barAddress(j.bar) ?? undefined, at: Date.now() });
+            this.set({ app: friendlyWin(j.app), title: cleanWindowTitle(j.title ?? '', friendlyWin(j.app)), at: Date.now() });
           } catch { /* a partial line */ }
         }
       });
@@ -157,13 +144,76 @@ while ($true) {
   }
 
   /**
+   * Windows: the address of the page in the browser in front, read from its address bar through UI Automation
+   * (which ships with Windows). A second small PowerShell does it, kept apart from the one that watches the
+   * foreground window so that nothing here can disturb that. It is started the first time an address is wanted,
+   * asked only at capture time (one line in, one line out), and given up on for good if it does not answer.
+   */
+  private bar?: ChildProcess;
+  private barOff = false;
+  private barMisses = 0;
+  private barWaiting?: (line: string) => void;
+  private windowsAddress(): Promise<string | null> {
+    if (this.barOff) return Promise.resolve(null);
+    if (!this.bar) {
+      const script = `
+$sig = @'
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+'@
+Add-Type -MemberDefinition $sig -Name B -Namespace G
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$browsers = @('chrome', 'msedge', 'firefox', 'brave', 'vivaldi', 'opera', 'arc')
+while ($true) {
+  $line = [Console]::In.ReadLine()
+  if ($null -eq $line) { break }
+  $bar = ''
+  try {
+    $h = [G.B]::GetForegroundWindow()
+    $procId = 0
+    [void][G.B]::GetWindowThreadProcessId($h, [ref]$procId)
+    $p = Get-Process -Id $procId -ErrorAction Stop
+    if ($browsers -contains $p.ProcessName) {
+      $front = [System.Windows.Automation.AutomationElement]::FromHandle($h)
+      $isEdit = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+      $edit = $front.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $isEdit)
+      if ($edit -and -not $edit.Current.HasKeyboardFocus) { $bar = $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value }
+    }
+  } catch {}
+  [Console]::Out.WriteLine((@{ bar = $bar } | ConvertTo-Json -Compress))
+}`;
+      try {
+        const sh = this.bar = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+        let buf = '';
+        sh.stdout!.on('data', (d: Buffer) => { buf += d.toString('utf8'); let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); const tell = this.barWaiting; this.barWaiting = undefined; tell?.(line); } });
+        const gone = () => { this.barOff = true; this.bar = undefined; const tell = this.barWaiting; this.barWaiting = undefined; tell?.(''); };
+        sh.on('error', gone); sh.on('exit', gone); sh.stdin!.on('error', gone);
+      } catch { this.barOff = true; return Promise.resolve(null); }
+    }
+    return new Promise(done => {
+      // A capture never waits long. Two askings with no answer, and it is not asked again.
+      const t = setTimeout(() => { this.barWaiting = undefined; if (++this.barMisses >= 2) { this.barOff = true; this.bar?.kill(); } done(null); }, 900);
+      this.barWaiting = line => { clearTimeout(t); this.barMisses = 0; let said = ''; try { said = JSON.parse(line).bar ?? ''; } catch { /* not an answer */ } done(barAddress(said)); };
+      try { this.bar!.stdin!.write('address\n'); } catch { clearTimeout(t); this.barWaiting = undefined; done(null); }
+    });
+  }
+
+  /**
    * The window title, and for a browser the page's address, at capture
    * time. Best effort and quick: a capture never waits long for it.
-   * A Mac asks the browser; Windows already has what its address bar held
-   * a moment ago; Linux has no address (nothing there reads one without
-   * an accessibility bridge Ghast doesn't ship).
+   * A Mac asks the browser; Windows reads the address bar of the browser
+   * in front; Linux has no address (nothing there reads one without an
+   * accessibility bridge Ghast doesn't ship).
    */
   async detail(): Promise<Front> {
+    if (isWin) {
+      const here = { ...this.work };
+      // Only a browser has an address to ask for.
+      if (here.app && /chrome|edge|firefox|brave|vivaldi|opera|\barc\b/i.test(here.app)) here.url = (await this.windowsAddress()) ?? undefined;
+      return here;
+    }
     const base = { ...this.work };
     if (!isMac || !base.app) return base;
     const app = base.app;

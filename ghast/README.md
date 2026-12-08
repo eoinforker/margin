@@ -165,7 +165,7 @@ rules in `src/core/front.ts`:
 | | Mac | Windows | Linux |
 |---|---|---|---|
 | Which app is in front (quiet mode and reminders stand on it) | `lsappinfo` | one long-lived PowerShell | X11 only: `xprop`, or `xdotool` if that is all there is. Nothing is installed or bundled. On Wayland, or with neither tool, `FrontTracker.support` says why, and the first run and Settings say it instead of offering Quiet and Remind |
-| A browser's address at capture time | AppleScript, per browser | UI Automation: the address bar of the browser in front, read by the same PowerShell. Not yet tried on a Windows machine | Not read. Nothing there gives it without an accessibility bridge Ghast doesn't ship |
+| A browser's address at capture time | AppleScript, per browser | UI Automation: the address bar of the browser in front, read at capture time by a small PowerShell of its own, which is given up on if it doesn't answer. Written against the documented API and not yet run on a Windows machine | Not read. Nothing there gives it without an accessibility bridge Ghast doesn't ship |
 | Keys in `settings.json` | Keychain | DPAPI | the desktop's keyring through Electron's `safeStorage`; with none, kept as typed, and Settings says so |
 
 On X11 under a window manager that keeps no `_NET_ACTIVE_WINDOW` (rare),

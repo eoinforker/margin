@@ -55,7 +55,7 @@ Most of Ghast is the same on every system. These three things are not.
 | | macOS | Windows | Linux |
 |---|---|---|---|
 | Quiet mode and reminders (they need to know which app is in front) | Yes | Yes | On X11, with `xprop` (package `x11-utils`) or `xdotool` installed. Not on Wayland: Ghast says so in the first run and in Settings, and offers only Off |
-| The page's address, when an area of a browser is captured | Safari, Chrome, Arc, Edge, Brave | Chrome, Edge, Firefox, Brave, Vivaldi, Opera: read from the address bar. Written against Windows' UI Automation and not yet tried on a Windows machine | No. Select the address or a link first, and the capture is the link |
+| The page's address, when an area of a browser is captured | Safari, Chrome, Arc, Edge, Brave | Chrome, Edge, Firefox, Brave, Vivaldi, Opera: read from the address bar. Written against Windows' UI Automation and not yet run on a Windows machine | No. Select the address or a link first, and the capture is the link |
 | Keys kept sealed (AI key, Figma token, sign-in) | Keychain | Windows' own protection (DPAPI) | The desktop's keyring (GNOME Keyring, KWallet). With none, they are kept as typed, and Settings says so |
 
 Picking up the system's screenshots, followed folders, git and Figma
