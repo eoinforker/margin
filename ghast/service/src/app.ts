@@ -75,10 +75,21 @@ export const REPORT_REASONS = ['spam', 'harassment', 'copyright', 'sexual', 'vio
 
 /** What tests and other hosts can swap: the clock, the mail sender, where log lines go, the limits. */
 export interface Options { now?: () => number; mail?: Mailer; log?: (line: string) => void; rates?: Partial<Record<RateName, [number, number]>>; fetch?: typeof fetch;
+  /** Work to finish after the answer has gone (Workers: ctx.waitUntil). Without it that work is waited for. */
+  defer?: (work: Promise<unknown>) => void;
   /** Static files by path, e.g. '/fonts/geist-400.woff2'. Pages only refer to the ones that are here. */
   assets?: Record<string, Asset> }
 
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+/** What a picture is, read from its first bytes. What the upload calls itself is not believed: this is not a place to park other files. */
+export function pictureType(b: Uint8Array): string | null {
+  const is = (at: number, ...sig: number[]) => sig.every((v, i) => b[at + i] === v);
+  if (is(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+  if (is(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (is(0, 0x47, 0x49, 0x46, 0x38) && (b[4] === 0x37 || b[4] === 0x39) && b[5] === 0x61) return 'image/gif';
+  if (is(0, 0x52, 0x49, 0x46, 0x46) && is(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
+  return null;
+}
 const RESERVED = new Set(['api', 'files', 'explore', 'about', 'login', 'signup', 'settings', 'admin', 'ghast', 'help', 'static', 'assets', 'www', 'u', 'room', 'rooms', 'verify', 'reset', 'report', 'privacy', 'terms', 'fonts', 'feed', 'download', 'manifesto', 'changelog']);
 const HANDLE = /^[a-z0-9][a-z0-9-]{1,29}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
@@ -124,7 +135,7 @@ async function checkPassword(password: string, stored: string): Promise<boolean>
 }
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*', ...headers } });
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', ...headers } });
 // Pages carry no scripts. The few with a form (reset a password, report a room) may post back here and nowhere else,
 // are never cached, and send no referrer, because their address can hold a one-time token.
 // Caching: a page may be reused for a minute and shown stale for five while a fresh one is fetched, so a room
@@ -139,9 +150,30 @@ const html = (body: string, status = 200, form = false) => new Response(body, { 
 const doc = (body: string, type: string, cache: string) => new Response(body, { headers: { 'content-type': `${type}; charset=utf-8`, 'cache-control': cache, 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*' } });
 const matches = (req: Request, etag: string) => (req.headers.get('if-none-match') ?? '').split(',').some(t => t.trim().replace(/^W\//, '') === etag);
 
+/**
+ * Reads a body and stops the moment it is over the limit. A caller who leaves out Content-Length, or lies in it,
+ * can't make the service hold more than that in memory.
+ */
+async function read(req: Request, most: number, message: string): Promise<Uint8Array> {
+  if (Number(req.headers.get('content-length') ?? 0) > most) fail(413, message);
+  if (!req.body) return new Uint8Array(0);
+  const reader = req.body.getReader(), parts: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > most) { await reader.cancel().catch(() => {}); fail(413, message); }
+    parts.push(value);
+  }
+  const out = new Uint8Array(n);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.byteLength; }
+  return out;
+}
 async function text(req: Request): Promise<string> {
-  if (Number(req.headers.get('content-length') ?? 0) > LIMITS.json) fail(413, 'That is too much to send at once.');
-  const t = await req.text();
+  // Counted in characters, as it always was; four bytes is the most one can take.
+  const t = new TextDecoder().decode(await read(req, LIMITS.json * 4, 'That is too much to send at once.'));
   if (t.length > LIMITS.json) fail(413, 'That is too much to send at once.');
   return t;
 }
@@ -178,6 +210,8 @@ export function createApp(env: Env, opts: Options = {}) {
   const where = (req: Request): Site => ({ origin: origin(req), home: /^https?:\/\//i.test(env.SITE_URL ?? '') ? env.SITE_URL!.replace(/\/+$/, '') : '',
     fonts: '/fonts/geist-400.woff2' in assets, card: '/og.png' in assets, icon: '/favicon.svg' in assets });
 
+  const rateKey = async (req: Request, name: RateName, subject?: string) => `${name}:${(await sha256(subject ?? seen.get(req)?.ip ?? ipOf(req))).slice(0, 24)}`;
+  const slow = (wait: number) => new Fail(429, 'Too many tries. Wait a little and try again.', { 'retry-after': String(wait) }, { retryAfter: wait });
   /** Counts one try against a fixed window and refuses once the window is full. Subjects are stored hashed. */
   async function hit(req: Request, name: RateName, subject?: string): Promise<void> {
     const [most, secs] = rates[name];
@@ -185,9 +219,21 @@ export function createApp(env: Env, opts: Options = {}) {
     const t = Math.floor(clock() / 1000), until = (Math.floor(t / secs) + 1) * secs;
     const row = await one<{ n: number }>(`INSERT INTO rate_limits (key, until, n) VALUES (?, ?, 1)
       ON CONFLICT (key) DO UPDATE SET n = CASE WHEN until = excluded.until THEN n + 1 ELSE 1 END, until = excluded.until RETURNING n`,
-      `${name}:${(await sha256(subject ?? seen.get(req)?.ip ?? ipOf(req))).slice(0, 24)}`, until);
+      await rateKey(req, name, subject), until);
     if (Math.random() < 0.01) await run('DELETE FROM rate_limits WHERE until < ?', t);
-    if ((row?.n ?? 0) > most) throw new Fail(429, 'Too many tries. Wait a little and try again.', { 'retry-after': String(until - t) }, { retryAfter: until - t });
+    if ((row?.n ?? 0) > most) throw slow(until - t);
+  }
+  /**
+   * Refuses when a window is already full, without counting. For limits that only count failures: the check has to
+   * come before the secret is compared, or a right guess would still get through after the limit and the limit
+   * would stop nobody.
+   */
+  async function shut(req: Request, name: RateName, subject?: string): Promise<void> {
+    const [most, secs] = rates[name];
+    if (!most) return;
+    const t = Math.floor(clock() / 1000), until = (Math.floor(t / secs) + 1) * secs;
+    const row = await one<{ n: number }>('SELECT n FROM rate_limits WHERE key = ? AND until = ?', await rateKey(req, name, subject), until);
+    if ((row?.n ?? 0) >= most) throw slow(until - t);
   }
   const forgive = async (name: RateName, subject: string) => run('DELETE FROM rate_limits WHERE key = ?', `${name}:${(await sha256(subject)).slice(0, 24)}`);
 
@@ -231,6 +277,8 @@ export function createApp(env: Env, opts: Options = {}) {
     const row = await one<User & { token_expires: string }>('SELECT u.*, t.expires_at AS token_expires FROM email_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.kind = ?', await sha256(t), kind);
     return row && row.token_expires > iso() ? row : null;
   }
+  // The words of these emails never include anything the account's maker typed (a name, a bio): an account can be
+  // made with someone else's address, and the email would carry a stranger's message to them under Ghast's name.
   async function post(what: string, to: string, subject: string, text: string): Promise<MailState> {
     if (!mail.configured) return 'off';
     try { await mail.send({ to, subject, text }); return 'sent'; }
@@ -240,7 +288,7 @@ export function createApp(env: Env, opts: Options = {}) {
     if (!mail.configured) return 'off';
     const token = await emailToken(user, 'verify', VERIFY_HOURS * 3_600_000);
     return post('verify', user.email, 'Confirm your email for Ghast',
-      `Hello ${user.name},\n\nOpen this link to confirm that this address is yours:\n\n${origin(req)}/verify?token=${token}\n\nIt works for ${VERIFY_HOURS} hours. If you didn’t make a Ghast account, ignore this and nothing happens.\n`);
+      `Hello,\n\nSomeone made a Ghast account, @${user.handle}, with this address. Open this link to confirm that the address is yours:\n\n${origin(req)}/verify?token=${token}\n\nIt works for ${VERIFY_HOURS} hours. If you didn’t make a Ghast account, ignore this and nothing happens.\n`);
   }
   async function verifyEmail(token: unknown): Promise<boolean> {
     const user = await redeem(token, 'verify');
@@ -257,11 +305,17 @@ export function createApp(env: Env, opts: Options = {}) {
     const email = clip(address, 200).trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail(400, 'That email address doesn’t look right.');
     await hit(req, 'forgotEmail', email);
-    const user = await one<User>('SELECT * FROM users WHERE email = ?', email);
-    if (!user || user.suspended_at) return;
-    const token = await emailToken(user, 'reset', RESET_MINUTES * 60_000);
-    await post('reset', user.email, 'Choose a new Ghast password',
-      `Hello ${user.name},\n\nOpen this link to choose a new password:\n\n${origin(req)}/reset?token=${token}\n\nIt works once, for ${RESET_MINUTES} minutes. If you didn’t ask for this, ignore it and your password stays as it is.\n`);
+    const base = origin(req);
+    // Looking the account up, storing the link and sending it all happen after the answer where the host allows,
+    // so how long the answer takes says nothing about whether the address has an account.
+    const work = (async () => {
+      const user = await one<User>('SELECT * FROM users WHERE email = ?', email);
+      if (!user || user.suspended_at) return;
+      const token = await emailToken(user, 'reset', RESET_MINUTES * 60_000);
+      await post('reset', user.email, 'Choose a new Ghast password',
+        `Hello,\n\nOpen this link to choose a new password for your Ghast account, @${user.handle}:\n\n${base}/reset?token=${token}\n\nIt works once, for ${RESET_MINUTES} minutes. If you didn’t ask for this, ignore it and your password stays as it is.\n`);
+    })().catch(e => log(JSON.stringify({ t: iso(), level: 'error', what: 'reset', error: e instanceof Error ? e.message : 'failed' })));
+    if (opts.defer) opts.defer(work); else await work;
   }
   /** A new password from an emailed link. Signs the account out everywhere, and counts as proof the address is theirs. */
   async function reset(req: Request, token: unknown, next: unknown): Promise<void> {
@@ -417,6 +471,7 @@ export function createApp(env: Env, opts: Options = {}) {
     const m = req.method, [b, c] = parts;
     if (!env.ADMIN_SECRET) fail(404, 'There is nothing at that address.');
     // Compared as hashes, so the time it takes says nothing about how close a guess was.
+    await shut(req, 'adminIP');
     if ((await sha256(bearer(req) ?? '')) !== (await sha256(env.ADMIN_SECRET!))) { await hit(req, 'adminIP'); fail(401, 'That isn’t the admin secret.'); }
     seen.get(req)!.user = 'admin';
     const findRoom = async (p: any) => (await one<{ id: string; handle: string; slug: string }>('SELECT r.id, u.handle, r.slug FROM rooms r JOIN users u ON u.id = r.user_id WHERE u.handle = ? AND r.slug = ?', clip(p.handle, 40), clip(p.slug, 60))) ?? fail(404, 'There is no such room.');
@@ -572,12 +627,11 @@ export function createApp(env: Env, opts: Options = {}) {
       const user = await need(req);
       verified(user);
       await hit(req, 'uploadUser', user.id); await hit(req, 'uploadIP');
-      const type = (req.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
-      if (!IMAGE_TYPES.has(type)) fail(415, 'Only PNG, JPEG, WebP and GIF pictures can be published.');
-      if (Number(req.headers.get('content-length') ?? 0) > LIMITS.file) fail(413, 'That picture is over 10 MB.');
-      const bytes = await req.arrayBuffer();
-      if (bytes.byteLength > LIMITS.file) fail(413, 'That picture is over 10 MB.');
+      if (!IMAGE_TYPES.has((req.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase())) fail(415, 'Only PNG, JPEG, WebP and GIF pictures can be published.');
+      const bytes = (await read(req, LIMITS.file, 'That picture is over 10 MB.')).buffer as ArrayBuffer;
       if (!HASH.test(b) || (await sha256(bytes)) !== b) fail(400, 'The picture did not arrive intact.');
+      // The type that is stored and served is the one the bytes show, whatever the upload called itself.
+      const type = pictureType(new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 16))) ?? fail(415, 'Only PNG, JPEG, WebP and GIF pictures can be published.', { notAPicture: true });
       const existing = await one<{ blocked_at: string | null }>('SELECT blocked_at FROM files WHERE hash = ?', b);
       if (existing?.blocked_at) fail(403, 'That picture was removed from Ghast and can’t be published.');
       if (!existing) {
@@ -684,7 +738,8 @@ export function createApp(env: Env, opts: Options = {}) {
       // Asked every time, so a picture taken down stops being served even if its bytes are still stored.
       // The address is the hash of the bytes, so a browser that has them never needs them again.
       const blocked = (await one<{ blocked_at: string | null }>('SELECT blocked_at FROM files WHERE hash = ?', parts[1]))?.blocked_at, etag = `"${parts[1]}"`;
-      const head = { 'cache-control': CACHE.forever, etag, 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*' };
+      // Sandboxed and never sniffed: whatever the bytes are, opened on their own they can run nothing with this address's standing.
+      const head = { 'cache-control': CACHE.forever, etag, 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*', 'content-security-policy': "default-src 'none'; sandbox" };
       if (!blocked && matches(req, etag)) return new Response(null, { status: 304, headers: head });
       const f = blocked ? null : await env.FILES.get(parts[1]);
       if (!f) return fail(404, 'No such picture.');
@@ -742,6 +797,8 @@ export function createApp(env: Env, opts: Options = {}) {
         res = json({ error: 'Something went wrong on our side.' }, 500);
       }
     }
+    // Over HTTPS, browsers are told to never try this address any other way.
+    if (req.url.startsWith('https:')) { try { res.headers.set('strict-transport-security', 'max-age=31536000'); } catch { /* headers that can't be changed */ } }
     // One line per request. The path without its query (links from emails carry their token there), no headers,
     // no bodies, and the caller's address only as a short hash: enough to see one caller's requests together.
     log(JSON.stringify({ t: iso(started), method: req.method, path, status: res.status, ms: clock() - started, ip: (await sha256(ctx.ip)).slice(0, 12), ...(ctx.user ? { user: ctx.user } : {}) }));

@@ -38,13 +38,13 @@ const fromKV = (kv: KV): Bucket => ({
 let ready: Promise<unknown> | undefined;
 
 export default {
-  async fetch(req: Request, env: Omit<Env, 'FILES'> & { FILES: Bucket | KV }): Promise<Response> {
+  async fetch(req: Request, env: Omit<Env, 'FILES'> & { FILES: Bucket | KV }, ctx?: { waitUntil(work: Promise<unknown>): void }): Promise<Response> {
     try { await (ready ??= migrate(env.DB, MIGRATIONS)); }
     catch (e) {
       ready = undefined;
       console.error(JSON.stringify({ level: 'error', what: 'migrate', error: e instanceof Error ? e.message : String(e) }));
       return new Response(JSON.stringify({ error: 'The service is being updated. Try again in a moment.' }), { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'retry-after': '10' } });
     }
-    return createApp({ ...env, FILES: 'getWithMetadata' in env.FILES ? fromKV(env.FILES as KV) : env.FILES as Bucket }, { assets: ASSETS })(req);
+    return createApp({ ...env, FILES: 'getWithMetadata' in env.FILES ? fromKV(env.FILES as KV) : env.FILES as Bucket }, { assets: ASSETS, defer: ctx ? work => ctx.waitUntil(work) : undefined })(req);
   },
 };
