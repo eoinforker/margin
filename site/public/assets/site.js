@@ -312,6 +312,8 @@
     each('.lift', function (el) { if (list.indexOf(el) < 0) el.classList.remove('lift'); });
     list.forEach(function (el) { el.classList.add('lift'); });
     lifts = list.map(function (el) { return { el: el, v: {}, cur: {} }; });
+    // Measured at once, so nothing is ever eased toward a place that was not measured yet.
+    if (typeof measure === 'function') measure();
   };
   var vh = win.innerHeight;
   var measure = function () {
@@ -329,7 +331,7 @@
       else if (s.mode === 'through') { v.p = lin(y + vh, s.top, s.top + s.h + vh); v['in'] = lin(y + vh, s.top + vh * .1, s.top + vh * .72); }
       else v['in'] = lin(y + vh, s.top + vh * .08, s.top + vh * .7);
     });
-    lifts.forEach(function (s) { s.v.e = lin(y + vh, s.top + 10, s.top + vh * .3); });
+    lifts.forEach(function (s) { if (s.top !== undefined) s.v.e = lin(y + vh, s.top + 10, s.top + vh * .3); });
   };
   // Anything that only follows the eased numbers is drawn here.
   var draw = function (s) {
@@ -356,7 +358,7 @@
       scenes.concat(lifts).forEach(function (s) {
         for (var key in s.v) {
           var c = s.cur[key], v = s.v[key];
-          if (c === undefined) c = v;
+          if (c === undefined || c !== c) c = v;
           c += (v - c) * k;
           if (Math.abs(v - c) < .0004) c = v; else moving = true;
           s.cur[key] = c;
