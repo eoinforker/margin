@@ -17,7 +17,7 @@ const fileFor = (p: string) => path.join(pub, p.endsWith('/') ? p + 'index.html'
 
 describe('website', () => {
   it('has its pages', () => {
-    expect(pages.map(f => path.relative(pub, f)).sort()).toEqual(['404.html', 'changelog/index.html', 'colophon/index.html', 'download/index.html', 'index.html', 'manifesto/index.html', 'pricing/index.html', 'privacy/index.html', 'terms/index.html']);
+    expect(pages.map(f => path.relative(pub, f)).sort()).toEqual(['404.html', 'changelog/index.html', 'colophon/index.html', 'compare/are-na/index.html', 'compare/figma/index.html', 'compare/index.html', 'compare/sublime/index.html', 'download/index.html', 'index.html', 'manifesto/index.html', 'pricing/index.html', 'privacy/index.html', 'terms/index.html']);
   });
 
   it('links between pages, and to its own files, all lead somewhere', () => {
@@ -75,37 +75,45 @@ describe('website', () => {
     expect(js).toContain('[data-unreleased]');
   });
 
-  it('keeps to the brand: a gradient is only ever a cover or the light it gives off, never a pattern; green and the highlighter are never a surface', () => {
+  it('keeps to Brand v6: flat colour, no gradient, glass, blur, tilt or eyebrow capitals, modest corners, and green only where it is the accent', () => {
     const css = read(path.join(pub, 'assets', 'site.css')).replace(/\/\*[\s\S]*?\*\//g, '');
-    // Brand v5: covers are meshes, and the garden is lit. Each gradient in the stylesheet belongs to one of those.
-    const lit = /^(\.(cover|band|sheen|vow-cover|get-cover|cover-room)\b.*|\.aurora\b.*|\.film::before|\.pill\.lit(:hover)?|\.foot-giant)$/;
+    // No gradient of any kind, anywhere: a cover is the work itself on one flat colour.
+    expect(css).not.toMatch(/gradient\(/);
+    for (const f of pages) expect(read(f), path.relative(pub, f)).not.toMatch(/gradient\(/);
+    // No glass, no blurred light behind things, no gradient text, no tilt.
+    expect(css).not.toMatch(/backdrop-filter|filter:\s*blur|drop-shadow\(|mix-blend-mode|background-clip:\s*text|perspective|rotate[XY]\(|text-transform:\s*uppercase/);
+    expect(css).not.toMatch(/@keyframes\s+\w*(drift|shimmer|sheen|bob|fling|float|glow|confetti)/i);
     for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      const sel = rule[1].trim().replace(/^@media[^{]*$/, '');
-      if (/gradient\(/.test(rule[2])) expect(sel, 'a gradient that is not a cover or its light').toMatch(lit);
-      // No dot grids, stripes or any other pattern drawn with a gradient.
-      expect(rule[2], sel).not.toMatch(/repeating-(linear|radial)-gradient/);
-      if (/gradient\(/.test(rule[2])) expect(rule[2], sel).not.toMatch(/background-size:\s*\d{1,2}px/);
+      const sel = rule[1].trim(), body = rule[2];
+      // Corners: 4px for a print, 6px for a card, up to 12px for a panel; anything rounder is a pill or a circle.
+      for (const m of body.matchAll(/border-radius:\s*([^;]+)/g)) {
+        const v = m[1].trim();
+        if (/^var\(--r(-s|-l)?\)$|999px|50%/.test(v)) continue;
+        for (const n of v.match(/[\d.]+(?=px)/g) || []) expect(+n, `${sel}: ${v}`).toBeLessThanOrEqual(12);
+      }
+      // One shadow, and only for something that floats.
+      if (/box-shadow:\s*(?!none)/.test(body)) expect(sel, 'a shadow on something that does not float').toMatch(/^$/);
+      // Green fills only the Get Ghast pill, the big button when it is pressed, a decision card and a selection.
+      if (/background(-color)?:\s*(var\(--(go|go-hover|garden)\)|#3ddba4|#0c7a57)/.test(body)) expect(sel, 'filled with green').toMatch(/^(\.pill\.go(:hover)?|\.foot \.pill\.go|\.notice \.pill\.go|\.soft:hover|\.dec|::selection)$/);
     }
-    expect(css).not.toMatch(/\.room\.(green|yellow)|\.pill\.go\b/);
-    const covers = new Set(Object.values(JSON.parse(fs.readFileSync(path.join(site, 'src', 'covers.json'), 'utf8')).covers).map((c: any) => c.css));
-    // Green and the highlighter are never the colour of a whole surface.
-    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      const fills = /background(-color)?:\s*(var\(--g\)|var\(--mark\)|#3ddba4|#ffe270)/.test(rule[2]);
-      // The dot, the highlighter, a turning point's hairline on the timeline, the caret in the island, and the lit button.
-      if (fills) expect(rule[1].trim(), 'filled with an accent').toMatch(/^(\.dot|mark|::selection|\.hl::before|\.draft \.label|\.tl-turn::before|\.motion \.isle-type i|\.pill\.lit(:hover)?)$/);
+    // Every cover on every page is one of the flat covers cover.ts drew, with the ink it chose.
+    const made = JSON.parse(fs.readFileSync(path.join(site, 'src', 'covers.json'), 'utf8'));
+    const known = new Map(Object.values(made.covers).map((c: any) => [c.css, c.ink]));
+    for (const f of pages) for (const m of read(f).matchAll(/style="--cover: ([^;"]+); --cover-ink: ([^;"]+);"/g)) {
+      expect(known.get(m[1]), `${path.relative(pub, f)}: ${m[1]}`).toBe(m[2]);
     }
+    // No drawn ghost outside the logo and the one empty page.
+    for (const f of pages) if (!f.endsWith('404.html')) expect(read(f), path.relative(pub, f)).not.toMatch(/class="ghost /);
     for (const f of pages) {
       const html = read(f), name = path.relative(pub, f);
-      expect(html, name).not.toMatch(/class="[^"]*\broom (green|yellow)\b/);
       expect(html, name).not.toMatch(/<use |<symbol /);
-      // A gradient written into a page is a cover from src/covers.json, set as one, and nothing else.
-      const rest = html.replace(/(--mesh: |--sw: |data-mesh=")([^;"]+)/g, (_, k, css) => { expect(covers.has(css.replace(/&quot;/g, '"')), `${name}: ${k}${css.slice(0, 40)}`).toBe(true); return ''; });
-      expect(rest, name).not.toMatch(/gradient\(/);
+      // The generated cadence.
+      expect(html, name).not.toMatch(/ready when you are|\b\w+, kept\.|good morning\./i);
     }
     expect(fs.existsSync(path.join(site, 'src', 'sprite.svg'))).toBe(false);
   });
 
-  it('draws its covers exactly as the app does, from the example project’s own pictures, and sets words on them in the colour the cover chose', async () => {
+  it('draws its covers exactly as the app does: one flat colour from the example project’s own pictures, words in the ink cover.ts chose', async () => {
     const { coverOf, mergePalettes, THEMES } = await import('../src/core/cover');
     const made = JSON.parse(fs.readFileSync(path.join(site, 'src', 'covers.json'), 'utf8'));
     // A project's cover comes from its latest four pictures, as useCover reads them.
@@ -114,7 +122,6 @@ describe('website', () => {
       .sort((a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt));
     expect(made.latest).toEqual(entries.slice(0, 4).map((e: { imageFile: string }) => e.imageFile.slice(5, -4)));
     const colours = mergePalettes(made.latest.map((n: string) => made.pictures[n]));
-    // Brand v6: a cover is one flat colour, so the card and the band are the same cover.
     for (const key of ['umbrella', 'umbrella-band']) {
       const c = coverOf({ seed: 'Umbrella', colours });
       expect(made.covers[key].css, `${key} is one flat colour`).toMatch(/^#[0-9a-f]{6}$/);
@@ -123,24 +130,21 @@ describe('website', () => {
     }
     for (const t of THEMES) {
       expect(made.covers[t.id].css, t.id).toBe(coverOf({ seed: 'Ghast', theme: t.id }).css);
-      expect(made.covers[`${t.id}-band`].css, t.id).toBe(coverOf({ seed: 'Umbrella', theme: t.id }).css);
-    }
-    // Every cover on every page is one of these, with the ink cover.ts chose for it; nothing is mixed by hand.
-    const known = new Map(Object.values(made.covers).map((c: any) => [c.css, c.ink]));
-    for (const f of pages) for (const m of read(f).matchAll(/style="--mesh: ([^"]+?); --cover-ink: (#[0-9a-f]{6});/g)) {
-      expect(known.has(m[1]), path.relative(pub, f)).toBe(true); expect(m[2]).toBe(known.get(m[1]));
+      expect(made.covers[t.id].ink, t.id).toBe(coverOf({ seed: 'Ghast', theme: t.id }).ink);
     }
     const home = read(path.join(pub, 'index.html'));
-    expect(home).toContain(`--mesh: ${made.covers['umbrella-band'].css};`);
-    // The picker offers the pictures' own colours, then every theme.
-    expect([...home.matchAll(/data-sw="([\w-]+)"/g)].map(m => m[1])).toEqual(['own', ...THEMES.map(t => t.id)]);
+    // Umbrella's cover on the home page is the one the app draws, with its own pictures laid on it.
+    const own = new RegExp(`<span class="cover" style="--cover: ${made.covers.umbrella.css}; --cover-ink: ${made.covers.umbrella.ink};">((?:<img [^>]+>){4})`);
+    const m = home.match(own);
+    expect(m, 'Umbrella’s cover').toBeTruthy();
+    expect([...m![1].matchAll(/ex-([\w-]+)\.webp/g)].map(x => x[1])).toEqual(made.latest);
   });
 
-  it('shows the app itself: every picture is a capture that is there, in both themes, and the film has a still to stand in for it', () => {
+  it('shows the app itself: every picture of it is a capture that is there, in both themes, and the film has a still to stand in for it', () => {
     const home = read(path.join(pub, 'index.html'));
     const shots = [...home.matchAll(/"(\/shots\/[^"]+)"/g)].map(m => m[1]);
-    expect(shots.length).toBeGreaterThan(20);
-    for (const m of home.matchAll(/src="\/shots\/([\w-]+)-light\.webp"/g)) expect(home, m[1]).toContain(`srcset="/shots/${m[1]}-dark.webp"`);
+    expect(shots.length).toBeGreaterThan(15);
+    for (const f of pages) for (const m of read(f).matchAll(/src="\/shots\/([\w-]+)-light\.webp"/g)) expect(read(f), m[1]).toContain(`srcset="/shots/${m[1]}-dark.webp"`);
     const films = [...home.matchAll(/<video[^>]*>/g)].map(m => m[0]);
     expect(films).toHaveLength(2);
     for (const v of films) {
@@ -151,6 +155,12 @@ describe('website', () => {
     }
     expect(read(path.join(pub, 'assets', 'site.js'))).toMatch(/want = !still/);
     for (const scheme of ['light', 'dark']) expect(fs.statSync(path.join(pub, 'film', `capture-${scheme}.mp4`)).size).toBeLessThan(1_200_000);
+    // The photographs are credited, on the colophon and beside the files.
+    const credits = read(path.join(pub, 'photos', 'CREDITS.md')), colophon = read(path.join(pub, 'colophon', 'index.html'));
+    for (const f of pages) for (const m of read(f).matchAll(/src="\/photos\/([\w-]+\.\w+)"/g)) {
+      expect(credits, m[1]).toContain('`' + m[1] + '`');
+      expect(colophon, m[1]).toMatch(/metmuseum\.org/);
+    }
   });
 
   it('prints no address that is somebody’s own, and takes the service’s from the build', () => {
@@ -175,17 +185,16 @@ describe('website', () => {
     expect(read(path.join(pub, 'index.html'))).toBe(home);
   });
 
-  it('keeps the serif italic for a person’s own words; Ghast’s big moments are the same serif upright, and its placeholders are never italic', () => {
+  it('keeps the serif italic for a person’s own words, and never sets a headline in it', () => {
     const css = read(path.join(pub, 'assets', 'site.css'));
     for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const sel = rule[1].trim(), body = rule[2];
       if (/^\s*:root|^@font-face/.test(sel)) continue;
-      // The italic: a block's why, the line typed into the demo's island, the why the timeline reads out.
-      if (/var\(--serif\)|font-style:\s*italic|\bitalic\b/.test(body)) expect(sel).toMatch(/^(\.blk i|\.toy input|\.tl-read i)$/);
+      // The italic: a block's why, a decision's words. Nothing else.
+      if (/var\(--serif\)|font-style:\s*italic|\bitalic\b/.test(body)) expect(sel).toMatch(/^(\.why)$/);
       if (/var\(--display\)/.test(body)) expect(body, sel).not.toMatch(/italic/);
     }
-    // What Ghast writes in a box for someone to type into is Ghast's.
-    expect(css).toMatch(/\.toy input::placeholder \{[^}]*var\(--sans\)/);
+    for (const f of pages) expect(read(f), path.relative(pub, f)).not.toMatch(/<h[1-3][^>]*>[^<]*<(i|em)\b/);
     expect(css).toMatch(/@font-face \{ font-family: "Newsreader Display"; src: url\("\/fonts\/newsreader-500\.woff2"\)[^}]*font-style: normal/);
     expect(fs.existsSync(path.join(pub, 'fonts', 'newsreader-500.woff2'))).toBe(true);
   });
@@ -193,24 +202,28 @@ describe('website', () => {
   it('draws the example project from the archive Ghast ships with, in the designer’s own words', () => {
     const home = read(path.join(pub, 'index.html'));
     const entries = JSON.parse(fs.readFileSync(path.join(site, '..', 'Resources', 'Demo', 'entries.json'), 'utf8')).filter((e: { project: string }) => e.project === 'Umbrella');
-    const items = [...home.matchAll(/<li class="tl-it[^"]*"[^>]*>/g)].map(m => m[0]);
-    expect(items).toHaveLength(entries.length);
     const unesc = (t: string) => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
-    const whys = new Set(items.map(li => unesc((li.match(/data-why="([^"]*)"/) || [])[1] || '')).filter(Boolean));
-    // Every line on it is one a person wrote: a reason, or a decision's own words. Nothing is made up.
+    const whys = [...home.matchAll(/<i class="why">([^<]*)<\/i>/g)].map(m => unesc(m[1]));
+    expect(whys.length).toBeGreaterThan(6);
+    // Every line in the italic is one a person wrote: a reason, or a decision's own words. Nothing is made up.
     const written = new Set(entries.flatMap((e: { kind: string; rationale: string; body: string }) => [e.rationale, e.kind === 'decision' ? e.body : '']).filter(Boolean));
     for (const w of whys) expect(written.has(w), w).toBe(true);
-    // Each picture on it is the example's own, exported, and there.
-    for (const m of home.matchAll(/data-pic="([\w-]+)"/g)) expect(fs.existsSync(path.join(pub, 'shots', `ex-${m[1]}.webp`)), m[1]).toBe(true);
+    // Each call shown on a block is the one the designer made.
+    const VERDICT: Record<string, string> = { keep: 'Kept', notQuite: 'Not quite', deadEnd: 'Dead end' };
+    for (const m of home.matchAll(/<figure class="blk"><img src="\/shots\/ex-([\w-]+)\.webp"[^>]*>(?:<span class="tag[^"]*">([^<]+)<\/span>)?/g)) {
+      expect(fs.existsSync(path.join(pub, 'shots', `ex-${m[1]}.webp`)), m[1]).toBe(true);
+      const e = entries.find((x: { imageFile?: string }) => x.imageFile === `demo-${m[1]}.jpg`);
+      expect(e, m[1]).toBeTruthy();
+      if (m[2]) expect(m[2]).toBe(VERDICT[e.verdict]);
+    }
   });
 
-  it('keeps every scene still for people who ask for less, and the page reads without the script', () => {
+  it('keeps every line still for people who ask for less, and the page reads without the script', () => {
     const css = read(path.join(pub, 'assets', 'site.css')), js = read(path.join(pub, 'assets', 'site.js'));
-    // Scroll-driven movement is only switched on under html.motion, which the script sets only when motion is not reduced.
+    // The one fade is only switched on under html.motion, which the script sets only when motion is not reduced.
     expect(js).toMatch(/classList\.toggle\('motion', !still\)/);
-    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*var\(--(p|in|e|a|b|c|t|d|o)\b[^{}]*)\}/g)) {
-      if (/^\s*(\.lens|\.lens-in|\.js \.deck|\.art-|\.js \.tl-head)/.test(rule[1].trim())) continue;
-      expect(rule[1].trim(), 'moves with the scroll without .motion').toMatch(/\.motion\b/);
+    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (/opacity:\s*\.\d|transition:|animation:/.test(rule[2]) && !/prefers-reduced-motion|^\s*\*/.test(rule[1])) expect(rule[1].trim(), 'moves without .motion').toMatch(/^\.motion\b/);
     }
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none !important/);
   });
