@@ -235,7 +235,14 @@ describe('a public page, read by someone signed in on the web', () => {
     expect((await noor.call('POST', '/web/follow', { form: { ...form, csrf: mira.csrf } })).status).toBe(403);
     expect((await noor.call('POST', '/web/follow', { form: { ...form, csrf: '' } })).status).toBe(403);
     expect((await noor.call('POST', '/web/follow', { form, headers: { origin: 'https://evil.example' } })).status).toBe(403);
+    expect((await noor.call('POST', '/web/follow', { form, headers: { origin: 'https://ghast.test', host: 'ghast.test', 'sec-fetch-site': 'cross-site' } })).status).toBe(403);
+    // An Origin of "null" with nothing else said is nobody's page.
+    expect((await noor.call('POST', '/web/follow', { form, headers: { origin: 'null' } })).status).toBe(403);
     expect((await noor.call('GET', '/api/following')).data.people).toEqual([]);
+    // What a browser really sends from a page that gives no referrer: an Origin of "null", and that it came from this site.
+    expect((await noor.call('POST', '/web/follow', { form, headers: { origin: 'null', 'sec-fetch-site': 'same-origin' } })).status).toBe(303);
+    expect((await noor.call('GET', '/api/following')).data.people.map((p: any) => p.handle)).toEqual(['mira']);
+    await noor.call('POST', '/web/follow', { form: { ...form, on: '0' } });
     // Not signed in: to the app to sign in, and back to the same page afterwards. Never to another site.
     const out = await send('POST', '/web/follow', { form: { ...form, back: '//evil.example/x' } });
     expect(out.status).toBe(303); expect(out.headers.get('location')).toBe('/app/?then=%2F');

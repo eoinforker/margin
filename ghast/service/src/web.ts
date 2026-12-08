@@ -92,8 +92,10 @@ export function withWeb(inner: (req: Request) => Promise<Response>, o: WebOption
   };
   /** A request that came from one of this address's own pages, as far as the browser says. Browsers that say nothing are let by: the token is the proof. */
   const ours = (req: Request) => {
+    // A browser that says where a request came from is believed: a page can't change that header. A form on a page that
+    // sends no referrer arrives with an Origin of "null", so the Origin is only weighed when the browser said nothing.
     const site = req.headers.get('sec-fetch-site');
-    if (site && site !== 'same-origin' && site !== 'none') return false;
+    if (site) return site === 'same-origin' || site === 'none';
     const from = req.headers.get('origin');
     if (!from) return true;
     try { return new URL(from).host === (req.headers.get('host') ?? new URL(req.url).host); } catch { return false; }
