@@ -89,10 +89,14 @@ function tidy() {
   }
 }
 
-let saving: ReturnType<typeof setTimeout> | undefined;
+// Written down as soon as it changes, one write at a time: a tab closed or reloaded the moment after a change still has it
+// next time. Changes made while a write is under way are written once it is done, together.
+let saving: Promise<unknown> | null = null, dirty = false, held = true;
+const written = () => ({ entries: archive.entries, projects: archive.projects, themes: { ...archive.themes }, settings: archive.settings });
 function keep() {
-  clearTimeout(saving);
-  saving = setTimeout(() => { store.set('archive', { entries: archive.entries, projects: archive.projects, themes: { ...archive.themes }, settings: archive.settings }); }, 200);
+  if (!held) return;
+  if (saving) { dirty = true; return; }
+  saving = store.set('archive', written()).finally(() => { saving = null; if (dirty) { dirty = false; keep(); } });
 }
 function look() {
   const a = archive.settings.appearance;
@@ -142,7 +146,8 @@ async function sessionOver() {
   location.replace('/app/');
 }
 async function forget() {
-  clearTimeout(saving); clearTimeout(timer); clearInterval(every);
+  held = false; dirty = false; clearTimeout(timer); clearInterval(every);
+  await saving?.catch(() => {});
   await store.wipe();
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('ghast.')) localStorage.removeItem(k); } catch { /* none kept */ }
   try { for (const k of await caches.keys()) await caches.delete(k); } catch { /* no caches here */ }
@@ -247,7 +252,7 @@ const isPNG = (b: ArrayBuffer) => b.byteLength >= 8 && new DataView(b).getUint32
 
 let running = false, again = false, timer: ReturnType<typeof setTimeout> | undefined, every: ReturnType<typeof setInterval> | undefined, reconciled = false, said = '';
 const local = (): Local => archive;
-const saveSync = () => { if (st) store.set('sync', st); };
+const saveSync = () => { if (st && held) store.set('sync', st); };
 function say(s: SyncStatus) {
   status = s;
   const line = `${s.state}|${statusLine(s)}`;
@@ -679,7 +684,7 @@ export async function start() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && account) poke(300); });
   window.addEventListener('hashchange', () => emit('route', location.hash.replace(/^#/, '')));
   // Leaving the page: what was changed in the last instant is written down now, so it is sent next time.
-  window.addEventListener('pagehide', () => { if (!account || ending) return; clearTimeout(saving); store.set('archive', { entries: archive.entries, projects: archive.projects, themes: { ...archive.themes }, settings: archive.settings }); saveSync(); });
+  window.addEventListener('pagehide', () => { if (!account || ending || !held) return; store.set('archive', written()); saveSync(); });
   try { if (sessionStorage.getItem('ghast.ended')) { gateNote = 'This browser was signed out. Sign in again to open your archive.'; sessionStorage.removeItem('ghast.ended'); } } catch { /* nothing kept */ }
 
   const [who, kept, sync] = await Promise.all([store.get<Account>('account'), store.get<any>('archive'), store.get<SyncState>('sync')]);
