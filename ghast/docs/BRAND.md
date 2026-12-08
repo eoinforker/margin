@@ -36,7 +36,7 @@ designer.
 | Cards are layered, with a long soft shadow and a light rim | Cards are flat: a hairline at rest, a darker hairline when lifted | Shadows under everything flatten nothing and say nothing. Depth is kept for what truly floats. |
 | Three elevations, each with contact shadow, soft shadow and rim | One shadow (`--sh-3`), only for menus, sheets, the dock and the add button | One level is enough to say "this is over the page". |
 | Things that float over the page are glass | Everything is solid: paper, card or ink | Frosted panels are a house style of generated UI, and they muddy the work under them. |
-| Cards 18 to 22px, bands 26px | Three radii: 4px (a print), 6px (a card, a field), 10px (a sheet); pills and circles only where a thing is a pill or a circle | Every corner at 20px is a tell. Small consistent corners read as drawn. |
+| Cards 18 to 22px, bands 26px | Two radii: 10px for anything with a corner, round for a pill or a dot (see The system) | Every corner at 20px is a tell. One small corner everywhere reads as drawn. |
 | A card leans toward the pointer; prints fan out; light passes over a cover | Nothing tilts, fans or shimmers. A card's hairline darkens on hover | Effects stood in for content. |
 | Empty pages are a scene: a cover, drifting panes of glass, the ghost | An empty page is a title, one plain sentence and what can be done | Decoration was standing in for content. |
 | Being caught up throws paper in every theme's colour | Caught up is a still card with the stretch's dates, prints and best why | Confetti is a cliché, and it is childish. |
@@ -81,30 +81,87 @@ The ghost winks in the island the instant something is kept. That is the
 only flourish, it lasts under half a second, and it is still under reduced
 motion.
 
-## The everyday register
+## The system
 
-| | |
-|---|---|
-| Paper | `#fcfbf9` by day, `#131418` by night |
-| Card | `#ffffff`, `#1b1c21` by night: a hairline on paper |
-| Ink | `#16171b`, with 70% for secondary text and 63% for quiet text (56% at night) |
-| Ghost green | `#3ddba4`, deep `#0c7a57`: the accent, always flat (the add button, decisions, focus) |
-| Highlighter | `#ffe270`, only as a small label: "yours to write" and turning points |
+Decided in the site's lab (`site/lab/home.html`) and built into the app and
+the web app in December 2026. Ghast takes the best of five references under
+this one system: Are.na's content-first grid and hairlines, Sublime's calm
+type and soft chrome, Figma's confident flat colour and big tight type,
+Bluesky's friendly phone manners, Raindrop's menus and views. Patterns only:
+no code, text, pictures, fonts, logos or signature colours of theirs.
 
-- **Type.** Geist for the interface. **Newsreader upright** (500) for
-  Ghast's few big words: a project's name, the library, an empty page's
-  title, a question, a decision card. Set big and tight. Geist Mono only
-  for dates, counts and keys, never as a label in capitals. **Newsreader
-  italic is only ever a person's own words**: a why, a note they wrote, a
-  question they asked. Placeholders are Ghast's words, so they are never in
-  the italic, and words quoted from elsewhere are set upright, with
-  quotation marks.
-- **Surfaces.** Flat. Paper, card and ink. Hairlines (`--line`, `--edge`)
-  divide things. `--sh-1` and `--sh-2` are hairlines; `--sh-3` is the one
-  shadow, for what floats: menus, popovers, sheets, the dock, the palette.
-- **Shape.** `--r-s` 4px for prints, `--r` 6px for cards and fields,
-  `--r-l` 10px for sheets and covers. Pills and circles where a thing is
-  one.
+Every token lives once, at the top of `src/renderer/styles.css` (faces,
+colour, radius, motion) and `src/renderer/cover.css` (cards and the one
+shadow); `src/web/web.css` repeats the colours for a theme chosen in the
+browser. `test/made.test.ts` holds the system as strictly as it holds the AI
+tells: two radii, one shadow, the faces and their licences, one accent.
+
+### Two faces with two jobs
+
+| | Face | Job |
+|---|---|---|
+| `--display` | **Bricolage Grotesque** (650 to 700, tracked tight, -0.03 to -0.045em) | What Ghast says large: a project's or a room's name, the library, an empty page's title, a section title, a question. |
+| `--argue` | **Instrument Serif**, upright | Statements: a decision on its card, words quoted from elsewhere. |
+| `--serif` in italic | **Instrument Serif** italic | Only ever a person's own words: a why, a note, a project's description, a room's note, a question they asked. |
+| `--sans` | Geist | The interface: labels, buttons, captions, facts. |
+| `--mono` | Geist Mono | Machine data only: keys, sizes, hashes, times in a log. Never a label, never for a "technical" feel. |
+
+Placeholders are Ghast's words, so they are never in the italic. Instrument
+Serif is drawn small for its size, so its faces carry `size-adjust: 112%`
+and sit level with Geist without every rule knowing. Upright `--serif` is
+Bricolage too, so an older headline that still asks for it by that name says
+it in the system's voice. Both faces are SIL Open Font License; the files
+and their licences are in `assets/fonts/` and travel into `dist/fonts/`
+beside Geist's.
+
+### One accent, greys for the quiet voice
+
+| | Day | Night |
+|---|---|---|
+| Paper | `#fbfbf9` (neutral, not cream) | `#0f0f0e` |
+| Card / mat | `#ffffff` / `#f4f4f1` | `#181817` / `#141413` |
+| Ink | `#121212`; 70% for secondary, 63% for quiet text | `#ededea`; quiet text 56% |
+| `--accent`, malachite | `#0c7a57`, white on it | `#34c58a`, `#06140d` on it |
+| `--decision` | `#0c7a57` | `#0b5a40`, deeper, so white words still read |
+| Highlighter | `#ffe270`, only as a small label | the same |
+
+The accent is always flat and always the same green: the add button, a
+switch that is on, a decision, what is selected, focus. `--g` is that green
+as it reads on a dark ground (the ink bars, the island). Everything else is
+ink and greys. Covers keep the colour that comes from the work (below).
+
+### Hairlines, not boxes
+
+Things are divided by 1px rules (`--line`, `--edge`), not put in boxes. A
+row of facts is words; a list of ways in is ruled rows; a card at rest is a
+hairline on paper, and its hairline darkens when lifted.
+
+### Two radii, one shadow
+
+- **`--r`, 10px,** for everything with a corner: a mat, a card, a sheet, a
+  menu, a field, the dock. **Round** (`999px`, or `50%` for a circle) for
+  what is a pill or a dot: the rail's words, search, the icon buttons, a
+  switch, the add button. Nothing else; `0` where a corner is square.
+- **Captures keep square corners.** The mat around a picture is rounded; the
+  picture never is.
+- **`--sh-3` is the one shadow**, only for what floats: menus, popovers,
+  sheets, the palette, the dock, the add button, toasts, the selection bar.
+  `--sh-1` and `--sh-2` are hairlines. No other blur anywhere.
+
+### Motion
+
+Short, springy and tied to the reader: `--t-quick` (120ms) for hovers and
+presses, `--t` (220ms) for things arriving, `--ease` for most and
+`--spring` where something lands. Menus open from where they were asked
+for. Nothing loops, tilts, drifts or shimmers, and under reduced motion
+nothing moves at all.
+
+### Light and dark
+
+Both themes are first-class. At night a cover's colour is taken down to a
+deep version of itself (mixed toward the night paper in OKLab) with light
+words, so no daylight slab glares; frames in a cover's colour are taken down
+the same way; a decision is the deep malachite.
 
 ## The colour system
 
@@ -122,16 +179,25 @@ chooses, it comes from a short list of flat themes (`src/core/cover.ts`,
 | Citrus | `#f2c230` | Night | `#1f2230` |
 
 The kinds of block keep their own flat colours on their cards only: a note
-is a ruled page (warm, `#fffdf7`), a decision is the garden green, a link
-is sky, a commit is night with a green label.
+is a ruled page (warm, `#fffdf7`), a decision is the accent, a link is sky,
+a commit is night with a green label.
 
 ## Covers
 
 Every project and room has a cover (`src/core/cover.ts`, drawn by
-`src/renderer/cover.tsx`). **A cover is the work itself**: up to four of
-the latest pictures, laid edge to edge in a tight grid, cut to the grid,
-never tilted or filtered, on one flat colour.
+`src/renderer/cover.tsx`). **A cover is the work itself; its colour is
+never a field larger than the work.**
 
+- **On a shelf** (the library's projects and rooms) a cover is print-first,
+  as in Figma's file browser: up to four of the latest pictures on a quiet
+  mat, cut to a grid; one picture alone is shown whole. With nothing in it
+  yet, the cover is its flat colour with the name set on it in Bricolage.
+- **At the head of a project or a room** the name is set large on the paper
+  in Bricolage, the facts in one grey line, the person's description or note
+  under it in their italic, and the latest prints sit small on the right on
+  a 10px frame in the cover's colour. That frame is the only place the
+  colour appears. The head is at most about 240px tall on a desk, so the
+  first prints are in the first screen, and the name leads in every state.
 - **Where the colour comes from**, in order: a theme the person chose; the
   project's own latest pictures, read small and counted on the computer (a
   small vivid accent weighed above a large expanse of white or black); or,
@@ -140,71 +206,71 @@ never tilted or filtered, on one flat colour.
 - **A framed picture** made the cover in the export studio fills it instead.
 - **Words on a cover always read at AA.** They are set in white or ink,
   whichever reads; where neither reaches 4.8:1 the colour itself is moved
-  darker or lighter until one does. No veil, no shadow behind words. The
-  unit tests hold this for every theme and for hard palettes.
-- **Where covers are.** The library's project and room cards; the band at
-  the top of a project; an open room's head; a person's page; the export
-  studio's backdrops; and the public pages, so the app and the web agree.
-
-## Motion
-
-Short, purposeful and rare, and none at all under reduced motion. Menus
-and popovers appear where they were opened, quickly. A hovered card's
-hairline darkens. Nothing loops, tilts, drifts, shimmers or bobs, and
-nothing moves to bring anyone back.
+  darker or lighter until one does. No veil, no shadow behind words.
+- **Where covers are.** The library's project and room cards; a project's
+  and a room's head; a person's page; the export studio's backdrops; and the
+  public pages.
 
 ## Empty pages
 
-An empty page says what it is and what can be done: a title in the upright
-serif, one plain sentence, and a button or two. No scene, no ghost (save
-the one page that says the window could not be drawn). An empty project
-offers its ways in as a short plain list.
+An empty page says what it is and what can be done: a title in Bricolage,
+one plain sentence, and a button or two. No scene, no ghost (save the one
+page that says the window could not be drawn). An empty project offers its
+ways in as ruled rows, and what it can bring in as ruled rows under them,
+with a key said in grey words rather than drawn as a keycap.
 
 ## Occasions
 
 A few pages are set out with more care (`src/renderer/occasion.css`):
 
-- **A project's front page** opens on its cover band, the name large in
-  the serif, then the person's own description, one quiet line of dates
-  and counts, then chips: themes, a source, the directions.
+- **A project's front page** opens on its head (above), then the person's
+  own description in their italic, one quiet line of dates, then the facts
+  as a row of words: each theme a dot and its name, the rest grey words
+  (a source, the directions). Never a row of boxed buttons.
 - **The library is a shelf**: the word Library, then covers with the name
-  under them, rooms as their own row. No boxes of figures.
+  under them in Bricolage and the facts in grey, rooms as their own row. No
+  boxes of figures. An example is marked by a grey word beside its name.
 - **A block's page** shows the picture large on paper. A decision or a note
   opens as its card made large. One main action; the rest in one menu.
 - **Caught up** is one flat card in the project's colour: the stretch's
-  dates, its prints, the best why in the person's italic, no numbers. It
-  can be saved as a picture.
+  dates, its prints, the best why in the person's italic, no numbers.
+- **The first run's first screen** shows the shape of what will be made on
+  a quiet mat: the slots the first things land in and the line that is the
+  person's to write. The project's colour arrives with its name.
 - **The web's sign-in** is a flat colour panel beside the form.
 
 ## How the interface is arranged
 
 The shape is borrowed from three places, studied on their own sites.
 
-- **Are.na** gives the model. A project is a channel: its cover band, what's
-  known about it in three columns of cards, then every capture as a block in
-  an even grid. Opening a block puts the thing on the left and its facts, a
-  Connect button and its connections on the right. A column only lists what
-  it has: with nothing connected, or no themes yet, it holds one plain
-  sentence, never a list of dashes.
-- **Sublime** gives the chrome. No sidebar. Views are a row of pills in a
-  soft rail top left (the one in use raised as a card), search top right, a
-  solid dock bottom left (library, project, look back, Ghast), and one round
-  green button bottom right to add. Under an open block is a soft sheet of
-  what's related. An empty project offers what it could bring in.
+- **Are.na** gives the model. A project is a channel: its head, one line of
+  what is known, then every capture as a block in an even grid. Opening a
+  block puts the thing on the left and its facts, a Connect button and its
+  connections on the right.
+- **Sublime** gives the chrome. No sidebar. Views are a row of plain words
+  top left, the one in use on a soft round fill, nothing raised; search and
+  the tools top right, one height and one grey; a solid dock bottom left
+  (library, project, look back, Ghast), and one round green button bottom
+  right to add. On a phone the rail scrolls with a fade at its end, and the
+  add sheet rises from the bar as a bottom sheet with a grabber.
 - **Raindrop** gives the menus. One view menu (grid, moodboard or list; sort;
   what to show) and a right-click menu on every block. Every menu is the
-  app's own popover, solid over the page, in Settings and in the selection's
-  bar too: nothing is a system menu.
-- **Every capture is a print.** In every grid a picture is mounted on a
-  card-coloured mat (11px, a 6px corner, a hairline at rest, a darker
-  hairline on hover), every mat in a row
-  is 4:3, and words, decisions and links take the same height, so captions
-  share one top along the row. The moodboard is where ragged masonry
-  belongs. No capture has a dark outline.
+  app's own popover, solid over the page.
+- **One mat, one baseline.** In every grid a block sits on the same 4:3 mat
+  (the card colour's quiet step, 14px of it round a picture, `--r`
+  corners): a picture whole and square-cornered on it, a card of words
+  filling it, so mats and captions share one top along a row whatever the
+  kind. The moodboard is where ragged masonry belongs, with no mat. No
+  capture has a dark outline.
+- **Selected is an accent ring; the keyboard is an accent line.** A
+  selected block gets a 2px malachite ring with paper between it and the mat,
+  and a filled check; the block the keyboard is on gets the accent line on
+  the mat itself. Neither fights the picture, light or dark.
 - **The dock steps aside.** It floats over the page; while the page is
   read downwards it slides away, and it is back on the way up, at either
   end, when the pointer comes for it or the keyboard is in it. Every page
   ends with room for it.
+
 
 ## The house
 
@@ -283,8 +349,9 @@ thing on screen at a time, the person's own input set large, nothing that
 is only a claim.
 
 - **Words on the left, the project on the right.** The right-hand panel is
-  a card, the garden cover while the ghost arrives, then the channel taking
-  shape: its name appears as it is typed, blocks land in
+  a card: first a quiet mat with the
+  slots the first things land in, then, once it has a name, the channel
+  taking shape on its cover: its name appears as it is typed, blocks land in
   it, the why settles under its block. At the end the sequence lifts away
   and that project is what is underneath.
 - **Five moves.** Arrive. Name what is being worked on. Put something in it
@@ -364,9 +431,9 @@ The grids behave like a desk, not a web page (`src/renderer/grid.tsx`,
 rules in `src/core/select.ts` and `src/core/undo.ts`). The manner is the
 original app's and the pinboards': Are.na, Raindrop, a file browser.
 
-- **Ink is what's selected; green is where the keyboard is.** A selected
-  block gets the ink outline. The block the arrows are on gets the green
-  ring, the same green as every focus ring.
+- **Green is what's selected, and where the keyboard is.** A selected
+  block gets the accent ring and a check; the block the arrows are on gets
+  the accent line, the same green as every focus ring.
 - **Selecting.** Drag over empty space for a band. Shift-click takes a
   range, Ctrl/⌘-click adds or removes one, Ctrl/⌘A takes everything in the
   view, drawn or not. A click on empty space, or Escape, lets go.
@@ -416,7 +483,7 @@ in `src/core/map.ts`) and takes back four things the original app had.
   offer turned down is not made again. Offers come from the group's name
   and note set against titles and the person's own words; nothing is sent.
 - **A box, and the selection goes together.** Shift-drag, or the Select
-  tool (V), draws a box. Ink marks what is selected, as in the grids, and
+  tool (V), draws a box. Ink marks what is selected on the map, and
   the same bar appears. Drag one selected capture and the rest come with
   it; the pill by the pointer says how many and where to.
 - **A note where the group is.** *Add a note* beside a group's name, or
