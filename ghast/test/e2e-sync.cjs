@@ -38,7 +38,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await win.waitForSelector('.app');
     await win.locator('.onboarding .ob-skip').click();
     await until('onboarding gone', async () => !(await win.locator('.onboarding').count()));
-    if (dark) await win.evaluate(() => window.ghast.call('saveSettings', { appearance: 'dark' }));
+    if (dark) await win.emulateMedia({ colorScheme: 'dark' });
     const c = {
       name, app, win, home: path.join(tmp, name),
       call: (...a) => win.evaluate(args => window.ghast.call(...args), a),

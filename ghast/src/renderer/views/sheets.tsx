@@ -160,7 +160,7 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
             ? <>
               <Row label={`@${state.account.handle}`} hint={`Signed in to ${host}.`}><button className="btn" onClick={onProfile}>Open your page</button></Row>
               <Row label="Private copy" hint={s.sync === true
-                ? `${statusLine(state.sync) || 'On'}. The whole archive is kept in @${state.account.handle}’s account on ${host}, where only this account can read it, and comes to any computer signed in to it. A project can be left out from its own sheet.`
+                ? `${statusLine(state.sync) || 'On'}. The whole archive is kept in @${state.account.handle}’s account on ${host}, where only this account can read it. A project can be left out, from its own sheet.`
                 : `Off. Nothing of the archive is sent to ${host}. Turn it on to have the archive on every computer signed in to @${state.account.handle}.`}>
                 <Toggle label="Keep a private copy of the archive in the account" on={s.sync === true} set={v => { save({ sync: v }); toast(v ? 'A private copy is being kept in your account' : 'Stopped. What is already in the account stays there until the account is deleted'); }} />
               </Row>
@@ -232,7 +232,7 @@ export function ProjectSheet({ project, state, onClose, toast, count, onRename, 
       <Row label="Bring files in" hint="Pictures, recordings, notes and HTML files come in as themselves, dated when they were made. Or drop them on the window."><button className="btn" onClick={async () => { const n = await call('pickFiles', project.name); if (n) toast(`${n} brought in`); }}>Choose files…</button></Row>
 
       <h3>Where it lives</h3>
-      <p className="set-note">{signed ? 'On this computer and, privately, in the account, like everything else. Nobody else sees it unless it is shared.' : 'On this computer. With an account it would also be kept there, privately.'}</p>
+      <p className="set-note">{project.localOnly ? 'On this computer, and nowhere else.' : signed ? 'On this computer and, privately, in the account, like everything else. Nobody else sees it unless it is shared.' : 'On this computer. With an account it would also be kept there, privately.'}</p>
       <Row label="Keep on this computer only" hint={project.localOnly ? 'On. Nothing of this project is sent. It is not in the account, or on any other computer.' : signed ? 'Off. This project is kept in the account privately, and is on every computer signed in to it.' : 'Off. Turn it on now, and this project will never be sent when there is an account.'}>
         <Toggle label="Keep on this computer only" on={!!project.localOnly} set={async v => {
           if (v && signed && !confirm(`Keep “${project.name}” on this computer only?\n\nIts copy is removed from the account, and from any other computer signed in to it.${project.pub ? ' The page it is shared on is taken down.' : ''} It stays here.`)) return;

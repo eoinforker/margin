@@ -279,7 +279,7 @@ describe('shared by link', () => {
   };
 
   it('a room shared by link has an address nobody could guess, is read-only, and is in no list, feed or public address', async () => {
-    const { call, t, blocks } = await setup();
+    const { call, t, blocks, world } = await setup();
     const made = await call('PUT', '/api/rooms/brand', { title: 'Brand guidelines', note: 'For the studio.', blocks, visibility: 'link' }, t);
     expect(made.status).toBe(200); expect(made.data.visibility).toBe('link');
     expect(made.data.path).toMatch(/^\/s\/[\w-]{43}$/);
@@ -293,6 +293,8 @@ describe('shared by link', () => {
     for (const url of ['/mira/brand', '/api/u/mira/brand', '/mira/brand/b1', '/api/u/mira/brand/b1', '/mira/brand/feed.json', '/mira/brand/feed.xml', '/report/mira/brand']) expect([url, (await call('GET', url)).status]).toEqual([url, 404]);
     for (const url of ['/', '/mira', '/api/explore', '/api/u/mira', '/sitemap.xml', '/mira/feed.json']) { const r = await call('GET', url); expect([url, JSON.stringify(r.data).includes('Brand guidelines') || JSON.stringify(r.data).includes(made.data.path.slice(3))]).toEqual([url, false]); }
     expect((await call('GET', '/api/u/mira')).data.roomCount).toBe(1); // a number only; see SECURITY.md
+    // The service's own log never holds the link.
+    expect(world.logs.join('\n')).not.toContain(made.data.path.slice(3)); expect(world.logs.join('\n')).toContain('"/s/…"');
     // Only its owner is told the link again.
     const mine = (await call('GET', '/api/me', undefined, t)).data.rooms[0];
     expect(mine).toMatchObject({ visibility: 'link', linkPath: made.data.path });

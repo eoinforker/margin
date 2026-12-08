@@ -99,9 +99,9 @@ export function People({ state, where, go, rooms, onAccount, toast }: { state: A
     <p className="quiet">Other people’s rooms are on {host(base)}, and this computer is offline. Your own projects, rooms and blocks are all here and work as usual. This page fills in again when the connection is back.</p>
     <button className="btn" onClick={() => setTick(tick + 1)}>Try again</button>
   </Empty></>;
-  if (ended && !signedIn) return <>{bar}<Empty title="Signed out" mood="curious">
+  if ((ended || state.sessionEnded) && !signedIn) return <>{bar}<Empty title="Signed out" mood="curious">
     <p className="quiet">{host(base)} no longer recognises this computer’s session. Nothing was lost: your rooms stay here, and the public ones stay public.</p>
-    <button className="btn primary" onClick={onAccount}>Sign in again</button><button className="btn" onClick={() => { setEnded(false); go({ at: 'explore' }); }}>Look around instead</button>
+    <button className="btn primary" onClick={onAccount}>Sign in again</button><button className="btn" onClick={() => { setEnded(false); call('sessionSeen'); go({ at: 'explore' }); }}>Look around instead</button>
   </Empty></>;
   if (where.at === 'following' && !signedIn) return <>{bar}<Empty title="Sign in to follow people" mood="curious"><p className="quiet">Following is a list you make yourself. It needs an account to be kept against. Explore works without one.</p><button className="btn primary" onClick={onAccount}>Sign in or create an account</button></Empty></>;
   if (error) return <>{bar}{

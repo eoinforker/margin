@@ -49,6 +49,8 @@ const slug = (title: string) => title.toLowerCase().normalize('NFKD').replace(/[
 
 export class Online {
   constructor(private archive: Archive, private changed: () => void) {}
+  /** The service said this computer's session is over (signed out everywhere, a changed password, ninety days). Told to the window, so it can say so wherever it is noticed, even when sync was what noticed. */
+  ended = false;
 
   get account(): Account | null {
     const s = this.archive.settings.service;
@@ -69,7 +71,7 @@ export class Online {
       });
     } catch { throw trouble('Ghast couldn’t reach the service. Check the address and your connection.', 'unreachable'); }
     const data: any = await res.json().catch(() => ({}));
-    if (res.status === 401 && token && pathname !== '/api/login') { this.forget(); throw trouble('You’ve been signed out. Sign in again.', 'signed-out'); }
+    if (res.status === 401 && token && pathname !== '/api/login') { this.ended = true; this.forget(); throw trouble('You’ve been signed out. Sign in again.', 'signed-out'); }
     if (res.status === 429) throw trouble(data.error || 'Too many tries. Wait a little and try again.', 'refused', data);
     // 501 is the service saying it has no way to do this (no email sender); that is a no, not an outage.
     if (!res.ok) throw trouble(data.error || `The service answered ${res.status}.`, res.status === 404 || res.status === 410 ? 'missing' : res.status >= 500 && res.status !== 501 ? 'unreachable' : 'refused', data);
@@ -89,7 +91,7 @@ export class Online {
     let res: Response;
     try { res = await net.fetch(base + pathname, { headers: token ? { authorization: `Bearer ${token}` } : {} }); }
     catch { throw trouble('Ghast couldn’t reach the service. Check the address and your connection.', 'unreachable'); }
-    if (res.status === 401 && token) { this.forget(); throw trouble('You’ve been signed out. Sign in again.', 'signed-out'); }
+    if (res.status === 401 && token) { this.ended = true; this.forget(); throw trouble('You’ve been signed out. Sign in again.', 'signed-out'); }
     if (!res.ok) throw trouble(`The service answered ${res.status}.`, res.status === 404 || res.status === 410 ? 'missing' : res.status >= 500 ? 'unreachable' : 'refused');
     if (Number(res.headers.get('content-length')) > most) throw trouble('That is more than a part of a file.', 'refused');
     const bytes = Buffer.from(await res.arrayBuffer());
@@ -112,12 +114,13 @@ export class Online {
   }
   private keepSession(url: string, r: { token: string; handle: string; name: string; mail?: string; emailVerified?: boolean }, fresh = true): Account & { mail?: string } {
     // Signing in is what turns the private copy on: the sheet says so before the button is pressed. It can be turned off in Settings.
+    this.ended = false;
     this.archive.saveSettings({ service: { url, handle: r.handle, name: r.name, token: this.seal(r.token) }, ...(fresh ? { sync: true } : {}) });
     this.changed();
     // "sent" after signing up: a link to confirm the address is on its way, and the window says so.
     return { ...this.account!, mail: typeof r.mail === 'string' ? r.mail : undefined };
   }
-  async signOut() { try { await this.req(this.base(), 'POST', '/api/logout', {}); } catch { /* signed out here regardless */ } this.forget(); }
+  async signOut() { this.ended = false; try { await this.req(this.base(), 'POST', '/api/logout', {}); } catch { /* signed out here regardless */ } this.forget(); }
   /** Ends every session of the account, on every computer, this one included. Unlike signing out here, it has to reach the service to mean anything. */
   async signOutEverywhere() { await this.req(this.base(), 'POST', '/api/logout/all', {}); this.forget(); }
 

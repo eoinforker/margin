@@ -865,6 +865,8 @@ export function createApp(env: Env, opts: Options = {}) {
     if (req.url.startsWith('https:')) { try { res.headers.set('strict-transport-security', 'max-age=31536000'); } catch { /* headers that can't be changed */ } }
     // One line per request. The path without its query (links from emails carry their token there), no headers,
     // no bodies, and the caller's address only as a short hash: enough to see one caller's requests together.
+    // The address of a page shared by link is its permission, so the log keeps only that it was one.
+    path = path.replace(/^(\/report)?\/s\/[^/]+/, '$1/s/…');
     log(JSON.stringify({ t: iso(started), method: req.method, path, status: res.status, ms: clock() - started, ip: (await sha256(ctx.ip)).slice(0, 12), ...(ctx.user ? { user: ctx.user } : {}) }));
     return res;
   };

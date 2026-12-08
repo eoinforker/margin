@@ -239,7 +239,7 @@ function snapshot() {
     // The window is told that a key is held, never the key: it has no use for it, and a page that can't read it can't leak it.
     entries: archive.entries, projects: archive.projects, themes: archive.themes,
     settings: { ...archive.settings, service: undefined, ai: { ...archive.settings.ai, key: archive.settings.ai.key ? HELD : '' }, figmaToken: archive.settings.figmaToken ? HELD : undefined },
-    account: online.account, serviceURL: online.defaultURL, update: updates?.state,
+    account: online.account, serviceURL: online.defaultURL, update: updates?.state, sessionEnded: online.ended && !online.account,
     // Whether a private copy is kept in the account, and how it stands: a few words for the me menu, never a score.
     sync: sync.on ? sync.status : { state: 'off' as const },
     platform: pretend ?? process.platform, gesture: doubleTapOn ? gestureLabel(process.platform) : shortcutLabel(archive.settings.shortcut),
@@ -582,6 +582,8 @@ function wireIPC() {
     },
     // The private copy: looked at again now, for the person who asks.
     syncNow: () => { sync.poke(0); },
+    // The window has said that the session ended elsewhere, and the person chose to carry on without one.
+    sessionSeen: () => { online.ended = false; broadcast(); },
     unpublish: (roomID: string) => online.unpublish(roomID).catch(fault),
     remote: (pathname: string) => Promise.resolve().then(() => online.get(pathname)).catch(fault),
     follow: (handle: string, on: boolean) => online.follow(handle, on).catch(fault),

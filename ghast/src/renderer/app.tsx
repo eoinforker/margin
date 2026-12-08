@@ -449,7 +449,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
                 {/* How the private copy stands, in a few words. Quiet: it is something to glance at, never something to answer. */}
                 <div className="pop-line sync-line" role="status"><span>Private copy</span><em>{state.settings.sync === true ? statusLine(state.sync) || 'Starting' : 'Off'}</em></div>
                 <button className="pop-row" onClick={async () => { await call('signOut'); setPop(null); toast('Signed out'); }}><Icon d={I.close} size={14} /><span>Sign out</span></button></>
-            : <button className="pop-row" onClick={() => { setSheet('account'); setPop(null); }}><Icon d={I.out} size={14} /><span>Sign in to sync and share</span></button>}
+            : <>{state.sessionEnded && <div className="pop-line sync-line" role="status"><span>The account was signed out elsewhere</span></div>}
+                <button className="pop-row" onClick={() => { setSheet('account'); setPop(null); }}><Icon d={I.out} size={14} /><span>Sign in to sync and share</span></button></>}
           <hr />
           <button className="pop-row" onClick={() => { setSettings(true); setPop(null); }}><Icon d={I.gear} size={14} /><span>Settings</span><kbd>{state.platform === 'darwin' ? '⌘,' : 'Ctrl ,'}</kbd></button>
           {meta && <button className="pop-row" onClick={() => { setSheet('project'); setPop(null); }}><Icon d={I.git} size={14} /><span>Sources for {current}</span></button>}
