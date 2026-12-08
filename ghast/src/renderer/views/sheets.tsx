@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { updateRow } from '../../core/update';
 import { ProjectMeta, Settings, validProjectName } from '../../core/types';
-import { AppState, call } from '../api';
+import { AppState, call, onWeb } from '../api';
+import { OnComputer } from '../web';
 import { useLayer, useLeave, useScrim } from '../dialog';
 import { frontSays } from '../../core/front';
 import { statusLine } from '../../core/syncstatus';
@@ -52,8 +53,10 @@ export function ModePicker({ mode, set, only }: { mode: Settings['mode']; set: (
   return <div className="modes" role="radiogroup" aria-label="Documenting">{MODES.map((m, i) => <button key={m.id} role="radio" aria-checked={mode === m.id} tabIndex={mode === m.id ? 0 : -1} className={mode === m.id ? 'on' : ''} onClick={() => set(m.id)} onKeyDown={e => move(e, i)}><i /><b>{m.name}</b><span>{m.text}</span></button>)}</div>;
 }
 
-const SECTIONS = [['documenting', 'Documenting'], ['capturing', 'Capturing'], ['appearance', 'Appearance'], ['intelligence', 'Intelligence'], ['archive', 'Archive'], ['account', 'Account'], ['about', 'About']] as const;
-type SectionID = typeof SECTIONS[number][0];
+const ALL_SECTIONS = [['documenting', 'Documenting'], ['capturing', 'Capturing'], ['appearance', 'Appearance'], ['intelligence', 'Intelligence'], ['archive', 'Archive'], ['account', 'Account'], ['about', 'About']] as const;
+type SectionID = typeof ALL_SECTIONS[number][0];
+// In a browser there is nothing to capture with and nowhere safe to keep a key: those sections are the desktop app's, and one line says so.
+const SECTIONS = onWeb ? ALL_SECTIONS.filter(([id]) => id !== 'documenting' && id !== 'capturing' && id !== 'intelligence') : ALL_SECTIONS;
 
 /**
  * Settings: a page, not a dialog. The sections are listed on the left and
@@ -66,7 +69,7 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
   const [key, setKey] = useState(s.ai.key ?? '');
   const [figma, setFigma] = useState(s.figmaToken ?? '');
   const [apps, setApps] = useState(s.workApps.join(', '));
-  const [at, setAt] = useState<SectionID>('documenting');
+  const [at, setAt] = useState<SectionID>(SECTIONS[0][0]);
   const page = useRef<HTMLDivElement>(null), main = useRef<HTMLDivElement>(null);
   useLayer(page, onClose, { blurFirst: true });
   const mac = state.platform === 'darwin', win = state.platform === 'win32';
@@ -113,7 +116,7 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
         <div className="set-main">
           <h1>Settings</h1>
 
-          {Section({ id: 'documenting', note: 'How much Ghast does on its own while work is going on.', children: <>
+          {!onWeb && Section({ id: 'documenting', note: 'How much Ghast does on its own while work is going on.', children: <>
             {cant && <div className="set-cant" role="note"><b>{cant.title}</b><p>{cant.text}</p></div>}
             <ModePicker mode={s.mode} set={mode => save({ mode })} only={!!cant} />
             <Row label="Pick up my screenshots" hint={`Anything taken with ${mac ? '⇧⌘4 or ⇧⌘5' : win ? 'Win+Shift+S or PrtSc' : 'the system’s own screenshot key'} lands in the current project on its own. The habit already there is enough.`}><Toggle label="Pick up my screenshots" on={s.watchScreenshots} set={v => save({ watchScreenshots: v })} /></Row>
@@ -133,7 +136,7 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
             </Row>
           </> })}
 
-          {Section({ id: 'capturing', children: <>
+          {!onWeb && Section({ id: 'capturing', children: <>
             <Row label={`Double-tap ${mac ? '⌘' : 'Ctrl'} to capture`} hint={state.doubleTap ? 'On. Select something first and Ghast keeps it as what it is.' : !s.doubleTap ? `Off. ${state.shortcut} captures.` : mac ? `Needs Accessibility access (System Settings → Privacy & Security). Until then, ${state.shortcut} does the same.` : `Not available right now. ${state.shortcut} does the same.`}><Toggle label="Double-tap to capture" on={s.doubleTap} set={v => save({ doubleTap: v })} /></Row>
             <Row label="Shortcut" hint="Works in any app, whether or not the double tap does."><kbd>{state.shortcut}</kbd></Row>
             <Row label="Ask for the why after a capture" hint="A one-line field on the card. Off: the card just confirms, and reasons are added in the look-back."><Toggle label="Ask for the why after a capture" on={s.askWhy} set={v => save({ askWhy: v })} /></Row>
@@ -144,12 +147,16 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
             <Row label="Theme" hint="System follows the computer, day and night."><Seg label="Theme" value={s.appearance} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']] as const} set={a => save({ appearance: a })} /></Row>
           </> })}
 
-          {Section({ id: 'intelligence', note: 'Optional. With a key of your own, Ghast adds a factual line to each capture (“Checkout screen with three plan cards”) so it is easier to find and group. It describes what it sees. It never writes a reason, and nothing in Ghast needs it. Ask also uses the key to plan a search: it sends the question with the titles and whys in reach, never pictures, and says so beside the answer.', children: <>
+          {!onWeb && Section({ id: 'intelligence', note: 'Optional. With a key of your own, Ghast adds a factual line to each capture (“Checkout screen with three plan cards”) so it is easier to find and group. It describes what it sees. It never writes a reason, and nothing in Ghast needs it. Ask also uses the key to plan a search: it sends the question with the titles and whys in reach, never pictures, and says so beside the answer.', children: <>
             <Row label="Provider" hint={s.ai.provider === 'none' ? 'Off. Nothing is sent to a model.' : 'Pictures of new captures, and Ask’s titles and whys, go to this provider with your key.'}><Seg label="Provider" value={s.ai.provider} options={[['none', 'Off'], ['anthropic', 'Claude'], ['gemini', 'Gemini']] as const} set={p => { if (p !== s.ai.provider) { setKey(''); save({ ai: { ...s.ai, provider: p, key: '' } }); } }} /></Row>
             {s.ai.provider !== 'none' && <Row label="API key" hint={kept}><input className="wide" aria-label="API key" type="password" value={key} placeholder={s.ai.provider === 'anthropic' ? 'sk-ant-…' : 'AIza…'} onChange={e => setKey(e.target.value)} onBlur={() => key.trim() !== (s.ai.key ?? '') && save({ ai: { ...s.ai, key: key.trim() } })} /></Row>}
           </> })}
 
-          {Section({ id: 'archive', note: 'A folder of plain files. It can be backed up, moved or read without Ghast.', children: <>
+          {onWeb && Section({ id: 'archive', note: 'In the account, privately. This browser keeps a copy so it opens at once and keeps working without a connection; signing out clears that copy.', children: <>
+            <Row label="In it" hint={inIt(state)} />
+            <Row label="In step with the account" hint={`${statusLine(state.sync) || 'Starting'}. What is added or changed here is in Ghast on every computer signed in to the account, and the other way round.`} />
+          </> })}
+          {!onWeb && Section({ id: 'archive', note: 'A folder of plain files. It can be backed up, moved or read without Ghast.', children: <>
             <Row label="Where it lives" hint={<span className="path">{state.archivePath}</span>}><button className="btn" onClick={() => call('openPath', state.archivePath)}>Open folder</button></Row>
             <Row label="In it" hint={inIt(state)} />
             <Row label="Coming from Margin?" hint="Bring a Margin archive over as it is. Nothing in the original is changed."><button className="btn" onClick={async () => { const r = await call('importMargin'); if (r?.error) toast(r.error); else if (r) toast(`${r.added} moments brought over`); }}>Bring it in…</button></Row>
@@ -159,20 +166,21 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
           {Section({ id: 'account', note: 'An account keeps a private copy of the archive, so it is there on every computer signed in to it, and it is where rooms are shared from. Only the account can read its copy. Nothing is public unless it is shared.', children: state.account
             ? <>
               <Row label={`@${state.account.handle}`} hint={`Signed in to ${host}.`}><button className="btn" onClick={onProfile}>Open your page</button></Row>
-              <Row label="Private copy" hint={s.sync === true
+              {!onWeb && <Row label="Private copy" hint={s.sync === true
                 ? `${statusLine(state.sync) || 'On'}. The whole archive is kept in @${state.account.handle}’s account on ${host}, where only this account can read it. A project can be left out, from its own sheet.`
                 : `Off. Nothing of the archive is sent to ${host}. Turn it on to have the archive on every computer signed in to @${state.account.handle}.`}>
                 <Toggle label="Keep a private copy of the archive in the account" on={s.sync === true} set={v => { save({ sync: v }); toast(v ? 'A private copy is being kept in your account' : 'Stopped. What is already in the account stays there until the account is deleted'); }} />
-              </Row>
+              </Row>}
               <AccountRows key={state.account.handle} host={host ?? ''} handle={state.account.handle} toast={toast} />
             </>
             : <Row label="Not signed in" hint="Everything is on this computer, and nowhere else."><button className="btn" onClick={onAccount}>Sign in or create an account</button></Row> })}
 
           {Section({ id: 'about', children: <>
-            <Row label={`Ghast ${state.version}`} hint={update ? update.text : state.platform === 'darwin' ? 'For macOS.' : state.platform === 'win32' ? 'For Windows.' : 'For Linux.'}>{update && <button className="btn" onClick={() => call(update.action === 'restart' ? 'updateRestart' : 'updateDownload')}>{update.button}</button>}</Row>
+            <Row label={`Ghast ${state.version}`} hint={update ? update.text : onWeb ? 'In a browser.' : state.platform === 'darwin' ? 'For macOS.' : state.platform === 'win32' ? 'For Windows.' : 'For Linux.'}>{update && <button className="btn" onClick={() => call(update.action === 'restart' ? 'updateRestart' : 'updateDownload')}>{update.button}</button>}</Row>
             {state.update && (state.update.mode !== 'off' || s.updates === false) && <Row label="Look for new versions" hint="Now and then Ghast asks GitHub whether a newer version exists. Nothing about you or your work is sent, and nothing restarts without asking."><Toggle label="Look for new versions" on={s.updates !== false} set={v => save({ updates: v })} /></Row>}
           </> })}
-          <p className="set-foot"><Mark size={12} /> The archive lives on this computer and, with an account, privately in that account. Nothing is public unless it is shared.</p>
+          {onWeb && <OnComputer>Automatic capture, reminders, the capture shortcut, and the keys for a model or for Figma are set in Ghast on a computer. They stay as they are set there.</OnComputer>}
+          <p className="set-foot"><Mark size={12} /> {onWeb ? 'The archive lives privately in the account.' : 'The archive lives on this computer and, with an account, privately in that account.'} Nothing is public unless it is shared.</p>
         </div>
       </div>
     </div>
@@ -214,6 +222,13 @@ export function ProjectSheet({ project, state, onClose, toast, count, onRename, 
       <input className="p-title" aria-label="Project name" value={name} onChange={e => setName(e.target.value)} maxLength={60} onBlur={rename} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
       <textarea className="p-about" aria-label="About this project" rows={3} placeholder="What is this project, in your words? Goes to your agent with every handoff." value={about} onChange={e => setAbout(e.target.value)} onBlur={() => about !== (project.about ?? '') && up({ about })} />
 
+      {onWeb ? <>
+        <h3>Bring things in</h3>
+        <Row label="Pictures and files" hint="Pictures, recordings and notes come in as themselves, dated when they were made. Or drop them on the page, or paste."><button className="btn" onClick={async () => { const n = await call('pickFiles', project.name); if (n) toast(`${n} brought in`); }}>Choose files…</button></Row>
+        <OnComputer>A repository, a followed folder and a Figma file are connected in Ghast on a computer. What they bring in appears here too.</OnComputer>
+        <h3>Where it lives</h3>
+        <p className="set-note">In the account, privately, like everything else. Nobody else sees it unless it is shared.</p>
+      </> : <>
       <h3>Let it document itself</h3>
       <p className="set-note">Most of a project’s history already exists somewhere. Point Ghast at it and those moments come in on their own, dated when they happened. Nothing to remember.</p>
       <Row label="Repository" hint={project.repo ?? 'Each commit becomes a moment: its message, what changed, and a way back to that exact version.'}>
@@ -240,6 +255,7 @@ export function ProjectSheet({ project, state, onClose, toast, count, onRename, 
           toast(r?.error ?? (v ? `${project.name} is kept on this computer only` : signed ? `${project.name} is kept in the account again` : `${project.name} will travel with an account`));
         }} />
       </Row>
+      </>}
       {!project.localOnly && <Row label="Share" hint={project.pub ? <>{project.pub.how === 'link' ? 'Anyone with the link can read it. It is in no list.' : 'Public: anyone can find and read it.'}<br /><span className="path">{project.pub.url.replace(/^https?:\/\//, '')}</span></> : 'Private. Shared, the whole project becomes one page that can be read and not changed: by link, or publicly.'}>
         {project.pub && <button className="btn quiet" onClick={() => { call('copy', project.pub!.url); toast('Link copied'); }}>Copy link</button>}
         {project.pub && <button className="btn quiet" disabled={!!busy} onClick={() => share(project.pub!.how === 'link' ? 'link' : 'public')}>Update</button>}
@@ -318,11 +334,11 @@ function AccountRows({ host, handle, toast }: { host: string; handle: string; to
     </Row>}
     {mine?.limits?.archiveBytes ? <Row label="In the account" hint={`${bytes(mine.usage?.archiveBytes ?? 0)} of the private copy, of ${bytes(mine.limits.archiveBytes)} an account may hold. The limit is only there to stop misuse.`} /> : null}
     <Row label="Password" hint="Changing it signs out every other computer."><button className="btn" onClick={() => setSheet('password')}>Change…</button></Row>
-    <Row label="Sign out" hint="What is shared stays shared, and the private copy stays in the account. Nothing on this computer changes; it stops sending and receiving.">
+    <Row label="Sign out" hint={onWeb ? 'What is shared stays shared, and the archive stays in the account. This browser lets go of its copy.' : 'What is shared stays shared, and the private copy stays in the account. Nothing on this computer changes; it stops sending and receiving.'}>
       <button className="btn quiet" onClick={async () => { const r = await call('signOutEverywhere'); toast(r?.error ?? 'Signed out everywhere'); }}>Everywhere</button>
       <button className="btn" onClick={async () => { await call('signOut'); toast('Signed out'); }}>Sign out</button>
     </Row>
-    <Row label="Delete account" hint={`Takes @${handle}, the private copy of the archive and everything shared off ${host}. Nothing on this computer is deleted.`}><button className="btn danger" onClick={() => setSheet('delete')}>Delete…</button></Row>
+    <Row label="Delete account" hint={`Takes @${handle}, the private copy of the archive and everything shared off ${host}. ${onWeb ? 'What a computer signed in to it holds stays on that computer.' : 'Nothing on this computer is deleted.'}`}><button className="btn danger" onClick={() => setSheet('delete')}>Delete…</button></Row>
     {/* Drawn at the top of the page, not inside the row that opened them, so they look like every other sheet. */}
     {sheet === 'password' && createPortal(<PasswordSheet onClose={() => setSheet(null)} toast={toast} />, document.body)}
     {sheet === 'delete' && createPortal(<DeleteAccountSheet handle={handle} host={host} onClose={() => setSheet(null)} toast={toast} />, document.body)}
@@ -366,7 +382,7 @@ function DeleteAccountSheet({ handle, host, onClose, toast }: { handle: string; 
   };
   return (
     <Sheet title="Delete account" onClose={onClose}>
-      <p className="set-note">This takes @{handle} off {host}: the private copy of the archive, the page, everything shared and the pictures in it, and who follows whom. It can’t be undone. Your archive, your rooms and everything in them stay on this computer; they just stop being shared, and stop travelling.</p>
+      <p className="set-note">This takes @{handle} off {host}: the private copy of the archive, the page, everything shared and the pictures in it, and who follows whom. It can’t be undone. {onWeb ? 'In a browser the archive is the account’s copy, so here it goes with the account. A computer with Ghast signed in to it keeps everything it holds.' : 'Your archive, your rooms and everything in them stay on this computer; they just stop being shared, and stop travelling.'}</p>
       <form className="acct" onSubmit={e => { e.preventDefault(); if (ready && !busy) go(); }}>
         <label>Type your handle to go ahead<input className="wide" data-autofocus="" value={typed} placeholder={handle} spellCheck={false} autoCapitalize="off" onChange={e => setTyped(e.target.value)} /></label>
         {error && <p className="acct-error" role="alert">{error}</p>}

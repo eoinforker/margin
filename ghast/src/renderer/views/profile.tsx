@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { KEEPSAKES, Keepsake, KeepsakeKind, Connected, connectedLine, factsOf, keepsakesFrom, linkLabel, weeksEver } from '../../core/rewards';
 import { Room } from '../../core/rooms';
 import { Entry, byTime } from '../../core/types';
-import { AppState, call, fmtDay } from '../api';
+import { AppState, call, fmtDay, picture } from '../api';
 import { Avatar, KeepsakeArt } from '../avatar';
 import { Block, Empty, Icon, I } from '../parts';
 
@@ -18,7 +18,7 @@ interface Fan { handle: string; name: string; since?: string; followed?: boolean
 export type PWhere = { at: 'person'; handle: string } | { at: 'room'; handle: string; slug: string } | { at: 'block'; handle: string; slug: string; id: string } | { at: 'explore' };
 type Tab = 'rooms' | 'kept' | 'following' | 'followers';
 
-const pic = (hash: string) => `ghast-media://r/${hash}`;
+const pic = picture;
 const month = (iso: string) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); };
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 

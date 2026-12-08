@@ -27,12 +27,21 @@ interface Bridge {
   on(channel: string, fn: (...args: any[]) => void): () => void;
   pathOf(file: File): string;
   dragOut(file: string): void;
+  /** Only in a browser (src/web): where pictures come from there, and where the website with the download is. */
+  web?: { media(file: string): string; picture(hash: string): string; site(): string };
 }
 
 export const ghast: Bridge = (window as any).ghast;
 export const call = ghast.call;
+/** True when this window is a browser tab, with the account behind it and no computer to capture from. */
+export const onWeb = !!ghast?.web;
 
-export const media = (file?: string | null) => file ? `ghast-media://m/${encodeURIComponent(file)}` : '';
+/** One of the archive's own files, by name. */
+export const media = (file?: string | null) => !file ? '' : ghast.web ? ghast.web.media(file) : `ghast-media://m/${encodeURIComponent(file)}`;
+/** A picture from someone's public room, by its hash. */
+export const picture = (hash: string) => ghast.web ? ghast.web.picture(hash) : `ghast-media://r/${hash}`;
+/** The page Ghast for a computer is downloaded from, or '' where this service doesn't know of one. */
+export const downloadPage = () => { const site = ghast.web?.site() ?? ''; return site ? `${site}/download/` : ''; };
 
 export function useAppState(): AppState | null {
   const [state, setState] = useState<AppState | null>(null);

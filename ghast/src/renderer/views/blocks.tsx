@@ -3,7 +3,8 @@ import { Win, gridCols, windowOf } from '../../core/select';
 import { Thread, reconcileBoard } from '../../core/sense';
 import { findBlocks } from '../../core/palette';
 import { Entry, ProjectMeta, ThemeBoard, byTime, hasWhy, isAutomatic, isKeyMoment } from '../../core/types';
-import { ago, call, fmtDay } from '../api';
+import { ago, call, fmtDay, onWeb } from '../api';
+import { OnComputer } from '../web';
 import { Block, Empty, Icon, I, press } from '../parts';
 import { Near, chunks } from '../near';
 import { marks, useMarks, useShown } from '../selection';
@@ -135,8 +136,8 @@ export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onM
           {/* Only what is connected is listed. With nothing connected there is a sentence, not a column of dashes. */}
           {sources.length > 0
             ? <dl>{sources.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd title={v}>{v}</dd></Fragment>)}</dl>
-            : <p className="about none">Nothing yet. A git history, a folder of exports or a Figma file can bring this project’s past in, and keep adding to it.</p>}
-          <button className="btn" onClick={onSources}>Connect <Icon d={I.arrow} size={13} /></button>
+            : <p className="about none">{onWeb ? 'Nothing yet. In Ghast on a computer, a git history, a folder of exports or a Figma file can bring this project’s past in; it then appears here.' : 'Nothing yet. A git history, a folder of exports or a Figma file can bring this project’s past in, and keep adding to it.'}</p>}
+          {!onWeb && <button className="btn" onClick={onSources}>Connect <Icon d={I.arrow} size={13} /></button>}
         </section>
         <section>
           <h4>Themes in this project</h4>
@@ -156,6 +157,20 @@ export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onM
 /** An empty project: most of its history already exists somewhere, so offer to bring it. */
 export function Start({ project, onSources, onAdd, gesture }: { project: string; onSources: () => void; onAdd: (what: 'note' | 'link') => void; gesture: string }) {
   const pick = (method: string) => () => call(method, project);
+  // In a browser there is no repository, folder or screen to reach: what can be brought is what the person hands over.
+  if (onWeb) return (
+    <div className="start">
+      <h2>Start {project}.</h2>
+      <p>Bring something in, or write the first thing down.</p>
+      <div className="tiles three">
+        <button onClick={pick('pickFiles')}><Icon d={I.clip} size={20} /><span>Pictures and files</span></button>
+        <button onClick={() => onAdd('note')}><Icon d={I.note} size={20} /><span>Write a note</span></button>
+        <button onClick={() => onAdd('link')}><Icon d={I.link} size={20} /><span>Paste a link</span></button>
+      </div>
+      <p className="quiet">Or drop files on the page, or paste a picture, a link or some words.</p>
+      <OnComputer>Capturing the screen, a git history, a followed folder and a Figma file’s versions come in through Ghast on a computer, and appear here.</OnComputer>
+    </div>
+  );
   return (
     <div className="start">
       <h2>Start {project}.</h2>

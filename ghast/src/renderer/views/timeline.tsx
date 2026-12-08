@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Chapter, Zoom, chapters, days } from '../../core/sense';
 import { findBlocks } from '../../core/palette';
 import { Entry, displayTitle, hasWhy, isAutomatic, isKeyMoment } from '../../core/types';
-import { fmtDay, fmtLong } from '../api';
+import { fmtDay, fmtLong, onWeb } from '../api';
 import { Empty, Thumb, press } from '../parts';
 import { Near, chunks } from '../near';
 import { useShown } from '../selection';
@@ -54,6 +54,7 @@ export function Timeline({ entries, zoom, setZoom, query, onOpen, gesture }: Tim
   useShown(useMemo(() => byDay ? dayList.flatMap(d => d.entries.map(e => e.id)) : null, [dayList, byDay]));
   const long = visible.length > LONG;
 
+  if (!entries.length && onWeb) return <Empty title="Nothing here yet" mood="happy"><p>What is added to this project is set out here in the order it was made.</p></Empty>;
   if (!entries.length) {
     return <Empty title="Nothing here yet" mood="happy">
       <p>Tap <kbd>{gesture}</kbd> anywhere to keep what you’re looking at. Select a frame, some text or a link first and Ghast keeps it as what it is.</p>

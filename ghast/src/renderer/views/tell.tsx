@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { LENSES, LensID, Skeleton, renderMarkdown, skeleton, sourceOf } from '../../core/story';
 import { Entry, KIND_LABEL, displayTitle, isAutomatic } from '../../core/types';
-import { call, fmtDay, media } from '../api';
+import { call, fmtDay, media, onWeb } from '../api';
+import { OnComputer } from '../web';
 import { Empty, Icon, I, press } from '../parts';
 
 /**
@@ -54,10 +55,10 @@ export function Tell({ project, entries, onOpen, toast, lens, setLens }: { proje
           <div className="tell-actions">
             {lens === 'update' && <div className="seg">{[7, 14, 30].map(d => <button key={d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{d} days</button>)}</div>}
             <button className="btn" disabled={busy} onClick={() => { call('copy', renderMarkdown(s, { bare: lens === 'agent' })); toast('Copied as Markdown'); }}><Icon d={I.copy} />Copy</button>
-            {lens !== 'agent' && <button className="btn" disabled={busy} onClick={() => save('html')}>Open as a page</button>}
-            {lens !== 'agent' && <button className="btn" disabled={busy} onClick={() => save('md')}>Save Markdown</button>}
-            {lens === 'agent' && <button className="btn" disabled={busy} onClick={() => handoff('folder')}><Icon d={I.folder} />Hand off folder</button>}
-            {lens === 'agent' && <button className="btn primary" disabled={busy} onClick={() => handoff('claude')}>Open in Claude Code</button>}
+            {!onWeb && lens !== 'agent' && <button className="btn" disabled={busy} onClick={() => save('html')}>Open as a page</button>}
+            {!onWeb && lens !== 'agent' && <button className="btn" disabled={busy} onClick={() => save('md')}>Save Markdown</button>}
+            {!onWeb && lens === 'agent' && <button className="btn" disabled={busy} onClick={() => handoff('folder')}><Icon d={I.folder} />Hand off folder</button>}
+            {!onWeb && lens === 'agent' && <button className="btn primary" disabled={busy} onClick={() => handoff('claude')}>Open in Claude Code</button>}
           </div>
         </header>
 
@@ -66,7 +67,8 @@ export function Tell({ project, entries, onOpen, toast, lens, setLens }: { proje
           {s.used > s.explained && <> The rest are marked <mark>yours to write</mark>.</>}
         </p>
 
-        {lens === 'agent' && (
+        {onWeb && <OnComputer className="tell-web">{lens === 'agent' ? 'Handing a folder to a coding agent, and letting it ask Ghast directly, need the files on a computer.' : 'Saving this as a page or a file with its pictures needs the files on a computer.'} Copy works here.</OnComputer>}
+        {lens === 'agent' && !onWeb && (
           <div className="agent-box">
             <p><b>Skip the handoff: let your agent ask Ghast directly.</b> Ghast ships a small MCP server, so Claude Code, Cursor or Codex can pull this context, look at a capture, or see how something evolved, without you dragging screenshots in.</p>
             {!mcp ? <button className="btn" onClick={async () => setMcp(await call('mcpConfig'))}>Show setup</button> : <>

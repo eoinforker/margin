@@ -44,39 +44,38 @@
 {{content}}
 </main>
 
-<footer class="foot">
-  <p class="foot-line">A designer&rsquo;s process, kept. <span>In your words, shared when you choose.</span></p>
+<footer class="foot" data-foot>
   <div class="foot-panel">
     <div class="foot-top">
-      <a class="foot-mark" href="/" aria-label="Ghast, home">{{mark:30}}</a>
-      <span class="foot-word">Ghast</span>
+      <p class="foot-line">A designer&rsquo;s process, kept. <span>In your words, shared when you choose.</span></p>
       <span class="foot-btns"><a class="pill" href="https://github.com/{{repo}}">Source</a><a class="pill ink" href="/download/">Get Ghast</a></span>
     </div>
-    <div class="foot-cols">
-      <ul>
+    <nav class="foot-cols" aria-label="Everything on this site">
+      <div><h2 class="label">Get it</h2><ul>
         <li><a href="/download/">Mac</a></li>
         <li><a href="/download/">Windows</a></li>
         <li><a href="/download/">Linux</a></li>
-      </ul>
-      <ul>
+      </ul></div>
+      <div><h2 class="label">The app</h2><ul>
         <li><a href="/#capture">Capturing</a></li>
+        <li><a href="/#umbrella">An example</a></li>
         <li><a href="/#project">A project</a></li>
         <li><a href="/#house">Rooms</a></li>
         <li><a href="/#agents">For agents</a></li>
         <li><a href="/#people">Public rooms</a></li>{{explore}}
-      </ul>
-      <ul>
+      </ul></div>
+      <div><h2 class="label">Ghast</h2><ul>
         <li><a href="/manifesto/">Manifesto</a></li>
         <li><a href="/changelog/">Changelog</a></li>
         <li><a href="https://github.com/{{repo}}/releases">Releases</a></li>
-      </ul>
-      <ul>
+      </ul></div>
+      <div><h2 class="label">Small print</h2><ul>
         <li><a href="/privacy/">Privacy</a></li>
         <li><a href="/terms/">Terms</a></li>
-      </ul>
-    </div>
-    <p class="foot-legal"><span>&copy; Ghast {{year}}</span><span>v{{version}}</span><span class="foot-boo">Type &ldquo;boo&rdquo;.</span></p>
-    <div class="foot-giant" aria-hidden="true">Ghast</div>
+      </ul></div>
+    </nav>
+    <p class="foot-legal"><span>&copy; Ghast {{year}}</span><span>v{{version}}</span><span>No trackers, no cookies</span><span class="foot-boo">Type &ldquo;boo&rdquo;.</span></p>
+    <div class="foot-giant" aria-hidden="true" data-word><span class="fw-g">G</span><span>h</span><span class="fw-a">a<span class="foot-ghost">{{ghost:sleepy:120}}</span></span><span>s</span><span>t</span></div>
   </div>
 </footer>
 <script src="/assets/site.js" defer></script>

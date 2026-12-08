@@ -37,6 +37,15 @@ function bitmap(size, rgba) {
     await p.screenshot({ path: file, omitBackground: true });
     await p.close();
   }
+  // `node scripts/icons.cjs web` draws only the browser's icons and leaves the rest as they are.
+  // For Ghast in a browser (the manifest and the home screen): the tile, and one that fills its square for systems that cut their own shape.
+  const webIcons = async () => {
+    const edge = n => tile(n, Math.round(n * .2266), Math.round(n * .61));
+    fs.mkdirSync('assets/web', { recursive: true });
+    for (const n of [180, 192, 512]) await shot(edge(n), n, `assets/web/icon-${n}.png`);
+    await shot(tile(512, 0, 250), 512, 'assets/web/icon-maskable-512.png');
+  };
+  if (process.argv[2] === 'web') { await webIcons(); return void await b.close(); }
   await shot(`<div style="width:1024px;height:1024px;display:grid;place-items:center">${tile(824, 190, 500)}</div>`, 1024, 'assets/icon.png');
   await shot(tile(256, 58, 156), 256, 'assets/icon-256.png');
   await shot(tile(32, 8, 22), 32, 'assets/tray.png');
@@ -46,6 +55,7 @@ function bitmap(size, rgba) {
   const edge = n => tile(n, Math.round(n * .2266), Math.round(n * .61));
   fs.mkdirSync('assets/icons', { recursive: true });
   for (const n of [16, 24, 32, 48, 64, 128, 256, 512]) await shot(edge(n), n, `assets/icons/${n}x${n}.png`);
+  await webIcons();
   const reader = await b.newPage();
   const pixels = async file => Buffer.from(await reader.evaluate(async src => {
     const img = await createImageBitmap(await (await fetch(src)).blob());

@@ -3,7 +3,8 @@ import { sourceOf } from '../core/story';
 import { Room, addRoom, roomsWith, toggleInRoom } from '../core/rooms';
 import { Thread, moveCard, related } from '../core/sense';
 import { Entry, KIND_LABEL, ThemeBoard, displayTitle, isAutomatic, isVideoFile } from '../core/types';
-import { ago, call, fmtDay, fmtTime, media } from './api';
+import { ago, call, fmtDay, fmtTime, media, onWeb } from './api';
+import { OnComputer } from './web';
 import { layered, useLayer } from './dialog';
 import { marks, selection, useMarks } from './selection';
 import { Zoomable } from './zoomable';
@@ -199,6 +200,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
       <div className="focus-sheet">
         <div className="focus-stage">
           {film ? <video key={film} src={media(film)} poster={media(entry.imageFile) || undefined} controls autoPlay muted loop />
+            : live && onWeb ? (image ? <Zoomable key={image} file={image} title={displayTitle(entry)} toast={toast} /> : <div className="focus-words"><OnComputer>This is a page that was kept whole. It opens in Ghast on a computer.</OnComputer></div>)
             : live ? <iframe key={live} src={media(live)} sandbox="allow-scripts" title={displayTitle(entry)} />
             : image ? <Zoomable key={image} file={image} title={displayTitle(entry)} toast={toast} />
             : <div className="focus-words">
@@ -230,7 +232,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
 
           <div className="f-connect">
             <button className="btn" onClick={() => setConnecting(!connecting)}>Connect <Icon d={I.arrow} size={13} /></button>
-            {src && <button className="btn" onClick={() => src.href ? call('openExternal', src.href) : src.path && call('revealPath', src.path)} title={src.label}><Icon d={I.out} size={13} />{src.href ? 'Open the real thing' : 'Show the original'}</button>}
+            {src && (src.href || !onWeb) && <button className="btn" onClick={() => src.href ? call('openExternal', src.href) : src.path && call('revealPath', src.path)} title={src.label}><Icon d={I.out} size={13} />{src.href ? 'Open the real thing' : 'Show the original'}</button>}
             {connecting && (
               <div className="pop connect">
                 <label className="f-label">Rooms</label>
@@ -272,7 +274,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
             {framable && <button className="f-frame" onClick={() => setFraming(true)} title="Frame this picture for sharing (E)"><Icon d={I.frame} />Frame for sharing</button>}
             {image && <button onClick={() => { call('copyImage', image); toast('Picture copied'); }}><Icon d={I.copy} />Copy picture</button>}
             {image && <button onClick={async () => { if (await call('saveImage', image, displayTitle(entry))) toast('Picture saved'); }}><Icon d={I.out} />Save picture</button>}
-            {(entry.imageFile || entry.mediaFile) && <button onClick={() => call('reveal', entry.mediaFile ?? entry.imageFile)}><Icon d={I.folder} />Show file</button>}
+            {!onWeb && (entry.imageFile || entry.mediaFile) && <button onClick={() => call('reveal', entry.mediaFile ?? entry.imageFile)}><Icon d={I.folder} />Show file</button>}
             <button className="danger" onClick={() => onDelete(entry.id)}><Icon d={I.trash} />Delete</button>
           </div>
         </aside>

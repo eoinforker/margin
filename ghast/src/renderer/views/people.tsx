@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Room } from '../../core/rooms';
 import { Connected } from '../../core/rewards';
-import { AppState, call } from '../api';
+import { AppState, call, picture } from '../api';
 import { layered } from '../dialog';
 import { ContextMenu, Empty, Icon, I, MenuItem } from '../parts';
 import { ConnectedLines, Profile } from './profile';
@@ -15,7 +15,7 @@ interface RView { room: RRoom; block: RBlock; index: number; total: number; prev
 export type Where = { at: 'explore' } | { at: 'following' } | { at: 'me' } | { at: 'person'; handle: string } | { at: 'room'; handle: string; slug: string } | { at: 'block'; handle: string; slug: string; id: string };
 type Trouble = 'unreachable' | 'signed-out' | 'missing' | 'refused';
 
-const pic = (hash: string) => `ghast-media://r/${hash}`;
+const pic = picture;
 const host = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '');
 const isLocal = (url: string) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(url);
 const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;

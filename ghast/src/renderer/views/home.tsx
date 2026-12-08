@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { projectStats, throughlines } from '../../core/sense';
 import { Entry, ProjectMeta, RoomKind, byTime, displayTitle, isAutomatic, own } from '../../core/types';
 import { ROOM_KINDS, Room, STARTER_ROOMS, addRoom, kindOf, roomEntries, roomFace } from '../../core/rooms';
-import { AppState, call, fmtDay, media } from '../api';
+import { AppState, call, fmtDay, media, onWeb } from '../api';
 import { useLayer, useLeave, useScrim } from '../dialog';
 import { Block, Empty, Icon, I, Thumb, press } from '../parts';
 import { BlockList, ViewOptions, applyView } from './blocks';
@@ -205,7 +205,7 @@ function Rooms({ account, onAccount, rooms, save, open, setOpen, entries, opts, 
             <button className="btn" disabled={!list.length} onClick={() => setShowing(true)}>See what’s sent</button>
             <button className="btn" disabled={!list.length || busy} onClick={() => publish()}>{busy ? 'Sending…' : room.pub ? (linked ? 'Update shared page' : 'Update public room') : 'Make public'}</button>
             {!room.pub && <button className="btn" disabled={!list.length || busy} onClick={() => publish('link')}>Share by link</button>}
-            <button className="btn quiet" disabled={!list.length} onClick={async () => { const r = await call('publish', room.title, room.note ?? '', room.ids); if (r) toast('Saved as a page in your documents'); }}>Save as a page</button>
+            {!onWeb && <button className="btn quiet" disabled={!list.length} onClick={async () => { const r = await call('publish', room.title, room.note ?? '', room.ids); if (r) toast('Saved as a page in your documents'); }}>Save as a page</button>}
             <span className="quiet small">{list.length} block{list.length === 1 ? '' : 's'} · agents can read this room by name</span>
             <button className="btn quiet danger" disabled={busy} onClick={close}>Close room</button>
           </div>
