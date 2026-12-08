@@ -5,6 +5,7 @@ import './onboarding.css';
 import './palette.css';
 import './grid.css';
 import './places.css';
+import './studio.css';
 import { App } from './app';
 import { IslandView } from './island';
 import { OverlayView } from './overlay';

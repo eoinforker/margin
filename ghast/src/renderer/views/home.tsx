@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { projectStats, rhythm, throughlines } from '../../core/sense';
 import { Entry, ProjectMeta, RoomKind, byTime, displayTitle, isAutomatic } from '../../core/types';
 import { ROOM_KINDS, Room, STARTER_ROOMS, addRoom, kindOf, roomEntries, roomFace } from '../../core/rooms';
-import { AppState, call, fmtDay } from '../api';
+import { AppState, call, fmtDay, media } from '../api';
 import { Block, Empty, Icon, I, Thumb } from '../parts';
 import { BlockList, ViewOptions, applyView } from './blocks';
 import { People, Where } from './people';
@@ -41,6 +41,7 @@ export function Home({ state, where, go, onAccount, view, setView, rooms, saveRo
     for (const e of [...entries].sort(byTime).reverse()) { if (isAutomatic(e) || !e.imageFile) continue; const l = m.get(e.project) ?? []; if (l.length < 6) { l.push(e); m.set(e.project, l); } }
     return m;
   }, [entries]);
+  const covers = useMemo(() => new Map(projects.filter(p => p.cover?.file).map(p => [p.name, p.cover!.file])), [projects]);
   const all = useMemo(() => view === 'blocks' ? applyView(entries, opts, query) : [], [entries, opts, query, view]);
 
   return (
@@ -67,7 +68,8 @@ export function Home({ state, where, go, onAccount, view, setView, rooms, saveRo
                 {s.count > 0 && <span>{fmtDay(s.from!)} – {fmtDay(s.to!)}</span>}
                 {!!s.themes.length && <em>{s.themes.slice(0, 3).join(' · ')}</em>}
               </button>
-              {(recent.get(s.name) ?? []).map(e => <Block key={e.id} entry={e} small onClick={ev => onOpen(e.id, ev)} />)}
+              {covers.get(s.name) && <button className="chan-cover" onClick={() => onProject(s.name)} aria-label={`${s.name}, its cover`} title="The cover, framed in the export studio"><img src={media(covers.get(s.name))} loading="lazy" alt="" /></button>}
+              {(recent.get(s.name) ?? []).slice(0, covers.get(s.name) ? 5 : 6).map(e => <Block key={e.id} entry={e} small onClick={ev => onOpen(e.id, ev)} />)}
               {!s.count && <span className="chan-none">Nothing kept here yet</span>}
             </div>
           ))}

@@ -6,6 +6,9 @@ import { Entry, KIND_LABEL, ThemeBoard, displayTitle, isAutomatic, isVideoFile }
 import { ago, call, fmtDay, fmtTime, media } from './api';
 import { marks, useMarks } from './selection';
 import { Zoomable } from './zoomable';
+import { Studio } from './views/studio';
+import type { FrameStyle } from '../core/frame';
+import type { ProjectMeta } from '../core/types';
 
 export const Icon = ({ d, size = 16 }: { d: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
@@ -31,6 +34,7 @@ export const I = {
   folder: 'M2 4.5h4l1.5 1.5H14v6.5H2Z',
   camera: 'M2 5h2.5l1-1.5h5l1 1.5H14v7.5H2ZM8 11a2.3 2.3 0 1 0 0-4.6A2.3 2.3 0 0 0 8 11Z',
   agent: 'M3 3.5h10v7H8.5L5.5 13v-2.5H3Z',
+  frame: 'M4.5 1.5v13m7-13v13M1.5 4.5h13m-13 7h13',
 };
 
 /** Ghast's mark: a gleam across the corner, and the note beside it. */
@@ -103,22 +107,26 @@ export function Block({ entry, onClick, selected, why, count, small }: {
 }
 
 /** One capture, big, with its why and the way back to the real thing. */
-export function Focus({ entry, list, thread, all, board, projects, rooms, saveRooms, onRoom, onClose, onGo, onEvolution, onProject, onThemes, onDelete, onMove, toast }: {
+export function Focus({ entry, list, thread, all, board, projects, rooms, saveRooms, onRoom, onClose, onGo, onEvolution, onProject, onThemes, onDelete, onMove, toast, meta, frame: lastFrame, frameFirst }: {
   entry: Entry; list: Entry[]; thread: Thread | null; all: Entry[]; board: ThemeBoard; projects: string[];
   rooms: Room[]; saveRooms: (r: Room[]) => void; onRoom: (id: string) => void;
   onClose: () => void; onGo: (id: string) => void; onEvolution: (threadID: string) => void;
   onProject: (name: string) => void; onThemes: () => void; toast: (t: string) => void;
   /** Deleting and moving go through the app, so they can be undone. */
   onDelete: (id: string) => void; onMove: (id: string, project: string) => void;
+  /** For the export studio: the block's project, how the last picture was framed, and a block to open straight into it. */
+  meta?: ProjectMeta; frame?: FrameStyle; frameFirst?: string | null;
 }) {
+  const [framing, setFraming] = useState(false);
   const [title, setTitle] = useState(entry.title);
   const [why, setWhy] = useState(entry.rationale);
   const [alt, setAlt] = useState(entry.alternatives);
   const [frame, setFrame] = useState(0);
   const [connecting, setConnecting] = useState(false);
   const [below, setBelow] = useState<'related' | 'connections'>('related');
-  const page = useRef<HTMLDivElement>(null);
-  useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); setConnecting(false); page.current?.scrollTo(0, 0); }, [entry.id]);
+  const page = useRef<HTMLDivElement>(null), canFrame = useRef(false);
+  useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); setConnecting(false); setFraming(frameFirst === entry.id); page.current?.scrollTo(0, 0); }, [entry.id]);
+  useEffect(() => { if (frameFirst === entry.id) setFraming(true); }, [frameFirst]);
   const i = list.findIndex(e => e.id === entry.id);
   const prev = i > 0 ? list[i - 1] : null, next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
   const save = (patch: Partial<Entry>) => call('update', entry.id, patch);
@@ -130,7 +138,9 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (framing) return; // the studio has the keyboard
       const typing = /INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName);
+      if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'e' && canFrame.current) { e.preventDefault(); setFraming(true); return; }
       if (e.key === 'Escape') { if (typing) (e.target as HTMLElement).blur(); else if (connecting) setConnecting(false); else onClose(); }
       if (typing) return;
       if (e.key === 'ArrowLeft' && prev) onGo(prev.id);
@@ -138,13 +148,26 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [prev?.id, next?.id, connecting]);
+  }, [prev?.id, next?.id, connecting, framing]);
 
   const frames = entry.frames?.length ? entry.frames : null;
   const image = frames ? frames[frame]?.imageFile : entry.imageFile;
   const film = isVideoFile(entry.mediaFile) ? entry.mediaFile : null;
   const live = entry.kind === 'link' && entry.mediaFile && /\.html?$/i.test(entry.mediaFile) ? entry.mediaFile : null;
   const connect = (groupID: string) => { call('saveThemes', entry.project, moveCard(board, entry.id, groupID)); setConnecting(false); toast('Connected'); };
+  // A still picture can be framed for sharing. A recording or a live page is left as it is.
+  const framable = image && !film && !live ? image : null;
+  canFrame.current = !!framable;
+
+  if (framing && framable) return (
+    <div className="focus framing" ref={page}>
+      <div className="focus-top">
+        <button className="round" onClick={() => setFraming(false)} aria-label="Back to the block"><Icon d={I.back} /></button>
+        <span className="where"><button onClick={() => { onProject(entry.project); }}>{entry.project}</button> / <button onClick={() => setFraming(false)}>{displayTitle(entry)}</button> / Frame</span>
+      </div>
+      <Studio key={framable} entry={entry} file={framable} project={meta} saved={lastFrame} toast={toast} onClose={() => setFraming(false)} onOpen={onGo} />
+    </div>
+  );
 
   return (
     <div className="focus" ref={page}>
@@ -230,6 +253,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
 
           <div className="f-actions">
             <button onClick={async () => { await call('copyContext', entry.project, [entry.id]); toast('Copied for your agent'); }}><Icon d={I.agent} />Copy for agent</button>
+            {framable && <button className="f-frame" onClick={() => setFraming(true)} title="Frame this picture for sharing (E)"><Icon d={I.frame} />Frame for sharing</button>}
             {image && <button onClick={() => { call('copyImage', image); toast('Picture copied'); }}><Icon d={I.copy} />Copy picture</button>}
             {image && <button onClick={async () => { if (await call('saveImage', image, displayTitle(entry))) toast('Picture saved'); }}><Icon d={I.out} />Save picture</button>}
             {(entry.imageFile || entry.mediaFile) && <button onClick={() => call('reveal', entry.mediaFile ?? entry.imageFile)}><Icon d={I.folder} />Show file</button>}

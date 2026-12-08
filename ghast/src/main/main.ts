@@ -8,7 +8,8 @@ import { Archive } from '../core/store';
 import { ROOMS_KEY, publishPage, roomContext } from '../core/rooms';
 import { Online, RemoteBlock } from './online';
 import { LensID, agentPrompt, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../core/story';
-import { Entry, ProjectMeta, Settings, ThemeBoard, newEntry } from '../core/types';
+import { Entry, ProjectMeta, Settings, ThemeBoard, displayTitle, isImageFile, iso, newEntry } from '../core/types';
+import { frameName } from '../core/frame';
 import { ASK_SYSTEM, askPrompt, linesFor } from '../core/ask';
 import { aiErrorMessage, modelOf, planAsk } from './ai';
 import { Capture } from './capture';
@@ -420,6 +421,13 @@ function wireIPC() {
     copy: (text: string) => writeText(text),
     copyImage: (file: string) => { const p = archive.mediaPath(file); if (p) return writeImage(nativeImage.createFromPath(p)); },
     saveImage: (file: string, name: string) => saveImage(file, name),
+
+    // Framing a picture for sharing. The window draws it; these hand it the picture and take the result.
+    readMedia: (file: string) => { const p = isImageFile(file) ? archive.mediaPath(file) : null; try { return p ? fs.readFileSync(p) : null; } catch { return null; } },
+    frameOut: (png: ArrayBuffer, how: FrameOut, id: string) => frameOut(Buffer.from(png), how, id).catch(fault),
+    pickBackdrop: () => pickBackdrop(),
+    importBackdrop: (from: string) => keepBackdrop(from),
+    clearCover: (project: string) => setCover(project, undefined),
     mcpConfig: () => mcpConfig(),
 
     // Updates. Restarting only ever happens from here: a button the person pressed.
@@ -493,6 +501,75 @@ async function saveImage(file: string, name: string): Promise<string | null> {
   }
   fs.copyFileSync(from, to);
   return to;
+}
+
+type FrameOut = 'save' | 'copy' | 'beside' | 'cover';
+const BACKDROPS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif', 'bmp'];
+
+/**
+ * What is done with a framed picture: saved where the person chooses, put on the clipboard, kept in the
+ * archive as a block right after the one it was made from, or made the project's cover in the library.
+ */
+async function frameOut(png: Buffer, how: FrameOut, id: string): Promise<{ path?: string; id?: string } | null> {
+  const e = archive.entries.find(x => x.id === id);
+  if (!e || png.length < 8 || png.readUInt32BE(0) !== 0x89504e47) throw new Error('That picture couldn’t be made.');
+  if (how === 'copy') { await writeImage(nativeImage.createFromBuffer(png)); return {}; }
+  if (how === 'save') {
+    const base = frameName(displayTitle(e));
+    let to: string | undefined;
+    if (testing && process.env.GHAST_SAVE_TO) { fs.mkdirSync(process.env.GHAST_SAVE_TO, { recursive: true }); to = path.join(process.env.GHAST_SAVE_TO, base); }
+    else if (testing) return null;
+    else {
+      const opts = { title: 'Export picture', defaultPath: path.join(app.getPath('downloads'), base), filters: [{ name: 'PNG', extensions: ['png'] }] };
+      const r = main && !main.isDestroyed() ? await dialog.showSaveDialog(main, opts) : await dialog.showSaveDialog(opts);
+      if (r.canceled || !r.filePath) return null;
+      to = r.filePath;
+    }
+    fs.writeFileSync(to, png);
+    return { path: to };
+  }
+  const size = nativeImage.createFromBuffer(png).getSize();
+  if (how === 'cover') {
+    const file = path.join(archive.imagesDir, `cover-${Math.random().toString(36).slice(2, 9)}.png`);
+    fs.writeFileSync(file, png);
+    setCover(e.project, { file: path.basename(file), from: e.id });
+    return {};
+  }
+  // Beside the original: one second later, so it sits next to it wherever blocks are in order of time. The words are the person's own, carried over as they are.
+  const file = archive.newMediaPath('png');
+  fs.writeFileSync(file, png);
+  const made = newEntry('capture', e.project, new Date(Date.parse(e.createdAt) + 1000));
+  Object.assign(made, { title: `${displayTitle(e)}, framed`, rationale: e.rationale, imageFile: path.basename(file), origin: 'manual', width: size.width || undefined, height: size.height || undefined });
+  if (!Number.isFinite(Date.parse(made.createdAt))) made.createdAt = iso(new Date());
+  archive.add(made);
+  return { id: made.id };
+}
+
+/** A project's cover, or none. The picture it replaces goes with it. */
+function setCover(project: string, cover: ProjectMeta['cover']) {
+  const p = archive.projects.find(x => x.name === project);
+  if (!p) return;
+  const old = p.cover?.file;
+  archive.updateProject(project, { cover });
+  if (old && old !== cover?.file) try { fs.unlinkSync(path.join(archive.imagesDir, path.basename(old))); } catch { /* not there */ }
+}
+
+/** A picture of the person's own to put behind a framed one. One is kept at a time, inside the archive. */
+function keepBackdrop(from: string): string | null {
+  const ext = path.extname(from).slice(1).toLowerCase();
+  try { if (!BACKDROPS.includes(ext) || !fs.statSync(from).isFile() || fs.statSync(from).size > 60e6) return null; } catch { return null; }
+  const name = `backdrop-${Math.random().toString(36).slice(2, 9)}.${ext}`;
+  fs.copyFileSync(from, path.join(archive.imagesDir, name));
+  for (const f of fs.readdirSync(archive.imagesDir)) if (/^backdrop-[a-z0-9]+\.\w+$/.test(f) && f !== name) try { fs.unlinkSync(path.join(archive.imagesDir, f)); } catch { /* in use */ }
+  return name;
+}
+
+async function pickBackdrop(): Promise<string | null> {
+  // Under test there is no dialog to click: GHAST_BACKDROP is the picture that would have been chosen.
+  if (testing) return process.env.GHAST_BACKDROP ? keepBackdrop(process.env.GHAST_BACKDROP) : null;
+  const opts: Electron.OpenDialogOptions = { title: 'Choose a picture to put behind', properties: ['openFile'], filters: [{ name: 'Pictures', extensions: BACKDROPS }] };
+  const r = main && !main.isDestroyed() ? await dialog.showOpenDialog(main, opts) : await dialog.showOpenDialog(opts);
+  return r.canceled || !r.filePaths[0] ? null : keepBackdrop(r.filePaths[0]);
 }
 
 async function pickFolder(title: string): Promise<string | null> {

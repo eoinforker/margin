@@ -5,7 +5,7 @@ import { ROOMS_KEY, Room, addRoom, roomsOf } from '../core/rooms';
 import { UndoStack, placesOf, said } from '../core/undo';
 import { Zoom, reconcileBoard, threadOf, threads as findThreads } from '../core/sense';
 import { LensID } from '../core/story';
-import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic } from '../core/types';
+import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic, isVideoFile } from '../core/types';
 import { call, ghast, useAppState } from './api';
 import { GridLayer, GridOpts, clickSelect, quickLook, useGrid } from './grid';
 import { ContextMenu, Focus, Ghost, Icon, I, MenuItem, useToast } from './parts';
@@ -53,6 +53,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const [draft, setDraft] = useState('');
   const [opts, setOpts] = useState<ViewOptions>(DEFAULT_VIEW);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  // A block to open straight into the export studio, from its menu.
+  const [frameFirst, setFrameFirst] = useState<string | null>(null);
+  useEffect(() => { if (frameFirst && focus !== frameFirst) setFrameFirst(null); }, [focus]);
   const [dropping, setDropping] = useState(false);
   const [toastText, toast, toastAct] = useToast();
   // What was just deleted, moved or rearranged, and how to put it back.
@@ -211,6 +214,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       { label: 'Copy for agent', icon: I.agent, run: async () => { await call('copyContext', e.project, [e.id]); toast('Copied for your agent'); } },
       ...(e.imageFile ? [{ label: 'Copy picture', icon: I.copy, run: () => { call('copyImage', e.imageFile); toast('Picture copied'); } },
         { label: 'Save picture…', icon: I.out, run: async () => { if (await call('saveImage', e.imageFile, displayTitle(e))) toast('Picture saved'); } }] : []),
+      ...(e.imageFile && !isVideoFile(e.mediaFile) && !/\.html?$/i.test(e.mediaFile ?? '') ? [{ label: 'Frame for sharing…', icon: I.frame, run: () => { setFrameFirst(e.id); selection.setCursor(e.id); setFocus(e.id); } }] : []),
       ...(e.imageFile || e.mediaFile ? [{ label: 'Show file', icon: I.folder, run: () => call('reveal', e.mediaFile ?? e.imageFile) }] : []),
       null,
       ...(openRoom?.ids.includes(e.id) && e.imageFile ? [{ label: openRoom.cover === e.id ? 'The room’s cover' : 'Use as the room’s cover', on: openRoom.cover === e.id, run: () => { saveRooms(roomsNow.current.map(r => r.id === openRoom.id ? { ...r, cover: r.cover === e.id ? undefined : e.id } : r)); toast(openRoom.cover === e.id ? 'Back to the first picture as the cover' : `Cover of ${openRoom.title}`); } }] : []),
@@ -412,6 +416,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       {focused && <Focus entry={focused} list={focusList} thread={focusThread} all={state.entries} board={reconcileBoard(state.themes[focused.project], focusEntries)} projects={names} rooms={rooms} saveRooms={saveRooms}
         onRoom={id => { setRoom(id); setLib('rooms'); setView('home'); setFocus(null); }}
         onClose={() => setFocus(null)} onGo={setFocus} toast={toast}
+        meta={state.projects.find(p => p.name === focused.project)} frame={state.settings.frame} frameFirst={frameFirst}
         onDelete={id => { setFocus(null); removeIDs([id]); }} onMove={(id, to) => moveIDs([id], to)}
         onProject={name => { open(name); }}
         onThemes={() => { if (focused.project !== current) open(focused.project); setTab('themes'); setView('project'); setFocus(null); }}
