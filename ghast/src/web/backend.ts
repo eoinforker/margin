@@ -29,6 +29,7 @@ import { commitTogether, decisionLog, directionOp, keepWhy, logHTML, logMarkdown
 import { toHex } from './hash';
 import { ProjectProcess, blockProcessOf, projectProcessOf } from '../core/process';
 import { teamPathOK } from '../core/teams';
+import { MAX_VOICE, MIN_VOICE, voiceOf, wavSeconds } from '../core/voice';
 import { Standards, scopeOfRoom, shareableStandards, standardsHTML, standardsMarkdown } from '../core/standards';
 
 declare const __GHAST_VERSION__: string;
@@ -221,10 +222,12 @@ async function importAll(files: File[], project: string): Promise<number> {
   return n;
 }
 /** The browser's own file chooser. It must be opened in the same breath as the click that asked for it. */
-function choose(accept = '', many = true): Promise<File[]> {
+function choose(accept = '', many = true, camera = false): Promise<File[]> {
   return new Promise(resolve => {
     const input = document.createElement('input');
     input.type = 'file'; input.multiple = many; if (accept) input.accept = accept;
+    // On a phone, the camera itself rather than the library of what it already took.
+    if (camera) input.setAttribute('capture', 'environment');
     input.style.display = 'none';
     const done = (files: File[]) => { input.remove(); resolve(files); };
     input.addEventListener('change', () => done([...(input.files ?? [])]));
@@ -542,7 +545,21 @@ const api: Record<string, Handler> = {
   },
 
   // Bringing things in
-  pickFiles: async (project: string) => importAll(await choose(), project),
+  // Files of any kind; on a phone also the camera, or the photo library (pictures and films only).
+  pickFiles: async (project: string, from?: 'camera' | 'photos') => importAll(await (from === 'camera' ? choose('image/*', false, true) : from === 'photos' ? choose('image/*,video/*') : choose()), project),
+  // A voice note said into the add sheet: the sound kept as a file of the archive, its loudness for the waveform.
+  keepVoice: async (id: string, wav: ArrayBuffer, peaks: unknown) => {
+    const e = archive.entries.find(x => x.id === id);
+    const seconds = e && wav instanceof ArrayBuffer ? wavSeconds(new Uint8Array(wav)) : null;
+    if (!e || seconds === null || seconds < MIN_VOICE || seconds > MAX_VOICE + 2) return null;
+    const file = newName('wav'), v = voiceOf({ file, seconds: Math.round(seconds * 10) / 10, peaks });
+    if (!v) return null;
+    await keepFile(file, new Blob([wav], { type: 'audio/wav' }));
+    const old = e.voice?.file;
+    e.voice = v; changed();
+    if (old) dropFiles([{ ...e, voice: { ...v, file: old } } as Entry]);
+    return { seconds: v.seconds };
+  },
   importPaths: (project: string, tokens: string[]) => { const files = tokens.map(t => dropped.get(t)).filter((f): f is File => !!f); for (const t of tokens) dropped.delete(t); return importAll(files, project); },
 
   // Telling

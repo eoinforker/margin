@@ -332,8 +332,10 @@ const PASSWORD = 'correct horse battery';
     assert.ok(await fits(), 'nothing on the project page is wider than the phone');
     const bar = await phone.page.locator('.dock').boundingBox();
     assert.ok(bar.x === 0 && Math.round(bar.width) === 390 && Math.round(bar.y + bar.height) === 844, 'the dock is a bar across the bottom');
+    // Four places, each with its name, and the add button floating over the page above the bar, at the thumb's side.
+    assert.deepEqual(await phone.page.locator('.dock button').evaluateAll(els => els.map(el => el.querySelector('span')?.textContent.trim())), ['Library', 'Search', 'Inbox', 'You'], 'the bar is four labelled places');
     const fab = await phone.page.locator('.fab').boundingBox();
-    assert.ok(Math.abs(fab.x + fab.width / 2 - 195) <= 1 && fab.y + fab.height <= bar.y + bar.height, 'the add button is raised at the centre of the bar');
+    assert.ok(fab.y + fab.height <= bar.y - 8 && fab.x + fab.width >= 390 - 24 && fab.x > 195, 'the add button floats above the bar, at the right');
     const under = await phone.page.locator('.dock button').evaluateAll((els, f) => els.filter(el => { const r = el.getBoundingClientRect(); return r.right > f.x + 2 && r.left < f.x + f.width - 2 && r.bottom > f.y + 2 && r.top < f.y + f.height - 2; }).length, fab);
     assert.equal(under, 0, 'and it covers nothing in the bar');
     await phone.pic('web-phone-channel');
@@ -367,6 +369,23 @@ const PASSWORD = 'correct horse battery';
     const menu = await phone.page.locator('.pop.me-menu').boundingBox();
     assert.ok(menu.x >= 0 && menu.x + menu.width <= 390 && menu.y + menu.height <= bar.y, 'the menu comes up from the bar, inside the screen');
     await phone.pic('web-phone-menu');
+    await phone.page.locator('.pop-scrim').tap({ position: { x: 20, y: 120 } }); await until('the menu is gone', async () => (await phone.page.locator('.pop.me-menu').count()) === 0);
+    // A tapped tab keeps no ring; the row of views fades at the edge with more beyond it, never a word cut bare.
+    await phone.page.locator('.tabs button', { hasText: 'Blocks' }).tap();
+    assert.equal(await phone.page.locator('.tabs button', { hasText: 'Blocks' }).evaluate(el => getComputedStyle(el).outlineStyle === 'none' || getComputedStyle(el).outlineWidth === '0px'), true, 'no ring on a tapped tab');
+    const more = await phone.page.locator('.topbar .tabs').evaluate(el => ({ more: el.dataset.more ?? '', over: el.scrollWidth > el.clientWidth + 1, mask: getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage }));
+    assert.ok(!more.over || (more.more.includes('r') && /gradient/.test(more.mask)), `the views fade at the edge with more beyond it (${JSON.stringify(more)})`);
+    // The project's facts wrap: nothing in them runs past the screen.
+    assert.ok(await phone.page.locator('.deck-chips').evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'the facts wrap rather than run off the screen');
+    // The add sheet: the camera and the photo library first, then files, a link, a note and a voice note.
+    await phone.page.locator('.fab').tap(); await phone.page.waitForSelector('.pop.add');
+    assert.deepEqual(await phone.page.locator('.pop.add .pop-row span').allInnerTexts(), ['Camera', 'Photos', 'Files', 'Paste a link', 'Write a note', 'Say a voice note']);
+    const camera = phone.page.waitForEvent('filechooser');
+    await phone.page.locator('.pop.add .pop-row', { hasText: 'Camera' }).tap();
+    const chosen = await camera;
+    assert.equal(await chosen.element().evaluate(i => `${i.accept}|${i.getAttribute("capture")}|${i.multiple}`), 'image/*|environment|false', 'Camera opens the camera');
+    await chosen.setFiles([]);
+    step('on a phone: four labelled places and a floating add; no ring after a tap; the views fade at their edge; the facts wrap; Camera and Photos');
     step('on a phone: the dock is a bottom bar, the block page stacks, the map pans and pinches by touch, nothing is wider than the screen');
 
     assert.deepEqual(errors, [], 'no errors in any page, and nothing the policy had to block');

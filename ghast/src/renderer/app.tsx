@@ -17,6 +17,7 @@ import { Avatar } from './avatar';
 import { GridLayer, GridOpts, clickSelect, quickLook, useGrid } from './grid';
 import { layered } from './dialog';
 import { crossfading } from './motion';
+import { installFingers } from './fingers';
 import { Choose, ContextMenu, Focus, Ghost, Icon, I, MenuItem, Pop, Seg, knowCaptures, useToast } from './parts';
 import { Keys } from './keys';
 import { selection, useSelection } from './selection';
@@ -197,6 +198,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
 
   // A phone has its own bar: four places with their names, and the add button floating over the page (MOBILE-REFERENCE.md).
   const phone = usePhone(onWeb);
+  useEffect(installFingers, []);
 
   if (!state) return <div className="boot"><Ghost size={44} mood="sleepy" /></div>;
 

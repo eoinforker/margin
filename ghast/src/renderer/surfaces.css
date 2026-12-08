@@ -206,3 +206,33 @@
 
 /* With a selection, what the keyboard moves to is kept clear of the selection's bar. */
 .app:has(.selbar) .content { scroll-padding-bottom: 96px; }
+
+/* ——— Fingers (GAPS-APP 2.3, MOTION.md 3.23) ——— */
+/* The ring is the keyboard's: after a tap nothing keeps one (fingers.ts marks the root while a finger was last). */
+.by-touch :focus-visible { outline: none; }
+.by-touch .block:focus-visible .b-pic > :is(img, video, .b-words), .by-touch .thumb:focus-visible .pic { box-shadow: 0 0 0 1px var(--line); }
+/* A press shows under the finger at once, on everything that can be tapped, and lets go in --t-quick. */
+@media (hover: none) {
+  .door:active, .chan-card:not(.cover-card):active, .crumb button:active, .deck-chips .chip:active, .deck-about:active, .pal-row:active, .room-card:active { background: var(--press); transition-duration: var(--t-instant); }
+  .dock.bar .round:active, .dock.bar .tile:active { background: var(--press-solid); transition-duration: var(--t-instant); }
+  .door, .chan-card, .crumb button, .deck-chips .chip, .deck-about, .pal-row { transition: background var(--t-quick) var(--ease); }
+}
+/* A row that scrolls sideways fades at the edge with more beyond it, so a word at the edge reads as more to come. */
+[data-more="r"] { mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+[data-more="l"] { mask-image: linear-gradient(90deg, transparent, #000 40px); }
+[data-more="lr"] { mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+
+/* ——— A phone's bar ——— */
+@media (max-width: 640px) {
+  /* Search is a place in the bar, so the top bar doesn't say it twice. */
+  .app.web .topbar .tools .jump { display: none; }
+  /* The views scroll, whole words with a fade at the edge; the fade is drawn only where there is more. */
+  .app.web .topbar .tabs { mask-image: none; }
+  .app.web .topbar .tabs[data-more="r"] { mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+  .app.web .topbar .tabs[data-more="l"] { mask-image: linear-gradient(90deg, transparent, #000 40px); }
+  .app.web .topbar .tabs[data-more="lr"] { mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+  /* The project's facts wrap as words do: nothing is cut. */
+  .app.web .deck-chips { flex-wrap: wrap; overflow: visible; margin: 4px 0 0; padding: 0; gap: 2px 16px; }
+  .app.web .deck-chips .chip { white-space: normal; height: auto; min-height: 32px; text-align: left; }
+  .app.web .deck-chips .chip em { max-width: none; }
+}

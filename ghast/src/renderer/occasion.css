@@ -323,16 +323,22 @@
   .app.web .b-words.k-decision p { font-size: 19px; } .app.web .b-words.b-linkcard p.lc-title { font-size: 16px; }
   .app.web .topbar .tabs { overflow-x: auto; scrollbar-width: none; padding: 3px !important; background: none !important; box-shadow: none !important; }
   .app.web .tools .jump { display: inline-flex; }
-  /* The add button sits in the middle of the bar. */
-  .app.web .fab-wrap { left: 50%; right: auto; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); justify-items: center; }
-  .app.web .fab { width: 50px; height: 50px; box-shadow: 0 0 0 4px var(--raised); }
+  /* The add button floats over the page at the right, above the bar, where the thumb is (Bluesky's compose button):
+     it is the one thing on a phone that floats, so it has the shadow. */
+  .app.web .fab-wrap { left: auto; right: 16px; translate: none; bottom: calc(var(--bar) + 16px); justify-items: end; }
+  .app.web .fab { width: 56px; height: 56px; }
   .app.web .dock { border-radius: 0; box-shadow: 0 -1px 0 var(--line); }
-  /* Two places each side of it, each as wide as the others, so the add button covers none of them. */
+  /* Four places, each as wide as the others, each with its name under its picture; the one open in a pale pill. */
   .app.web .dock .tile, .app.web .dock .round { flex: 1 1 0; padding-left: 4px; padding-right: 4px; }
-  .app.web .dock .proj { margin-right: 34px; } .app.web .dock .team { margin-left: 34px; }
-  /* The add sheet rises from the bar as a bottom sheet the width of the screen, with a grabber; the add button's own
-     box is centred by a translate, so the sheet is placed against the screen from there. */
-  .app.web .fab-wrap .pop.add, .app.web .fab-wrap .pop.compose { position: absolute; left: calc(50% - 50vw + 8px); right: auto; width: calc(100vw - 16px); bottom: calc(100% + 12px); translate: none; --from: 50% 100%; padding-top: 18px; }
+  .app.web .dock.bar { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+  .app.web .dock.bar .round { height: 50px; } .app.web .dock.bar .tile { height: 50px; align-content: center; }
+  .app.web .dock.bar .round.me .avatar { width: 22px; height: 22px; border-radius: 50%; }
+  .app.web .dock.bar .round em { right: calc(50% - 24px); top: 3px; }
+  /* The add sheet comes up from the foot of the screen over the bar, the width of the screen, with a grabber. */
+  .app.web .fab-wrap .pop.add, .app.web .fab-wrap .pop.compose { position: fixed; left: 8px; right: 8px; width: auto; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); translate: none; --from: 50% 100%; padding-top: 18px; }
+  .app.web:has(.fab-wrap .pop) .fab { opacity: 0; pointer-events: none; }
+  .app.web .pop-scrim { background: color-mix(in srgb, var(--ink) 14%, transparent); animation: fade-in var(--t-gentle) var(--ease); z-index: 30; }
+  .app.web .fab-wrap .pop.add .pop-row { min-height: 48px; font-size: 15px; gap: 14px; padding-left: 14px; }
   .app.web .fab-wrap .pop.add::before, .app.web .fab-wrap .pop.compose::before { content: ""; position: absolute; top: 7px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 999px; background: var(--edge); }
   .app.web .channel, .app.web .home, .app.web .timeline, .app.web .lookback, .app.web .content > .ask { padding-bottom: calc(var(--bar) + 24px); }
   .app.web .focus-words { padding: 24px 22px 26px; }
