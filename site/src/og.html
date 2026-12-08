@@ -6,9 +6,10 @@
 <style>
   :root { color-scheme: dark; --paper: #121317; --ink: #f0efeb; --night: #121317; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
-  body { display: grid; align-content: center; padding: 0 70px 40px; position: relative; background: #121317; color: #f0efeb; }
+  /* The night, lit from below by the example project's cover (src/covers.json: Umbrella's glow, top and foot) and a little of the garden. */
+  body { display: grid; align-content: center; padding: 0 70px 40px; position: relative; color: #f0efeb; background: radial-gradient(ellipse 50% 60% at 18% 105%, rgba(223, 12, 30, .55), rgba(223, 12, 30, 0)), radial-gradient(ellipse 45% 50% at 70% 115%, rgba(253, 186, 155, .35), rgba(253, 186, 155, 0)), radial-gradient(ellipse 40% 45% at 95% -10%, rgba(61, 219, 164, .22), rgba(61, 219, 164, 0)), #121317; }
   h1 { font: 500 158px/.86 var(--sans); letter-spacing: -.066em; }
-  h1 em { display: block; font-weight: 400; letter-spacing: -.048em; }
+  h1 em { display: block; font-weight: 500; letter-spacing: -.04em; }
   .hl, .hl::before { animation: none !important; }
   .og-who { position: absolute; left: 70px; top: 54px; display: flex; align-items: center; gap: 12px; font: 500 30px/1 var(--sans); letter-spacing: -.03em; }
   .what { position: absolute; left: 70px; bottom: 54px; font: 400 17px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: rgba(240, 239, 235, .55); }

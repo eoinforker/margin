@@ -3,7 +3,8 @@ description: Ghast keeps a designer's process while it happens: what you made, i
 path: /
 class: home
 ---
-<section class="hero room night" data-hero>
+<section class="hero room night" data-hero{{cover:umbrella}}>
+  <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
   <div class="sky" aria-hidden="true" data-sky>
     <div class="fl f-keys" data-fl data-depth=".7"><div class="fl-in"><span class="caps"><kbd data-key>&#8984;</kbd><kbd data-key>&#8984;</kbd></span></div></div>
     <div class="fl f-isle" data-fl data-depth=".5"><div class="fl-in"><img class="isle" src="/shots/island.webp" width="880" height="352" alt="" draggable="false"></div></div>
@@ -16,16 +17,16 @@ class: home
   <h1><span class="l1">Keep the work.</span> <em>Remember <span class="hl">why.</span></em></h1>
   <p class="lede"><b>Ghast keeps your design process while it happens.</b> What you made, in the order you made it, and one line about why.</p>
   <div class="cta">
-    <a class="pill paper big" href="/download/" data-get>Get Ghast</a>
+    <a class="pill lit big" href="/download/" data-get>Get Ghast</a>
     <a class="pill glass big" href="#capture">See it work <span aria-hidden="true">&darr;</span></a>
   </div>
   <p class="label fine">Mac, Windows, Linux &middot; v{{version}}[[released:  || <span data-unreleased> &middot; not released yet, runs from source</span>]]</p>
 </section>
 <div class="hero-app" data-scene="film">
   <button class="peek" type="button" data-poke aria-label="The ghost. Poke it.">{{ghost:happy:220}}</button>
-  <figure class="film" data-film>
+  <figure class="film" data-film{{cover:umbrella}}>
     <div class="frame film-frame">
-      <video class="by-day" width="1440" height="900" muted loop playsinline controls preload="none" poster="/film/capture-light.webp" aria-label="A film of Ghast, fourteen seconds, no sound. A slide is on screen. Capture mode dims the screen and a box is drawn round the slide. A small dark panel, the island, shows what was kept and asks why. One line is typed: This is the number that picked our audience. In Ghast, the slide is the first block in the project, with that line under it in italic."><source src="/film/capture-light.mp4" type="video/mp4"></video>
+      <video class="by-day" width="1440" height="900" muted loop playsinline controls preload="none" poster="/film/capture-light.webp" aria-label="A film of Ghast, sixteen seconds, no sound. A slide is on screen. Capture mode dims the screen and a box is drawn round the slide. A small dark panel, the island, shows what was kept and asks why. One line is typed: This is the number that picked our audience. In Ghast, the slide is the first block in the project, with that line under it in italic."><source src="/film/capture-light.mp4" type="video/mp4"></video>
       <video class="by-night" width="1440" height="900" muted loop playsinline controls preload="none" poster="/film/capture-dark.webp" aria-label="The same film of Ghast, in the night theme: a slide is captured, the island asks why, one line is typed, and the slide is a block in the project with the line under it."><source src="/film/capture-dark.mp4" type="video/mp4"></video>
     </div>
     <figcaption><span class="label">Recorded from the app</span><span>One capture, start to finish: draw round it, say why, and it is a block.</span><button class="film-btn" type="button" data-film-btn hidden>Pause</button></figcaption>
@@ -92,7 +93,7 @@ class: home
     </div>
     <div class="toy-right">
       <div class="toy-watch" aria-hidden="true">{{ghost:happy:200}}</div>
-      <div class="screen" data-screen>
+      <div class="screen" data-screen data-glows="{{glows}}">
         <img data-screen-img src="/shots/ex-problem-slide.webp" width="640" height="358" alt="A slide from the example project, to draw round." draggable="false">
         <div class="screen-sel" data-sel hidden><span class="label" data-sel-size></span></div>
         <p class="screen-hint" data-screen-hint aria-hidden="true">Drag to draw a box</p>
@@ -116,29 +117,44 @@ class: home
 
 <section class="sec views" id="project" data-scene="through">
   <span class="label"><i class="dot"></i>A project</span>
-  <h2 class="say">The same blocks, <em>seen several ways.</em></h2>
+  <h2 class="say">Every project gets a cover. <em>In its own colours.</em></h2>
+  <div class="band-wrap">
+    <div class="band" data-band data-tilt{{cover:umbrella-band}}>
+      <div class="band-words">
+        <span class="band-kicker">Example &middot; a project</span>
+        <b class="band-name">Umbrella</b>
+        <span class="band-meta">27 blocks &middot; 22 with a why &middot; 3 to 24 March</span>
+      </div>
+      <div class="prints" aria-hidden="true">{{prints}}</div>
+    </div>
+    <div class="sw-row">
+      <span class="label" id="sw-label">Cover</span>
+      <div class="sws" role="radiogroup" aria-labelledby="sw-label" data-sws>{{themes}}</div>
+      <span class="sw-say" data-sw-say aria-live="polite">Its own pictures</span>
+    </div>
+  </div>
   <div class="tabs" role="tablist" aria-label="Views of a project">
+    <button role="tab" id="t-blocks" aria-controls="p-blocks">Blocks</button>
     <button role="tab" id="t-evolution" aria-controls="p-evolution">Evolution</button>
     <button role="tab" id="t-themes" aria-controls="p-themes">Themes</button>
-    <button role="tab" id="t-lookback" aria-controls="p-lookback">Look back</button>
     <button role="tab" id="t-block" aria-controls="p-block">A block</button>
   </div>
   <div class="deck panes">
+    <div class="pane" role="tabpanel" id="p-blocks" aria-labelledby="t-blocks">
+      <div class="frame crop">{{shot:blocks|Umbrella in Ghast: its cover band in the colours of its pictures, with the name set large, three cards of what is known about it, then the blocks: a decision as a green card in the serif, slides mounted like prints with their lines in italic under them.}}</div>
+      <p class="pane-say"><span class="label">Blocks</span>Every capture as a block, in the order it was made, under the project&rsquo;s cover. Decisions are cards of their own; notes are ruled pages.</p>
+    </div>
     <div class="pane" role="tabpanel" id="p-evolution" aria-labelledby="t-evolution">
       <div class="frame crop">{{shot:evolution|Evolution: two versions of the same frame, a day apart, with a wipe between them.}}</div>
       <p class="pane-say"><span class="label">Evolution</span>Capture the same frame twice and Ghast lines the versions up. Wipe between them, set them side by side, or follow one detail.</p>
     </div>
     <div class="pane" role="tabpanel" id="p-themes" aria-labelledby="t-themes">
-      <div class="frame crop">{{shot:themes|Themes: one neutral surface with the project's captures in framed groups, each with a small name above it, and faint threads between groups that share meaning.}}</div>
+      <div class="frame crop">{{shot:themes|Themes: one surface with the project's captures in framed groups, each with a small name above it, and faint threads between groups that share meaning.}}</div>
       <p class="pane-say"><span class="label">Themes</span>A first guess at what belongs together, on one surface you pan and zoom. Then it is yours: rename, drag, regroup, write a note on a group.</p>
     </div>
-    <div class="pane" role="tabpanel" id="p-lookback" aria-labelledby="t-lookback">
-      <div class="frame crop">{{shot:lookback|Look back: a decision on the left, and on the right one question about it with an empty box for the designer's answer.}}</div>
-      <p class="pane-say"><span class="label">Look back</span>At the end of a week Ghast asks about the moments that have no reason yet, one question at a time. It only asks. It never answers for you.</p>
-    </div>
     <div class="pane" role="tabpanel" id="p-block" aria-labelledby="t-block">
-      <div class="frame crop">{{shot:block|An open block: the capture on the left with square corners; its why, its facts, a Connect button and its connections on the right.}}</div>
-      <p class="pane-say"><span class="label">A block</span>Open a block: the thing on the left, exactly as it was; your reason, where it came from and what it connects to on the right.</p>
+      <div class="frame crop">{{shot:block|An open block: the capture on the left on a soft glow of its own colours; its why, its facts, a Connect button and its connections on the right.}}</div>
+      <p class="pane-say"><span class="label">A block</span>Open a block: the thing on the left, exactly as it was, lit by its own colours; your reason, where it came from and what it connects to on the right.</p>
     </div>
   </div>
 </section>
@@ -156,12 +172,12 @@ class: home
     <div class="who-pane" role="tabpanel" id="p-solo" aria-labelledby="t-solo">
       <div class="who-say">
         <h3>Every project, and the words that keep coming back.</h3>
-        <p>The library is the whole house: every project as a row of its blocks, every room, and the throughlines across your work. At the end of a week, Ghast asks about the moments that have no reason yet. It only asks.</p>
+        <p>The library is the whole house: every project on a cover of its own colours, every room, and the throughlines across your work. At the end of a week, Ghast asks about the moments that have no reason yet. It only asks.</p>
         <a class="pill" href="#umbrella">See an example project</a>
       </div>
       <div class="who-art art-solo">
-        <div class="frame card c-back">{{shot:library|The library: counts of blocks and projects, the words that keep coming back, and each project as a row of its blocks.}}</div>
-        <div class="frame card c-front">{{shot:lookback|Look back: a decision on the left, and on the right one question about it with an empty box for the designer's answer.}}</div>
+        <div class="frame card c-back">{{shot:library|The library: a green cover band with the word Library in the serif and the ghost, three cards of what is yours, and the Inbox on a blue cover with the ghost asleep on it.}}</div>
+        <div class="frame card c-front">{{shot:covers|The two example projects in the library as cover cards: Margin in blues and Umbrella in peach and red, each with its latest pictures laid on its cover like prints, and the name below in the serif.}}</div>
         <div class="card c-chip">{{blk:ref-type|Reference|This is how a long chat with it feels. Blur as a material?}}</div>
       </div>
     </div>
@@ -173,7 +189,7 @@ class: home
       </div>
       <div class="who-art art-lead">
         <figure class="house-room">
-          <div class="frame">{{shot:room|A room called Brand guidelines: blocks from a project side by side, each with the designer's line about it, and a row of buttons to hand the room to an agent or make it public.}}</div>
+          <div class="frame">{{shot:room|A room called Brand guidelines: a cover in the colours of its pictures with the pictures laid on it, the room's name in the serif, a row of buttons to hand the room to an agent or make it public, and its blocks side by side.}}</div>
           <div class="lens" aria-hidden="true"><div class="lens-in">{{shot:room|}}</div></div>
         </figure>
       </div>
@@ -191,7 +207,7 @@ class: home
             <span class="addr"><span>{{service_host}}/mira/brand-guidelines</span></span>
           </div>
           <div class="pub-page">
-            <div class="pub-on">{{shot:web-room|The room as a public web page: the designer's name, Brand guidelines, the room's note, who it is by and how many blocks, then the blocks, each with the designer's line in italic.}}</div>
+            <div class="pub-on">{{shot:web-room|The room as a public web page: a cover in the room's colours with its pictures laid on it and Brand guidelines set large, the room's note, who it is by and how many blocks, then the blocks.}}</div>
             <div class="pub-off">{{shot:web-gone|The same address when the room is private: a sleeping ghost and the words Nothing kept here. Yet. There is no public room at this address.}}</div>
           </div>
         </div>
@@ -221,10 +237,10 @@ class: home
   <span class="label"><i class="dot"></i>The promise</span>
   <h2 class="say">Yours. <em>Private until you say otherwise.</em></h2>
   <div class="vows">
-    <div><b><span>1</span></b><span class="label">question, ever</span><p>Why. Ghast asks, and waits. It never answers for you.</p></div>
-    <div><b><span>0</span></b><span class="label">reasons written by a machine</span><p>AI is optional, with your own key. It describes what is in a capture and helps a search find things. It never writes a why.</p></div>
-    <div><b><span>0</span></b><span class="label">streaks, scores, guilt</span><p>Ghast does not count your days or grade your process.</p></div>
-    <div><b><span>&infin;</span></b><span class="label">ways out</span><p>Your archive is plain files, <code>entries.json</code> and a folder of pictures. Take it anywhere, read it without Ghast.</p></div>
+    <div class="vow" data-tilt><div class="vow-cover"{{cover:garden-band}}><b><span>1</span></b><span class="label">question, ever</span></div><p>Why. Ghast asks, and waits. It never answers for you.</p></div>
+    <div class="vow" data-tilt><div class="vow-cover"{{cover:dusk-band}}><b><span>0</span></b><span class="label">reasons written by a machine</span></div><p>AI is optional, with your own key. It describes what is in a capture and helps a search find things. It never writes a why.</p></div>
+    <div class="vow" data-tilt><div class="vow-cover"{{cover:ember-band}}><b><span>0</span></b><span class="label">streaks, scores, guilt</span></div><p>Ghast does not count your days or grade your process.</p></div>
+    <div class="vow" data-tilt><div class="vow-cover"{{cover:tide-band}}><b><span>&infin;</span></b><span class="label">ways out</span></div><p>Your archive is plain files, <code>entries.json</code> and a folder of pictures. Take it anywhere, read it without Ghast.</p></div>
   </div>
   <p class="smallprint">How it works today: captures are kept in a folder on your computer and, if you sign in, privately in your account too, so they are on every computer you use. A room you share lives at a web address until you make it private again. This website has no trackers and no cookies. <a href="/privacy/">The privacy draft</a> is short.</p>
 </section>
@@ -247,7 +263,8 @@ class: home
 </section>
 
 <section class="ask room night" data-scene="enter">
+  <div class="aurora garden" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
   <h2 class="giant"><a href="/download/"><span class="ask-l">Get</span> <span class="ask-ghost">{{ghost:happy:200}}</span> <span class="ask-r">Ghast</span></a></h2>
   <p class="lede">[[released: For Mac, Windows and Linux. || <span data-unreleased>For Mac, Windows and Linux. Version {{version}} is not released yet; until it is, Ghast runs from source.</span>]]</p>
-  <div class="cta"><a class="pill paper big" href="/download/" data-get>Get Ghast</a><a class="pill glass big" href="/manifesto/">Read the manifesto</a></div>
+  <div class="cta"><a class="pill lit big" href="/download/" data-get>Get Ghast</a><a class="pill glass big" href="/manifesto/">Read the manifesto</a></div>
 </section>

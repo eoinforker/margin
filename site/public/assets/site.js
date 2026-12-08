@@ -151,11 +151,11 @@
   // Poke it. It hops and winks; the fifth time there is paper.
   var pokes = 0;
   var confetti = function (x, y) {
-    var box = doc.createElement('div'), colours = ['#3ddba4', '#ffe270', 'var(--ink)'];
+    var box = doc.createElement('div'), colours = ['#3ddba4', '#ffe270', '#ff8a5b', '#60a5fa', '#c084fc', '#fb7185'];
     box.className = 'confetti'; box.setAttribute('aria-hidden', 'true'); box.style.left = x + 'px'; box.style.top = y + 'px';
     for (var i = 0; i < 18; i++) {
       var p = doc.createElement('i');
-      p.style.background = colours[i % 3];
+      p.style.background = colours[i % colours.length];
       p.style.animationDelay = (i % 5) * .04 + 's';
       p.style.setProperty('--x', ((i * 53) % 320) - 160 + 'px');
       p.style.setProperty('--y', -70 - ((i * 37) % 150) + 'px');
@@ -428,7 +428,8 @@
         screen.classList.add('drawn');
       } else { selEl.hidden = true; screen.classList.remove('drawn'); }
     };
-    var load = function () { var t = thing(); img.src = src(t[0]); img.width = t[2]; img.height = t[3]; sel = null; show(); move(1); };
+    var glows = {}; try { glows = JSON.parse(screen.getAttribute('data-glows')) || {}; } catch (err) {}
+    var load = function () { var t = thing(); if (glows[t[0]]) screen.style.setProperty('--glow', glows[t[0]]); img.src = src(t[0]); img.width = t[2]; img.height = t[3]; sel = null; show(); move(1); };
     var ready = function (focus) { move(2); mood(tg, 'curious', 1200); mood(watcher, 'curious', 1500); if (focus) input.focus({ preventScroll: true }); };
     var start = null;
     var at = function (e) { var r = screen.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
@@ -618,6 +619,59 @@
       look();
     });
   });
+
+
+  // ---------------------------------------------------------------- Covers
+  // A card leans toward the pointer a little, as a print does when it is picked up,
+  // and light passes over its cover once. Never for people who ask for less.
+  var sheen = function (el) {
+    if (still || !el) return;
+    var s = $('.sheen', el);
+    if (!s) { s = doc.createElement('i'); s.className = 'sheen'; s.setAttribute('aria-hidden', 'true'); el.appendChild(s); }
+    s.classList.remove('go'); void s.offsetWidth; s.classList.add('go');
+  };
+  each('[data-tilt]', function (el) {
+    var cover = el.matches('.band') ? el : $('.vow-cover, .get-cover', el);
+    el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') sheen(cover); });
+    el.addEventListener('pointermove', function (e) {
+      if (still || e.pointerType !== 'mouse') return;
+      var r = el.getBoundingClientRect();
+      el.style.setProperty('--tx', (((e.clientX - r.left) / r.width - .5) * 2).toFixed(3));
+      el.style.setProperty('--ty', (((e.clientY - r.top) / r.height - .5) * 2).toFixed(3));
+    });
+    el.addEventListener('pointerleave', function () { el.style.removeProperty('--tx'); el.style.removeProperty('--ty'); });
+  });
+  // The example's cover: its own pictures' colours, or any of the themes. The new one is laid over the old and fades in.
+  var band = $('[data-band]'), sws = $$('[data-sw]'), swSay = $('[data-sw-say]');
+  if (band && sws.length) {
+    var paint = function (mesh) {
+      var layer = doc.createElement('span'); layer.className = 'band-paint' + (still ? '' : ' out'); layer.setAttribute('aria-hidden', 'true');
+      layer.style.setProperty('--mesh', mesh);
+      band.insertBefore(layer, band.firstChild.nextSibling);
+      var old = $$('.band-paint', band).filter(function (l) { return l !== layer; });
+      if (still) { old.forEach(function (l) { l.remove(); }); return; }
+      raf(function () { raf(function () { layer.classList.remove('out'); }); });
+      setTimeout(function () { old.forEach(function (l) { l.remove(); }); }, 800);
+    };
+    var pick = function (sw, focus) {
+      sws.forEach(function (x) { var on = x === sw; x.setAttribute('aria-checked', on); x.tabIndex = on ? 0 : -1; });
+      paint(sw.getAttribute('data-mesh'));
+      band.style.setProperty('--cover-ink', sw.getAttribute('data-ink'));
+      band.style.setProperty('--glow', sw.getAttribute('data-glow'));
+      if (swSay) swSay.textContent = sw.getAttribute('aria-label');
+      sheen(band);
+      if (focus) sw.focus();
+    };
+    band.insertBefore((function () { var l = doc.createElement('span'); l.className = 'band-paint'; l.setAttribute('aria-hidden', 'true'); return l; })(), band.firstChild);
+    sws.forEach(function (sw, i) {
+      sw.tabIndex = i ? -1 : 0;
+      sw.addEventListener('click', function () { pick(sw); });
+      sw.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (d) { e.preventDefault(); pick(sws[(i + d + sws.length) % sws.length], true); }
+      });
+    });
+  }
 
   liftable(); measure(); wake();
 })();
