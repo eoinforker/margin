@@ -118,7 +118,7 @@ function Kept({ entry, line }: { entry: Entry; line: string }) {
         <span className="kept">{line}</span>
         <q className="why">{entry.rationale.trim()}</q>
       </div>
-      <svg className="tick" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9.5l3.2 3L14 5.5" /></svg>
+      <svg className="tick" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9.5l3.2 3L14 5.5" pathLength={1} /></svg>
     </div>
   );
 }

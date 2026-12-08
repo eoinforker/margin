@@ -102,7 +102,7 @@ export function CoverArt({ seed, files, items, theme, picture, src = media, clas
   const pics = shown.filter(i => i.file);
   const none = !shown.length && !picture;
   return (
-    <span className={`cc-art ${picture ? 'has-picture' : ''} ${shown.length ? `n${shown.length}` : 'none'} ${none && empty !== undefined ? 'empty' : ''} ${none && !fromWork(cover, theme) ? 'mat' : ''} ${className}`} style={pics.length || picture ? coverStyle(cover) : workStyle(cover, theme)} data-from={cover.from}>
+    <span className={`cc-art ${picture ? 'has-picture' : ''} ${shown.length ? `n${shown.length}` : 'none'} ${none && empty !== undefined ? 'vacant' : ''} ${none && !fromWork(cover, theme) ? 'mat' : ''} ${className}`} style={pics.length || picture ? coverStyle(cover) : workStyle(cover, theme)} data-from={cover.from}>
       {picture ? <span className="chan-cover" title="The cover, framed in the export studio"><img className="cc-picture" src={src(picture)} alt="" loading="lazy" decoding="async" draggable={false} /></span>
         : shown.length ? <span className="cc-stack" aria-hidden>{shown.map((it, i) => it.file
           ? <img key={it.file + i} className={`p${i}`} data-file={it.file} src={src(it.file)} alt="" loading="lazy" decoding="async" draggable={false} />

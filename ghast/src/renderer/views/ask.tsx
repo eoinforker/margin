@@ -64,7 +64,7 @@ export function AskView({ ask, entries, blocked, onStep, onOpen, onKeep, onAgain
           {hits.map((h, i) => {
             const e = by.get(h.id)!;
             return (
-              <div key={h.id} className={`ask-cell ${i === at ? 'on' : ''} ${h.because}`} style={{ animationDelay: `${80 + Math.min(i, 24) * 45}ms` }} onContextMenu={ev => { ev.preventDefault(); onMenu(h.id, ev); }}>
+              <div key={h.id} className={`ask-cell ${i === at ? 'on' : ''} ${h.because}`} onContextMenu={ev => { ev.preventDefault(); onMenu(h.id, ev); }}>
                 <Block entry={e} why onClick={() => { onStep(i); onOpen(h.id); }} />
                 <span className="ask-why">{[reason(h, by), a.scope === null ? e.project : ''].filter(Boolean).join(' · ')}</span>
               </div>

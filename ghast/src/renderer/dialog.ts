@@ -97,14 +97,14 @@ function rules(): CSSStyleSheet {
  * closed (Escape, its button, the work it was for being done) a still copy of it stays for a moment and fades,
  * so it leaves the way it came. The copy is a picture and nothing more: it is kept in a closed shadow tree, so
  * it can't be clicked, focused, read aloud or found by anything looking for the sheet, and a sheet opened in
- * the same moment is the only one there is. With reduced motion there is no copy.
+ * the same moment is the only one there is. It fades in --t-quick; with reduced motion too, since a fade is not motion.
  */
-export function useLeave(ref: RefObject<HTMLElement | null>, ms = 170) {
+export function useLeave(ref: RefObject<HTMLElement | null>, ms = 120) {
   useLayoutEffect(() => {
     const el = ref.current;
     return () => {
       const parent = el?.parentElement;
-      if (!el || !parent || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!el || !parent) return;
       try {
         const host = document.createElement('div');
         host.className = 'leaving-host'; host.setAttribute('aria-hidden', 'true'); host.inert = true;

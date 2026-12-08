@@ -75,7 +75,7 @@ export function Zoomable({ file, title, toast }: { file: string; title: string; 
   return (
     <div className={`zoomer ${v.k > 1 ? 'in' : ''}`} ref={box}>
       <img ref={img} src={media(file)} alt={title} draggable={v.k === 1}
-        style={{ transform: v.k > 1 ? `translate(${v.x}px, ${v.y}px) scale(${v.k})` : undefined, transition: smooth ? 'transform .32s cubic-bezier(.2,.8,.2,1)' : 'none' }}
+        style={{ transform: v.k > 1 ? `translate(${v.x}px, ${v.y}px) scale(${v.k})` : undefined, transition: smooth ? 'transform var(--t-gentle) var(--ease)' : 'none' }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }}
         onDragStart={e => { e.preventDefault(); drag.current = null; ghast.dragOut(file); }} />
       {v.k > 1 && (

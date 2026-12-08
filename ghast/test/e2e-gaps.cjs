@@ -201,7 +201,9 @@ async function launch(data, env = {}) {
     assert.ok(await win.evaluate(() => !!document.activeElement?.closest('.settings')), 'focus went back to Settings');
     await win.emulateMedia({ reducedMotion: 'reduce' });
     await win.locator('.settings .btn', { hasText: 'Sign in' }).click(); await win.waitForSelector('.sheet'); await win.keyboard.press('Escape');
-    assert.equal(await win.locator('.scrim, .leaving-host').count(), 0, 'with reduced motion it is simply gone');
+    // Reduced motion takes the travel away, not the fade: the sheet still says it went, quickly, and is closed at once.
+    assert.equal(await win.locator('.scrim, .sheet').count(), 0, 'with reduced motion it is closed at once');
+    { const t = Date.now(); await until('gone quickly', async () => !(await win.locator('.leaving-host').count()), 600); assert.ok(Date.now() - t < 600, 'and its fade is the quick one'); }
     await win.emulateMedia({ reducedMotion: null });
     await win.keyboard.press('Escape'); await until('settings closed', async () => !(await win.locator('.settings').count()));
     step('settings: the app’s own menus; keys sealed; a sheet leaves the way it came');
