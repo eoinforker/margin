@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Room } from '../../core/rooms';
-import { AppState, call, fmtDay } from '../api';
+import { Connected } from '../../core/rewards';
+import { AppState, call } from '../api';
 import { layered } from '../dialog';
 import { ContextMenu, Empty, Icon, I, MenuItem } from '../parts';
+import { ConnectedLines, Profile } from './profile';
 import { ReportSheet } from './sheets';
 
 interface Via { handle: string; slug: string; id: string }
 interface RBlock { id: string; title: string; why: string; kind: string; body: string; link: string; project: string; madeAt: string; file: string; w?: number; h?: number; via?: Via; connections?: number }
 interface RRoom { handle: string; name: string; slug: string; title: string; note: string; updatedAt: string; count: number; covers: string[]; blocks?: RBlock[] }
-interface RProfile { handle: string; name: string; bio: string; joined: string; followers: number; following: number; followed?: boolean; rooms: RRoom[] }
 interface RRef { id: string; title: string; kind: string; body: string; file: string }
 interface RView { room: RRoom; block: RBlock; index: number; total: number; prev?: RRef; next?: RRef; rooms: { handle: string; name: string; slug: string; title: string; id: string }[] }
-interface RFan { handle: string; name: string; since: string; followed: boolean }
-export type Where = { at: 'explore' } | { at: 'following' } | { at: 'person'; handle: string } | { at: 'room'; handle: string; slug: string } | { at: 'block'; handle: string; slug: string; id: string };
+export type Where = { at: 'explore' } | { at: 'following' } | { at: 'me' } | { at: 'person'; handle: string } | { at: 'room'; handle: string; slug: string } | { at: 'block'; handle: string; slug: string; id: string };
 type Trouble = 'unreachable' | 'signed-out' | 'missing' | 'refused';
 
 const pic = (hash: string) => `ghast-media://r/${hash}`;
@@ -61,22 +61,57 @@ const Chan = ({ r, owner, go }: { r: RRoom; owner: boolean; go: (w: Where) => vo
  * archive, marked with whose it was. Without a connection, or without an
  * account, the page says which it is and what still works.
  */
-export function People({ state, where, go, rooms, onAccount, toast }: { state: AppState; where: Where; go: (w: Where) => void; rooms: Room[]; onAccount: () => void; toast: (t: string) => void }) {
+export function People({ state, where, go, rooms, onAccount, onOpen, toast }: { state: AppState; where: Where; go: (w: Where) => void; rooms: Room[]; onAccount: () => void; onOpen: (id: string) => void; toast: (t: string) => void }) {
   const [tick, setTick] = useState(0);
   const [menu, setMenu] = useState<{ block: RBlock; x: number; y: number } | null>(null);
   const [reporting, setReporting] = useState(false);
   const signedIn = !!state.account, base = state.account?.url || state.serviceURL;
   const online = useOnline(), offline = !online && !isLocal(base);
   const enc = encodeURIComponent;
-  const path = where.at === 'explore' ? '/api/explore' : where.at === 'following' ? (signedIn ? '/api/following' : null) : where.at === 'person' ? `/api/u/${where.handle}`
-    : where.at === 'room' ? `/api/u/${where.handle}/${where.slug}` : `/api/u/${where.handle}/${where.slug}/${enc(where.id)}`;
+  // Your own page is yours whether or not anything can be fetched: what is on this computer is drawn at once, what is public is filled in when it arrives.
+  const mineHere = where.at === 'me' || (where.at === 'person' && where.handle === state.account?.handle);
+  const path = where.at === 'explore' ? '/api/explore' : where.at === 'following' ? (signedIn ? '/api/following' : null) : where.at === 'me' ? (signedIn ? `/api/u/${state.account!.handle}` : null) : where.at === 'person' ? `/api/u/${where.handle}`
+    : where.at === 'block' ? `/api/u/${where.handle}/${where.slug}/${enc(where.id)}`
+    : `/api/u/${where.handle}/${where.slug}`;
   const [ended, setEnded] = useState(false);
   const { data, error, code, loading } = useRemote<any>(base && !offline ? path : null, tick, () => setEnded(true));
   useEffect(() => { if (signedIn) setEnded(false); }, [signedIn]);
   // Back on the network: ask again, without being asked to.
   const was = useRef(online);
   useEffect(() => { if (online && !was.current) setTick(t => t + 1); was.current = online; }, [online]);
+  // A page that shows the archive's facts shows them as they stand: they go up before the page is read by anyone else.
+  useEffect(() => { if (mineHere && signedIn && !offline) call('refreshProfile'); }, [mineHere, signedIn, offline]);
+  // Connections of your blocks into other people's rooms are said once: read when People is opened, marked as seen
+  // the moment they are on screen, and kept on screen only until People is left.
+  const [connected, setConnected] = useState<Connected[]>([]);
+  useEffect(() => {
+    if (!signedIn || offline) return;
+    let live = true;
+    call('remote', '/api/connections').then((r: any) => {
+      if (!live || r?.error || !Array.isArray(r?.connections) || !r.connections.length) return;
+      setConnected(r.connections.map((c: any) => ({ ...c, id: `${c.handle}/${c.slug}/${c.block}` })));
+      call('connectionsSeen', r.until);
+    });
+    return () => { live = false; };
+  }, [signedIn, offline]);
+  const lines = where.at === 'block' || where.at === 'room' ? null : <ConnectedLines list={connected} go={go} />;
 
+  // What was last read of your own page stays on screen while it is read again, so saving or following doesn't blank it.
+  const lastMine = useRef<any>(null);
+  if (!signedIn) lastMine.current = null;
+  else if (mineHere && !error && data && data.handle === state.account?.handle) lastMine.current = data;
+  if (mineHere) {
+    const p = signedIn && !error && lastMine.current?.handle === state.account?.handle ? lastMine.current : null;
+    return <>
+      {base && <div className="people-bar">
+        <div className="seg people-seg"><button onClick={() => go({ at: 'explore' })}>Explore</button><button onClick={() => go({ at: 'following' })}>Following</button></div>
+        {offline ? <span className="people-state"><i className="off" />Offline</span> : state.account ? <span className="people-state"><i className="on" />@{state.account.handle}<span>{host(state.account.url)}</span></span> : <span className="people-state"><i />On this computer only</span>}
+      </div>}
+      {lines}
+      {signedIn && error && <p className="quiet small pf-note">{code === 'unreachable' ? `Couldn’t reach ${host(base)}, so this is your page as this computer knows it.` : error}</p>}
+      <Profile key={`me:${state.account?.handle ?? ''}`} p={p} mine state={state} rooms={rooms} go={go} onAccount={onAccount} onOpen={onOpen} toast={toast} again={() => setTick(t => t + 1)} />
+    </>;
+  }
   if (!base) return (
     <Empty title="Not connected to a Ghast service" mood="sleepy">
       <p className="quiet">Public rooms live on a Ghast service. Sign in with its address to see other people’s rooms and publish your own. Everything else in Ghast works without one.</p>
@@ -91,7 +126,7 @@ export function People({ state, where, go, rooms, onAccount, toast }: { state: A
         <button className={where.at === 'following' ? 'on' : ''} onClick={() => go({ at: 'following' })}>Following</button>
       </div>
       {offline ? <span className="people-state"><i className="off" />Offline</span>
-        : me ? <button className="people-state" onClick={() => go({ at: 'person', handle: me.handle })} title="Your page"><i className="on" />@{me.handle}<span>{host(me.url)}</span></button>
+        : me ? <button className="people-state" onClick={() => go({ at: 'me' })} title="Your page"><i className="on" />@{me.handle}<span>{host(me.url)}</span></button>
         : <span className="people-state"><i />Looking around {host(base)} without an account<button className="link" onClick={onAccount}>Sign in</button></span>}
     </div>
   );
@@ -114,6 +149,7 @@ export function People({ state, where, go, rooms, onAccount, toast }: { state: A
     const list: RRoom[] = data.rooms ?? [];
     return <>
       {bar}
+      {lines}
       {where.at === 'following' && (data.people ?? []).length > 0 && <div className="line-chips people-chips">{data.people.map((p: any) => <button key={p.handle} className="chip" onClick={() => go({ at: 'person', handle: p.handle })}>{p.name}<span>@{p.handle}</span></button>)}</div>}
       {list.length ? <section className="chans">{list.map(r => <Chan key={r.handle + r.slug} r={r} owner go={go} />)}</section>
         : <Empty title={where.at === 'following' ? 'This is empty on purpose' : 'No public rooms yet'} mood="sleepy">
@@ -122,7 +158,7 @@ export function People({ state, where, go, rooms, onAccount, toast }: { state: A
     </>;
   }
 
-  if (where.at === 'person') return <Person key={data.handle} p={data} state={state} go={go} onAccount={onAccount} toast={toast} again={() => setTick(t => t + 1)} />;
+  if (where.at === 'person') return <>{lines}<Profile key={data.handle} p={data} mine={false} state={state} rooms={rooms} go={go} onAccount={onAccount} onOpen={onOpen} toast={toast} again={() => setTick(t => t + 1)} /></>;
 
   const keep = async (block: RBlock, from: RRoom, roomID?: string) => {
     const res = await call('keepRemote', block, { handle: from.handle, slug: from.slug, title: from.title }, roomID);
@@ -163,56 +199,6 @@ export function People({ state, where, go, rooms, onAccount, toast }: { state: A
     </div>
     {menu && <ContextMenu at={menu} items={items(menu.block)} onClose={() => setMenu(null)} />}
     {reporting && <ReportSheet handle={r.handle} slug={r.slug} title={r.title} onClose={() => setReporting(false)} toast={toast} />}
-  </>;
-}
-
-/** Someone's page. On your own: change your name and the few words about you, and see who follows you. Nobody else is shown that list. */
-function Person({ p, state, go, onAccount, toast, again }: { p: RProfile; state: AppState; go: (w: Where) => void; onAccount: () => void; toast: (t: string) => void; again: () => void }) {
-  const me = state.account?.handle === p.handle, signedIn = !!state.account;
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(p.name), [bio, setBio] = useState(p.bio);
-  const [busy, setBusy] = useState(false);
-  const fans = useRemote<{ people: RFan[] }>(me && p.followers > 0 ? '/api/followers' : null);
-  const save = async () => {
-    setBusy(true);
-    const r = await call('saveProfile', name.trim(), bio.trim());
-    setBusy(false);
-    if (r?.error) return toast(r.error);
-    setEditing(false); toast('Your page is updated'); again();
-  };
-  return <>
-    <header className="room-head person">
-      <button className="link" onClick={() => go({ at: 'explore' })}>Explore</button>
-      {editing ? (
-        <form className="me-edit" onSubmit={e => { e.preventDefault(); if (name.trim() && !busy) save(); }} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); setName(p.name); setBio(p.bio); } }}>
-          <label><span>Name</span><input autoFocus value={name} maxLength={80} onChange={e => setName(e.target.value)} /></label>
-          <label><span>About you <em>{bio.length}/400</em></span><textarea value={bio} maxLength={400} rows={3} placeholder="A line or two, in your own words. Optional." onChange={e => setBio(e.target.value)} /></label>
-          <div className="row">
-            <button className="btn primary" disabled={!name.trim() || busy}>{busy ? 'Saving…' : 'Save'}</button>
-            <button type="button" className="btn quiet" onClick={() => { setEditing(false); setName(p.name); setBio(p.bio); }}>Cancel</button>
-            <span className="quiet small">Shown on your public page. Your handle, @{p.handle}, is your address and stays as it is.</span>
-          </div>
-        </form>
-      ) : <>
-        <h2>{p.name} <span>@{p.handle}</span></h2>
-        {p.bio ? <p className="g-note">{p.bio}</p> : me && <p className="g-note none">Nothing about you yet.</p>}
-        <div className="row">
-          {me ? <button className="btn" onClick={() => setEditing(true)}>Edit profile</button>
-            : <button className={`btn ${p.followed ? '' : 'primary'}`} onClick={async () => { if (!signedIn) return onAccount(); const r = await call('follow', p.handle, !p.followed); if (r?.error) toast(r.error); again(); }}>{p.followed ? 'Following' : 'Follow'}</button>}
-          {me && <button className="btn quiet" onClick={() => call('openExternal', `${state.account!.url}/${p.handle}`)}><Icon d={I.out} size={14} />Open on the web</button>}
-          <span className="quiet small">{count(p.rooms.length, 'public room')} · {count(p.followers, 'follower')} · following {p.following}{me ? ' · this is you' : ''}</span>
-        </div>
-      </>}
-    </header>
-    {me && (fans.data?.people.length ?? 0) > 0 && (
-      <section className="fans">
-        <h4 className="f-label">Follows you</h4>
-        <div className="line-chips">{fans.data!.people.map(f => <button key={f.handle} className="chip" onClick={() => go({ at: 'person', handle: f.handle })} title={`Since ${fmtDay(f.since)}${f.followed ? ' · you follow them too' : ''}`}>{f.name}<span>@{f.handle}{f.followed ? ' · you follow them' : ''}</span></button>)}</div>
-        <p className="quiet small">Only you see this list. Other people see the number.</p>
-      </section>
-    )}
-    {p.rooms.length ? <section className="chans">{p.rooms.map(r => <Chan key={r.slug} r={r} owner={false} go={go} />)}</section>
-      : <Empty title="No public rooms yet" mood="sleepy">{me && <p className="quiet">Open one of your rooms and choose Make public. Only that room is sent.</p>}</Empty>}
   </>;
 }
 

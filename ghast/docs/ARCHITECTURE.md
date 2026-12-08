@@ -52,6 +52,11 @@ ghast/
     update.ts       update rules and ghast:// links
     sync.ts         private sync: the archive as records, noticing and stamping a
                     change, folding in what arrives. syncstatus.ts is its few words
+    rewards.ts      the profile's plain facts, weeks tended, keepsakes, the seasons'
+                    letters, "a year ago today", and the line for a connection
+    avatar.ts, keepsakeart.ts
+                    a person's ghost, drawn from their handle, and the keepsakes'
+                    small objects: data, so the app and the web page draw the same
   src/main/       Electron's main process: the only code with the computer's powers.
     main.ts         windows, menus, tray, and the table of what a window may ask for
     capture.ts      the gesture, the overlay, recording, page previews, imports
@@ -221,12 +226,13 @@ it runs as a Worker with a D1 database and R2 or KV for pictures
 
 | Table | Holds |
 |---|---|
-| `users` | handle, email, name, bio, password hash, when the address was confirmed, suspension |
+| `users` | handle, email, name, bio, where from, a link, password hash, when the address was confirmed, suspension; and, only while their owner shows them, the archive's plain facts and the keepsakes, as JSON |
 | `sessions` | SHA-256 of a session token, whose it is, when it ends |
 | `rooms` | one public room: owner, slug, title, note, dates, takedown |
 | `blocks` | a room's blocks in order: title, why, kind, body, link, project, date, picture hash, size, and `via_*` when it was kept from someone else |
 | `files` | one row per stored picture: SHA-256, who uploaded it first, type, size, whether it is blocked |
 | `follows` | who follows whom |
+| `connections` | that someone put a block kept from you into a public room of theirs, with their words on it if any, and whether you have been shown it yet (it is shown once) |
 | `email_tokens` | SHA-256 of one-time links for confirming an address or resetting a password |
 | `reports` | reports of rooms |
 | `rate_limits` | counters for the abuse limits, keyed by a hash |
@@ -309,6 +315,10 @@ Nothing, until one of these. Each row is a decision the person makes.
 | Signed in, with *Private copy* on (signing in turns it on, and says so first; Settings turns it off) | The archive: every block with its words, why, link, dates and where it was captured; projects, theme boards, rooms; pictures and recordings up to 200 MB each; the settings that travel. Not keys, not repositories or followed folders, not the examples, and nothing of a project kept on this computer only. | The service, where only that account's session can read it |
 | A room or project is shared, or updated | Its blocks: title, the why, kind, words, link, project name, date, and the pictures. Blocks kept from someone else go without the person's own why, link or project; blocks of a project kept on this computer only are left out. | The service, then anyone with the link, or anyone |
 | Follow, keep, report | Who is followed; the report. Keeping a block downloads it. | The service |
+| Your profile is saved | Name, the line in your own words, where you are from, a link. Nothing of the archive. | The service, then anyone |
+| *Show the plain facts of your archive* is switched on (Edit profile; off until chosen, per account) | Four figures: blocks kept, whys written, rooms open, the date of the first block. Sent again when they change and your page is opened or a room is published. | The service, then anyone |
+| *Show your keepsakes* is switched on (the same) | For each keepsake: which it is, its date and the title of the block it came from. Not the block, its id or its project. | The service, then anyone |
+| A block kept from someone else is in a room made public | As above; and what you wrote as its why goes, once, to the person the block came from. It is on no page. | The service, then that one person |
 | An account is looked after (Settings, or "Forgot your password?") | The email address for a reset link; the old and new password; a request to confirm the address, sign out everywhere or delete the account. Nothing from the archive. | The service |
 | Hand off with "Open in Claude" | The prompt and the handoff folder's path, as a `claude://` link. | The Claude app on the same computer |
 

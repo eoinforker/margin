@@ -19,6 +19,7 @@
     "e2e": "node build.mjs && node test/e2e.cjs",
     "e2e:service": "node build.mjs && node test/e2e-service.cjs",
     "e2e:sync": "node build.mjs && node test/e2e-sync.cjs",
+    "e2e:rewards": "node build.mjs && node test/e2e-rewards.cjs",
     "service": "node build.mjs && node --no-warnings dist/service-dev.js",
     "icons": "node scripts/icons.cjs",
     "look": "node build.mjs && node scripts/look.cjs shots",

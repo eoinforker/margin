@@ -34,6 +34,16 @@ type = "Data"
 globs = ["**/*.woff2", "**/*.png", "**/*.svg"]
 fallthrough = true
 
+# Ghast for the browser, served at /app. `node build.mjs` (in ghast/) writes it to dist/web; deploy after building.
+# The Worker runs first and reads these files itself, so each one is sent with the app's Content-Security-Policy
+# and caching, and nothing here is served any other way.
+[assets]
+directory = "../dist/web"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"
+not_found_handling = "none"
+
 # Keeps the one-line-per-request log (no passwords, tokens or addresses in it) in Workers Logs.
 [observability]
 enabled = true

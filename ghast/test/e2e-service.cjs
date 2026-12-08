@@ -134,9 +134,13 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     await win.locator('.sheet .btn', { hasText: 'Back to signing in' }).click(); await win.waitForSelector('.acct-forgot'); step('a forgotten password, on a service that can’t send email');
     { const f = win.locator('.acct input'); await f.nth(0).fill('mira'); await f.nth(1).fill('correct horse battery'); await win.locator('.acct .btn.primary').click(); await until('signed in again', async () => !(await win.locator('.sheet').count())); }
     await win.locator('.people-bar button.people-state').click();
+    // Who follows her is under its own tab on her page, for her alone; the page itself carries no count of them.
+    await win.waitForSelector('.pf-facts'); assert.ok(!/follower/i.test(await win.locator('.pf-head').innerText() + await win.locator('.pf-facts').innerText()));
+    await win.locator('.pf-tabs button', { hasText: 'Followers' }).click();
     await win.waitForSelector('.fans .chip'); assert.match(await win.locator('.fans').innerText(), /Jon Bell/);
+    await win.locator('.pf-tabs button', { hasText: 'Rooms' }).click();
     await win.locator('.room-head .btn', { hasText: 'Edit profile' }).click();
-    await win.locator('.me-edit input').fill('Mira O.'); await win.locator('.me-edit textarea').fill('Type, mostly. Lowercase, always.'); await pic('svc-edit-profile');
+    await win.locator('.me-edit input').first().fill('Mira O.'); await win.locator('.me-edit textarea').fill('Type, mostly. Lowercase, always.'); await pic('svc-edit-profile');
     await win.locator('.me-edit .btn.primary').click();
     await until('profile saved', async () => { const p = await (await fetch(base + '/api/u/mira')).json(); return p.name === 'Mira O.' && p.bio === 'Type, mostly. Lowercase, always.'; });
     await until('the page shows it', async () => /Mira O\./.test(await win.locator('.room-head h2').innerText()));

@@ -10,6 +10,7 @@ import { Online, RemoteBlock } from './online';
 import { LensID, agentPrompt, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../core/story';
 import { Entry, ProjectMeta, Settings, ThemeBoard, displayTitle, isImageFile, iso, newEntry, validProjectName } from '../core/types';
 import { frameName } from '../core/frame';
+import { keepsakesDue, keepsakesFrom } from '../core/rewards';
 import { ASK_SYSTEM, askPrompt, linesFor } from '../core/ask';
 import { aiErrorMessage, modelOf, planAsk } from './ai';
 import { Capture } from './capture';
@@ -144,7 +145,8 @@ app.whenReady().then(() => {
   updates = new Updates({ testing, setting: () => archive.settings.updates, changed: () => { broadcast(); refreshTray(); buildMenu(); }, beforeRestart: () => { quitting = true; } });
   updates.sync();
 
-  archive.on('change', () => { broadcast(); refreshTray(); });
+  archive.on('change', () => { broadcast(); refreshTray(); lookForKeepsakes(); });
+  lookForKeepsakes();
   archive.on('settings', () => { applyAppearance(); registerShortcuts(); refreshTray(); broadcast(); sources.rewatch(); updates?.sync(); });
 
   sync.start();
@@ -156,7 +158,7 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => { /* Ghast keeps running in the tray */ if (testing) app.quit(); });
-app.on('before-quit', () => { quitting = true; emptyBin(); sync?.stop(); archive?.close(); sources?.stop(); front?.stop(); stopDoubleTap(); });
+app.on('before-quit', () => { quitting = true; clearTimeout(keepsakeLook); emptyBin(); sync?.stop(); archive?.close(); sources?.stop(); front?.stop(); stopDoubleTap(); });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 
 // MARK: Windows
@@ -546,8 +548,8 @@ function wireIPC() {
     importMargin: () => importMargin(),
 
     // Telling
-    handoff: (project: string, opts: { since?: number; agent?: string }) => handoff(project, opts),
-    tell: (project: string, lens: LensID, format: 'md' | 'html', since?: number) => tell(project, lens, format, since),
+    handoff: (project: string, opts: { since?: number; agent?: string }) => handoff(project, opts).then(r => { keepKeepsakes({ project }); return r; }),
+    tell: (project: string, lens: LensID, format: 'md' | 'html', since?: number) => tell(project, lens, format, since).then(r => { keepKeepsakes({ project }); return r; }),
     copyContext: async (project: string, ids: string[]) => {
       const picked = archive.entries.filter(e => ids.includes(e.id));
       const text = contextBlock(project, picked, f => archive.mediaPath(f));
@@ -580,14 +582,17 @@ function wireIPC() {
       sync.poke(0);
       return { ok: true };
     },
-    // The private copy: looked at again now, for the person who asks.
-    syncNow: () => { sync.poke(0); },
     // The window has said that the session ended elsewhere, and the person chose to carry on without one.
     sessionSeen: () => { online.ended = false; broadcast(); },
+    // The private copy: looked at again now, for the person who asks.
+    syncNow: () => { sync.poke(0); },
     unpublish: (roomID: string) => online.unpublish(roomID).catch(fault),
     remote: (pathname: string) => Promise.resolve().then(() => online.get(pathname)).catch(fault),
     follow: (handle: string, on: boolean) => online.follow(handle, on).catch(fault),
-    saveProfile: (name: string, bio: string) => online.saveProfile(name, bio).catch(fault),
+    saveProfile: (name: string, bio: string, more?: { place?: string; link?: string; showFacts?: boolean; showKeepsakes?: boolean }) => Promise.resolve().then(() => online.saveProfile(String(name ?? ''), String(bio ?? ''), more && typeof more === 'object' ? more : {})).catch(fault),
+    // Your own page is about to be read: if it shows the archive's facts, they go up as they now stand first.
+    refreshProfile: () => online.pushShown().then(() => ({ ok: true })).catch(fault),
+    connectionsSeen: (until: string) => Promise.resolve().then(() => online.connectionsSeen(until)).catch(fault),
     // What the service can do, and the account's own upkeep. None of it runs until the person asks.
     serviceStatus: (url?: string) => Promise.resolve().then(() => online.status(url)).catch(fault),
     forgotPassword: (url: string, email: string) => Promise.resolve().then(() => online.forgot(url, email)).catch(fault),
@@ -606,6 +611,8 @@ function wireIPC() {
     // Framing a picture for sharing. The window draws it; these hand it the picture and take the result.
     readMedia: (file: string) => { const p = isImageFile(file) ? archive.mediaPath(file) : null; try { return p ? fs.readFileSync(p) : null; } catch { return null; } },
     frameOut: (png: ArrayBuffer, how: FrameOut, id: string) => frameOut(Buffer.from(png), how, id).catch(fault),
+    // A season's letter, framed: it is no block, so it can only be exported or copied.
+    pageOut: (png: ArrayBuffer, how: 'save' | 'copy', name: string) => pageOut(Buffer.from(png), how, String(name ?? '')).catch(fault),
     pickBackdrop: () => pickBackdrop(),
     importBackdrop: (from: string) => keepBackdrop(from),
     clearCover: (project: string) => setCover(project, undefined),
@@ -700,6 +707,36 @@ async function saveImage(file: string, name: string): Promise<string | null> {
   }
   fs.copyFileSync(from, to);
   return to;
+}
+
+/**
+ * Keepsakes: firsts that happened, each kept once (the rules are in core/rewards.ts). Looked for a moment after the
+ * archive changes, and when a project is told. The first look ever dates them as well as the archive can.
+ */
+let keepsakeLook: ReturnType<typeof setTimeout> | undefined;
+function lookForKeepsakes() { clearTimeout(keepsakeLook); keepsakeLook = setTimeout(() => keepKeepsakes(), 400); }
+function keepKeepsakes(told?: { project: string }) {
+  const fresh = archive.settings.keepsakes === undefined, have = keepsakesFrom(archive.settings.keepsakes);
+  const due = keepsakesDue(Date.now(), have, { entries: archive.entries, rooms: archive.themes[ROOMS_KEY]?.groups ?? [], told }, fresh);
+  if (due.length || fresh) archive.saveSettings({ keepsakes: [...have, ...due] });
+}
+
+/** A page drawn in the window (a season's letter in the export studio), saved where the person says or copied. */
+async function pageOut(png: Buffer, how: 'save' | 'copy', name: string): Promise<{ path?: string } | null> {
+  if (png.length < 8 || png.readUInt32BE(0) !== 0x89504e47) throw new Error('That picture couldn’t be made.');
+  if (how === 'copy') { await writeImage(nativeImage.createFromBuffer(png)); return {}; }
+  const base = frameName(name).replace(/ framed\.png$/, '.png');
+  let to: string | undefined;
+  if (testing && process.env.GHAST_SAVE_TO) { fs.mkdirSync(process.env.GHAST_SAVE_TO, { recursive: true }); to = path.join(process.env.GHAST_SAVE_TO, base); }
+  else if (testing) return null;
+  else {
+    const opts = { title: 'Export letter', defaultPath: path.join(app.getPath('downloads'), base), filters: [{ name: 'PNG', extensions: ['png'] }] };
+    const r = main && !main.isDestroyed() ? await dialog.showSaveDialog(main, opts) : await dialog.showSaveDialog(opts);
+    if (r.canceled || !r.filePath) return null;
+    to = r.filePath;
+  }
+  fs.writeFileSync(to, png);
+  return { path: to };
 }
 
 type FrameOut = 'save' | 'copy' | 'beside' | 'cover';

@@ -5,7 +5,7 @@ import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as path from 'node:path';
 import { createApp } from './app';
-import { localEnv, readAssets, readMigrations } from './local';
+import { localEnv, readAssets, readMigrations, readWebApp } from './local';
 import { migrate } from './migrate';
 
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -20,7 +20,8 @@ const env = { ...localEnv('', data), ADMIN_SECRET: e.ADMIN_SECRET, PUBLIC_URL: e
 migrate(env.DB, migrations).then(applied => {
   if (applied.length) console.log(`Applied ${applied.join(', ')}`);
   // The website's fonts and icon, when this runs from the repository (or GHAST_SITE says where site/public is).
-  const app = createApp(env, { assets: readAssets(process.env.GHAST_SITE || path.join(__dirname, '..', '..', 'site', 'public')) });
+  // Ghast for the browser, at /app, when it has been built beside this file (dist/web).
+  const app = createApp(env, { assets: readAssets(process.env.GHAST_SITE || path.join(__dirname, '..', '..', 'site', 'public')), webApp: readWebApp(process.env.GHAST_WEB || path.join(__dirname, 'web')) });
   http.createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);

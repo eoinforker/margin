@@ -96,6 +96,18 @@ export interface SyncDeps {
   iso(): string; id(): string; sha256(data: ArrayBuffer | string): Promise<string>; size(bytes: number): string;
 }
 
+/** What a file is, for a browser to show it: one of the pictures and films Ghast keeps, read from its first bytes. Anything else is only ever bytes. */
+export function mediaType(b: Uint8Array): string {
+  const is = (at: number, ...sig: number[]) => sig.every((v, i) => b[at + i] === v);
+  if (is(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+  if (is(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (is(0, 0x47, 0x49, 0x46, 0x38) && (b[4] === 0x37 || b[4] === 0x39) && b[5] === 0x61) return 'image/gif';
+  if (is(0, 0x52, 0x49, 0x46, 0x46) && is(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
+  if (is(4, 0x66, 0x74, 0x79, 0x70)) return is(8, 0x61, 0x76, 0x69, 0x66) ? 'image/avif' : is(8, 0x71, 0x74, 0x20, 0x20) ? 'video/quicktime' : 'video/mp4';
+  if (is(0, 0x1a, 0x45, 0xdf, 0xa3)) return 'video/webm';
+  return 'application/octet-stream';
+}
+
 const chunks = <T>(list: T[], n: number) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
 const marks = (n: number) => Array(n).fill('?').join(', ');
 /** Where a part of a blob is kept. The account is in the name, so one account's bytes can never be read as another's. */
@@ -251,6 +263,30 @@ export function createSync(d: SyncDeps) {
       }
       if (a === 'push' && !b && m === 'POST') { await d.hit(req, 'syncUser', user); const p = await d.body(req); if (Math.random() < 0.02) await sweep(4); return push(user, p); }
       if (a === 'pull' && !b && m === 'GET') { await d.hit(req, 'syncUser', user); return pull(user, url); }
+      // A whole file in one answer, for a browser's <img> and <video>: the same bytes as the parts, under the kind their
+      // first bytes show (never what an upload called itself), kept by that browser alone, and unable to run as a page.
+      if (a === 'file' && b && HASH.test(b) && !c && (m === 'GET' || m === 'HEAD')) {
+        const blob = await blobOf(user, b), etag = `"${b}"`;
+        if (!blob?.done_at) return fail(404, 'No such file.');
+        const head = { ...PRIVATE, 'cache-control': 'private, max-age=31536000, immutable', etag, 'content-length': String(blob.size) };
+        if ((req.headers.get('if-none-match') ?? '').split(',').some(t => t.trim().replace(/^W\//, '') === etag)) return new Response(null, { status: 304, headers: head });
+        const first = await d.files.get(partKey(user, b, 0));
+        if (!first) return fail(404, 'No such file.');
+        const start = new Uint8Array(await first.arrayBuffer());
+        const type = mediaType(start);
+        if (m === 'HEAD') return new Response(null, { headers: { ...head, 'content-type': type } });
+        let n = 0;
+        const body = new ReadableStream<Uint8Array>({
+          async pull(ctl) {
+            if (n === 0) { ctl.enqueue(start); n = 1; if (blob.parts <= 1) ctl.close(); return; }
+            const part = await d.files.get(partKey(user, b, n));
+            if (!part) { ctl.error(new Error('A part is missing.')); return; }
+            ctl.enqueue(new Uint8Array(await part.arrayBuffer()));
+            if (++n >= blob.parts) ctl.close();
+          },
+        });
+        return new Response(body, { headers: { ...head, 'content-type': type } });
+      }
       if (a === 'blobs') {
         if (b === 'missing' && !c && m === 'POST') {
           const hashes: string[] = [...new Set<string>(((await d.body(req)).hashes ?? []).filter((h: unknown) => typeof h === 'string' && HASH.test(h)))].slice(0, 1000), held = new Set<string>();

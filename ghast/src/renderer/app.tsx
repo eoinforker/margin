@@ -3,12 +3,14 @@ import { answer as answerAsk, planFor, sentNote, withModel } from '../core/ask';
 import { detectURL } from '../core/detect';
 import { blockItem } from '../core/palette';
 import { questionsFor } from '../core/questions';
+import { keepsakesFrom } from '../core/rewards';
 import { ROOMS_KEY, Room, addRoom, roomsOf } from '../core/rooms';
 import { UndoStack, placesOf, said } from '../core/undo';
 import { Zoom, reconcileBoard, threadOf, threads as findThreads } from '../core/sense';
 import { LensID } from '../core/story';
 import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic, isVideoFile, own, validProjectName } from '../core/types';
 import { call, ghast, useAppState } from './api';
+import { Avatar } from './avatar';
 import { GridLayer, GridOpts, clickSelect, quickLook, useGrid } from './grid';
 import { layered } from './dialog';
 import { Choose, ContextMenu, Focus, Ghost, Icon, I, MenuItem, Pop, Seg, useToast } from './parts';
@@ -33,9 +35,11 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'blocks', name: 'Blocks' }, { id: 'timeline', name: 'Timeline' }, { id: 'evolution', name: 'Evolution' },
   { id: 'themes', name: 'Themes' }, { id: 'lookback', name: 'Look back' }, { id: 'tell', name: 'Tell' },
 ];
-const LIB: { id: LibView; name: string }[] = [{ id: 'projects', name: 'Projects' }, { id: 'rooms', name: 'Rooms' }, { id: 'people', name: 'People' }, { id: 'blocks', name: 'Everything' }, { id: 'lines', name: 'Throughlines' }];
+const LIB: { id: LibView; name: string }[] = [{ id: 'projects', name: 'Projects' }, { id: 'rooms', name: 'Rooms' }, { id: 'people', name: 'People' }, { id: 'blocks', name: 'Everything' }, { id: 'lines', name: 'Throughlines' }, { id: 'seasons', name: 'Seasons' }];
 const MODES: { id: DocMode; name: string }[] = [{ id: 'quiet', name: 'Quiet' }, { id: 'remind', name: 'Remind' }, { id: 'off', name: 'Off' }];
 type Pop = null | 'switch' | 'me' | 'add' | 'note' | 'link' | 'view';
+/** How many keepsakes were on the shelf when the person last opened their page. */
+const SHELF_SEEN = 'ghast.shelf.seen';
 
 export function App({ initialRoute }: { initialRoute: string }) {
   const state = useAppState();
@@ -117,6 +121,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName);
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); if (palette) setPalette(null); else if (!sheet) { setSettings(false); openPalette(); } return; }
       if (palette || settings || sheet) return; // the palette, or a page or sheet over the window, has the keyboard
+      if (!focus && document.querySelector('.focus.framing')) return; // a letter in the export studio: the studio has it
       if ((e.metaKey || e.ctrlKey) && e.key === 'f') { e.preventDefault(); setFocus(null); setAsked(null); setTimeout(() => search.current?.focus(), 30); }
       if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); setPop(null); setMenu(null); setSettings(true); return; }
       if (layered()) return; // a menu or popover is open: its keys are its own
@@ -181,6 +186,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const canFront = state.front?.ok !== false;
   const mode: DocMode = canFront ? state.settings.mode : 'off';
   const update = updateRow(state.update);
+  // Your own page: from the me menu, the palette and Settings. It is there with or without an account.
+  const toMyPage = () => { localStorage.setItem(SHELF_SEEN, String(shelf.length)); setAsked(null); setPalette(null); setSettings(false); setPop(null); setFocus(null); setRoom(null); setWhere({ at: 'me' }); setLib('people'); setView('home'); };
+  const shelf = keepsakesFrom(state.settings.keepsakes), shelfNew = shelf.length > (Number(localStorage.getItem(SHELF_SEEN)) || 0);
   const set = (patch: Partial<ViewOptions>) => setOpts({ ...opts, ...patch });
 
   const onDrop = async (e: React.DragEvent) => {
@@ -360,9 +368,10 @@ export function App({ initialRoute }: { initialRoute: string }) {
       { id: 'do:settings', kind: 'action', title: 'Settings', icon: I.gear, hint: mac ? '⌘,' : 'Ctrl ,', words: 'preferences options shortcut key', run: () => setSettings(true) },
       ...(meta ? [{ id: 'do:sources', kind: 'action' as const, title: `Sources for ${current}`, icon: I.git, words: 'git folder figma connect project settings', run: () => setSheet('project') }] : []),
       ...(state.account
-        ? [{ id: 'do:profile', kind: 'action' as const, title: `Open @${state.account.handle}`, icon: I.out, words: 'profile account me', run: () => { setWhere({ at: 'person', handle: state.account!.handle }); setLib('people'); setView('home'); setFocus(null); } },
+        ? [{ id: 'do:profile', kind: 'action' as const, title: `Open your page, @${state.account.handle}`, icon: I.out, words: 'profile account me keepsakes shelf', run: toMyPage },
            { id: 'do:signout', kind: 'action' as const, title: 'Sign out', icon: I.close, words: 'account log out', run: async () => { await call('signOut'); toast('Signed out'); } }]
-        : [{ id: 'do:signin', kind: 'action' as const, title: 'Sign in to sync and share', icon: I.out, words: 'account log in sign up publish share rooms private copy everywhere', run: () => setSheet('account') }]),
+        : [{ id: 'do:profile', kind: 'action' as const, title: 'Open your page', icon: I.out, words: 'profile me keepsakes shelf weeks', run: toMyPage },
+           { id: 'do:signin', kind: 'action' as const, title: 'Sign in to sync and share', icon: I.out, words: 'account log in sign up publish share rooms private copy everywhere', run: () => setSheet('account') }]),
       { id: 'do:handoff', kind: 'action', title: 'Hand off to your agent', icon: I.agent, words: 'tell context claude cursor mcp', run: go('tell') },
       { id: 'do:random', kind: 'action', title: 'Open something at random', icon: I.shuffle, words: 'shuffle surprise', run: shuffle },
       ...state.entries.filter(e => !isAutomatic(e)).map((e): Cmd => ({ ...blockItem(e), run: () => setFocus(e.id) })),
@@ -402,14 +411,14 @@ export function App({ initialRoute }: { initialRoute: string }) {
           {!asked && view === 'project' && <span className="sub">{entries.length ? `${entries.length} block${entries.length === 1 ? '' : 's'} · ${whys} with a why` : 'Empty'}</span>}
         </div>
         {asked ? <div className="content" key="ask"><AskView ask={asked} entries={state.entries} blocked={!!focus || !!palette || !!sheet || settings || !!pop} onStep={at => setAsked(a => a && { ...a, at })} onOpen={id => setFocus(id)} onKeep={keepAsk} onAgain={() => openPalette('? ' + asked.answer.question)} onDismiss={() => { askSeq.current++; setAsked(null); }} onMenu={openMenu} /></div>
-        : view === 'home' ? <div className="content" key={'lib' + lib}><Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} onRemoveExamples={removeExamples} /></div> : current && meta && (
+        : view === 'home' ? <div className="content" key={'lib' + lib}><Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} frame={state.settings.frame} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} onRemoveExamples={removeExamples} /></div> : current && meta && (
           <div className="content" key={current + tab}>
             {tab === 'blocks' && <Blocks meta={meta} entries={entries} threads={threads} saved={state.themes[current]} view={opts} query={query} onOpen={openEntry} onMenu={openMenu}
               onThemes={() => setTab('themes')} onSources={() => setSheet('project')} onAdd={w => { setDraft(''); setPop(w); }} gesture={state.gesture} />}
             {tab === 'timeline' && <Timeline entries={entries} zoom={zoom} setZoom={setZoom} query={query} onOpen={openEntry} gesture={state.gesture} />}
             {tab === 'evolution' && <Evolution threads={threads} active={thread} setActive={setThread} onOpen={id => setFocus(id)} />}
             {tab === 'themes' && <Themes project={current} entries={entries} saved={state.themes[current]} onOpen={openEntry} />}
-            {tab === 'lookback' && <LookBack entries={entries} example={!!meta.example} onOpen={id => setFocus(id)} toast={toast} />}
+            {tab === 'lookback' && <LookBack entries={entries} all={state.entries} example={!!meta.example} onOpen={id => setFocus(id)} toast={toast} />}
             {tab === 'tell' && <Tell project={current} entries={entries} onOpen={id => setFocus(id)} toast={toast} lens={lens} setLens={setLens} />}
           </div>
         )}
@@ -444,8 +453,10 @@ export function App({ initialRoute }: { initialRoute: string }) {
             : <div className="pop-line"><span>Quiet and Remind can’t run on this desktop</span><button className="btn" onClick={() => { setSettings(true); setPop(null); }}>Why</button></div>}
           <div className="pop-line"><span>Theme</span><Seg label="Theme" value={state.settings.appearance} options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'System']] as const} set={a => call('saveSettings', { appearance: a })} /></div>
           <hr />
+          {/* Your page, with its shelf. A keepsake that has just come to be is said here, quietly, until the page has been seen: never anywhere that interrupts. */}
+          <button className="pop-row me-page" onClick={toMyPage}><Avatar handle={state.account?.handle ?? ''} kept={0} size={18} /><span>Your page</span><em>{shelfNew ? 'A keepsake is on the shelf' : state.account ? `@${state.account.handle}` : ''}</em></button>
           {state.account
-            ? <><button className="pop-row" onClick={() => { setWhere({ at: 'person', handle: state.account!.handle }); setLib('people'); setView('home'); setPop(null); }}><Icon d={I.out} size={14} /><span>@{state.account.handle}</span><em>{state.account.url.replace(/^https?:\/\//, '')}</em></button>
+            ? <><div className="pop-line sync-line"><span>Signed in to</span><em>{state.account.url.replace(/^https?:\/\//, '')}</em></div>
                 {/* How the private copy stands, in a few words. Quiet: it is something to glance at, never something to answer. */}
                 <div className="pop-line sync-line" role="status"><span>Private copy</span><em>{state.settings.sync === true ? statusLine(state.sync) || 'Starting' : 'Off'}</em></div>
                 <button className="pop-row" onClick={async () => { await call('signOut'); setPop(null); toast('Signed out'); }}><Icon d={I.close} size={14} /><span>Sign out</span></button></>
@@ -506,7 +517,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
         onAsk={runAsk} onNew={(what, name) => { if (what === 'project') start(name); else { const made = addRoom(rooms, name); saveRooms(made.rooms); setRoom(made.room.id); setLib('rooms'); setView('home'); setFocus(null); toast(`Made a room: ${made.room.title}`); } }}
         onClose={() => setPalette(null)} />}
       {menu && menuEntry && <ContextMenu at={menu} items={menuFor(menuEntry)} onClose={() => setMenu(null)} />}
-      {settings && <SettingsPage state={state} onClose={() => setSettings(false)} toast={toast} onAccount={() => setSheet('account')} onProfile={() => { setSettings(false); setWhere({ at: 'person', handle: state.account!.handle }); setLib('people'); setView('home'); setFocus(null); }} />}
+      {settings && <SettingsPage state={state} onClose={() => setSettings(false)} toast={toast} onAccount={() => setSheet('account')} onProfile={toMyPage} />}
       {sheet === 'account' && <AccountSheet state={state} onClose={() => setSheet(null)} toast={toast} />}
       {sheet === 'project' && meta && <ProjectSheet project={meta} state={state} count={entries.length} onClose={() => setSheet(null)} toast={toast} onRename={to => rename(meta.name, to)} onDeleted={() => { setSheet(null); setProject(null); setFocus(null); setView('home'); setLib('projects'); toast(`${meta.name} deleted`); }} />}
       {dropping && <div className="dropzone" role="status"><div>Drop to bring into <b>{current}</b></div></div>}

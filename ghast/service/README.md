@@ -22,8 +22,8 @@ local development and tests.
 | Rooms | `PUT /api/rooms/:slug` shares or updates one, publicly or with `visibility: "link"` at an address nobody could guess (`/s/:link`); `DELETE` makes it private. A project is shared the same way, with `what: "project"`. |
 | Pictures | content-addressed by SHA-256, so a picture is stored once. PNG, JPEG, WebP and GIF only, 10 MB each. What a file is, is read from its bytes, not from what the upload calls it. |
 | Limits | 500 blocks and 500 MB of pictures a room; 200 rooms and 2 GB of pictures an account. Tries at signing up, signing in and uploading are counted. |
-| People | follow and unfollow; `/api/following` is only who you chose. `GET /api/followers` (signed in) is who follows you: `{ people: [{ handle, name, since, followed }] }`, told to you alone; a profile only ever gives the number. `PATCH /api/me { name?, bio? }` changes your own page. |
-| Connections | a block kept from someone else's room carries where it came from, and the original counts it. `GET /api/u/:handle/:slug/:block` is one block as its page shows it: `{ room, block, index, total, prev?, next?, rooms }`, where `rooms` are the public rooms it was connected to. |
+| People | follow and unfollow; `/api/following` is only who you chose. `GET /api/followers` (signed in) is who follows you: `{ people: [{ handle, name, since, followed }] }`, told to you alone; a profile only ever gives the number, and no page shows it. `PATCH /api/me { name?, bio?, place?, link?, facts?, keepsakes? }` changes your own page; see "The profile". `GET /api/kept/:handle` is what someone kept from other people, as far as their public rooms show it. |
+| Connections | a block kept from someone else's room carries where it came from, and the original counts it. `GET /api/u/:handle/:slug/:block` is one block as its page shows it: `{ room, block, index, total, prev?, next?, rooms }`, where `rooms` are the public rooms it was connected to. The block's first owner is told once: `GET /api/connections` (signed in) is `{ connections: [{ handle, name, slug, room, block, title, words, at }], until }`, the ones not yet shown, oldest first, twelve at a time; `POST /api/connections/seen { until }` says they were shown, and they are never given again. See "The profile". |
 | Reports | anyone can report a public room; an admin with the secret can take a room down, block its pictures, or suspend an account. |
 | Pages | `/`, `/:handle`, `/:handle/:slug` and `/:handle/:slug/:block` are plain HTML with no scripts, in the website's design. So are the two with a form: `/reset` and `/report/:handle/:slug`. See "The public pages". |
 
@@ -140,6 +140,36 @@ the answer has `next`; pass it back as `cursor`. Without `limit` the first
 three return what they always did (48, 60 and 60 rooms) plus `next`, and a room
 returns all its blocks. A profile also has `roomCount`, the total.
 
+## The profile
+
+`GET /api/u/:handle` is someone's page: `{ handle, name, bio, place, link,
+joined, rooms, roomCount, open: { blocks, whys }, followers, following }`,
+and `facts` and `keepsakes` only while their owner shows them.
+
+- `place` is one line of sixty characters at most. `link` is an `http` or
+  `https` address or it is empty.
+- `open` is what anyone could count from the public rooms themselves:
+  blocks, and how many of them have a why.
+- `facts: { kept, whys, rooms, since }` are four figures about the
+  owner's whole archive, sent by their app only when they switched it on.
+  Whatever is sent, only those four are kept. `PATCH /api/me { facts: null }`
+  takes them off the page.
+- `keepsakes: [{ kind, at, title? }]` are firsts (`why`, `room`, `pivot`,
+  `told`, `connection`, `year`), one of each at most, sent only when
+  switched on. Never a block's id or project. `null` takes them off.
+- A `PATCH` changes only the fields it names.
+- The page at `/:handle` draws the person's ghost from the handle
+  (`src/core/avatar.ts`, the same code the app uses) and shows no count of
+  followers. `/:handle?show=kept` is the same page with what they kept.
+
+**Connections.** When a room is published publicly, each block in it that
+carries `via: { handle, slug, id }` and names a real block in a public room
+of that person makes one row for them, once per room and block. The title
+kept is the owner's own block's; `said` on the block (280 characters) is
+the connector's words and is stored nowhere else and shown on no page. A
+room shared by link tells nobody. Rows not yet shown go when the room is
+made private or deleted, and all of them go with either account.
+
 ## The private archive
 
 Everything here answers only `Authorization: Bearer <session>` and only
@@ -171,7 +201,7 @@ navigation and footer, with every style inline.
 | | |
 |---|---|
 | `/`, `/explore` | Public rooms, newest change first. |
-| `/:handle` | A person and their rooms. |
+| `/:handle` | A person: their ghost, name, a line in their own words, where from, the plain facts, keepsakes if shown, and their rooms. `?show=kept` lists what they kept from other people instead. |
 | `/:handle/:slug` | A room: every block in an even grid, each linking to its own page. |
 | `/s/:link` | A room or project shared by link: the same blocks on one read-only page. In no list or feed, `noindex`, never cached, sends no referrer. 404 for anything but the exact link. `/report/s/:link` reports it. |
 | `/:handle/:slug/:block` | One block: the picture large, the owner's why, its facts, the public rooms of other people who connected it, and the blocks before and after it. |

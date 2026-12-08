@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { net } from 'electron';
+import { cleanLink, cleanPlace, factsOf, keepsakesFrom, shownKeepsake } from '../core/rewards';
 import { ROOMS_KEY, Room, roomEntries } from '../core/rooms';
 import { Archive } from '../core/store';
 import { Entry, KIND_LABEL, Shared, byTime, displayTitle, newEntry } from '../core/types';
@@ -48,9 +49,9 @@ export interface Mine { email: string; emailVerified: boolean; usage?: { bytes: 
 const slug = (title: string) => title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'room';
 
 export class Online {
-  constructor(private archive: Archive, private changed: () => void) {}
   /** The service said this computer's session is over (signed out everywhere, a changed password, ninety days). Told to the window, so it can say so wherever it is noticed, even when sync was what noticed. */
   ended = false;
+  constructor(private archive: Archive, private changed: () => void) {}
 
   get account(): Account | null {
     const s = this.archive.settings.service;
@@ -113,8 +114,8 @@ export class Online {
     return this.keepSession(base, r);
   }
   private keepSession(url: string, r: { token: string; handle: string; name: string; mail?: string; emailVerified?: boolean }, fresh = true): Account & { mail?: string } {
-    // Signing in is what turns the private copy on: the sheet says so before the button is pressed. It can be turned off in Settings.
     this.ended = false;
+    // Signing in is what turns the private copy on: the sheet says so before the button is pressed. It can be turned off in Settings.
     this.archive.saveSettings({ service: { url, handle: r.handle, name: r.name, token: this.seal(r.token) }, ...(fresh ? { sync: true } : {}) });
     this.changed();
     // "sent" after signing up: a link to confirm the address is on its way, and the window says so.
@@ -229,6 +230,8 @@ export class Online {
     const blocks = entries.map((e: Entry) => ({
       id: e.id, title: displayTitle(e), why: e.via ? '' : e.rationale, kind: KIND_LABEL[e.kind], body: e.kind === 'text' || e.kind === 'note' || e.kind === 'decision' ? e.body : '',
       link: e.via ? '' : e.link, project: e.via ? '' : e.project, madeAt: e.createdAt, file: files.get(e.id)?.hash ?? '', w: e.width, h: e.height, via: e.via,
+      // What the keeper wrote on a block kept from someone else is not put on the page. In a public room it is told, once, to the person the block came from.
+      ...(e.via && how === 'public' && e.rationale.trim() ? { said: e.rationale.trim().slice(0, 280) } : {}),
     }));
     const r = await this.req<{ path: string; count: number; dropped?: number; visibility?: string }>(base, 'PUT', `/api/rooms/${address}`, { title, note, blocks, visibility: how, what });
     // A service from before links existed answers as if it were public, because there it is. Better to say so than to hand over a link that isn't one.
@@ -238,24 +241,65 @@ export class Online {
     }
     const url = base + r.path;
     const pub: Shared = { slug: address, url, at: new Date().toISOString(), ...(how === 'link' ? { how: 'link' as const } : {}) };
+    // A page that shows the archive's facts shows them as they now are.
+    this.pushShown().catch(() => {});
     return { url, count: r.count, skipped, dropped: Number(r.dropped) || 0, how, pub };
   }
 
   /** Reads from the service: explore, a profile, a room, who you follow. */
   get(pathname: string) {
-    if (!/^\/api\/(explore|following|followers|me|status|u\/[\w-]+(\/[\w-]+(\/[\w.:%-]+)?)?)$/.test(pathname)) throw new Error('Ghast doesn’t read that.');
+    if (!/^\/api\/(explore|following|followers|connections|me|status|kept\/[\w-]+|u\/[\w-]+(\/[\w-]+(\/[\w.:%-]+)?)?)$/.test(pathname)) throw new Error('Ghast doesn’t read that.');
     const base = this.account?.url || this.defaultURL;
     if (!base) throw new Error('No service address yet.');
     return this.req(base, 'GET', pathname);
   }
   follow(handle: string, on: boolean) { return this.req(this.base(), on ? 'PUT' : 'DELETE', `/api/follow/${encodeURIComponent(handle)}`, on ? {} : undefined); }
-  /** Changes the name and the few words shown on your own page. The name is kept here too, so the window shows it at once. */
-  async saveProfile(name: string, bio: string): Promise<{ name: string; bio: string }> {
-    const r = await this.req<{ name: string; bio: string }>(this.base(), 'PATCH', '/api/me', { name, bio });
+  /**
+   * What the person chose to let their page say about their archive, as it stands now: the plain facts, the keepsakes,
+   * both or neither. `null` takes a thing off the page. Nothing of the archive is in here unless its switch is on.
+   */
+  private shown(): { facts: ReturnType<typeof factsOf> | null; keepsakes: ReturnType<typeof shownKeepsake>[] | null } {
+    const p = this.choice();
+    return { facts: p.showFacts ? factsOf(this.archive.entries, this.rooms()) : null, keepsakes: p.showKeepsakes ? keepsakesFrom(this.archive.settings.keepsakes).map(shownKeepsake) : null };
+  }
+  /** What this account chose to show. A choice made for another account on this computer is not this one's. */
+  private choice(): { showFacts: boolean; showKeepsakes: boolean } {
+    const p = this.archive.settings.profile, mine = !!p && !!this.account && p.handle === this.account.handle;
+    return { showFacts: mine && !!p!.showFacts, showKeepsakes: mine && !!p!.showKeepsakes };
+  }
+  private lastShown = '';
+  /** Brings the page's facts and keepsakes up to date, if either is shown and anything changed. Never the first to send them: that is saveProfile, which the person presses. */
+  async pushShown(): Promise<void> {
+    const p = this.choice();
+    if (!this.account || (!p.showFacts && !p.showKeepsakes)) return;
+    const now = this.shown(), key = JSON.stringify([this.account.handle, now]);
+    if (key === this.lastShown) return;
+    await this.req(this.base(), 'PATCH', '/api/me', now);
+    this.lastShown = key;
+  }
+  /**
+   * Changes what your own page says: your name, a line in your own words, where you are from, a link, and whether
+   * the facts of your archive and your keepsakes are on it. The name is kept here too, so the window shows it at once.
+   */
+  async saveProfile(name: string, bio: string, more: { place?: string; link?: string; showFacts?: boolean; showKeepsakes?: boolean } = {}): Promise<{ name: string; bio: string }> {
+    const typed = typeof more.link === 'string' ? more.link.trim() : '', link = cleanLink(typed);
+    if (typed && !link) throw trouble('That link doesn’t read as a web address. It looks like example.com.', 'refused');
+    // The switches are kept first: what is sent is read from them, so the page never says more than they allow.
+    const was = this.archive.settings.profile, had = this.choice();
+    const next = { handle: this.account?.handle, showFacts: more.showFacts === undefined ? had.showFacts : !!more.showFacts, showKeepsakes: more.showKeepsakes === undefined ? had.showKeepsakes : !!more.showKeepsakes };
+    this.archive.saveSettings({ profile: next });
+    const shown = this.shown();
+    let r: { name: string; bio: string };
+    try { r = await this.req<{ name: string; bio: string }>(this.base(), 'PATCH', '/api/me', { name, bio, ...(more.place !== undefined ? { place: cleanPlace(more.place) } : {}), ...(more.link !== undefined ? { link } : {}), ...shown }); }
+    catch (e) { this.archive.saveSettings({ profile: was }); throw e; }
+    this.lastShown = JSON.stringify([this.account?.handle, shown]);
     const s = this.archive.settings.service;
-    if (s && r.name && r.name !== s.name) { this.archive.saveSettings({ service: { ...s, name: r.name } }); this.changed(); }
+    if (s && r.name && r.name !== s.name) this.archive.saveSettings({ service: { ...s, name: r.name } });
+    this.changed();
     return { name: r.name, bio: r.bio };
   }
+  /** Says that the connections shown just now were seen, so they are not shown again. */
+  connectionsSeen(until: string) { return this.req(this.base(), 'POST', '/api/connections/seen', { until: text(until, 40) }).then(() => ({ ok: true })); }
   fileURL(hash: string): string | null { const base = this.account?.url || this.defaultURL; return base && HASH.test(hash) ? `${base}/files/${hash}` : null; }
 
   /** Keeps someone else's block: a copy in your archive, marked with where it came from, and put in a room if you name one. */

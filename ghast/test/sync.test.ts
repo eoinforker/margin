@@ -340,7 +340,8 @@ describe('private archive: the schema and the merge', () => {
     await db.prepare("INSERT INTO users (id, handle, email, pass, created_at) VALUES ('u1', 'mira', 'mira@example.com', 'x', '2026-11-01T00:00:00.000Z')").run();
     await db.prepare("INSERT INTO rooms (id, user_id, slug, title, created_at, updated_at) VALUES ('r1', 'u1', 'brand', 'Brand', '2026-11-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z')").run();
     await db.prepare("INSERT INTO blocks (room_id, id, pos, title) VALUES ('r1', 'b1', 0, 'Wordmark')").run();
-    expect(await migrate(db, migrations)).toEqual(['0004_sync']);
+    // Everything after 0003 is applied: the archive's own migration, and whatever has been added since.
+    expect(await migrate(db, migrations)).toEqual(migrations.map(m => m.id).filter(id => id > '0003_gone'));
     const app = createApp({ DB: db, FILES: localEnv(schema).FILES }, { log: () => {} });
     expect((await app(new Request('https://ghast.test/mira/brand'))).status).toBe(200);
     expect((await (await app(new Request('https://ghast.test/api/explore'))).json() as any).rooms).toHaveLength(1);

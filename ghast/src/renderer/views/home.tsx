@@ -7,16 +7,17 @@ import { useLayer, useLeave, useScrim } from '../dialog';
 import { Block, Empty, Icon, I, Thumb, press } from '../parts';
 import { BlockList, ViewOptions, applyView } from './blocks';
 import { People, Where } from './people';
+import { Seasons } from './seasons';
 
-export type LibView = 'projects' | 'rooms' | 'people' | 'blocks' | 'lines';
+export type LibView = 'projects' | 'rooms' | 'people' | 'blocks' | 'lines' | 'seasons';
 
 /**
  * The library: every project at once. Projects read as channels, each
  * with its latest blocks beside it; Everything is one grid across all of
  * them; Throughlines is what keeps coming back.
  */
-export function Home({ state, where, go, onAccount, view, setView, rooms, saveRooms, room, setRoom, toast, entries, projects, query, opts, onProject, onOpen, onMenu, onRemoveExamples }: {
-  state: AppState; where: Where; go: (w: Where) => void; onAccount: () => void;
+export function Home({ state, where, go, onAccount, frame, view, setView, rooms, saveRooms, room, setRoom, toast, entries, projects, query, opts, onProject, onOpen, onMenu, onRemoveExamples }: {
+  state: AppState; where: Where; go: (w: Where) => void; onAccount: () => void; frame?: import('../../core/frame').FrameStyle;
   view: LibView; setView: (v: LibView) => void; rooms: Room[]; saveRooms: (r: Room[]) => void; room: string | null; setRoom: (id: string | null) => void; toast: (t: string) => void; entries: Entry[]; projects: ProjectMeta[]; query: string; opts: ViewOptions;
   onProject: (name: string) => void; onOpen: (id: string, e?: React.MouseEvent) => void; onMenu: (id: string, e: React.MouseEvent) => void; onRemoveExamples: () => void;
 }) {
@@ -99,11 +100,13 @@ export function Home({ state, where, go, onAccount, view, setView, rooms, saveRo
         </section>
       )}
 
-      {view === 'people' && <section className="people"><People state={state} where={where} go={go} rooms={rooms} onAccount={onAccount} toast={toast} /></section>}
+      {view === 'people' && <section className="people"><People state={state} where={where} go={go} rooms={rooms} onAccount={onAccount} onOpen={id => onOpen(id)} toast={toast} /></section>}
       {view === 'rooms' && <Rooms account={state.account} onAccount={onAccount} rooms={rooms} save={saveRooms} open={room} setOpen={setRoom} entries={entries} opts={opts} onOpen={onOpen} onMenu={onMenu} toast={toast} />}
 
       {view === 'blocks' && (all.length ? <BlockList list={all} view={opts} onOpen={onOpen} onMenu={onMenu} />
         : <Empty title="Nothing matches" mood="curious"><p className="quiet">Try fewer words, or change what the view shows.</p></Empty>)}
+
+      {view === 'seasons' && <Seasons entries={mine} frame={frame} onOpen={id => onOpen(id)} toast={toast} />}
 
       {view === 'lines' && <>
       {live.length > 0 && (

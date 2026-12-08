@@ -93,6 +93,25 @@ in it. An archive made with Margin opens as it is.
 - A `ghast://` link opens a public room or a person straight in the app:
   `ghast://room/<handle>/<room>` and `ghast://person/<handle>`.
 
+### A place to come back to
+
+- Your page: a ghost that is yours (drawn from your handle, and growing a
+  little as your archive does), your name, a line in your own words, where
+  you are from, and the plain facts. It is in the Ghast menu, with or
+  without an account, and on the web at your handle if you have one.
+- Keepsakes: your first why, first room, first turning point, first project
+  told, first connection between two projects, first year. Each appears
+  when it happens, with its date and the block it came from. They are
+  yours alone unless you choose to show them.
+- Seasons, in the Library: a letter for each month and year that has ended,
+  made of your own whys and pictures. It can be framed and exported.
+- A year ago today, at the head of the look-back, when there is something
+  from that day. It can be put away.
+- Weeks tended: how many weeks you kept anything in. It never goes down.
+- When someone connects one of your public blocks into a room of theirs,
+  People tells you once, in their words if they wrote any.
+- There are no streaks, no scores and no counts of followers.
+
 ### For agents
 
 - The MCP server gains `list_rooms` and `get_room`, so an agent can read

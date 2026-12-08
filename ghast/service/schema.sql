@@ -6,7 +6,8 @@
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY, handle TEXT NOT NULL UNIQUE COLLATE NOCASE, email TEXT NOT NULL UNIQUE COLLATE NOCASE,
   name TEXT NOT NULL DEFAULT '', bio TEXT NOT NULL DEFAULT '', pass TEXT NOT NULL, created_at TEXT NOT NULL,
-  email_verified_at TEXT, suspended_at TEXT, suspended_reason TEXT NOT NULL DEFAULT ''
+  email_verified_at TEXT, suspended_at TEXT, suspended_reason TEXT NOT NULL DEFAULT '',
+  place TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', facts TEXT NOT NULL DEFAULT '', keepsakes TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT);
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
@@ -53,5 +54,13 @@ CREATE TABLE IF NOT EXISTS sync_blobs (
 );
 CREATE INDEX IF NOT EXISTS sync_blobs_dead ON sync_blobs (dead_at);
 CREATE TABLE IF NOT EXISTS sync_parts (user_id TEXT NOT NULL, hash TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (user_id, hash, n));
+CREATE TABLE IF NOT EXISTS connections (
+  user_id TEXT NOT NULL, room_id TEXT NOT NULL, block_id TEXT NOT NULL, by_user TEXT NOT NULL, via_id TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL DEFAULT '', words TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, seen_at TEXT,
+  PRIMARY KEY (user_id, room_id, block_id)
+);
+CREATE INDEX IF NOT EXISTS connections_unseen ON connections (user_id, seen_at, created_at);
+CREATE INDEX IF NOT EXISTS connections_by ON connections (by_user);
+CREATE INDEX IF NOT EXISTS connections_room ON connections (room_id);
 CREATE TABLE IF NOT EXISTS _migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL);
-INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql'), ('0003_gone', 'schema.sql'), ('0004_sync', 'schema.sql');
+INSERT OR IGNORE INTO _migrations (id, applied_at) VALUES ('0001_init', 'schema.sql'), ('0002_hardening', 'schema.sql'), ('0003_gone', 'schema.sql'), ('0004_sync', 'schema.sql'), ('0005_profiles', 'schema.sql');

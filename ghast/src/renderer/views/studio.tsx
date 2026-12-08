@@ -93,10 +93,14 @@ function Shape({ ratio, pic }: { ratio: Ratio; pic: number }) {
  * backdrop, room, corners, a shadow, a shape, and the person's own why
  * under it if they want it there. What is set is remembered for the
  * next picture. Nothing here changes the block itself.
+ *
+ * It also frames a `page`: a picture that is no block, drawn in the window
+ * (a season's letter). A page has no why to caption it and no project to
+ * be the cover of, so it can only be exported or copied.
  */
-export function Studio({ entry, file, project, saved, toast, onClose, onOpen }: {
-  entry: Entry; file: string; project?: ProjectMeta; saved?: FrameStyle;
-  toast: (t: string) => void; onClose: () => void; onOpen: (id: string) => void;
+export function Studio({ entry, file, page, project, saved, toast, onClose, onOpen }: {
+  entry?: Entry; file?: string; page?: { bitmap: ImageBitmap; title: string }; project?: ProjectMeta; saved?: FrameStyle;
+  toast: (t: string) => void; onClose: () => void; onOpen?: (id: string) => void;
 }) {
   const [s, setS] = useState<FrameStyle>(() => frameStyle(saved));
   const [pic, setPic] = useState<ImageBitmap | null>(null);
@@ -109,10 +113,16 @@ export function Studio({ entry, file, project, saved, toast, onClose, onOpen }: 
   const stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const now = useRef(s); now.current = s;
   const set = (patch: Partial<FrameStyle>) => setS(cur => ({ ...cur, ...patch }));
-  const why = entry.rationale.trim();
-  const title = displayTitle(entry);
+  const why = entry?.rationale.trim() ?? '';
+  const title = page ? page.title : entry ? displayTitle(entry) : '';
 
-  useEffect(() => { let on = true; setPic(null); setFailed(false); bitmapOf(file).then(b => { if (on) { setPic(b); setFailed(!b); } }); return () => { on = false; }; }, [file]);
+  useEffect(() => {
+    if (page) { setPic(page.bitmap); setFailed(false); return; }
+    let on = true; setPic(null); setFailed(false);
+    if (!file) { setFailed(true); return; }
+    bitmapOf(file).then(b => { if (on) { setPic(b); setFailed(!b); } });
+    return () => { on = false; };
+  }, [file, page?.bitmap]);
   useEffect(() => { let on = true; if (!s.image) { setBg(null); return; } bitmapOf(s.image).then(b => { if (!on) return; setBg(b); if (!b && now.current.backdrop === 'image') set({ backdrop: 'paper', image: undefined }); }); return () => { on = false; }; }, [s.image]);
   useEffect(() => { let on = true; document.fonts.load(`italic 400 24px ${SERIF}`).catch(() => {}).then(() => { if (on) setFonts(true); }); return () => { on = false; }; }, []);
 
@@ -158,11 +168,12 @@ export function Studio({ entry, file, project, saved, toast, onClose, onOpen }: 
       const c = new OffscreenCanvas(Math.round(l.w * scale), Math.round(l.h * scale));
       paint(c.getContext('2d')!, l, scale, s, pic, bg, lines);
       const png = await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer();
-      const r = await call<{ path?: string; id?: string; error?: string } | null>('frameOut', png, how, entry.id);
+      const r = page ? (how === 'save' || how === 'copy' ? await call<{ path?: string; id?: string; error?: string } | null>('pageOut', png, how, page.title) : null)
+        : await call<{ path?: string; id?: string; error?: string } | null>('frameOut', png, how, entry!.id);
       if (r?.error) toast(r.error);
-      else if (how === 'copy') toast('Framed picture copied');
-      else if (how === 'cover') toast(`Cover of ${entry.project}`);
-      else if (how === 'beside' && r?.id) { toast('Kept beside the original'); onOpen(r.id); }
+      else if (how === 'copy') toast(page ? 'Copied' : 'Framed picture copied');
+      else if (how === 'cover') toast(`Cover of ${entry!.project}`);
+      else if (how === 'beside' && r?.id) { toast('Kept beside the original'); onOpen?.(r.id); }
       else if (how === 'save' && r?.path) toast(`Exported at ${c.width} × ${c.height}`);
     } catch { toast('That picture couldn’t be made.'); }
     setBusy(null);
@@ -190,7 +201,7 @@ export function Studio({ entry, file, project, saved, toast, onClose, onOpen }: 
   };
   const named = SWATCHES.find(x => x.id === s.backdrop);
   const says = named ? named.name : s.backdrop === 'blur' ? 'From the picture' : s.backdrop === 'none' ? 'Nothing behind' : s.backdrop === 'color' ? 'Your colour' : 'Your picture';
-  const isCover = project?.cover?.from === entry.id;
+  const isCover = !!entry && project?.cover?.from === entry.id;
   const changed = !sameFrame({ ...s, image: undefined }, { ...DEFAULT_FRAME, image: undefined });
 
   return (
@@ -211,7 +222,7 @@ export function Studio({ entry, file, project, saved, toast, onClose, onOpen }: 
             <h4>Backdrop<em>{says}</em></h4>
             <div className="st-swatches" role="radiogroup" aria-label="Backdrop">
               {SWATCHES.map(x => <button key={x.id} role="radio" aria-checked={s.backdrop === x.id} aria-label={x.name} title={x.name} className={s.backdrop === x.id ? 'on' : ''} style={{ background: s.dark ? x.dark : x.light }} onClick={() => set({ backdrop: x.id })} />)}
-              <button role="radio" aria-checked={s.backdrop === 'blur'} aria-label="From the picture" title="From the picture" className={`blur ${s.backdrop === 'blur' ? 'on' : ''}`} onClick={() => set({ backdrop: 'blur' })}><img src={media(file)} alt="" /></button>
+              {file && <button role="radio" aria-checked={s.backdrop === 'blur'} aria-label="From the picture" title="From the picture" className={`blur ${s.backdrop === 'blur' ? 'on' : ''}`} onClick={() => set({ backdrop: 'blur' })}><img src={media(file)} alt="" /></button>}
               <button role="radio" aria-checked={s.backdrop === 'none'} aria-label="Nothing behind" title="Nothing behind: the PNG is see-through there" className={`none ${s.backdrop === 'none' ? 'on' : ''}`} onClick={() => set({ backdrop: 'none' })}><Icon d={G.none} size={14} /></button>
               <label role="radio" aria-checked={s.backdrop === 'color'} title="Your colour" className={`well ${s.backdrop === 'color' ? 'on' : ''}`} style={{ background: s.color }} onClick={() => s.backdrop !== 'color' && set({ backdrop: 'color', dark: isDark(s.color) })}>
                 <input type="color" aria-label="Your colour" value={s.color} onChange={e => set({ backdrop: 'color', color: e.target.value, dark: isDark(e.target.value) })} />
@@ -246,13 +257,13 @@ export function Studio({ entry, file, project, saved, toast, onClose, onOpen }: 
             </div>
           </section>
 
-          <section>
+          {!page && <section>
             <h4>Caption</h4>
             {why ? <>
               <button className={`st-switch ${s.caption ? 'on' : ''}`} role="switch" aria-checked={s.caption} onClick={() => set({ caption: !s.caption })}><span>Your why, under the picture</span><i /></button>
               <p className="st-why">{why}</p>
             </> : <p className="st-nowhy">This block has no why yet. Only you can write it, on the block’s page; then it can sit under the picture.</p>}
-          </section>
+          </section>}
         </div>
 
         <footer>
@@ -264,13 +275,13 @@ export function Studio({ entry, file, project, saved, toast, onClose, onOpen }: 
             <button className="btn primary" disabled={!pic || !!busy} onClick={() => out('save')}>{busy === 'save' ? 'Exporting…' : 'Export PNG'}<kbd>{mod}S</kbd></button>
             <button className="btn" disabled={!pic || !!busy} onClick={() => out('copy')}>Copy<kbd>{mod}C</kbd></button>
           </div>
-          <div className="st-more">
+          {entry && !page && <div className="st-more">
             <button className="pop-row" disabled={!pic || !!busy} onClick={() => out('beside')}><Icon d={G.keep} size={14} /><span>Keep beside the original</span></button>
             <div className="st-cover">
               <button className={`pop-row ${isCover ? 'is' : ''}`} disabled={!pic || !!busy} onClick={() => out('cover')}><Icon d={isCover ? G.check : G.cover} size={14} /><span>{isCover ? `Cover of ${entry.project}. Use this one` : `Use as cover of ${entry.project}`}</span></button>
               {isCover && <button className="st-link" onClick={async () => { await call('clearCover', entry.project); toast('No cover'); }}>Remove</button>}
             </div>
-          </div>
+          </div>}
         </footer>
       </aside>
     </div>

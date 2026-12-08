@@ -1,25 +1,55 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Question, questionsFor } from '../../core/questions';
+import { Ago, agoToday, wroteWhy } from '../../core/rewards';
 import { Entry, displayTitle, hasWhy, isAutomatic, own } from '../../core/types';
 import { call, fmtDay, media } from '../api';
-import { Confetti, Empty, Ghost, press } from '../parts';
+import { Confetti, Empty, Ghost, Icon, I, press } from '../parts';
 
 const SKIP_KEY = 'ghast.skipped';
 const loadSkipped = (): Set<string> => { try { return new Set(JSON.parse(localStorage.getItem(SKIP_KEY) ?? '[]')); } catch { return new Set(); } };
+const AGO_KEY = 'ghast.ago';
+const agoAway = (): string[] => { try { const v = JSON.parse(localStorage.getItem(AGO_KEY) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+
+/**
+ * A year ago today (a month ago, while the archive is young): what was kept that day, with the why if there was one.
+ * It is only ever here, at the head of the look-back, for whoever comes to look. It is never a notification, it is
+ * not counted in the dock, and once put away it stays away.
+ */
+function AgoCard({ ago, onOpen, onAway }: { ago: Ago; onOpen: (id: string) => void; onAway: () => void }) {
+  const lead = ago.entries[0], why = wroteWhy(lead) ? (lead.rationale.trim() || lead.body.trim()) : '';
+  return (
+    <aside className="ago" aria-label={ago.label}>
+      <div className="ago-pics">{ago.entries.slice(0, 3).map(e => (
+        <figure key={e.id} {...press(() => onOpen(e.id), `Open ${displayTitle(e)}`)}>{e.imageFile ? <img src={media(e.imageFile)} alt="" /> : <div className="q-words">{(e.body || e.prompt || displayTitle(e)).slice(0, 120)}</div>}</figure>
+      ))}</div>
+      <div className="ago-say">
+        <span className="f-label">{ago.label} · {new Date(ago.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+        <b>{displayTitle(lead)}{ago.entries.length > 1 ? `, and ${ago.entries.length - 1} more` : ''}</b>
+        {why && <em>{why}</em>}
+        <button className="link" onClick={() => onOpen(lead.id)}>Open it · {lead.project}</button>
+      </div>
+      <button className="icon" onClick={onAway} aria-label="Put this away" title="Put this away"><Icon d={I.close} size={12} /></button>
+    </aside>
+  );
+}
 
 /**
  * The look-back. Ghast asks about specific moments; the designer answers
  * in a line or two. A few minutes once a week instead of a prompt on
  * every capture. Ghast only asks: every answer is saved as yours.
  */
-export function LookBack(props: { entries: Entry[]; example?: boolean; onOpen: (id: string) => void; toast: (t: string) => void }) {
+export function LookBack(props: { entries: Entry[]; all?: Entry[]; example?: boolean; onOpen: (id: string) => void; toast: (t: string) => void }) {
   // Only the person's own work is looked back on. In a project that came with Ghast there is nothing of theirs to ask about.
   const mine = useMemo(() => own(props.entries), [props.entries]);
   if (props.example && !mine.length) return <Empty title="Nothing to look back on here" mood="sleepy"><p className="quiet">This is an example project. The look-back asks about work that is yours, in a project of your own.</p></Empty>;
-  return <Asking entries={mine} onOpen={props.onOpen} toast={props.toast} />;
+  return <Asking entries={mine} all={props.all ?? props.entries} onOpen={props.onOpen} toast={props.toast} />;
 }
 
-function Asking({ entries, onOpen, toast }: { entries: Entry[]; onOpen: (id: string) => void; toast: (t: string) => void }) {
+function Asking({ entries, all, onOpen, toast }: { entries: Entry[]; all: Entry[]; onOpen: (id: string) => void; toast: (t: string) => void }) {
+  // Looked for across everything the person has kept, not only this project: the day is the whole archive's.
+  const [away, setAway] = useState(agoAway);
+  const found = useMemo(() => agoToday(all), [all]), ago = found && !away.includes(found.id) ? found : null;
+  const putAway = () => { if (!found) return; const next = [...away, found.id].slice(-60); localStorage.setItem(AGO_KEY, JSON.stringify(next)); setAway(next); };
   const [scope, setScope] = useState<'week' | 'all'>('week');
   const [skipped, setSkipped] = useState(loadSkipped);
   const [text, setText] = useState('');
@@ -52,6 +82,7 @@ function Asking({ entries, onOpen, toast }: { entries: Entry[]; onOpen: (id: str
 
   return (
     <div className="lookback">
+      {ago && <AgoCard ago={ago} onOpen={onOpen} onAway={putAway} />}
       <header>
         <div className="seg">
           <button className={scope === 'week' ? 'on' : ''} onClick={() => setScope('week')}>The last week</button>

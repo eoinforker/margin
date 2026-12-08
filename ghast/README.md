@@ -35,6 +35,7 @@ npm test               # unit tests (vitest)
 npm run e2e            # the real app, end to end
 npm run e2e:service    # the app against a local copy of the service
 npm run e2e:sync       # two copies of the app as two computers, syncing through it
+npm run e2e:rewards    # the profile, keepsakes, seasons and a connection said once
 npm run look           # screenshots of every view into shots/
 node scripts/audit.cjs # names, reach and contrast, on every surface (add: dark, 1024x700)
 npm run service        # the service on http://localhost:8787
@@ -134,6 +135,9 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 | `test/gaps.test.ts` | Examples never counted as the person's work, throughlines without filler, the app in front on Linux, sealed keys, one matcher for the palette and search, a flat icon. |
 | `test/security.test.ts` | What pages written to disk do with text from elsewhere, `ghast://` links, the agent server's limits, and the workflows' handling of secrets. |
 | `test/e2e.cjs`, `test/e2e-service.cjs`, `test/e2e-grid.cjs`, `test/e2e-studio.cjs`, `test/e2e-gaps.cjs` | The built app, driven like a person would. |
+| `test/rewards.test.ts` | The gentle rewards as rules: a handle's ghost, keepsakes that exist only once they happen, weeks tended that never go down, a year ago today, the seasons' letters. |
+| `test/profile.test.ts` | The profile on the service: what is shown only when chosen, the page for `/:handle`, what was kept, and a connection said once. |
+| `test/e2e-rewards.cjs` | The same in the built app against a local service: a page with no account, the shelf, a letter exported through the studio, the profile on the web, two people. |
 | `test/e2e-sync.cjs` | Two copies of the built app as two computers on one account, then the service's database and files searched for anything that should not be there. |
 
 CI (`.github/workflows/ghast.yml`) runs the type check, the unit tests and

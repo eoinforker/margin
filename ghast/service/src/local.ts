@@ -64,3 +64,14 @@ export function readAssets(dir: string): Record<string, Asset> {
   }
   return out;
 }
+
+/** The built web app (dist/web, from `node build.mjs`), read from disk each time so a rebuild shows at once. Without the folder there is no web app. */
+export function readWebApp(dir: string): ((p: string) => Asset | null) | undefined {
+  if (!fs.existsSync(path.join(dir, 'app', 'index.html'))) return undefined;
+  const root = path.resolve(dir);
+  return p => {
+    const file = path.resolve(root, '.' + p);
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return null;
+    return { body: new Uint8Array(fs.readFileSync(file)), type: '' };
+  };
+}

@@ -312,9 +312,10 @@ agent, by Copy as context or over MCP.
   serif, under a label that says whose words they are. The room it sits in
   and the public rooms other people connected it to. Arrows walk the room.
   Keep is one ink button; keeping into a room is a tick beside it.
-- **Your own page** can be edited where it is: a name and a few words.
-  Under it, *Follows you*, a list only its owner is shown. With nobody in
-  it the list is simply absent; there is no zero to look at.
+- **Your own page** can be edited where it is: a name, a line in your own
+  words, where you are from, a link. Who follows you, and who you follow,
+  are tabs on it that only its owner is shown; no page carries a count of
+  followers. See "Rewards, gently".
 - **The page says where it stands.** Top right, one line: the account and
   its service, or *looking around without an account*, or *Offline*. With
   no connection, a session that ended, or a room that is no longer public,
@@ -512,6 +513,84 @@ by a test (`test/hostile.test.ts`, and the "handled roughly" step in
   one plain sentence, what went wrong in mono, and one button that opens
   it again. Never a blank window.
 
+## Rewards, gently
+
+![Your own page](profile.png)
+
+Ghast is meant to be a place people come back to because they like being
+there: a safe haven, a garden. So what it gives back is small, kept, and
+can never be lost. The rules are in `src/core/rewards.ts` and
+`src/core/avatar.ts`; the page is `src/renderer/views/profile.tsx`, and the
+same profile is the web page at `/:handle` (`service/src/pages.ts`).
+
+**What is never built here.** A streak that can break. A leaderboard, or
+any figure set beside someone else's. A count of followers on a page. A row
+of locked, greyed-out things still to earn. A notification, a badge on the
+dock or a toast that exists to pull someone back. A sentence written for
+the person: every word in italics is still theirs.
+
+- **A page of one's own.** A ghost, a name and handle, a line in the
+  person's own words (the serif italic, because they wrote it), where they
+  are from and one link in mono, then the plain facts as a ruled row: blocks
+  kept, whys written, rooms open, since when. Tabs under it: Rooms, Kept
+  (what was kept from other people), and on one's own page Following and
+  Followers, which nobody else is shown. It is reached from the me menu,
+  the palette and People, and it is there with no account: the facts and
+  the shelf are on this computer.
+- **The ghost is the handle's.** Drawn from the handle and nothing else:
+  one of twelve tints made only of the brand's colours (paper, ink, the
+  rail, the two greens, the studio's quiet swatches), how the eyes are
+  (open, to one side, smiling, a wink; never asleep), and one small mark
+  cut out of the body like the eyes (a cheek dot, freckles, a star, a brow,
+  a ring, a stitch), never where it would read as a mouth. The same handle
+  draws the same ghost everywhere. Its colours are its own, so it is the
+  same by day and by night.
+- **It grows, quietly.** As the archive grows the ghost gets ground to
+  stand on, then a seedling, a second, a taller stem, a flower, and a few
+  lights in the air (at 1, 10, 50, 150, 400 and 1,000 blocks). Nothing says
+  so and nothing is announced; it only ever grows.
+- **What a page says about the archive is chosen.** Until its owner
+  switches it on in *Edit profile*, a public page counts only what the
+  public rooms themselves show, and says so in its labels (*Public blocks*,
+  *With a why*). The facts and the keepsakes are two switches, both off, and
+  each is for one account.
+- **Keepsakes are firsts.** The first why, the first room opened, the first
+  turning point, the first project told, the first room to hold blocks of
+  two projects, the first year. Each is one small drawn object (ink
+  hairlines on a 48 box and one touch of the highlighter:
+  `src/core/keepsakeart.ts`) with its date and the block it came from; a
+  click opens that block. A keepsake does not exist until it happens, and
+  then it stays, whatever becomes of the block. With none there is no
+  shelf. The shelf is the owner's alone unless they switch it on; shown, it
+  carries the block's title and never its project.
+- **A keepsake arrives without a sound.** No toast, no sparkle. The me
+  menu's *Your page* row says *A keepsake is on the shelf* until the page
+  has been opened once.
+- **Weeks tended** is how many weeks anything was kept in. It is a count,
+  not a run: a month away changes nothing, it only ever goes up, and it is
+  shown to nobody else.
+- **Seasons.** When a month ends, and when a year does, the Library has a
+  letter (Library, Seasons): the season's figures in one plain sentence,
+  then the person's own whys, word for word in the serif, beside the
+  pictures they were written on, turning points marked with the
+  highlighter. Ghast's own words in it are counts and dates. No model is
+  used and nothing is sent. *Frame for sharing* draws the letter as one page
+  and opens it in the export studio, where it is exported or copied like
+  any picture. The month still running has no letter, and none is ever sent
+  to anyone.
+- **A year ago today.** One card at the head of the look-back, for whoever
+  comes to look: what was kept on this day a year ago (or two, or three),
+  and a month ago while the archive is younger than a year. It has a way to
+  put it away, and put away it stays away. It is not counted in the dock
+  and is never a notification.
+- **Connected, said once.** When someone connects one of your public
+  blocks into a public room of their own, People says so the next time it
+  is opened: who, which block, into which room, and a line in their words
+  (the serif) if they wrote one on it. It is said once and there is no
+  count, there or anywhere.
+
+![A season's letter](letter.png)
+
 ## References
 
 Patterns studied, not copied. No assets from these are used.
@@ -526,6 +605,9 @@ Patterns studied, not copied. No assets from these are used.
 - Dia, The Browser Company: an onboarding that is unhurried, full-window and
   done by doing. Worked from what is publicly known of it; Mobbin had no
   flows for it when this was built.
+- A trading app's profile page, shown by the owner: an avatar, a name and
+  handle, a row of facts, tabs. Only that arrangement was taken. Its
+  figures (followers, rank, returns) are exactly what this page leaves out.
 
 Green rather than Phantom's lavender or Ramp's yellow. A note on the name:
 "Ghast" is also a creature in Minecraft. This ghost is its own drawing, but

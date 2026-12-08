@@ -11,6 +11,7 @@ import { Mailer, mailerFrom } from './mail';
 import { Feed, jsonFeed, robots, rssFeed, sitemap } from './feeds';
 import { Site, blockPage, explorePage, gonePage, linkPage, messagePage, notFoundPage, profilePage, reportPage, resetPage, roomPage } from './pages';
 import { BLOB_MAX, CHUNK, createSync } from './sync';
+import { csrfOf, withWeb } from './web';
 
 /** The subset of Cloudflare D1 this service uses. */
 export interface Stmt { bind(...values: unknown[]): Stmt; first<T = any>(): Promise<T | null>; all<T = any>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
@@ -64,7 +65,23 @@ export interface BlockView {
 export interface FeedItem extends PublicBlock { slug: string; room: string; type?: string; size?: number }
 /** A file this service serves as it is, by path: the fonts, the icon, the card for link previews. */
 export interface Asset { body: ArrayBuffer | Uint8Array; type: string }
-export interface Profile { handle: string; name: string; bio: string; joined: string; followers: number; following: number; rooms: PublicRoom[]; roomCount: number; next?: string; followed?: boolean }
+/** The plain facts of someone's archive, as they chose to show them. */
+export interface ArchiveFacts { kept: number; whys: number; rooms: number; since: string }
+/** A first that happened, as its owner chose to show it: which, when, and the title of the block it came from. */
+export interface ShownKeepsake { kind: string; at: string; title?: string }
+export interface Profile {
+  handle: string; name: string; bio: string; joined: string; followers: number; following: number; rooms: PublicRoom[]; roomCount: number; next?: string; followed?: boolean;
+  /** Where they are from, and one web address: theirs to give, empty when they gave none. */
+  place: string; link: string;
+  /** What anyone can count for themselves: blocks in their public rooms, and how many of those have a why. */
+  open: { blocks: number; whys: number };
+  /** Present only when they chose to show them. */
+  facts?: ArchiveFacts; keepsakes?: ShownKeepsake[];
+}
+/** A block someone kept from another person, in one of their public rooms. */
+export interface KeptBlock extends PublicBlock { slug: string; room: string }
+/** Told once to a block's first owner: someone connected it into a public room of theirs, with a line in their words if they wrote one. */
+export interface ConnectionNote { handle: string; name: string; slug: string; room: string; block: string; title: string; words: string; at: string }
 
 const MB = 1024 * 1024;
 const FEED_ITEMS = 60, SITEMAP_ROOMS = 5000;
@@ -89,7 +106,9 @@ export interface Options { now?: () => number; mail?: Mailer; log?: (line: strin
   /** Work to finish after the answer has gone (Workers: ctx.waitUntil). Without it that work is waited for. */
   defer?: (work: Promise<unknown>) => void;
   /** Static files by path, e.g. '/fonts/geist-400.woff2'. Pages only refer to the ones that are here. */
-  assets?: Record<string, Asset> }
+  assets?: Record<string, Asset>;
+  /** The web app's built files by path ('/app/index.html'), served at /app. Without it there is no web app here, and the pages don't link to one. */
+  webApp?: (path: string) => Promise<Asset | null> | Asset | null }
 
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 /** What a picture is, read from its first bytes. What the upload calls itself is not believed: this is not a place to park other files. */
@@ -101,10 +120,32 @@ export function pictureType(b: Uint8Array): string | null {
   if (is(0, 0x52, 0x49, 0x46, 0x46) && is(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
   return null;
 }
-const RESERVED = new Set(['api', 'files', 'explore', 'about', 'login', 'signup', 'settings', 'admin', 'ghast', 'help', 'static', 'assets', 'www', 'u', 'room', 'rooms', 'verify', 'reset', 'report', 'privacy', 'terms', 'fonts', 'feed', 'download', 'manifesto', 'changelog', 's', 'sync', 'share']);
+const RESERVED = new Set(['api', 'files', 'explore', 'about', 'login', 'signup', 'settings', 'admin', 'ghast', 'help', 'static', 'assets', 'www', 'u', 'room', 'rooms', 'verify', 'reset', 'report', 'privacy', 'terms', 'fonts', 'feed', 'download', 'manifesto', 'changelog', 's', 'sync', 'share', 'app', 'web']);
 const HANDLE = /^[a-z0-9][a-z0-9-]{1,29}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
 const HASH = /^[a-f0-9]{64}$/;
+const KEEPSAKE_KINDS = ['why', 'room', 'pivot', 'told', 'connection', 'year'];
+const whole = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? Math.min(10_000_000, Math.max(0, Math.round(v))) : 0;
+const when = (v: unknown) => { const t = typeof v === 'string' ? Date.parse(v) : NaN; return Number.isFinite(t) ? new Date(t).toISOString() : ''; };
+const parsed = <T>(json: string): T | undefined => { if (!json) return undefined; try { return JSON.parse(json) as T; } catch { return undefined; } };
+/** The plain facts as they are stored: four fields and nothing else, whatever was sent. */
+export function cleanFacts(v: any): ArchiveFacts | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  return { kept: whole(v.kept), whys: Math.min(whole(v.whys), whole(v.kept)), rooms: whole(v.rooms), since: when(v.since) };
+}
+/** Keepsakes as they are stored: known kinds, one of each, a date that reads, and a title. Never a block's id. */
+export function cleanKeepsakes(v: unknown): ShownKeepsake[] | null {
+  if (!Array.isArray(v)) return null;
+  const seen = new Set<string>(), out: ShownKeepsake[] = [];
+  for (const k of v) {
+    if (!k || typeof k !== 'object' || !KEEPSAKE_KINDS.includes(k.kind) || seen.has(k.kind) || !when(k.at)) continue;
+    seen.add(k.kind);
+    out.push({ kind: k.kind, at: when(k.at), ...(typeof k.title === 'string' && k.title.trim() ? { title: k.title.trim().slice(0, 300) } : {}) });
+  }
+  return out.sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+}
+/** A link on a profile: a web address, or nothing. */
+const webLink = (v: unknown) => { const t = clip(v, 200).trim(); try { const u = new URL(t); return /^https?:$/.test(u.protocol) && !u.username && !u.password ? u.href : ''; } catch { return ''; } };
 /** The address of a room shared by link: 256 random bits. */
 const LINK = /^[\w-]{43}$/;
 
@@ -155,7 +196,7 @@ const json = (data: unknown, status = 200, headers: Record<string, string> = {})
 // taken down is gone from every browser within minutes. Anything that isn't a 200 is asked for again each time.
 const CACHE = { page: 'public, max-age=60, stale-while-revalidate=300', feed: 'public, max-age=300, stale-while-revalidate=3600', map: 'public, max-age=3600', forever: 'public, max-age=31536000, immutable', never: 'no-store', error: 'no-cache' };
 const html = (body: string, status = 200, form = false) => new Response(body, { status, headers: {
-  'content-type': 'text/html; charset=utf-8', 'cache-control': form ? CACHE.never : status === 200 ? CACHE.page : CACHE.error, 'x-content-type-options': 'nosniff', 'referrer-policy': form ? 'no-referrer' : 'strict-origin-when-cross-origin',
+  'content-type': 'text/html; charset=utf-8', vary: 'Cookie', 'cache-control': form ? CACHE.never : status === 200 ? CACHE.page : CACHE.error, 'x-content-type-options': 'nosniff', 'referrer-policy': form ? 'no-referrer' : 'strict-origin-when-cross-origin',
   'content-security-policy': `default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action ${form ? "'self'" : "'none'"}; frame-ancestors 'none'`,
   ...(status === 200 && !form ? {} : { 'x-robots-tag': 'noindex' }),
 } });
@@ -197,7 +238,7 @@ async function body<T = any>(req: Request): Promise<T> {
   return (v && typeof v === 'object' && !Array.isArray(v) ? v : fail(400, 'That was not valid JSON.')) as T;
 }
 
-interface User { id: string; handle: string; email: string; name: string; bio: string; pass: string; created_at: string; email_verified_at: string | null; suspended_at: string | null; suspended_reason: string }
+interface User { id: string; handle: string; email: string; name: string; bio: string; place: string; link: string; facts: string; keepsakes: string; pass: string; created_at: string; email_verified_at: string | null; suspended_at: string | null; suspended_reason: string }
 interface Page { limit: number; cursor?: string }
 type MailState = 'sent' | 'off' | 'failed';
 
@@ -221,7 +262,7 @@ export function createApp(env: Env, opts: Options = {}) {
   const origin = (req: Request) => (env.PUBLIC_URL || new URL(req.url).origin).replace(/\/+$/, '');
   const assets = opts.assets ?? {};
   const where = (req: Request): Site => ({ origin: origin(req), home: /^https?:\/\//i.test(env.SITE_URL ?? '') ? env.SITE_URL!.replace(/\/+$/, '') : '',
-    fonts: '/fonts/geist-400.woff2' in assets, card: '/og.png' in assets, icon: '/favicon.svg' in assets });
+    fonts: '/fonts/geist-400.woff2' in assets, card: '/og.png' in assets, icon: '/favicon.svg' in assets, app: !!opts.webApp });
 
   const rateKey = async (req: Request, name: RateName, subject?: string) => `${name}:${(await sha256(subject ?? seen.get(req)?.ip ?? ipOf(req))).slice(0, 24)}`;
   const slow = (wait: number) => new Fail(429, 'Too many tries. Wait a little and try again.', { 'retry-after': String(wait) }, { retryAfter: wait });
@@ -389,7 +430,50 @@ export function createApp(env: Env, opts: Options = {}) {
       (SELECT COUNT(*) FROM rooms WHERE user_id = ? AND (taken_down_at IS NULL OR ?)) AS rooms`, u.id, u.id, u.id, own ? 1 : 0))!;
     const followed = viewer ? !!(await one('SELECT 1 AS x FROM follows WHERE follower = ? AND followee = ?', viewer.id, u.id)) : undefined;
     const list = await roomsOf(['r.user_id = ?'], [u.id], page, own);
-    return { handle: u.handle, name: u.name, bio: u.bio, joined: u.created_at, followers: n.followers, following: n.following, followed, rooms: list.rooms, roomCount: n.rooms, next: list.next };
+    // What anyone could count from the public rooms themselves. A block in two rooms is one block.
+    const open = (await one<{ blocks: number; whys: number }>(`SELECT COUNT(DISTINCT b.id) AS blocks, COUNT(DISTINCT CASE WHEN b.why != '' THEN b.id END) AS whys FROM blocks b JOIN rooms r ON r.id = b.room_id
+      WHERE r.user_id = ? AND r.visibility = 'public' AND r.taken_down_at IS NULL`, u.id))!;
+    const facts = cleanFacts(parsed(u.facts ?? '')), keepsakes = cleanKeepsakes(parsed(u.keepsakes ?? ''));
+    return { handle: u.handle, name: u.name, bio: u.bio, place: u.place ?? '', link: u.link ?? '', joined: u.created_at, followers: n.followers, following: n.following, followed, rooms: list.rooms, roomCount: n.rooms, next: list.next,
+      open: { blocks: open.blocks ?? 0, whys: open.whys ?? 0 }, ...(facts ? { facts } : {}), ...(keepsakes ? { keepsakes } : {}) };
+  }
+  /** What someone kept from other people, as far as it is public: the blocks in their public rooms that came from someone else. Each once, the newest room first. */
+  async function keptBy(handle: string): Promise<KeptBlock[] | null> {
+    const u = await one<User>('SELECT * FROM users WHERE handle = ?', handle);
+    if (!u || u.suspended_at) return null;
+    const rows = await many<any>(`SELECT b.*, r.slug AS room_slug, r.title AS room_title FROM blocks b JOIN rooms r ON r.id = b.room_id
+      WHERE r.user_id = ? AND r.visibility = 'public' AND r.taken_down_at IS NULL AND b.via_handle != '' ORDER BY r.updated_at DESC, b.pos LIMIT 240`, u.id);
+    const once = new Set<string>(), out: KeptBlock[] = [];
+    for (const b of rows) { const key = `${b.via_handle}/${b.via_id}`; if (once.has(key) || out.length >= 60) continue; once.add(key); out.push({ ...blockOf(b), slug: b.room_slug, room: b.room_title }); }
+    return out;
+  }
+  /**
+   * Says, once, to the first owner of each block in this room that someone connected it. Only for a public room, only
+   * for a block that really is in a public room of the person named, and never to the person themselves. The title is
+   * the owner's own; the words are the connector's, if they wrote any. Publishing the room again says nothing twice.
+   */
+  async function noteConnections(by: User, roomID: string, list: any[], at: string): Promise<void> {
+    const mineToo = by.handle.toLowerCase(), wanted = new Map<string, any[]>();
+    for (const k of list) {
+      const h = clip(k.via?.handle, 40).toLowerCase(), vid = clip(k.via?.id, 80), bid = clip(k.id, 80);
+      if (!h || !vid || !bid || h === mineToo || !HANDLE.test(h)) continue;
+      wanted.set(h, [...(wanted.get(h) ?? []), { bid, vid, words: clip(k.said, 280).replace(/\s+/g, ' ').trim() }]);
+    }
+    const stmts: Stmt[] = [];
+    for (const [h, blocks] of [...wanted].slice(0, 20)) {
+      const owner = await one<{ id: string }>('SELECT id FROM users WHERE handle = ? AND suspended_at IS NULL', h);
+      if (!owner) continue;
+      const part = blocks.slice(0, 60), real = new Map<string, string>();
+      for (const b of await many<{ id: string; title: string }>(`SELECT b.id, b.title FROM blocks b JOIN rooms r ON r.id = b.room_id WHERE r.user_id = ? AND r.visibility = 'public' AND r.taken_down_at IS NULL AND b.id IN (${marks(part.length)})`, owner.id, ...part.map(b => b.vid))) real.set(b.id, b.title);
+      for (const b of part) if (real.has(b.vid)) stmts.push(db.prepare('INSERT OR IGNORE INTO connections (user_id, room_id, block_id, by_user, via_id, title, words, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(owner.id, roomID, b.bid, by.id, b.vid, real.get(b.vid), b.words, at));
+    }
+    if (stmts.length) await db.batch(stmts.slice(0, 90));
+  }
+  /** What is waiting to be said to someone, oldest first, a few at a time: connections not yet shown, from rooms that are still public. */
+  async function connectionsFor(user: User): Promise<{ connections: ConnectionNote[]; until: string }> {
+    const rows = await many<any>(`SELECT c.block_id, c.title, c.words, c.created_at, r.slug, r.title AS room_title, u.handle, u.name FROM connections c JOIN rooms r ON r.id = c.room_id JOIN users u ON u.id = c.by_user
+      WHERE c.user_id = ? AND c.seen_at IS NULL AND r.visibility = 'public' AND r.taken_down_at IS NULL AND u.suspended_at IS NULL ORDER BY c.created_at, c.room_id, c.block_id LIMIT 12`, user.id);
+    return { connections: rows.map(c => ({ handle: c.handle, name: c.name, slug: c.slug, room: c.room_title, block: c.block_id, title: c.title, words: c.words, at: c.created_at })), until: rows.length ? rows[rows.length - 1].created_at : '' };
   }
   /** A room and its blocks: all of them, or with a page, that many after the cursor. */
   async function room(handle: string, slug: string, page?: Page): Promise<PublicRoom | null> {
@@ -572,7 +656,7 @@ export function createApp(env: Env, opts: Options = {}) {
       const pass = password(p.password);
       if (await one('SELECT 1 AS x FROM users WHERE handle = ?', handle)) fail(409, 'That handle is taken.');
       if (await one('SELECT 1 AS x FROM users WHERE email = ?', email)) fail(409, 'There is already an account with that email.');
-      const user: User = { id: id(), handle, email, name: clip(p.name, 80).trim() || handle, bio: '', pass: await hashPassword(pass), created_at: iso(), email_verified_at: null, suspended_at: null, suspended_reason: '' };
+      const user: User = { id: id(), handle, email, name: clip(p.name, 80).trim() || handle, bio: '', place: '', link: '', facts: '', keepsakes: '', pass: await hashPassword(pass), created_at: iso(), email_verified_at: null, suspended_at: null, suspended_reason: '' };
       await run('INSERT INTO users (id, handle, email, name, bio, pass, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', user.id, user.handle, user.email, user.name, user.bio, user.pass, user.created_at);
       // mail says what happened to the confirmation email: sent, off (this service has no sender) or failed.
       return json({ ...(await session(user)), mail: await sendVerify(req, user) }, 201);
@@ -629,7 +713,11 @@ export function createApp(env: Env, opts: Options = {}) {
       const user = await need(req);
       if (m === 'PATCH') {
         const p = await body(req);
-        await run('UPDATE users SET name = ?, bio = ? WHERE id = ?', clip(p.name ?? user.name, 80).trim() || user.handle, clip(p.bio ?? user.bio, 400), user.id);
+        // Only what was sent changes. The facts and the keepsakes are there only while their owner shows them: null takes them off the page.
+        const facts = 'facts' in p ? (cleanFacts(p.facts) ? JSON.stringify(cleanFacts(p.facts)) : '') : user.facts ?? '';
+        const keepsakes = 'keepsakes' in p ? (cleanKeepsakes(p.keepsakes) ? JSON.stringify(cleanKeepsakes(p.keepsakes)) : '') : user.keepsakes ?? '';
+        await run('UPDATE users SET name = ?, bio = ?, place = ?, link = ?, facts = ?, keepsakes = ? WHERE id = ?', clip(p.name ?? user.name, 80).trim() || user.handle, clip(p.bio ?? user.bio, 400),
+          'place' in p ? clip(p.place, 60).replace(/\s+/g, ' ').trim() : user.place ?? '', 'link' in p ? webLink(p.link) : user.link ?? '', facts, keepsakes, user.id);
       }
       if (m === 'DELETE') {
         const rooms = await many<{ id: string }>('SELECT id FROM rooms WHERE user_id = ?', user.id);
@@ -637,7 +725,7 @@ export function createApp(env: Env, opts: Options = {}) {
           ...rooms.map(r => db.prepare('DELETE FROM blocks WHERE room_id = ?').bind(r.id)),
           db.prepare('DELETE FROM rooms WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM follows WHERE follower = ? OR followee = ?').bind(user.id, user.id),
           db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM email_tokens WHERE user_id = ?').bind(user.id),
-          db.prepare('DELETE FROM gone WHERE user_id = ?').bind(user.id),
+          db.prepare('DELETE FROM gone WHERE user_id = ?').bind(user.id), db.prepare('DELETE FROM connections WHERE user_id = ? OR by_user = ?').bind(user.id, user.id),
           // The private archive goes with the account: its records now, its files marked and deleted in the sweeps that follow.
           ...sync.forget(user.id, iso()),
           // Their pictures belong to nobody now; the sweep deletes the ones no other room uses, now and on later sweeps.
@@ -716,6 +804,9 @@ export function createApp(env: Env, opts: Options = {}) {
           .bind(roomID, clip(k.id, 80) || id(), i, clip(k.title, 300), clip(k.why), clip(k.kind, 30) || 'capture', clip(k.body), /^https?:\/\//i.test(k.link ?? '') ? clip(k.link, 2000) : '', clip(k.project, 120), clip(k.madeAt, 40),
             clip(k.file, 64), Number.isFinite(k.w) ? Math.round(k.w) : null, Number.isFinite(k.h) ? Math.round(k.h) : null, clip(k.via?.handle, 40).toLowerCase(), clip(k.via?.slug, 60), clip(k.via?.id, 80))),
       ]);
+      // A room that is public tells the first owner of each block kept from them, once. A room shared by link tells nobody, and takes back what it had not yet said.
+      if (visibility === 'public') await noteConnections(user, roomID, list, at);
+      else await run('DELETE FROM connections WHERE room_id = ? AND seen_at IS NULL', roomID);
       // dropped: blocks past the five hundred a public room holds, so the app can say so.
       return json({ ok: true, handle: user.handle, slug: b, path: link ? `/s/${link}` : `/${user.handle}/${b}`, visibility, count: list.length, ...(all.length > list.length ? { dropped: all.length - list.length } : {}) });
     }
@@ -724,7 +815,7 @@ export function createApp(env: Env, opts: Options = {}) {
       const r = await one<{ id: string; visibility: string }>('SELECT id, visibility FROM rooms WHERE user_id = ? AND slug = ?', user.id, b);
       if (r) {
         // The address is remembered as gone, so its page answers 410 and search engines drop it at once. A link is simply forgotten: it says nothing was ever there.
-        await db.batch([db.prepare('DELETE FROM blocks WHERE room_id = ?').bind(r.id), db.prepare('DELETE FROM rooms WHERE id = ?').bind(r.id),
+        await db.batch([db.prepare('DELETE FROM blocks WHERE room_id = ?').bind(r.id), db.prepare('DELETE FROM rooms WHERE id = ?').bind(r.id), db.prepare('DELETE FROM connections WHERE room_id = ?').bind(r.id),
           r.visibility === 'public' ? db.prepare('INSERT OR REPLACE INTO gone (handle, slug, user_id, at) VALUES (?, ?, ?, ?)').bind(user.handle, b, user.id, iso()) : db.prepare('SELECT 1')]);
         await sweep(user.id);
       }
@@ -746,6 +837,15 @@ export function createApp(env: Env, opts: Options = {}) {
       const people = await many<{ handle: string; name: string; since: string }>('SELECT u.handle, u.name, f.created_at AS since FROM follows f JOIN users u ON u.id = f.follower WHERE f.followee = ? AND u.suspended_at IS NULL ORDER BY f.created_at DESC LIMIT 200', user.id);
       const mine = new Set((await many<{ handle: string }>('SELECT u.handle FROM follows f JOIN users u ON u.id = f.followee WHERE f.follower = ?', user.id)).map(r => r.handle));
       return json({ people: people.map(p => ({ ...p, followed: mine.has(p.handle) })) });
+    }
+    // What someone kept from other people, as far as their public rooms show it.
+    if (a === 'kept' && b && !c && m === 'GET') return json({ blocks: (await keptBy(b)) ?? fail(404, 'Nobody has that handle.') });
+    // Connections of your blocks into other people's public rooms that you have not been shown yet. Saying they were seen is a second call, so a page that never drew them loses nothing.
+    if (a === 'connections' && !b && m === 'GET') return json(await connectionsFor(await need(req)));
+    if (a === 'connections' && b === 'seen' && m === 'POST') {
+      const user = await need(req), until = when((await body(req)).until);
+      if (until) await run('UPDATE connections SET seen_at = ? WHERE user_id = ? AND seen_at IS NULL AND created_at <= ?', iso(), user.id, until);
+      return json({ ok: true });
     }
     // One block of a public room, as its page on the web shows it: its neighbours, and the public rooms it was connected to.
     if (a === 'u' && b && c && d && parts.length === 4 && m === 'GET') return json((await blockView(b, c, d)) ?? fail(404, 'That block isn’t public.'));
@@ -831,13 +931,18 @@ export function createApp(env: Env, opts: Options = {}) {
     }
     const paged = url.searchParams.has('cursor');
     if (!parts.length || (parts[0] === 'explore' && parts.length === 1)) { const { rooms, next } = await explore(pageOf(url, 48, 100)); return html(explorePage(s, rooms, next, paged)); }
-    if (parts.length === 1) { const p = await profile(parts[0], null, pageOf(url, 60, 100)); return p ? html(profilePage(s, p, paged)) : missing(parts[0]); }
+    // Someone signed in on the web is shown the same page with its two forms on it (follow, keep). That copy is theirs alone and is never cached.
+    const token = bearer(req), me = token ? await who(req) : null, mine: Site = me ? { ...s, me: { handle: me.handle, csrf: await csrfOf(token!) } } : s;
+    if (parts.length === 1) {
+      const p = await profile(parts[0], me, pageOf(url, 60, 100)), kept = p && url.searchParams.get('show') === 'kept' ? await keptBy(p.handle) : null;
+      return p ? html(profilePage(mine, p, paged, kept ?? undefined), 200, !!me) : missing(parts[0]);
+    }
     if (parts.length === 2) { const r = await room(parts[0], parts[1]); return r ? html(roomPage(s, r)) : missing(parts[0], parts[1]); }
-    if (parts.length === 3) { const v = await blockView(parts[0], parts[1], parts[2]); return v ? html(blockPage(s, v)) : missing(parts[0], parts[1]); }
+    if (parts.length === 3) { const v = await blockView(parts[0], parts[1], parts[2]); return v ? html(blockPage(mine, v, url.searchParams.has('kept')), 200, !!me) : missing(parts[0], parts[1]); }
     return html(notFoundPage(s), 404);
   }
 
-  return async function handle(req: Request): Promise<Response> {
+  async function handle(req: Request): Promise<Response> {
     const started = clock(), ctx: { ip: string; user?: string } = { ip: ipOf(req) };
     seen.set(req, ctx);
     let res: Response, path = '';
@@ -869,5 +974,7 @@ export function createApp(env: Env, opts: Options = {}) {
     path = path.replace(/^(\/report)?\/s\/[^/]+/, '$1/s/…');
     log(JSON.stringify({ t: iso(started), method: req.method, path, status: res.status, ms: clock() - started, ip: (await sha256(ctx.ip)).slice(0, 12), ...(ctx.user ? { user: ctx.user } : {}) }));
     return res;
-  };
+  }
+  // In a browser the session is a cookie; web.ts turns it into the token everything above already reads.
+  return withWeb(handle, { files: opts.webApp, site: /^https?:\/\//i.test(env.SITE_URL ?? '') ? env.SITE_URL!.replace(/\/+$/, '') : '', log, now: clock });
 }
