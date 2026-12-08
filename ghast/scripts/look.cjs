@@ -71,6 +71,20 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await tab('Timeline'); await shot('06-timeline');
   await win.locator('.zoom-track button').nth(2).click(); await shot('06-chapters');
   for (const t of ['Evolution', 'Themes', 'Look back', 'Tell']) { await tab(t); await shot('08-' + t.toLowerCase().replace(' ', '')); }
+  // The themes map: what a group offers, a box drawn round captures, a note written on the map, every group by name.
+  await tab('Themes'); await win.locator('.c-offer-line').first().hover(); await win.waitForSelector('.c-offer-look'); await look('11-map-offer'); await win.mouse.move(700, 130);
+  { const head = win.locator('.cluster header').nth(1); await head.hover(); await head.locator('.c-add').click(); await win.keyboard.type('Not mine, but they set the tone: loud type, soft grain.'); await win.keyboard.press('Enter'); await win.waitForTimeout(300);
+    const pins = await win.locator('.pin').evaluateAll(els => els.slice(0, 2).map(el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right }; }));
+    await win.keyboard.press('v'); await win.mouse.move(pins[0].x - 10, pins[0].y - 10); await win.mouse.down(); await win.mouse.move(pins[1].r - 30, pins[0].y + 40, { steps: 4 }); await shot('11-map-box'); await win.mouse.up();
+    await win.locator('.map-tools button', { hasText: 'Groups' }).click(); await look('11-map-select'); await win.keyboard.press('Escape'); await win.keyboard.press('Escape'); await win.keyboard.press('h'); }
+  // A room: what it is for, and what an agent is handed.
+  { const st = await win.evaluate(() => window.ghast.call('state')), ids = st.entries.filter(e => e.project === 'Umbrella' && e.rationale.trim()).slice(0, 5).map(e => e.id);
+    await win.locator('.dock .lib').click(); await tab('Rooms'); await win.locator('.start .tiles button', { hasText: 'Brand guidelines' }).click();
+    await win.evaluate(ids => window.ghast.call('state').then(s => window.ghast.call('saveThemes', '@rooms', { groups: s.themes['@rooms'].groups.map(r => ({ ...r, ids })), touched: true })), ids);
+    await win.waitForSelector('.room .block'); await look('12-room');
+    await win.locator('.room .btn', { hasText: 'See what’s sent' }).click(); await win.waitForSelector('.ctx .n'); await look('12-room-context'); await win.keyboard.press('Escape');
+    await win.locator('.room .link', { hasText: 'All rooms' }).click(); await shot('12-rooms');
+    await win.locator('.dock .proj').click(); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click(); }
   for (let i = 0; i < 60 && await win.locator('.q-ask textarea').count(); i++) { await tab('Look back'); await win.locator('.q-ask textarea').fill('Because the first version buried the point.'); await win.locator('.q-ask .btn.primary').click(); await win.waitForTimeout(300); }
   await win.waitForTimeout(250); await win.screenshot({ path: path.join(out, '13-caughtup.png') });
   await win.locator('.dock .proj').click(); await win.locator('.side-new').fill('Fresh'); await win.keyboard.press('Enter'); await shot('14-start');

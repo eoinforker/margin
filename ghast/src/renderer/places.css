@@ -15,6 +15,7 @@ textarea.c-note.editing { display: block; z-index: 6; min-height: 46px; field-si
 .c-offer-line span { font: 11px var(--mono); color: var(--ink2); margin-right: 6px; } .cluster.offering .c-offer-line span { color: var(--ink); }
 .c-offer-line button { height: 22px; padding: 0 9px; border-radius: 11px; font: 500 12px var(--sans); color: var(--ink); } .c-offer-line button:hover { background: var(--fill2); } .c-offer-line button.no { font-weight: 400; color: var(--ink3); } .c-offer-line button.no:hover { color: var(--ink); }
 .c-offer-look { position: absolute; left: 0; top: 34px; display: flex; flex-wrap: wrap; gap: 12px 10px; width: max-content; max-width: 326px; padding: 10px; border-radius: 12px; background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0,0,0,.14); animation: fade .16s; }
+.c-offer-look.up { top: auto; bottom: 34px; }
 .c-offer-look button { width: 94px; display: grid; gap: 5px; text-align: left; }
 .c-offer-look img, .c-offer-look i { display: block; width: 94px; height: 64px; object-fit: cover; object-position: top; background: var(--raised); box-shadow: 0 0 0 1px var(--line); transition: box-shadow .15s; }
 .c-offer-look i { font: 9px/1.35 var(--sans); font-style: normal; color: var(--ink2); padding: 6px 7px; overflow: hidden; }

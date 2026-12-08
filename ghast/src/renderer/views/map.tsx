@@ -33,6 +33,7 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
   const [naming, setNaming] = useState<string | null>(null);
   const [noting, setNoting] = useState<string | null>(null);
   const [offering, setOffering] = useState<string | null>(null);
+  const [rising, setRising] = useState(false);
   const [tool, setTool] = useState<Tool>('hand');
   const [listing, setListing] = useState(false);
   const [smooth, setSmooth] = useState(false);
@@ -152,7 +153,13 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
   const rename = (id: string, title: string) => { setNaming(null); const t = title.trim(); if (t) patch(id, { title: t }); };
   const renote = (id: string, note: string) => { setNoting(null); const t = note.trim(); if (t !== (board.groups.find(g => g.id === id)?.note ?? '').trim()) patch(id, { note: t }); };
   const take = (group: string, ids: string[]) => { commit(moveCards(board, ids, group)); if (ids.length >= (fits.get(group)?.length ?? 0)) setOffering(null); };
-  const look = (id: string | null) => { clearTimeout(closing.current); if (id) setOffering(id); else closing.current = window.setTimeout(() => setOffering(null), 160); };
+  // The strip opens under the line, or over it when the floating bar or the window's edge is in the way.
+  const look = (id: string | null, el?: HTMLElement) => {
+    clearTimeout(closing.current);
+    if (!id) { closing.current = window.setTimeout(() => setOffering(null), 160); return; }
+    if (el && offering !== id) setRising(el.getBoundingClientRect().bottom + 170 > box.current!.getBoundingClientRect().bottom - 70);
+    setOffering(id);
+  };
 
   const centre = (id: string) => { const c = layout.clusters.find(c => c.id === id); const off = drag?.kind === 'group' && drag.id === id ? drag : null; return c ? { x: c.x + c.w / 2 + (off?.dx ?? 0), y: c.y + c.h / 2 + (off?.dy ?? 0) } : null; };
   const down = (e: React.PointerEvent) => {
@@ -204,20 +211,20 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
                 : c.note && <p className="c-note" title="Click to change the note" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onClick={() => setNoting(c.id)}>{c.note}</p>}
               {!c.items.length && <p className="c-empty">Drop captures here</p>}
               {fit.length > 0 && !drag && (
-                <div className="c-offer" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onPointerEnter={() => look(c.id)} onPointerLeave={() => look(null)}>
+                <div className="c-offer" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onPointerEnter={e => look(c.id, e.currentTarget)} onPointerLeave={() => look(null)}>
                   <div className="c-offer-line">
                     <span>{fit.length} might fit</span>
                     <button onClick={() => take(c.id, fit)}>Add</button>
                     <button className="no" onClick={() => { setOffering(null); commit(skipOffer(board, c.id, fit)); }}>Dismiss</button>
                   </div>
                   {offering === c.id && (
-                    <div className="c-offer-look">
+                    <div className={`c-offer-look ${rising ? 'up' : ''}`}>
                       {fit.map(id => { const e = byID.get(id); return e ? (
                         <button key={id} onClick={() => take(c.id, [id])} title={`Add “${displayTitle(e)}” to ${c.title}`}>
                           {e.imageFile ? <img src={media(e.imageFile)} alt="" draggable={false} /> : <i>{(e.body || e.prompt || e.label || displayTitle(e)).slice(0, 70)}</i>}
                           <span>{displayTitle(e)}</span>
                         </button>) : null; })}
-                      <p>Click one to add only that.</p>
+                      {fit.length > 1 && <p>Click one to add only that.</p>}
                     </div>
                   )}
                 </div>

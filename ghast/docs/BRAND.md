@@ -224,6 +224,70 @@ original app's and the pinboards': Are.na, Raindrop, a file browser.
 
 ![Quick look](quick-look.png)
 
+## On the map
+
+![An offer under a group](map-offer.png)
+
+The themes map keeps the canvas manner (`src/renderer/views/map.tsx`, rules
+in `src/core/map.ts`) and takes back four things the original app had.
+
+- **An offer is only an offer.** Under a group, one quiet line: *2 might
+  fit*. With the pointer on it the captures it means light up where they
+  are, a small strip shows them, and Add and Dismiss appear. Click one in
+  the strip to take only that. Nothing moves until it is taken, and an
+  offer turned down is not made again. Offers come from the group's name
+  and note set against titles and the person's own words; nothing is sent.
+- **A box, and the selection goes together.** Shift-drag, or the Select
+  tool (V), draws a box. Ink marks what is selected, as in the grids, and
+  the same bar appears. Drag one selected capture and the rest come with
+  it; the pill by the pointer says how many and where to.
+- **A note where the group is.** *Add a note* beside a group's name, or
+  click the note that is there. It is the person's, so it is in the serif;
+  the pictures move down to make room for up to four lines.
+- **Groups.** One button in the floating bar opens the whole map drawn
+  small, and every group by name with its count and its note. Click a name
+  and the map goes there, large enough to read. This is how a project of a
+  hundred and fifty blocks is read; at Fit it is only a shape.
+
+![Every group by name](map-groups.png)
+
+## What a room is for
+
+![What an agent receives](room-context.png)
+
+A room says what it is (`src/core/rooms.ts`): guidelines, standing context,
+references, or a plain collection. The choice sits under the room's note
+and changes one thing: how the room is worded when it is handed to an
+agent, by Copy as context or over MCP.
+
+- **Guidelines** are rules in the room's order. The agent is told to follow
+  them and to say so before breaking one.
+- **Standing context** is to be read before building anything.
+- **References** are mostly other people's. The agent is told to take the
+  idea and never copy.
+- **See what's sent** shows those words exactly, dressed only so far as to
+  put the person's reasons in the serif. The order is the room's own, the
+  one it is given by dragging.
+- A block's menu can make it the room's **cover**; it then leads the room's
+  card in the library.
+
+## Other people
+
+![A block from someone else's room](people-block.png)
+
+- **A block has a page.** The thing itself, large. Its owner's why, in the
+  serif, under a label that says whose words they are. The room it sits in
+  and the public rooms other people connected it to. Arrows walk the room.
+  Keep is one ink button; keeping into a room is a tick beside it.
+- **Your own page** can be edited where it is: a name and a few words.
+  Under it, *Follows you*, a list only its owner is shown. With nobody in
+  it the list is simply absent; there is no zero to look at.
+- **The page says where it stands.** Top right, one line: the account and
+  its service, or *looking around without an account*, or *Offline*. With
+  no connection, a session that ended, or a room that is no longer public,
+  the ghost is asleep, the sentence says which it is, and it always says
+  what still works: everything that is on this computer.
+
 ## References
 
 Patterns studied, not copied. No assets from these are used.
