@@ -505,10 +505,11 @@ export function App({ initialRoute }: { initialRoute: string }) {
 
       <main className="main" onPointerDown={gridDown}>
         {asked ? <div className="content" key="ask">{band}<AskView ask={asked} entries={state.entries} blocked={!!focus || !!palette || !!sheet || settings || !!pop} onStep={at => setAsked(a => a && { ...a, at })} onOpen={id => setFocus(id)} onKeep={keepAsk} onAgain={() => openPalette('? ' + asked.answer.question)} onDismiss={() => { askSeq.current++; setAsked(null); }} onMenu={openMenu} /></div>
-        : view === 'home' && lib === 'standards' ? <div className="content" key="lib-standards">{band}<Standards state={state} scope={null} onOpen={id => setFocus(id)} onMemory={() => setMemory({ scope: null })} onAccount={() => setSheet('account')} toast={toast} /></div>
+        : view === 'home' && lib === 'standards' ? <div className="content" key="lib-standards"><Standards state={state} scope={null} onOpen={id => setFocus(id)} onMemory={() => setMemory({ scope: null })} onAccount={() => setSheet('account')} toast={toast} /></div>
         : view === 'home' ? <div className="content" key={'lib' + lib}>{band}<Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} frame={state.settings.frame} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} onRemoveExamples={removeExamples} onTeam={setTeamOpen} /></div> : current && meta && (
           <div className="content" key={current + tab}>
-            {band}
+            {/* The standards are a document with their own title: the band would say the name twice. */}
+            {tab !== 'standards' && band}
             {tab === 'blocks' && <Blocks meta={meta} entries={entries} threads={threads} saved={state.themes[current]} view={opts} query={query} onOpen={openEntry} onMenu={openMenu}
               onThemes={() => setTab('themes')} onDecisions={() => setTab('decisions')} toast={toast} onSources={() => setSheet('project')} onAdd={compose} gesture={state.gesture} />}
             {tab === 'timeline' && <Timeline entries={entries} zoom={zoom} setZoom={setZoom} query={query} onOpen={openEntry} gesture={state.gesture} />}
