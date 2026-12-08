@@ -130,17 +130,10 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 1px 5px; border
   html { scroll-behavior: auto; }
   .island .rec .dot, .island .say .dot, .ask-busy { animation: none; }
   .dock, .fab, .toggle i, .st-switch i::after, .focus-stage > img, .choose-btn > svg:last-child, .acct-adv svg { transition-property: opacity, background, color, box-shadow; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; }
 }
 /* A theme changes in one frame: nothing runs its own colour transition while it does. */
 .theme-swap, .theme-swap *, .theme-swap *::before, .theme-swap *::after { transition: none !important; }
-/* Changing view is a crossfade in place: the old view leaves quickly, the new one comes in gently. The bar, the tabs and
-   the dock are not part of it, so they never flicker. Where View Transitions are missing the view fades in. */
-.content { view-transition-name: content; }
-::view-transition-old(content) { animation: fade-out var(--t-quick) var(--ease-exit) both; }
-::view-transition-new(content) { animation: fade-in var(--t-gentle) var(--ease-swap) both; }
-::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-::view-transition { pointer-events: none; }
+/* Changing view is a quick crossfade in place (motion.ts): the new view comes up from the paper where it is, no slide. */
 .content.view-in { animation: fade-in var(--t-gentle) var(--ease-swap); }
 
 .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: var(--r); background: var(--fill); font-size: 12.5px; white-space: nowrap; }

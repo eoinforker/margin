@@ -128,8 +128,12 @@ describe('motion is quiet', () => {
     expect(moving).toEqual([]);
     // A capture arriving fades in (pick 4); a view changes by crossfading in place (pick 6).
     expect(read(path.join(root, 'src', 'renderer', 'occasion.css'))).toMatch(/\.block\.arrived, \.thumb\.arrived \{ animation: fade-in var\(--t-gentle\) var\(--ease\); \}/);
-    expect(styles).toMatch(/::view-transition-new\(content\) \{ animation: fade-in var\(--t-gentle\) var\(--ease-swap\) both; \}/);
-    expect(read(path.join(root, 'src', 'renderer', 'motion.ts'))).toMatch(/startViewTransition/);
+    expect(styles).toMatch(/\.content\.view-in \{ animation: fade-in var\(--t-gentle\) var\(--ease-swap\); \}/);
+    const motion = read(path.join(root, 'src', 'renderer', 'motion.ts'));
+    expect(motion).toMatch(/export function crossfade\(change: \(\) => void\) \{\n  change\(\);/); // the change is made at once; only the fade follows
+    expect(read(path.join(root, 'src', 'renderer', 'app.tsx'))).toMatch(/setView = crossfading\(view, setViewNow\), setLib = crossfading\(lib, setLibNow\), setProject = crossfading\(project, setProjectNow\), setTab = crossfading\(tab, setTabNow\)/);
+    // No view slides: nothing that holds a view carries an animation that moves it.
+    for (const [name, sheet] of parsed) if (name.startsWith('ghast/src/')) sheet.walkDecls('animation', d => { if (/^(\.content|\.focus|\.settings|\.studio|\.question|\.line-detail|#acct-adv)\b/.test((d.parent as Rule).selector) && /rise-in|grow-in/.test(d.value)) throw new Error(`${name} ${(d.parent as Rule).selector} slides: ${d.value}`); });
   });
 
   it('keeps reduced motion still without making things vanish: distances go, fades stay', () => {

@@ -1,40 +1,29 @@
-import { flushSync } from 'react-dom';
 
-// Changing view is a quick crossfade in place (docs/MOTION.md 3.13): the old view leaves in --t-quick while the new one
-// comes in over --t-gentle. Where the browser has View Transitions it draws the crossfade. While one runs, though, the
-// browser gives every click and every hit test to the page itself, so while something is being carried or banded (a
-// drop must land where it is let go) the new view simply fades in instead, ready under the hand from its first frame;
-// so it does where View Transitions are missing. Several changes made in one go (a project, its tab, closing a block)
-// share one crossfade.
-
-type Doc = Document & { startViewTransition?: (update: () => void) => { skipTransition(): void } };
-let queued: (() => void)[] = [];
+// Changing view is a quick crossfade in place (docs/MOTION.md 3.13, pick 6): the old view goes at once and the new one
+// comes up from the paper over --t-gentle, where it is. No slide. The new view is there, takes the pointer and the
+// keys, and can be read from its first frame: nothing waits on the fade. (A View Transition was tried and measured:
+// while one runs Chromium gives every click and hit test to the page root, so a click or a drop in those 200ms lands
+// nowhere, and the change itself waits a frame for the transition to begin. The site's page changes use one, where
+// neither matters.) Several changes made in one go (a project, its tab, closing a block) share one fade.
 
 const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const busy = () => document.body.classList.contains('carrying') || document.body.classList.contains('banding');
+let fading = false;
 
-/** The new view fades in by itself, with nothing laid over it. */
+/** The new view fades in, with nothing laid over it. */
 function fadeIn() {
+  fading = false;
   const view = document.querySelector<HTMLElement>('.main .content, .content');
   if (!view) return;
   view.classList.remove('view-in'); void view.offsetWidth; view.classList.add('view-in');
   view.addEventListener('animationend', () => view.classList.remove('view-in'), { once: true });
 }
 
-/** Makes a change of view, crossfading from the old view to the new one. */
+/** Makes a change of view, and lets the new view fade in where the old one was. */
 export function crossfade(change: () => void) {
-  const doc = document as Doc;
-  if (still() || document.visibilityState !== 'visible') { change(); return; }
-  queued.push(change);
-  if (queued.length > 1) return;
-  const apply = () => flushSync(() => { const now = queued; queued = []; now.forEach(f => f()); });
-  if (!doc.startViewTransition || busy()) { const now = queued; queued = []; now.forEach(f => f()); requestAnimationFrame(fadeIn); return; }
-  // Begun once whatever else the same moment changed (a menu or the palette closing) is on the page, so the crossfade
-  // starts from what the person sees now.
-  setTimeout(() => { try { doc.startViewTransition!(apply); } catch { apply(); fadeIn(); } }, 0);
-  // A window that draws no frames (hidden behind another, or minimised) never runs the transition's update: the change
-  // is made anyway, a moment later, and the transition finds nothing left to do.
-  setTimeout(() => { if (queued.length) { apply(); fadeIn(); } }, 100);
+  change();
+  if (still() || fading || typeof requestAnimationFrame !== 'function') return;
+  fading = true;
+  requestAnimationFrame(fadeIn);
 }
 
 /** A state setter that crossfades when the value it is given is new. */
