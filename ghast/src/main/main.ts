@@ -10,7 +10,7 @@ import { Online, RemoteBlock } from './online';
 import { LensID, agentPrompt, contextBlock, filesIn, handoffPlan, renderHTML, renderMarkdown, skeleton } from '../core/story';
 import { Entry, ProjectMeta, Settings, ThemeBoard, displayTitle, isImageFile, iso, newEntry, validProjectName } from '../core/types';
 import { frameName } from '../core/frame';
-import { keepsakesDue, keepsakesFrom } from '../core/rewards';
+import { keepsakesDue, keepsakesFrom, weeksEver } from '../core/rewards';
 import { ASK_SYSTEM, askPrompt, linesFor } from '../core/ask';
 import { aiErrorMessage, modelOf, planAsk } from './ai';
 import { Capture } from './capture';
@@ -718,7 +718,9 @@ function lookForKeepsakes() { clearTimeout(keepsakeLook); keepsakeLook = setTime
 function keepKeepsakes(told?: { project: string }) {
   const fresh = archive.settings.keepsakes === undefined, have = keepsakesFrom(archive.settings.keepsakes);
   const due = keepsakesDue(Date.now(), have, { entries: archive.entries, rooms: archive.themes[ROOMS_KEY]?.groups ?? [], told }, fresh);
-  if (due.length || fresh) archive.saveSettings({ keepsakes: [...have, ...due] });
+  // Weeks tended is kept at the most it has ever been, so it never goes down.
+  const tended = weeksEver(archive.entries, archive.settings.tended);
+  if (due.length || fresh || tended > (archive.settings.tended ?? 0)) archive.saveSettings({ ...(due.length || fresh ? { keepsakes: [...have, ...due] } : {}), tended });
 }
 
 /** A page drawn in the window (a season's letter in the export studio), saved where the person says or copied. */

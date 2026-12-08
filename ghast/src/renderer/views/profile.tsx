@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { KEEPSAKES, Keepsake, KeepsakeKind, Connected, connectedLine, factsOf, keepsakesFrom, linkLabel, weeksTended } from '../../core/rewards';
+import { KEEPSAKES, Keepsake, KeepsakeKind, Connected, connectedLine, factsOf, keepsakesFrom, linkLabel, weeksEver } from '../../core/rewards';
 import { Room } from '../../core/rooms';
 import { Entry, byTime } from '../../core/types';
 import { AppState, call, fmtDay } from '../api';
@@ -77,7 +77,7 @@ export function Profile({ p, mine, state, rooms, go, onAccount, onOpen, toast, a
   useEffect(() => { if (!editing) reset(); }, [p?.name, p?.bio, p?.place, p?.link, shown.showFacts, shown.showKeepsakes]);
 
   // Your own facts are read from the archive here. Someone else's are what they chose to show, or else what their public rooms show.
-  const own = useMemo(() => mine ? { ...factsOf(state.entries, rooms), weeks: weeksTended(state.entries) } : null, [mine, state.entries, rooms]);
+  const own = useMemo(() => mine ? { ...factsOf(state.entries, rooms), weeks: weeksEver(state.entries, state.settings.tended) } : null, [mine, state.entries, rooms, state.settings.tended]);
   const keepsakes: Keepsake[] = useMemo(() => mine ? keepsakesFrom(state.settings.keepsakes) : [], [mine, state.settings.keepsakes]);
   const kept = own ? own.kept : p?.facts ? p.facts.kept : p?.open?.blocks ?? 0;
   const facts: [string, string, string?][] = own

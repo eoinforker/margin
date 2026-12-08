@@ -259,6 +259,8 @@ export interface Settings {
   nudge?: { day: string; shown: number; ignored: number; lastAt?: string };
   /** How the last picture was framed for sharing, so the next one starts the same way. */
   frame?: import('./frame').FrameStyle;
+  /** The most weeks tended ever counted here, so the figure never goes down, whatever is deleted afterwards. */
+  tended?: number;
   /** Firsts that happened, each kept once. Absent until the first look for them; nothing is ever taken off. */
   keepsakes?: import('./rewards').Keepsake[];
   /**

@@ -564,8 +564,8 @@ the person: every word in italics is still theirs.
   shelf. The shelf is the owner's alone unless they switch it on; shown, it
   carries the block's title and never its project.
 - **A keepsake arrives without a sound.** No toast, no sparkle. The me
-  menu's *Your page* row says *A keepsake is on the shelf* until the page
-  has been opened once.
+  menu's *Your page* row says *New on the shelf* until the page has been
+  opened once.
 - **Weeks tended** is how many weeks anything was kept in. It is a count,
   not a run: a month away changes nothing, it only ever goes up, and it is
   shown to nobody else.

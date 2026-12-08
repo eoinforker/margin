@@ -125,7 +125,11 @@ Around entries:
   nobody could guess.
 - **Settings** hold the current project, the documenting mode, the
   shortcut, appearance, the optional keys and sign-in, and whether a
-  private copy is kept in the account (`sync`).
+  private copy is kept in the account (`sync`). They also hold the
+  keepsakes (firsts that happened, each kept once), the most weeks tended
+  ever counted, and what one account chose to show on its public page.
+  These three stay on the computer they were made on; they are not among
+  the settings that travel.
 
 Derived things are never stored: threads (versions of one thing), chapters,
 throughlines, related blocks and tellings are worked out from entries each

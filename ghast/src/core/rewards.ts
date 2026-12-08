@@ -44,6 +44,9 @@ export function weeksTended(entries: Entry[], now = Date.now()): number {
   return new Set(mine(entries, now).map(e => weekOf(t(e.createdAt)))).size;
 }
 
+/** Weeks tended as it is shown: never fewer than were once counted, so deleting old blocks takes nothing back. */
+export const weeksEver = (entries: Entry[], counted: unknown, now = Date.now()) => Math.max(weeksTended(entries, now), typeof counted === 'number' && Number.isFinite(counted) && counted > 0 ? Math.floor(counted) : 0);
+
 // MARK: Keepsakes
 
 export type KeepsakeKind = 'why' | 'room' | 'pivot' | 'told' | 'connection' | 'year';

@@ -87,13 +87,18 @@ const iso = d => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
     // The me menu says so, quietly, until the page has been seen. Nothing else in the window does.
     assert.equal(await win.locator('.toast').count(), 0, 'no toast is raised for a keepsake');
     await win.locator('.dock .me').click();
-    assert.match(await win.locator('.me-menu .me-page').innerText(), /A keepsake is on the shelf/); await pic('rw-me-menu');
+    assert.match(await win.locator('.me-menu .me-page').innerText(), /New on the shelf/); await pic('rw-me-menu');
     await win.locator('.me-menu .me-page').click(); await win.waitForSelector('.shelf li');
     assert.deepEqual((await win.locator('.shelf li b').allInnerTexts()).sort(), ['First turning point', 'First why', 'First year']);
     assert.equal(await win.locator('.shelf li').count(), 3, 'only what has happened stands on the shelf');
     assert.equal(await fact('Blocks kept'), '7'); assert.equal(await fact('Whys written'), '5'); assert.equal(await fact('Rooms open'), '0');
     const weeks = Number(await fact('Weeks tended')); assert.ok(weeks >= 4 && weeks <= 7, 'weeks in which anything was kept: ' + weeks);
-    await win.locator('.dock .me').click(); assert.doesNotMatch(await win.locator('.me-menu .me-page').innerText(), /keepsake/i); await win.keyboard.press('Escape');
+    await win.locator('.dock .me').click(); assert.doesNotMatch(await win.locator('.me-menu .me-page').innerText(), /shelf/i); await win.keyboard.press('Escape');
+    // Weeks tended never goes down: a block from a week of its own is deleted, and the figure stays.
+    await until('the weeks are remembered', async () => (await state()).settings.tended === weeks);
+    await call('remove', ['B1']); await sleep(700);
+    assert.equal(Number(await fact('Weeks tended')), weeks, 'deleting takes nothing back'); assert.equal(await fact('Blocks kept'), '6');
+    await call('restore', ['B1']); await until('put back', async () => (await fact('Blocks kept')) === '7');
 
     // A room, two projects in it, and a project told: the other three.
     await tab('Rooms'); await win.locator('.start .tiles button', { hasText: 'Things I’d do again' }).click();

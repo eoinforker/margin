@@ -454,9 +454,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
           <div className="pop-line"><span>Theme</span><Seg label="Theme" value={state.settings.appearance} options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'System']] as const} set={a => call('saveSettings', { appearance: a })} /></div>
           <hr />
           {/* Your page, with its shelf. A keepsake that has just come to be is said here, quietly, until the page has been seen: never anywhere that interrupts. */}
-          <button className="pop-row me-page" onClick={toMyPage}><Avatar handle={state.account?.handle ?? ''} kept={0} size={18} /><span>Your page</span><em>{shelfNew ? 'A keepsake is on the shelf' : state.account ? `@${state.account.handle}` : ''}</em></button>
+          <button className="pop-row me-page" onClick={toMyPage}><Avatar handle={state.account?.handle ?? ''} kept={0} size={18} /><span>Your page</span><em>{shelfNew ? 'New on the shelf' : state.account ? `@${state.account.handle}` : ''}</em></button>
           {state.account
-            ? <><div className="pop-line sync-line"><span>Signed in to</span><em>{state.account.url.replace(/^https?:\/\//, '')}</em></div>
+            ? <>
                 {/* How the private copy stands, in a few words. Quiet: it is something to glance at, never something to answer. */}
                 <div className="pop-line sync-line" role="status"><span>Private copy</span><em>{state.settings.sync === true ? statusLine(state.sync) || 'Starting' : 'Off'}</em></div>
                 <button className="pop-row" onClick={async () => { await call('signOut'); setPop(null); toast('Signed out'); }}><Icon d={I.close} size={14} /><span>Sign out</span></button></>

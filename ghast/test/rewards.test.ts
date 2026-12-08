@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EYES, GROWTH, MARKS, TINTS, avatarOf, avatarSVG, growth, seedOf } from '../src/core/avatar';
 import { KEEPSAKE_ART, keepsakeSVG } from '../src/core/keepsakeart';
-import { KEEPSAKES, KEEPSAKE_KINDS, Keepsake, agoToday, cleanLink, cleanPlace, connectedLine, factsOf, keepsakesDue, keepsakesFrom, letterFor, linkLabel, seasonOf, seasons, shownKeepsake, weeksTended } from '../src/core/rewards';
+import { KEEPSAKES, KEEPSAKE_KINDS, Keepsake, agoToday, cleanLink, cleanPlace, connectedLine, factsOf, keepsakesDue, keepsakesFrom, letterFor, linkLabel, seasonOf, seasons, shownKeepsake, weeksEver, weeksTended } from '../src/core/rewards';
 import { addRoom } from '../src/core/rooms';
 import { Entry, ThemeGroup, newEntry } from '../src/core/types';
 
@@ -165,6 +165,15 @@ describe('weeks tended, and the plain facts', () => {
     expect(last).toBe(4);
     // The same archive a year later, with nothing added, says the same.
     expect(weeksTended(list, at(2027, 12, 8).getTime())).toBe(4);
+  });
+
+  it('deleting old blocks takes nothing back: the figure shown is the most that was ever counted', () => {
+    const list = [block(at(2026, 1, 5)), block(at(2026, 3, 20)), block(at(2026, 7, 1))];
+    expect(weeksEver(list, undefined, NOW)).toBe(3);
+    expect(weeksEver(list.slice(2), 3, NOW)).toBe(3);
+    expect(weeksEver([], 3, NOW)).toBe(3);
+    expect(weeksEver(list, 2, NOW)).toBe(3);
+    for (const odd of [NaN, -4, '12', null, Infinity]) expect(weeksEver(list.slice(0, 1), odd, NOW)).toBe(1);
   });
 
   it('the facts are the person’s own: examples are never counted, and someone else’s words are not a why written', () => {
