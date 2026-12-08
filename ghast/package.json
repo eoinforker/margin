@@ -2,25 +2,32 @@
   "name": "ghast",
   "productName": "Ghast",
   "version": "0.7.0",
-  "description": "Document your design process while you work. For Mac and Windows.",
+  "description": "Keeps a designer's process: what was made, and why.",
   "main": "dist/main.js",
-  "author": "Ghast",
+  "desktopName": "ghast.desktop",
+  "author": {
+    "name": "Ghast",
+    "email": "hello@example.com"
+  },
   "private": true,
   "scripts": {
     "build": "node build.mjs",
     "start": "node build.mjs && electron .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "dist": "node build.mjs && electron-builder --publish never",
-    "dist:dir": "node build.mjs && electron-builder --dir --publish never",
+    "dist": "node build.mjs && node scripts/release.cjs build",
+    "dist:dir": "node build.mjs && node scripts/release.cjs build --dir",
     "e2e": "node build.mjs && node test/e2e.cjs",
     "e2e:service": "node build.mjs && node test/e2e-service.cjs",
     "service": "node build.mjs && node --no-warnings dist/service-dev.js",
     "icons": "node scripts/icons.cjs",
-    "look": "node build.mjs && node scripts/look.cjs shots"
+    "look": "node build.mjs && node scripts/look.cjs shots",
+    "release:plan": "node scripts/release.cjs plan",
+    "release:notes": "node scripts/release.cjs notes"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
+    "electron-updater": "^6.8.11",
     "uiohook-napi": "^1.5.4"
   },
   "devDependencies": {
@@ -42,6 +49,7 @@
   "build": {
     "appId": "app.ghast.desktop",
     "productName": "Ghast",
+    "copyright": "Copyright © 2026 Ghast",
     "artifactName": "Ghast-${version}-${os}-${arch}.${ext}",
     "directories": {
       "output": "release",
@@ -79,18 +87,28 @@
             "arm64",
             "x64"
           ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
         }
       ],
-      "identity": null,
-      "hardenedRuntime": false,
+      "hardenedRuntime": true,
       "extendInfo": {
         "NSScreenCaptureUsageDescription": "Ghast keeps pictures of your design work as it changes.",
         "NSAppleEventsUsageDescription": "Ghast reads the window title and page address of what you capture, so it can link back to it.",
         "LSUIElement": false
-      }
+      },
+      "gatekeeperAssess": false,
+      "entitlements": "assets/entitlements.mac.plist",
+      "entitlementsInherit": "assets/entitlements.mac.plist"
     },
     "dmg": {
-      "title": "Ghast"
+      "title": "Ghast",
+      "sign": false
     },
     "win": {
       "target": [
@@ -100,19 +118,62 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "icon": "assets/icon.ico"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "shortcutName": "Ghast"
+      "shortcutName": "Ghast",
+      "createStartMenuShortcut": true,
+      "createDesktopShortcut": true,
+      "menuCategory": false,
+      "uninstallDisplayName": "Ghast",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
     },
     "linux": {
       "target": [
-        "dir"
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "category": "Graphics"
+      "icon": "assets/icons",
+      "category": "Graphics",
+      "executableName": "ghast",
+      "synopsis": "Keep the work. Remember why.",
+      "desktop": {
+        "entry": {
+          "Name": "Ghast",
+          "GenericName": "Design process",
+          "Keywords": "design;process;capture;screenshot;moodboard;"
+        }
+      },
+      "syncDesktopName": true
+    },
+    "protocols": [
+      {
+        "name": "Ghast",
+        "schemes": [
+          "ghast"
+        ],
+        "role": "Viewer"
+      }
+    ],
+    "deb": {
+      "packageCategory": "graphics",
+      "priority": "optional"
     },
     "npmRebuild": false
-  }
+  },
+  "homepage": "https://example.com"
 }

@@ -4,7 +4,7 @@ name: Release
 # Runs on every push to main that changes the app (a release numbered
 # <version in Info.plist>.<commit count>, so installed copies see it as newer
 # and update themselves), from the Actions tab (Run workflow), or for a tag
-# like v0.6.0.
+# like margin-v0.6.0 (released as v0.6.0).
 # The link https://github.com/luis-soma/margin/releases/latest/download/Margin.dmg
 # always points at the newest one.
 
@@ -15,7 +15,8 @@ on:
         description: Release tag (empty for <version>.<commit count>)
         default: ""
   push:
-    tags: ["v*"]
+    # Plain v* tags now release Ghast (ghast-release.yml). Margin keeps its own prefix.
+    tags: ["margin-v*"]
     branches: [main]
     paths:
       - "Sources/**"
@@ -48,7 +49,7 @@ jobs:
           if [[ -n "$INPUT_TAG" ]]; then
             TAG="$INPUT_TAG"
           elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            TAG="$GITHUB_REF_NAME"
+            TAG="${GITHUB_REF_NAME#margin-}"
           else
             BASE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
             TAG="v$BASE.$(git rev-list --count HEAD)"

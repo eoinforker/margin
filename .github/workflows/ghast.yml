@@ -1,6 +1,7 @@
 name: Ghast
 
-# Tests Ghast, then builds the Mac disk image and the Windows installer.
+# Tests Ghast, then builds the Mac disk images, the Windows installer and the
+# Linux packages, unsigned. Releases are made by ghast-release.yml.
 # Nothing is published: each build is attached to the run as an artifact
 # (Actions tab -> this run -> Artifacts).
 
@@ -48,6 +49,7 @@ jobs:
         include:
           - { os: macos-15, name: Ghast-mac, files: "ghast/release/*.dmg" }
           - { os: windows-latest, name: Ghast-windows, files: "ghast/release/*.exe" }
+          - { os: ubuntu-22.04, name: Ghast-linux, files: "ghast/release/*.AppImage\nghast/release/*.deb" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -56,9 +58,8 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: ghast/package-lock.json }
       - run: npm ci
       - run: npm test
+      # Unsigned, and never stamped as a release: these builds do not look for updates.
       - run: npm run dist
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
