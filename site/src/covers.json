@@ -1,10 +1,10 @@
 {
  "note": "Written by scripts/covers.cjs from cover.ts and the example project's pictures. Do not edit.",
  "latest": [
-  "deck-agenda",
-  "brand-hero",
-  "deck-title",
-  "popup-blocked"
+  "poster-yours",
+  "poster-ask",
+  "brand-mark",
+  "deck-agenda"
  ],
  "themes": [
   {
@@ -69,6 +69,24 @@
   }
  ],
  "pictures": {
+  "poster-yours": [
+   "#f2612c",
+   "#f7d4c1",
+   "#8e4131",
+   "#3e293c"
+  ],
+  "poster-ask": [
+   "#f2612c",
+   "#3b293f",
+   "#f6d4c3",
+   "#fcf4ee"
+  ],
+  "brand-mark": [
+   "#f2612c",
+   "#f7d4c2",
+   "#fdf9f5",
+   "#3b293f"
+  ],
   "deck-agenda": [
    "#ffffff",
    "#bebebe"
@@ -87,6 +105,25 @@
    "#8e9099",
    "#fcfdfd"
   ],
+  "first-run": [
+   "#f2612c",
+   "#f0e9e1",
+   "#3c293e"
+  ],
+  "share-draft": [
+   "#f4eee7",
+   "#3d2d41"
+  ],
+  "privacy-panel": [
+   "#f2ebe3",
+   "#f5d3c1",
+   "#9f9795",
+   "#c4bbb9"
+  ],
+  "nudge-break": [
+   "#ede6de",
+   "#fcfbfa"
+  ],
   "popup-blocked": [
    "#121212",
    "#2a2b2d"
@@ -95,6 +132,14 @@
    "#131313",
    "#2b2c2e",
    "#535353"
+  ],
+  "toolbar-states": [
+   "#f0eae5"
+  ],
+  "card-annotation": [
+   "#ede6de",
+   "#fdfcfb",
+   "#c27d62"
   ],
   "parent-dashboard": [
    "#030303",
@@ -141,6 +186,27 @@
    "#757475",
    "#a6a6a6"
   ],
+  "type-dm-sans": [
+   "#fdf7f1",
+   "#ed632d",
+   "#3c2c3d",
+   "#d4c7c6",
+   "#645357"
+  ],
+  "type-poppins": [
+   "#ffffff",
+   "#3b2c3e",
+   "#918b93",
+   "#625c63",
+   "#cfcad0"
+  ],
+  "type-newsreader": [
+   "#fcf5ed",
+   "#3c2d3c",
+   "#847a7c",
+   "#d2c9cb",
+   "#a99fa1"
+  ],
   "concept-see-original": [
    "#141415",
    "#606061",
@@ -163,6 +229,20 @@
    "#2e2e2f",
    "#777777",
    "#4e4e4e"
+  ],
+  "brand-colour": [
+   "#f2612c",
+   "#aac4f5",
+   "#fcf5ed",
+   "#f6d4c1",
+   "#3b293f"
+  ],
+  "brand-moodboard": [
+   "#f2612c",
+   "#f6d4c2",
+   "#abc3f3",
+   "#fcf7f1",
+   "#ecab8e"
   ],
   "ref-dots": [
    "#0d0d0d",
@@ -207,17 +287,17 @@
  },
  "covers": {
   "umbrella": {
-   "css": "#f1a989",
+   "css": "#eb6433",
    "ink": "#16171b",
    "from": "pictures"
   },
   "umbrella-band": {
-   "css": "#f1a989",
+   "css": "#eb6433",
    "ink": "#16171b",
    "from": "pictures"
   },
   "brand-guidelines": {
-   "css": "#9fc0db",
+   "css": "#eb6433",
    "ink": "#16171b",
    "from": "pictures"
   },
