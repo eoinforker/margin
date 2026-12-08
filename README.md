@@ -59,9 +59,10 @@ Windows and Linux.
 
 ## Get it
 
-Installers are attached to this repository's releases: a disk image for Mac
-(Apple silicon and Intel), an installer for Windows, an AppImage and a .deb
-for Linux. Until signing is set up the builds are unsigned, so macOS and
+No version of Ghast has been released yet. When one is, its installers will
+be attached to this repository's releases: a disk image for Mac (Apple
+silicon and Intel), an installer for Windows, an AppImage and a .deb for
+Linux. Until signing is set up the builds are unsigned, so macOS and
 Windows will ask before opening them; `ghast/docs/RELEASING.md` says what is
 needed to change that.
 

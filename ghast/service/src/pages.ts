@@ -294,7 +294,7 @@ export const resetPage = (s: Site, token: string, error = '') => narrow(s, 'New 
 
 const REASON: Record<string, string> = { spam: 'Spam or advertising', harassment: 'Harassment or hate', copyright: 'Someone else’s work, used without permission', sexual: 'Sexual content', violence: 'Violence or threats', illegal: 'Something illegal', other: 'Something else' };
 export const reportPage = (s: Site, r: PublicRoom, reasons: readonly string[], error = '') => narrow(s, `Report ${r.title}`, `<a href="${roomPath(r)}">${esc(r.title)}</a><span>/</span>Report`,
-  `${error ? `<p class="bad">${esc(error)}</p>` : `<p>Tell us what is wrong with this room by @${esc(r.handle)}. A person reads every report. The room’s owner isn’t told who sent it.</p>`}
+  `${error ? `<p class="bad">${esc(error)}</p>` : `<p>Tell us what is wrong with this room by @${esc(r.handle)}. Reports go to the people who run this service, not to the room’s owner, who isn’t told who sent it.</p>`}
 <form method="post" action="/report${roomPath(r)}">
 <label>What is wrong<select name="reason" required><option value="">Choose one</option>${reasons.map(k => `<option value="${esc(k)}">${esc(REASON[k] ?? k)}</option>`).join('')}</select></label>
 <label>Anything that helps us find it (optional)<textarea name="details" maxlength="2000"></textarea></label>
