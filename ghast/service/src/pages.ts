@@ -189,11 +189,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--g-deep);outline-
 @media(max-width:620px){.grid{grid-template-columns:1fr 1fr;gap:28px 12px}.cap i{font-size:16.5px}.chans{grid-template-columns:1fr 1fr;gap:22px 12px}
 .hero{grid-template-columns:1fr}.hero .prints{width:100%}.pf{flex-direction:column;align-items:stretch}.pf .prints{display:none}.pf .who{flex-direction:column;align-items:flex-start}
 .bar{flex-wrap:wrap}.step{margin-left:auto}.turn{grid-template-columns:1fr}.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}.facts>div+div:before{content:none}}
-/* Still when asked: these pages only fade and change colour, so the colour stays and nothing travels. A page change crossfades in place. */
-@view-transition{navigation:auto}.nav{view-transition-name:site-bar}::view-transition-group(site-bar){animation:none}
-::view-transition-old(root){animation:fade-out var(--t-quick) var(--ease-exit) both}::view-transition-new(root){animation:fade-in var(--t-gentle) var(--ease-swap) both}
-@keyframes fade-in{from{opacity:0}}@keyframes fade-out{to{opacity:0}}
-@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:0s!important}}
+/* These pages only fade and change colour, in the tokens above; nothing travels, so reduced motion has nothing to stop. */
 @media print{.nav,.foot-main,.step,.turn{display:none}}
 `;
 
