@@ -97,7 +97,7 @@
 .team-card { width: 100%; text-align: left; }
 .team-card em { font: 10.5px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .05em; color: var(--ink3); }
 
-.join-link { width: 100%; padding: 10px 12px; border-radius: 10px; background: var(--fill); border: 0; font: 12.5px var(--mono); margin-top: 10px; }
+.sheet input.join-link, .join-link { width: 100%; max-width: none; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: var(--fill); border: 0; font: 12.5px var(--mono); margin-top: 10px; }
 .join-peek { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--card); box-shadow: var(--sh-1), var(--rim); }
 .join-peek .team-dot { width: 28px; height: 28px; border-radius: 9px; }
 .join-peek div { display: grid; gap: 4px; } .join-peek span { font-size: 13.5px; color: var(--ink2); line-height: 1.45; }
