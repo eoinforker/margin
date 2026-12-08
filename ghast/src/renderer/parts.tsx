@@ -125,6 +125,42 @@ export function Thumb({ entry, height, onClick, selected, caption, why, draggabl
   );
 }
 
+/**
+ * A picture's own shape before its file has arrived, so the grid is laid out once and the picture waits as a mat of
+ * that shape (pictures.ts puts a soft small version on it when there is one). `box` is the shape of the space it sits
+ * in: a picture wider than that fills it across, a narrower one fills it down.
+ */
+export function shaped(entry: Pick<Entry, 'width' | 'height'>, box: number): { className?: string; style?: React.CSSProperties } {
+  if (!entry.width || !entry.height) return {};
+  const r = entry.width / entry.height;
+  return { className: r >= box ? 'fill-w' : 'fill-h', style: { aspectRatio: `${entry.width} / ${entry.height}` } };
+}
+
+/**
+ * What is coming, drawn as grey shapes while it comes (MOTION.md 3.12): mats at the grid's shape with two lines under
+ * each, or rows. Still: no shimmer, no pulse. It appears only if the wait is longer than --wait-skeleton, so a quick
+ * load never flashes it. `label` is what a screen reader hears meanwhile.
+ */
+export function Skeleton({ kind = 'grid', n = 8, label = 'Loading' }: { kind?: 'grid' | 'rows' | 'covers'; n?: number; label?: string }) {
+  return (
+    <div className={`skeleton sk-${kind}`} role={label ? 'status' : undefined} aria-label={label || undefined}>
+      {Array.from({ length: n }, (_, i) => <div key={i} className="sk-item" aria-hidden><i className="sk-pic" style={kind === 'grid' ? { aspectRatio: ['4 / 3', '3 / 4', '1', '16 / 10', '4 / 5', '3 / 2'][i % 6] } : undefined} /><i className="sk-line" /><i className="sk-line short" /></div>)}
+    </div>
+  );
+}
+
+/** The whole window while the archive is first read: the bar, a title, and the grid, all as quiet shapes. */
+export function SkeletonApp() {
+  return (
+    <div className="boot sk-app" role="status" aria-label="Opening your archive">
+      <div className="sk-bar" aria-hidden><i /><i /><i /><i /></div>
+      <div className="sk-head" aria-hidden><i /><i className="short" /></div>
+      <Skeleton n={8} label="" />
+      <div className="sk-dock" aria-hidden><i /><i /><i /><i /></div>
+    </div>
+  );
+}
+
 /** A block in a grid: every capture gets the same square of space, like a channel on Are.na. */
 export function Block({ entry, onClick, selected, why, count, small }: {
   entry: Entry; onClick?: (e: React.MouseEvent) => void; selected?: boolean; why?: boolean; count?: number; small?: boolean;
@@ -135,7 +171,7 @@ export function Block({ entry, onClick, selected, why, count, small }: {
   return (
     <figure className={`block ${arrived ? 'arrived' : ''} ${selected ? 'sel' : ''} ${marks(mark)} ${isAutomatic(entry) ? 'auto' : ''} ${small ? 'small' : ''} ${entry.imageFile || video ? 'print' : 'card'}`} onClick={onClick} {...reach(entry, title, onClick)} data-id={entry.id}>
       <div className="b-pic">
-        {entry.imageFile ? <img src={media(entry.imageFile)} loading="lazy" decoding="async" alt={title} draggable={false} />
+        {entry.imageFile ? <img src={media(entry.imageFile)} loading="lazy" decoding="async" alt={title} draggable={false} {...shaped(entry, small ? 1 : 4 / 3)} />
           : video ? <video src={media(entry.mediaFile) + '#t=0.1'} preload="metadata" muted />
           : entry.kind === 'link' ? <LinkCard entry={entry} />
           : <div className={`b-words k-${entry.kind}`}><span className="k">{entry.kind === 'iteration' ? (entry.diffStat ?? 'Iteration') : KIND_LABEL[entry.kind]}</span><p>{entry.kind === 'text' ? `“${(text ?? '').slice(0, 260)}”` : (text ?? '').slice(0, 260)}</p></div>}

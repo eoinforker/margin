@@ -22,8 +22,7 @@ import '../renderer/occasion.css';
 import '../renderer/surfaces.css';
 import { detectURL } from '../core/detect';
 import { App } from '../renderer/app';
-import { Empty } from '../renderer/parts';
-import { Ghost } from '../renderer/ghost';
+import { Empty, SkeletonApp } from '../renderer/parts';
 import { bringIn, call, currentProject, start, tell, web } from './backend';
 import { Gate } from './gate';
 
@@ -65,7 +64,7 @@ function Root() {
     document.addEventListener('paste', paste);
     return () => document.removeEventListener('paste', paste);
   }, [phase]);
-  if (phase === 'boot') return <div className="boot"><Ghost size={44} mood="sleepy" /></div>;
+  if (phase === 'boot') return <SkeletonApp />;
   if (phase === 'gate') return <Gate />;
   return <Whole><App initialRoute={route} /></Whole>;
 }

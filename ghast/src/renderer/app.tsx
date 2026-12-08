@@ -18,7 +18,8 @@ import { GridLayer, GridOpts, clickSelect, quickLook, useGrid } from './grid';
 import { layered } from './dialog';
 import { crossfading } from './motion';
 import { installFingers } from './fingers';
-import { Choose, ContextMenu, Focus, Ghost, Icon, I, MenuItem, Pop, Seg, knowCaptures, useToast } from './parts';
+import { Choose, ContextMenu, Focus, Ghost, Icon, I, MenuItem, Pop, Seg, SkeletonApp, knowCaptures, useToast } from './parts';
+import { installPictures } from './pictures';
 import { Keys } from './keys';
 import { selection, useSelection } from './selection';
 import { AskState, AskView } from './views/ask';
@@ -198,9 +199,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
 
   // A phone has its own bar: four places with their names, and the add button floating over the page (MOBILE-REFERENCE.md).
   const phone = usePhone(onWeb);
-  useEffect(installFingers, []);
+  useEffect(() => { installFingers(); installPictures(); }, []);
 
-  if (!state) return <div className="boot"><Ghost size={44} mood="sleepy" /></div>;
+  if (!state) return <SkeletonApp />;
 
   const open = (name: string) => { setAsked(null); setProject(name); setView('project'); setTab('blocks'); setFocus(null); selection.clear(); setQuery(''); setPop(null); call('saveSettings', { currentProject: name }); };
   // A new project by name. Some names can't be one (they start with @, or are words like "constructor"); say so rather than open nothing.
