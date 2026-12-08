@@ -402,8 +402,51 @@ menus: small exact controls in ruled groups, not a settings form.
 - What was set is remembered for the next picture. Nothing in the studio
   changes the block itself.
 
-Recordings are left out: trimming and a GIF or MP4 could not be made
-dependable with what Electron provides alone.
+A recording's poster can be framed the same way (*Frame the poster*).
+
+## Films, crops and a voice
+
+The original app's film tools, the ones a designer reaches for most,
+brought back (`src/renderer/views/film.tsx`, `views/crop.tsx`, `voice.tsx`;
+the rules in `src/core/film.ts`, `crop.ts`, `voice.ts`). Nothing in them
+changes what was kept: a cut and a crop are remembered beside the
+original and can always be taken off.
+
+- **A film is cut on its filmstrip.** A dozen frames under the film, an
+  ink handle at each end; what is cut off is paper over the frames, what
+  is kept has an ink edge. Drag a handle, or Tab to it and nudge it with
+  the arrows (a tenth of a second; a second with Shift; Home and End go to
+  the ends). The film plays round inside the cut. Times are in mono under
+  the strip: where it starts, how long, where it ends.
+- **Three ways out, as ruled rows**: MP4 (plays anywhere), WebM (smaller,
+  for the web), GIF (loops where a film can't go). The window draws each
+  frame and encodes it itself; the GIF encoder is Ghast's own. A row the
+  computer can't make is said in a sentence, not offered. A hairline fills
+  under the row while it works.
+- **A crop is drawn on the picture.** The whole original, the kept part
+  lit and the rest under paper, thirds as faint lines, eight square
+  handles. Arrows move it (Shift for ten), Alt and the arrows change its
+  size, Enter keeps it, Escape leaves it. The size is in mono. *Take the
+  crop off* puts the whole picture back, and Undo puts the crop back.
+- **A why can be said.** On the island's card, hold Alt (⌥ on a Mac), or
+  the small microphone, and speak; let go to keep it. While it listens the
+  card shows the recording dot, the voice as it comes, and the time. It is
+  kept as the person's voice, a waveform on the block's page under the
+  why. A tap does nothing; a minute is the most.
+- **What a model heard is not the why.** Only with a key that can listen
+  (Gemini) is a voice written out, and then it is shown under *Heard*, in
+  the sans, as the model's. It is never put into the why, which stays what
+  the person typed.
+
+On the map, every change (a capture moved, a group added, renamed, moved
+or removed, a note, an offer taken or dismissed) joins the same history
+as the grids: Ctrl/⌘Z takes it back, Ctrl/⌘ Shift Z does it again. Delete
+deletes the selected captures, or the one the keyboard is on. *Ask* in the
+floating bar steers the map by a question with Ask's own matcher: what
+answers stays lit, what only sits near it is half there, the rest steps
+back. The question stays in the person's words, in the serif, over one
+line of counts; *Gather as a group* puts the answers in a group named for
+the question, carrying it as its note.
 
 ## Settings
 

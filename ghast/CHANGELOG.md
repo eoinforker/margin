@@ -51,6 +51,18 @@ in it. An archive made with Margin opens as it is.
 - Frame a picture for sharing: a quiet backdrop, padding, corners, a
   shape, and your own why as a caption if you want it. Export, copy, keep
   it beside the original or use it as the project's cover.
+- Cut a recording with an in and an out handle on its filmstrip (the
+  arrows nudge them), and export the cut as MP4, WebM or GIF. The film
+  itself is never changed. Its poster can be framed like any picture.
+- Crop a picture on its page. The original is kept beside the crop, so
+  the crop can be changed or taken off again.
+- Say a why instead of typing it: hold Alt (⌥ on a Mac) on the island's
+  card and speak. It is kept as your voice, with a waveform. With a Gemini
+  key it is also written out, apart from your why; otherwise it stays a
+  voice.
+- Changes on the themes map can be undone and redone like everything else
+  (Ctrl/⌘Z, Ctrl/⌘ Shift Z), Delete works there, and a question steers the
+  map: what answers is lit and can be gathered as a group.
 - A first run you do rather than read: name a project, capture something,
   write one why, choose how quiet Ghast should be.
 - Settings is a page of ruled rows, kept as they are changed.
@@ -130,5 +142,6 @@ in it. An archive made with Margin opens as it is.
 
 ### Not carried over from Margin yet
 
-Trimming and exporting recordings (GIF, MP4), the Figma plugin bridge,
-coding-session hooks, the phone inbox and voice input.
+Margin's finer film editing (cutting out the middle, speed ramps, zooming
+on clicks), the Figma plugin bridge, coding-session hooks and the phone
+inbox.

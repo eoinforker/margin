@@ -46,7 +46,14 @@ ghast/
                     what a capture is, the double tap, when to capture and
                     when to stay quiet, the look-back questions
     select.ts, undo.ts, zoom.ts, map.ts, palette.ts, firstrun.ts
-                    the rules behind the interface
+                    the rules behind the interface (undo.ts keeps undo and redo;
+                    map.ts also steers the map by a question, with Ask's matcher)
+    film.ts, crop.ts, voice.ts
+                    a recording's cut and how it is exported, a crop kept beside
+                    its original, a why said aloud (and the WAV it is kept as)
+    gif.ts, mp4.ts, webm.ts
+                    a small GIF encoder, and the MP4 and WebM containers that the
+                    window's own encoder's frames are put in: nothing native
     front.ts        whether the app in front can be known here, and reading
                     what X11's tools print
     secret.ts       how a key is sealed in settings.json
@@ -67,6 +74,9 @@ ghast/
     online.ts       the app's side of the service: the account, sharing
     sync.ts         private sync: pull, push, files up and down (rules in core/sync.ts)
     ai.ts           the optional model calls
+    media.ts        a crop cut beside its original, a film's cut kept, an exported
+                    film saved, a voice note kept (and written out, with a key that
+                    listens)
     update.ts       electron-updater, behind the rules in core/update.ts
     platform.ts, clip.ts
                     what differs between macOS, Windows and Linux
@@ -107,6 +117,9 @@ Everything a person makes is an **entry**: one moment in a project.
 | `alternatives` | What else was considered. |
 | `link`, `sourcePath`, `codeRoot` + `snapshot` | The way back to the real thing: a Figma frame or page, a file, a commit. |
 | `imageFile`, `mediaFile`, `frames` | File names inside `images/`. Never paths. |
+| `crop` | A picture cut down: the rectangle in the original's pixels and the original's file name. `imageFile` is then the cut. |
+| `trim` | Where a recording starts and ends, in seconds. The film is never cut. |
+| `voice` | A why said aloud: a WAV's file name, its length, its loudness as bars, and, only if a key that listens is set, what the model heard (`heard`). Never written into `rationale`. |
 | `width`, `height` | The picture's size, for layout and comparison. |
 | `sourceApp`, `windowTitle`, `label` | Where it was captured. |
 | `origin` | How it arrived: `gesture`, `manual`, `auto`, `screenshots`, `folder`, `git`, `figma-history`, `agent`, `import`. Only the first two cost the person anything. |
@@ -365,6 +378,7 @@ Nothing, until one of these. Each row is a decision the person makes.
 | A release build is running and "Look for new versions" is on (the default) | A request for the newest release. Nothing about the person or the archive. | GitHub |
 | A link is captured | The page at that link is loaded once, out of sight, to keep a picture and its title. | That website |
 | An AI key is set (Settings) | Each new capture's picture, with the app and window it came from, to get one factual line about it. For Ask: the question and one line per capture (date, kind, title, why). | Anthropic or Google, with the person's own key |
+| A Gemini key is set, and a why is said aloud on the island | That voice note's sound, to be written out. With a Claude key nothing is sent: Claude doesn't take sound, so the note stays a voice. | Google, with the person's own key |
 | A Figma token and file are set for a project | The token and the file's id, to read its named versions and their thumbnails. | Figma |
 | People is opened, or a `ghast://` link is followed | Requests to read public rooms. No account needed, nothing about the archive. | The service |
 | Signing up or in | Handle, email, password, display name. | The service |

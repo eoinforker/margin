@@ -51,7 +51,8 @@ resize the real window, so give xvfb a screen larger than the window:
 `e2e:service` also covers the account's upkeep (password, deleting, a report) and
 what a window may not ask main for. There are three more runs with no npm script: `test/e2e-grid.cjs` (selection,
 carrying, undo, a 5,000-entry archive), `test/e2e-studio.cjs` (the
-export studio) and `test/e2e-gaps.cjs` (examples, the app's own menus, the
+export studio), `test/e2e-media.cjs` (trimming, film export, cropping, a spoken
+why, the map's undo and steering) and `test/e2e-gaps.cjs` (examples, the app's own menus, the
 dock, sealed keys, and what Linux can and can't do; with `xprop`,
 `xdotool` and `xterm` installed it also runs the X11 tracker for real).
 
@@ -68,7 +69,7 @@ watch mode. Change, `npm start`, look.
 | `GHAST_SERVICE` | The service to talk to, e.g. `http://localhost:8787`. |
 | `GHAST_SYNC_EVERY` | With `GHAST_TEST`: how often private sync looks, in milliseconds (a minute otherwise). |
 | `GHAST_ARCHIVE` | For the agent server: which archive to read. |
-| `GHAST_AS`, `GHAST_FRONT`, `GHAST_VAULT`, `GHAST_FAKE_AI`, `GHAST_SAVE_TO`, `GHAST_BACKDROP` | Test seams, honoured only with `GHAST_TEST`: pretend to be another system with no permissions, pretend the app in front can't be known (`wayland`, `tools` or `desktop`), stand in for a keychain on a machine that has none (`test`), stand in for a model's reply, and where Save and the backdrop chooser go instead of a dialog. |
+| `GHAST_AS`, `GHAST_FRONT`, `GHAST_VAULT`, `GHAST_FAKE_AI`, `GHAST_FAKE_HEARD`, `GHAST_SAVE_TO`, `GHAST_BACKDROP` | Test seams, honoured only with `GHAST_TEST`: pretend to be another system with no permissions, pretend the app in front can't be known (`wayland`, `tools` or `desktop`), stand in for a keychain on a machine that has none (`test`), stand in for a model's reply and for what a model heard in a voice note, and where Save and the backdrop chooser go instead of a dialog. |
 
 ## Layout
 
@@ -139,6 +140,8 @@ docs            BRAND.md, ARCHITECTURE.md, RELEASING.md and the screenshots.
 | `test/gaps.test.ts` | Examples never counted as the person's work, throughlines without filler, the app in front on Linux, sealed keys, one matcher for the palette and search, a flat icon. |
 | `test/security.test.ts` | What pages written to disk do with text from elsewhere, `ghast://` links, the agent server's limits, and the workflows' handling of secrets. |
 | `test/e2e.cjs`, `test/e2e-service.cjs`, `test/e2e-grid.cjs`, `test/e2e-studio.cjs`, `test/e2e-gaps.cjs` | The built app, driven like a person would. |
+| `test/media.test.ts` | The GIF encoder (read back by a decoder written apart from it), the MP4 and WebM containers, trimming, cropping, a voice kept as WAV, steering the map, and redo. |
+| `test/e2e-media.cjs` | A recording cut by keys and by pointer and exported as GIF, WebM and MP4 (each read back), a picture cropped, changed, taken off and put back, a why said on the island through a pretend microphone, and the map undone, redone, deleted from and steered. |
 | `test/rewards.test.ts` | The gentle rewards as rules: a handle's ghost, keepsakes that exist only once they happen, weeks tended that never go down, a year ago today, the seasons' letters. |
 | `test/profile.test.ts` | The profile on the service: what is shown only when chosen, the page for `/:handle`, what was kept, and a connection said once. |
 | `test/e2e-rewards.cjs` | The same in the built app against a local service: a page with no account, the shelf, a letter exported through the studio, the profile on the web, two people. |
@@ -201,5 +204,8 @@ tag, and publish the draft the workflow makes.
 
 ## Not carried over from Margin yet
 
-The export studio (backgrounds, trims, zooms, GIF), the Figma plugin bridge,
-coding-session hooks, the phone inbox and voice input.
+Margin's finer film editing (cutting out the middle, speed ramps, zooming on
+clicks with a smooth cursor), the Figma plugin bridge, coding-session hooks
+and the phone inbox. Recordings are trimmed and exported as MP4, WebM or GIF,
+pictures are cropped, and a why can be said aloud: see BRAND.md, "Films,
+crops and a voice".
