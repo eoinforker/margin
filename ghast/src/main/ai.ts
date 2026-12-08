@@ -114,3 +114,25 @@ export function aiErrorMessage(error: unknown): string {
   if (error instanceof Anthropic.APIError) return `Claude returned an error (${error.status ?? 'network'}).`;
   return error instanceof Error ? error.message : String(error);
 }
+
+/**
+ * A voice note put into words, when the person has set a key that can
+ * listen. Gemini takes sound; Claude doesn't, so with a Claude key the
+ * note simply stays a voice. What comes back is what was heard, kept
+ * apart from the why: it is never written into it.
+ */
+export async function transcribe(ai: Settings['ai'], wav: Buffer, prompt: string): Promise<string | null> {
+  if (ai.provider !== 'gemini' || !ai.key) return null;
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelOf(ai))}:generateContent`, {
+    method: 'POST', signal: AbortSignal.timeout(60_000),
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': ai.key },
+    body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: 'audio/wav', data: wav.toString('base64') } }, { text: prompt }] }] }),
+  });
+  if (!res.ok) throw new Error(`Gemini returned an error (${res.status}).`);
+  const j: any = await res.json();
+  const text = j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? '').join('') ?? '';
+  return typeof text === 'string' ? text.trim() : null;
+}
+
+/** Whether a key is set that can put a voice into words. */
+export const canTranscribe = (ai: Settings['ai']) => ai.provider === 'gemini' && !!ai.key;

@@ -16,6 +16,7 @@ import { aiErrorMessage, modelOf, planAsk } from './ai';
 import { Capture } from './capture';
 import { writeImage, writeText } from './clip';
 import { Island } from './island';
+import { Media } from './media';
 import { FrontTracker, startDoubleTap, stopDoubleTap } from './platform';
 import { FrontWhy } from '../core/front';
 import { Sources } from './sources';
@@ -57,6 +58,7 @@ let sources: Sources;
 let online: Online;
 let sync: Sync;
 let updates: Updates | undefined;
+let media: Media;
 // What went wrong, in words, and for the service also in kind (unreachable, signed-out, missing), so the window can say the right thing.
 const fault = (e: unknown) => ({ error: e instanceof Error ? e.message : 'Something went wrong.', ...(typeof (e as any)?.code === 'string' ? { code: (e as any).code as string } : {}) });
 let front: FrontTracker;
@@ -125,6 +127,7 @@ app.whenReady().then(() => {
   // Under test nothing is tracked, so the app in front "can" be known unless GHAST_FRONT says why not (wayland, tools, desktop).
   if (testing) front.support = /^(wayland|tools|desktop)$/.test(process.env.GHAST_FRONT ?? '') ? { ok: false, why: process.env.GHAST_FRONT as FrontWhy } : { ok: true };
   front.onSupport = () => { broadcast(); refreshTray(); };
+  media = new Media(archive, () => main);
   island = new Island();
   island.preload = preload;
   island.target = () => ({ file: rendererFile, hash: 'island' });
@@ -614,6 +617,16 @@ function wireIPC() {
     // A season's letter, framed: it is no block, so it can only be exported or copied.
     pageOut: (png: ArrayBuffer, how: 'save' | 'copy', name: string) => pageOut(Buffer.from(png), how, String(name ?? '')).catch(fault),
     pickBackdrop: () => pickBackdrop(),
+
+    // A picture cropped beside its original, a recording cut and exported, a why said aloud (src/main/media.ts).
+    cropPicture: (id: string, rect: unknown) => media.crop(id, rect),
+    uncropPicture: (id: string) => media.uncrop(id),
+    trimFilm: (id: string, trim: unknown, duration: unknown) => media.trim(id, trim, duration),
+    // A recording's bytes, so the window can draw its frames: one loaded from ghast-media: would be another origin's, and couldn't be read back.
+    readFilm: (file: string) => media.read(file),
+    filmOut: (bytes: ArrayBuffer, format: 'mp4' | 'webm' | 'gif', id: string) => media.filmOut(bytes, format, id).catch(fault),
+    keepVoice: (id: string, wav: ArrayBuffer, peaks: unknown) => media.voice(id, wav, peaks),
+    dropVoice: (id: string) => media.unvoice(id),
     importBackdrop: (from: string) => keepBackdrop(from),
     clearCover: (project: string) => setCover(project, undefined),
     mcpConfig: () => mcpConfig(),
@@ -635,6 +648,8 @@ function wireIPC() {
     // A why half-typed when the next capture took the island's place: kept with the capture it was about, without closing what is there now.
     'island:keep': (id: string, text: string) => { if (typeof text === 'string' && text.trim() && !archive.get(id)?.rationale.trim()) archive.update(id, { rationale: text.trim() }); },
     'island:pivot': (id: string, on: boolean) => archive.update(id, { pivot: on }),
+    // A why said aloud on the card: kept as the person's voice. The card stays while they are there.
+    'island:voice': (id: string, wav: ArrayBuffer, peaks: unknown) => { island.hold(); return media.voice(id, wav, peaks); },
     'island:hold': () => island.hold(),
     'island:dismiss': () => island.hide(),
     'island:action': (name: string) => {

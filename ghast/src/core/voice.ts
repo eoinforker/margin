@@ -51,3 +51,40 @@ export function voiceOf(raw: unknown): Voice | undefined {
 export const voiceClock = (seconds: number) => { const s = Math.max(0, Math.round(seconds)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export const TRANSCRIBE_PROMPT = 'Write down exactly what is said in this recording, in the language it is spoken in. Only the words spoken: no description, no summary, no quotation marks. If nothing is said, reply with nothing.';
+
+/** The rate a voice note is kept at: enough for speech, and small enough to keep a minute of it. */
+export const VOICE_RATE = 16000;
+
+/** Samples taken at one rate, read at another: each new sample the mean of the stretch it stands for. */
+export function resample(input: ArrayLike<number>, from: number, to = VOICE_RATE): Float32Array {
+  if (from === to) return Float32Array.from(input);
+  const n = Math.max(0, Math.floor(input.length * to / from)), out = new Float32Array(n), k = from / to;
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor(i * k), b = Math.max(a + 1, Math.floor((i + 1) * k));
+    let sum = 0, c = 0; for (let j = a; j < b && j < input.length; j++) { sum += input[j]; c++; }
+    out[i] = c ? sum / c : 0;
+  }
+  return out;
+}
+
+/** A mono 16-bit WAV file: every system plays it, and a model that listens takes it as it is. */
+export function wav(samples: ArrayLike<number>, rate = VOICE_RATE): Uint8Array {
+  const n = samples.length, out = new Uint8Array(44 + n * 2), d = new DataView(out.buffer);
+  const text = (at: number, s: string) => { for (let i = 0; i < s.length; i++) out[at + i] = s.charCodeAt(i); };
+  text(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); text(8, 'WAVE');
+  text(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, rate, true); d.setUint32(28, rate * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true);
+  text(36, 'data'); d.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, Number(samples[i]) || 0)); d.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+  return out;
+}
+
+/** Whether bytes are a WAV of the kind `wav` writes, and how long it plays. Null for anything else. */
+export function wavSeconds(b: Uint8Array): number | null {
+  if (b.length < 44) return null;
+  const s = (at: number, t: string) => [...t].every((c, i) => b[at + i] === c.charCodeAt(0));
+  if (!s(0, 'RIFF') || !s(8, 'WAVE') || !s(12, 'fmt ') || !s(36, 'data')) return null;
+  const d = new DataView(b.buffer, b.byteOffset, b.byteLength), rate = d.getUint32(24, true), bytes = d.getUint32(28, true);
+  if (d.getUint16(20, true) !== 1 || !rate || !bytes) return null;
+  return Math.min(d.getUint32(40, true), b.length - 44) / bytes;
+}

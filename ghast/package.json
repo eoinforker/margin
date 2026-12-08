@@ -103,6 +103,7 @@
       "extendInfo": {
         "NSScreenCaptureUsageDescription": "Ghast keeps pictures of your design work as it changes.",
         "NSAppleEventsUsageDescription": "Ghast reads the window title and page address of what you capture, so it can link back to it.",
+        "NSMicrophoneUsageDescription": "Ghast listens only while you hold a key on its island, to keep a why you say aloud.",
         "LSUIElement": false
       },
       "gatekeeperAssess": false,

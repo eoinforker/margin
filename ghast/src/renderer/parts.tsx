@@ -9,6 +9,12 @@ import { layered, useLayer } from './dialog';
 import { marks, selection, useMarks } from './selection';
 import { Zoomable } from './zoomable';
 import { Studio } from './views/studio';
+import { CropStage } from './views/crop';
+import { FilmExport, FilmStage } from './views/film';
+import { VoiceNote } from './voice';
+import { trimOf, trimToKeep } from '../core/film';
+import type { CropRect } from '../core/crop';
+import type { Trim } from '../core/film';
 import type { FrameStyle } from '../core/frame';
 import type { ProjectMeta } from '../core/types';
 
@@ -37,6 +43,7 @@ export const I = {
   camera: 'M2 5h2.5l1-1.5h5l1 1.5H14v7.5H2ZM8 11a2.3 2.3 0 1 0 0-4.6A2.3 2.3 0 0 0 8 11Z',
   agent: 'M3 3.5h10v7H8.5L5.5 13v-2.5H3Z',
   frame: 'M4.5 1.5v13m7-13v13M1.5 4.5h13m-13 7h13',
+  crop: 'M4 1.5V12h10.5M1.5 4H12v10.5',
 };
 
 /** Ghast's mark: a gleam across the corner, and the note beside it. */
@@ -124,7 +131,7 @@ export function Block({ entry, onClick, selected, why, count, small }: {
 }
 
 /** One capture, big, with its why and the way back to the real thing. */
-export function Focus({ entry, list, thread, all, board, projects, rooms, saveRooms, onRoom, onClose, onGo, onEvolution, onProject, onThemes, onDelete, onMove, toast, meta, frame: lastFrame, frameFirst }: {
+export function Focus({ entry, list, thread, all, board, projects, rooms, saveRooms, onRoom, onClose, onGo, onEvolution, onProject, onThemes, onDelete, onMove, toast, did, meta, frame: lastFrame, frameFirst }: {
   entry: Entry; list: Entry[]; thread: Thread | null; all: Entry[]; board: ThemeBoard; projects: string[];
   rooms: Room[]; saveRooms: (r: Room[]) => void; onRoom: (id: string) => void;
   onClose: () => void; onGo: (id: string) => void; onEvolution: (threadID: string) => void;
@@ -133,16 +140,31 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
   onDelete: (id: string) => void; onMove: (id: string, project: string) => void;
   /** For the export studio: the block's project, how the last picture was framed, and a block to open straight into it. */
   meta?: ProjectMeta; frame?: FrameStyle; frameFirst?: string | null;
+  /** Something done that can be taken back (Ctrl/⌘Z) and done again. */
+  did?: (label: string, undo: () => Promise<string | void> | string | void, redo?: () => Promise<string | void> | string | void) => void;
 }) {
   const [framing, setFraming] = useState(false);
+  const [cropping, setCropping] = useState(false);
+  // A recording's cut, as it is being dragged; kept on the block when it is let go.
+  const [duration, setDuration] = useState(entry.duration ?? 0);
+  const [trim, setTrim] = useState<Trim>(() => trimOf(entry.trim, entry.duration ?? 0));
   const [title, setTitle] = useState(entry.title);
   const [why, setWhy] = useState(entry.rationale);
   const [alt, setAlt] = useState(entry.alternatives);
   const [frame, setFrame] = useState(0);
   const [connecting, setConnecting] = useState(false);
   const [below, setBelow] = useState<'related' | 'connections'>('related');
-  const page = useRef<HTMLDivElement>(null), canFrame = useRef(false);
-  useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); setConnecting(false); setFraming(frameFirst === entry.id); page.current?.scrollTo(0, 0); }, [entry.id]);
+  const page = useRef<HTMLDivElement>(null), canFrame = useRef(false), canCrop = useRef(false);
+  useEffect(() => { setTitle(entry.title); setWhy(entry.rationale); setAlt(entry.alternatives); setFrame(0); setConnecting(false); setFraming(frameFirst === entry.id); setCropping(false); setDuration(entry.duration ?? 0); page.current?.scrollTo(0, 0); }, [entry.id]);
+  // The cut as it was last sent. What comes back from the archive is taken only once it has caught up with that, so
+  // keys pressed quickly are never undone by a slower reply; a change from elsewhere (an undo) is taken at once.
+  const sent = useRef<Trim | null>(null);
+  useEffect(() => { sent.current = null; }, [entry.id]);
+  useEffect(() => {
+    const now = trimOf(entry.trim, duration), was = sent.current;
+    if (was && Math.abs(was.from - now.from) < 0.005 && Math.abs(was.to - now.to) < 0.005) { sent.current = null; return; }
+    if (!was) setTrim(now);
+  }, [entry.id, entry.trim?.from, entry.trim?.to, duration]);
   useEffect(() => { if (frameFirst === entry.id) setFraming(true); }, [frameFirst]);
   const i = list.findIndex(e => e.id === entry.id);
   const prev = i > 0 ? list[i - 1] : null, next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
@@ -155,9 +177,12 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (framing || layered()) return; // the studio, or something opened over the page, has the keyboard
+      if (framing || cropping || layered()) return; // the studio, the crop, or something opened over the page, has the keyboard
       const typing = /INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName);
       if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'e' && canFrame.current) { e.preventDefault(); setFraming(true); return; }
+      if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'c' && canCrop.current) { e.preventDefault(); setCropping(true); return; }
+      // The film's handles walk with the arrows; the page doesn't turn under them.
+      if ((e.target as HTMLElement).closest?.('.film-strip')) return;
       if (e.key === 'Escape') { if (typing) (e.target as HTMLElement).blur(); else if (connecting) setConnecting(false); else onClose(); }
       if (typing) return;
       if (e.key === 'ArrowLeft' && prev) onGo(prev.id);
@@ -165,16 +190,37 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [prev?.id, next?.id, connecting, framing]);
+  }, [prev?.id, next?.id, connecting, framing, cropping]);
 
   const frames = entry.frames?.length ? entry.frames : null;
   const image = frames ? frames[frame]?.imageFile : entry.imageFile;
   const film = isVideoFile(entry.mediaFile) ? entry.mediaFile : null;
   const live = entry.kind === 'link' && entry.mediaFile && /\.html?$/i.test(entry.mediaFile) ? entry.mediaFile : null;
   const connect = (groupID: string) => { call('saveThemes', entry.project, moveCard(board, entry.id, groupID)); setConnecting(false); toast('Connected'); };
-  // A still picture can be framed for sharing. A recording or a live page is left as it is.
-  const framable = image && !film && !live ? image : null;
+  // A still picture can be framed for sharing, and so can a recording's poster. A live page is left as it is.
+  const framable = image && !live ? image : null;
   canFrame.current = !!framable;
+  // A still picture can be cropped; the original is kept beside the cut.
+  const croppable = !!entry.imageFile && !film && !live && !frames && !onWeb;
+  canCrop.current = croppable && !cropping;
+  const keepCrop = async (r: CropRect) => {
+    setCropping(false);
+    const had = await call<{ before: CropRect | null } | null>('cropPicture', entry.id, r);
+    if (!had) { toast('That picture couldn’t be cropped.'); return; }
+    const back = () => had.before ? call('cropPicture', entry.id, had.before) : call('uncropPicture', entry.id);
+    if (did) did('Cropped', async () => { await back(); return had.before ? 'Back to the crop before' : 'The whole picture again'; }, () => call('cropPicture', entry.id, r));
+    else toast('Cropped');
+  };
+  const uncrop = async () => {
+    const had = await call<{ before: CropRect | null } | null>('uncropPicture', entry.id);
+    if (!had?.before) return;
+    const r = had.before;
+    if (did) did('The whole picture again', async () => { await call('cropPicture', entry.id, r); return 'Cropped again'; }, () => call('uncropPicture', entry.id));
+  };
+  // In a browser there is no main process to check the cut; the block takes it as the window worked it out.
+  const keepTrim = (t: Trim) => { setTrim(t); sent.current = trimOf(t, duration); if (onWeb) call('update', entry.id, { trim: trimToKeep(t, duration) }); else call('trimFilm', entry.id, t, duration); };
+  const wholeFilm = () => { const was = trim, all = { from: 0, to: duration }; setTrim(all); keepTrim(all); did?.('The whole film again', () => { keepTrim(was); return 'Cut again'; }, () => { keepTrim(all); }); };
+  const dropVoice = () => { const v = entry.voice; call('dropVoice', entry.id); if (v) did?.('Voice note taken off', () => { call('update', entry.id, { voice: v }); return 'The voice note is back'; }); };
 
   if (framing && framable) return (
     <div className="focus framing" ref={page}>
@@ -199,7 +245,8 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
       </div>
       <div className="focus-sheet">
         <div className="focus-stage">
-          {film ? <video key={film} src={media(film)} poster={media(entry.imageFile) || undefined} controls autoPlay muted loop />
+          {film ? <FilmStage entry={entry} file={film} trim={trim} setTrim={setTrim} duration={duration} setDuration={setDuration} onKeep={keepTrim} />
+            : cropping && croppable ? <CropStage key={entry.id} entry={entry} onKeep={keepCrop} onCancel={() => setCropping(false)} />
             : live && onWeb ? (image ? <Zoomable key={image} file={image} title={displayTitle(entry)} toast={toast} /> : <div className="focus-words"><OnComputer>This is a page that was kept whole. It opens in Ghast on a computer.</OnComputer></div>)
             : live ? <iframe key={live} src={media(live)} sandbox="allow-scripts" title={displayTitle(entry)} />
             : image ? <Zoomable key={image} file={image} title={displayTitle(entry)} toast={toast} />
@@ -214,6 +261,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
           <input className="f-title" value={title} placeholder={displayTitle(entry)} onChange={e => setTitle(e.target.value)} onBlur={() => title !== entry.title && save({ title })} />
           <textarea className="f-why" value={why} placeholder="Why? In your words. Only you can write this." rows={2}
             onChange={e => setWhy(e.target.value)} onBlur={() => why !== entry.rationale && save({ rationale: why })} />
+          {entry.voice && <VoiceNote key={entry.voice.file} voice={entry.voice} onRemove={onWeb ? undefined : dropVoice} />}
           {(entry.kind === 'decision' || entry.pivot || alt) && <>
             <label className="f-label">Also considered</label>
             <textarea className="f-alt" value={alt} placeholder="What else was on the table?" rows={2}
@@ -226,6 +274,7 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
             {entry.sourceApp && <><dt>From</dt><dd>{entry.sourceApp}</dd></>}
             {entry.windowTitle && <><dt>Window</dt><dd>{entry.windowTitle}</dd></>}
             {entry.width && entry.height ? <><dt>Dimensions</dt><dd>{entry.width} × {entry.height}</dd></> : null}
+            {entry.crop && <><dt>Cropped</dt><dd>The original is kept</dd></>}
             {entry.diffStat && <><dt>Change</dt><dd>{entry.diffStat}</dd></>}
             {entry.ai?.seen && <><dt>Ghast saw</dt><dd className="saw">{entry.ai.seen}</dd></>}
           </dl>
@@ -269,9 +318,13 @@ export function Focus({ entry, list, thread, all, board, projects, rooms, saveRo
             </div>
           )}
 
+          {film && <FilmExport key={film} entry={entry} file={film} trim={trim} duration={duration} toast={toast} onWhole={wholeFilm} onFrame={framable ? () => setFraming(true) : undefined} />}
+
           <div className="f-actions">
             <button onClick={async () => { await call('copyContext', entry.project, [entry.id]); toast('Copied for your agent'); }}><Icon d={I.agent} />Copy for agent</button>
-            {framable && <button className="f-frame" onClick={() => setFraming(true)} title="Frame this picture for sharing (E)"><Icon d={I.frame} />Frame for sharing</button>}
+            {framable && !film && <button className="f-frame" onClick={() => setFraming(true)} title="Frame this picture for sharing (E)"><Icon d={I.frame} />Frame for sharing</button>}
+            {croppable && <button className="f-crop" onClick={() => setCropping(true)} title="Crop this picture (C). The original is kept."><Icon d={I.crop} />{entry.crop ? 'Change the crop' : 'Crop'}</button>}
+            {croppable && entry.crop && <button className="f-uncrop" onClick={uncrop} title="Show the whole picture again">Take the crop off</button>}
             {image && <button onClick={() => { call('copyImage', image); toast('Picture copied'); }}><Icon d={I.copy} />Copy picture</button>}
             {image && <button onClick={async () => { if (await call('saveImage', image, displayTitle(entry))) toast('Picture saved'); }}><Icon d={I.out} />Save picture</button>}
             {!onWeb && (entry.imageFile || entry.mediaFile) && <button onClick={() => call('reveal', entry.mediaFile ?? entry.imageFile)}><Icon d={I.folder} />Show file</button>}

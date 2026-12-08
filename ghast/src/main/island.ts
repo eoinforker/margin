@@ -12,7 +12,7 @@ export type IslandState =
 interface Rect { x: number; y: number; width: number; height: number }
 
 const SIZES: Record<IslandState['type'], [number, number]> = {
-  hidden: [10, 10], card: [440, 176], toast: [360, 64], recording: [260, 64], nudge: [300, 64], review: [380, 64],
+  hidden: [10, 10], card: [440, 204], toast: [360, 64], recording: [260, 64], nudge: [300, 64], review: [380, 64],
 };
 
 /**

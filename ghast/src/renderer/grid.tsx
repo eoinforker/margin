@@ -19,6 +19,7 @@ export interface GridOpts {
   connect(ids: string[], roomID: string): void;
   rearrange(roomID: string, ids: string[]): void;
   undo(): void;
+  redo(): void;
 }
 interface Target { kind: 'project' | 'room'; id: string; label: string }
 interface Carry { ids: string[]; x: number; y: number; target: Target | null; line: Box | null; before: string | null; shelf: boolean }
@@ -163,6 +164,7 @@ export function useGrid(opts: React.RefObject<GridOpts | null>) {
       if (e.key === 'Escape' && live.current) { e.preventDefault(); e.stopPropagation(); live.current.cancel(); return; }
       if (typing) return;
       if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); o.undo(); return; }
+      if (mod && ((e.shiftKey && e.key.toLowerCase() === 'z') || (!e.shiftKey && e.key.toLowerCase() === 'y'))) { e.preventDefault(); o.redo(); return; }
       // A menu open over the grid (the selection bar's own) has the keys until it is let go.
       if (!o.on || layered() || !gridHere()) return;
       const sel = selection.get(), cur = selection.cursor();

@@ -5,7 +5,7 @@ import { blockItem } from '../core/palette';
 import { questionsFor } from '../core/questions';
 import { keepsakesFrom } from '../core/rewards';
 import { ROOMS_KEY, Room, addRoom, roomsOf } from '../core/rooms';
-import { UndoStack, placesOf, said } from '../core/undo';
+import { History, placesOf, said } from '../core/undo';
 import { Zoom, reconcileBoard, threadOf, threads as findThreads } from '../core/sense';
 import { LensID } from '../core/story';
 import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic, isVideoFile, own, validProjectName } from '../core/types';
@@ -70,7 +70,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const [dropping, setDropping] = useState(false);
   const [toastText, toast, toastAct] = useToast();
   // What was just deleted, moved or rearranged, and how to put it back.
-  const undos = useRef(new UndoStack<() => Promise<string> | string>());
+  const undos = useRef(new History<() => Promise<string | void> | string | void>());
   const roomsNow = useRef<Room[]>([]);
   const gridOpts = useRef<GridOpts | null>(null);
   const gridDown = useGrid(gridOpts);
@@ -223,20 +223,34 @@ export function App({ initialRoute }: { initialRoute: string }) {
     setDraft(''); setPop(null); toast(`Kept in ${current}`);
   };
   // Deleting, moving and connecting are not asked about: each says what it did and can be taken back.
-  const did = (label: string, undo: () => Promise<string> | string) => { undos.current.push(label, undo); toast(label, { label: 'Undo', run: undoLast }); };
-  const undoLast = async () => { const last = undos.current.pop(); toast(last ? await last.undo() : 'Nothing to undo'); };
+  // A step that says how to do it again can be redone (Ctrl/⌘ Shift Z) until something new is done.
+  type Step = () => Promise<string | void> | string | void;
+  const did = (label: string, undo: Step, redo?: Step, quiet = false) => { undos.current.did(label, undo, redo); if (!quiet) toast(label, { label: 'Undo', run: undoLast }); };
+  const undoLast = async () => {
+    const last = undos.current.back();
+    if (!last) { toast('Nothing to undo'); return; }
+    const words = await last.undo();
+    toast(words || `Undone: ${last.label}`, last.redo ? { label: 'Redo', run: redoLast } : undefined);
+  };
+  const redoLast = async () => {
+    const next = undos.current.forward();
+    if (!next?.redo) { toast('Nothing to redo'); return; }
+    await next.redo();
+    undos.current.did(next.label, next.undo, next.redo, true);
+    toast(next.label, { label: 'Undo', run: undoLast });
+  };
   const removeIDs = async (ids: string[]) => {
     const n = await call<number>('remove', ids);
     if (!n) return;
     selection.set({ ids: new Set([...selection.get().ids].filter(id => !ids.includes(id))), anchor: null });
-    did(said.deleted(n), async () => { const back = await call<number>('restore', ids); return back === 1 ? '1 block put back' : `${back} blocks put back`; });
+    did(said.deleted(n), async () => { const back = await call<number>('restore', ids); return back === 1 ? '1 block put back' : `${back} blocks put back`; }, async () => { await call('remove', ids); });
   };
   const moveIDs = async (ids: string[], to: string) => {
     const places = placesOf(state.entries, ids).filter(p => p.project !== to);
     if (!places.length) return;
     await call('move', places.map(p => p.id), to);
     selection.clear();
-    did(said.moved(places.length, to), async () => { await call('place', places); return places.length === 1 ? 'Moved back' : `${places.length} blocks moved back`; });
+    did(said.moved(places.length, to), async () => { await call('place', places); return places.length === 1 ? 'Moved back' : `${places.length} blocks moved back`; }, async () => { await call('move', places.map(p => p.id), to); });
   };
   // The shipped examples go in one action, and come back with Undo like anything else.
   const removeExamples = async () => {
@@ -253,7 +267,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
     const add = ids.filter(id => !r.ids.includes(id));
     if (!add.length) { toast(`Already in ${r.title}`); return; }
     patchRoom(roomID, now => [...now, ...add.filter(id => !now.includes(id))]);
-    did(said.connected(add.length, r.title), () => { patchRoom(roomID, now => now.filter(id => !add.includes(id))); return `Taken out of ${r.title} again`; });
+    did(said.connected(add.length, r.title), () => { patchRoom(roomID, now => now.filter(id => !add.includes(id))); return `Taken out of ${r.title} again`; }, () => { patchRoom(roomID, now => [...now, ...add.filter(id => !now.includes(id))]); });
   };
   const disconnectIDs = (ids: string[], roomID: string) => {
     const r = rooms.find(x => x.id === roomID);
@@ -262,14 +276,14 @@ export function App({ initialRoute }: { initialRoute: string }) {
     if (!out.length) return;
     patchRoom(roomID, now => now.filter(id => !out.includes(id)));
     selection.clear();
-    did(said.removed(out.length, r.title), () => { patchRoom(roomID, now => was.filter(id => out.includes(id) || now.includes(id)).concat(now.filter(id => !was.includes(id)))); return `Back in ${r.title}`; });
+    did(said.removed(out.length, r.title), () => { patchRoom(roomID, now => was.filter(id => out.includes(id) || now.includes(id)).concat(now.filter(id => !was.includes(id)))); return `Back in ${r.title}`; }, () => { patchRoom(roomID, now => now.filter(id => !out.includes(id))); });
   };
   const rearrange = (roomID: string, next: string[]) => {
     const r = rooms.find(x => x.id === roomID);
     if (!r) return;
     const was = r.ids;
     patchRoom(roomID, () => next);
-    did(said.reordered(r.title), () => { patchRoom(roomID, now => was.filter(id => now.includes(id)).concat(now.filter(id => !was.includes(id)))); return 'Back in the order it was'; });
+    did(said.reordered(r.title), () => { patchRoom(roomID, now => was.filter(id => now.includes(id)).concat(now.filter(id => !was.includes(id)))); return 'Back in the order it was'; }, () => { patchRoom(roomID, now => next.filter(id => now.includes(id)).concat(now.filter(id => !next.includes(id)))); });
   };
   const openRoom = view === 'home' && lib === 'rooms' && room ? rooms.find(r => r.id === room) ?? null : null;
   // One menu for a block, wherever it is met: a grid, the timeline, the map, what's related.
@@ -303,7 +317,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       { label: 'Copy for agent', icon: I.agent, run: async () => { await call('copyContext', e.project, [e.id]); toast('Copied for your agent'); } },
       ...(e.imageFile ? [{ label: 'Copy picture', icon: I.copy, run: () => { call('copyImage', e.imageFile); toast('Picture copied'); } },
         { label: 'Save picture…', icon: I.out, run: async () => { if (await call('saveImage', e.imageFile, displayTitle(e))) toast('Picture saved'); } }] : []),
-      ...(e.imageFile && !isVideoFile(e.mediaFile) && !/\.html?$/i.test(e.mediaFile ?? '') ? [{ label: 'Frame for sharing…', icon: I.frame, run: () => { setFrameFirst(e.id); selection.setCursor(e.id); setFocus(e.id); } }] : []),
+      ...(e.imageFile && !/\.html?$/i.test(e.mediaFile ?? '') ? [{ label: isVideoFile(e.mediaFile) ? 'Frame the poster…' : 'Frame for sharing…', icon: I.frame, run: () => { setFrameFirst(e.id); selection.setCursor(e.id); setFocus(e.id); } }] : []),
       ...(e.imageFile || e.mediaFile ? [{ label: 'Show file', icon: I.folder, run: () => call('reveal', e.mediaFile ?? e.imageFile) }] : []),
       null,
       ...(openRoom?.ids.includes(e.id) && e.imageFile ? [{ label: openRoom.cover === e.id ? 'The room’s cover' : 'Use as the room’s cover', on: openRoom.cover === e.id, run: () => { saveRooms(roomsNow.current.map(r => r.id === openRoom.id ? { ...r, cover: r.cover === e.id ? undefined : e.id } : r)); toast(openRoom.cover === e.id ? 'Back to the first picture as the cover' : `Cover of ${openRoom.title}`); } }] : []),
@@ -320,7 +334,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   gridOpts.current = {
     on: onboarded && !focus && !palette && !sheet && !settings && !pop && !asked && !menu,
     entries: state.entries, rooms, room: openRoom,
-    open: id => { selection.setCursor(id); setFocus(id); }, remove: removeIDs, moveTo: moveIDs, connect: connectIDs, rearrange, undo: undoLast,
+    open: id => { selection.setCursor(id); setFocus(id); }, remove: removeIDs, moveTo: moveIDs, connect: connectIDs, rearrange, undo: undoLast, redo: redoLast,
   };
   const menuEntry = menu ? state.entries.find(e => e.id === menu.id) : null;
 
@@ -422,7 +436,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
               onThemes={() => setTab('themes')} onSources={() => setSheet('project')} onAdd={w => { setDraft(''); setPop(w); }} gesture={state.gesture} />}
             {tab === 'timeline' && <Timeline entries={entries} zoom={zoom} setZoom={setZoom} query={query} onOpen={openEntry} gesture={state.gesture} />}
             {tab === 'evolution' && <Evolution threads={threads} active={thread} setActive={setThread} onOpen={id => setFocus(id)} />}
-            {tab === 'themes' && <Themes project={current} entries={entries} saved={state.themes[current]} onOpen={openEntry} />}
+            {tab === 'themes' && <Themes project={current} entries={entries} saved={state.themes[current]} onOpen={openEntry} did={did} onRemove={removeIDs} />}
             {tab === 'lookback' && <LookBack entries={entries} all={state.entries} example={!!meta.example} onOpen={id => setFocus(id)} toast={toast} />}
             {tab === 'tell' && <Tell project={current} entries={entries} onOpen={id => setFocus(id)} toast={toast} lens={lens} setLens={setLens} />}
           </div>
@@ -513,7 +527,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
 
       {focused && <Focus entry={focused} list={focusList} thread={focusThread} all={state.entries} board={reconcileBoard(state.themes[focused.project], focusEntries)} projects={names} rooms={rooms} saveRooms={saveRooms}
         onRoom={id => { setRoom(id); setLib('rooms'); setView('home'); setFocus(null); }}
-        onClose={() => setFocus(null)} onGo={setFocus} toast={toast}
+        onClose={() => setFocus(null)} onGo={setFocus} toast={toast} did={did}
         meta={state.projects.find(p => p.name === focused.project)} frame={state.settings.frame} frameFirst={frameFirst}
         onDelete={id => { setFocus(null); removeIDs([id]); }} onMove={(id, to) => moveIDs([id], to)}
         onProject={name => { open(name); }}
@@ -528,7 +542,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       {sheet === 'project' && meta && <ProjectSheet project={meta} state={state} count={entries.length} onClose={() => setSheet(null)} toast={toast} onRename={to => rename(meta.name, to)} onDeleted={() => { setSheet(null); setProject(null); setFocus(null); setView('home'); setLib('projects'); toast(`${meta.name} deleted`); }} />}
       {dropping && <div className="dropzone" role="status"><div>Drop to bring into <b>{current}</b></div></div>}
       <GridLayer entries={state.entries} projects={names} rooms={rooms} current={current} onOpen={id => setFocus(id)} />
-      {toastText && <div className={`toast ${toastAct ? 'act' : ''}`} role="status"><span>{toastText}</span>{toastAct && <button onClick={toastAct.run}>{toastAct.label}<kbd>{state.platform === 'darwin' ? '⌘Z' : 'Ctrl Z'}</kbd></button>}</div>}
+      {toastText && <div className={`toast ${toastAct ? 'act' : ''}`} role="status"><span>{toastText}</span>{toastAct && <button onClick={toastAct.run}>{toastAct.label}{toastAct.label === 'Undo' ? <kbd>{state.platform === 'darwin' ? '⌘Z' : 'Ctrl Z'}</kbd> : toastAct.label === 'Redo' ? <kbd>{state.platform === 'darwin' ? '⇧⌘Z' : 'Ctrl Shift Z'}</kbd> : null}</button>}</div>}
     </div>
   );
 }

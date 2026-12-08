@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { displayTitle, Entry, KIND_LABEL } from '../core/types';
 import { call, ghast, media } from './api';
+import { useVoiceRecorder, Waveform } from './voice';
+import { voiceClock } from '../core/voice';
 
 type State =
   | { type: 'hidden' }
@@ -36,7 +38,7 @@ export function IslandView() {
   const s = shown;
   return (
     <div className={`island ${open ? 'open' : ''} ${s.type} ${s.mac ? 'mac' : ''}`}>
-      {s.type === 'card' && <Card key={s.entry.id} entry={s.entry} ask={s.ask} text={s.text} />}
+      {s.type === 'card' && <Card key={s.entry.id} entry={s.entry} ask={s.ask} text={s.text} mac={!!s.mac} />}
       {s.type === 'toast' && <button className="row" onClick={() => call('island:action', s.action ?? 'open')}><Mark /><span>{s.text}</span>{s.action === 'screen-access' && <b>Open Settings</b>}</button>}
       {s.type === 'nudge' && <div className="row"><Mark mood="curious" /><button className="grow" onClick={() => call('island:action', 'capture')}>Capture this step?</button><button className="x" onClick={() => call('island:dismiss')} aria-label="Not now">Not now</button></div>}
       {s.type === 'review' && <div className="row"><Mark mood="proud" /><button className="grow" onClick={() => call('island:action', 'review')}>{s.moments} moments this week{s.questions ? ` · ${s.questions} quick question${s.questions === 1 ? '' : 's'}` : ''}</button><button className="x" onClick={() => call('island:dismiss')}>Later</button></div>}
@@ -45,7 +47,23 @@ export function IslandView() {
   );
 }
 
-function Card({ entry, ask, text }: { entry: Entry; ask: boolean; text?: string }) {
+function Card({ entry, ask, text, mac }: { entry: Entry; ask: boolean; text?: string; mac: boolean }) {
+  // A why can be said instead of typed: hold Alt (⌥ on a Mac) and speak, let go to keep it. It is kept as the voice it is.
+  const [kept, setKept] = useState<{ seconds: number; peaks: number[] } | null>(null);
+  const voice = useVoiceRecorder(async said => {
+    const r = await call<{ seconds: number } | null>('island:voice', entry.id, said.wav, said.peaks);
+    if (r) setKept({ seconds: r.seconds, peaks: said.peaks });
+  });
+  useEffect(() => {
+    if (!ask) return;
+    const down = (e: KeyboardEvent) => { if (e.key === 'Alt' && !e.repeat) { e.preventDefault(); call('island:hold'); voice.start(); } };
+    const up = (e: KeyboardEvent) => { if (e.key === 'Alt') { e.preventDefault(); voice.end(); } };
+    // Let go of the key outside the card, or the card loses the keyboard: the note ends there, and is kept.
+    const lost = () => voice.end();
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', lost);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', lost); };
+  }, [ask]);
+  const listening = voice.state === 'listening' || voice.state === 'opening';
   const [why, setWhy] = useState('');
   const [pivot, setPivot] = useState(!!entry.pivot);
   const input = useRef<HTMLInputElement>(null);
@@ -71,12 +89,19 @@ function Card({ entry, ask, text }: { entry: Entry; ask: boolean; text?: string 
         </div>
         <button className={`pin ${pivot ? 'on' : ''}`} title="Mark as a turning point" onClick={() => { setPivot(!pivot); call('island:pivot', entry.id, !pivot); call('island:hold'); }}>◆</button>
       </div>
-      {ask && (
-        <form onSubmit={e => { e.preventDefault(); done.current = true; call('island:why', entry.id, why); }}>
-          <input ref={input} value={why} placeholder="Why? One line, or esc to skip" onChange={e => { setWhy(e.target.value); call('island:hold'); }} />
-          <kbd>↵</kbd>
-        </form>
-      )}
+      {ask && (listening
+        ? <div className="say" role="status" aria-label="Listening. Let go to keep it."><i className="dot" /><Waveform peaks={voice.levels} live /><span className="time">{voiceClock(voice.seconds)}</span><span className="hint">let go to keep</span></div>
+        : <form onSubmit={e => { e.preventDefault(); done.current = true; call('island:why', entry.id, why); }}>
+            <input ref={input} value={why} placeholder="Why? One line, or esc to skip" onChange={e => { setWhy(e.target.value); call('island:hold'); }} />
+            <kbd>↵</kbd>
+            <button type="button" className="mic" aria-label={`Hold to say it (or hold ${mac ? '⌥' : 'Alt'})`} title={`Hold to say it, or hold ${mac ? '⌥' : 'Alt'}`}
+              onPointerDown={e => { e.preventDefault(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); call('island:hold'); voice.start(); }} onPointerUp={() => voice.end()} onPointerCancel={() => voice.end()}>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" /><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2" /></svg>
+            </button>
+          </form>)}
+      {ask && !listening && (kept
+        ? <div className="said"><Waveform peaks={kept.peaks} /><span>Your voice is kept · {voiceClock(kept.seconds)}</span></div>
+        : <div className="said quiet">{voice.state === 'denied' ? 'The microphone isn’t available to Ghast.' : `Or hold ${mac ? '⌥' : 'Alt'} and say it`}</div>)}
     </div>
   );
 }

@@ -354,3 +354,17 @@ describe('map: steered by a question, and every change can be taken back', () =>
     expect([h.back()!.undo, h.back()!.undo, h.back()!.undo, h.back()]).toEqual([4, 3, 2, null]);
   });
 });
+
+describe('voice: kept as a WAV any system plays', () => {
+  it('writes a WAV that says how long it is, and refuses anything else', async () => {
+    const { wav, wavSeconds, resample, VOICE_RATE } = await import('../src/core/voice');
+    const tone = Float32Array.from({ length: 48000 }, (_, i) => Math.sin(i / 10) * 0.5);
+    const down = resample(tone, 48000);
+    expect(down.length).toBe(VOICE_RATE);
+    const file = wav(down);
+    expect(file.length).toBe(44 + VOICE_RATE * 2);
+    expect(wavSeconds(file)).toBeCloseTo(1, 5);
+    expect(wavSeconds(Uint8Array.from(Buffer.from('<html>' + ' '.repeat(60))))).toBeNull();
+    expect(new DataView(wav([1, -1]).buffer).getInt16(44, true)).toBe(0x7fff);
+  });
+});

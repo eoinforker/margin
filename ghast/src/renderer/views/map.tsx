@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CELL, Cluster, boxed, layoutMap, moveCards, nearestCluster, offers, overview, skipOffer, themeLinks } from '../../core/map';
+import { CELL, Cluster, Steer, boundsOf, boxed, gather, layoutMap, moveCards, nearestCluster, offers, overview, skipOffer, steer, themeLinks } from '../../core/map';
 import { boxOf } from '../../core/select';
 import { related } from '../../core/sense';
 import { Entry, ThemeBoard, displayTitle } from '../../core/types';
@@ -26,7 +26,14 @@ const MINI = { w: 236, h: 132 };
  * where it sits, and may quietly offer captures that might fit: nothing
  * moves until the offer is taken.
  */
-export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard; entries: Entry[]; commit: (b: ThemeBoard) => void; onOpen: (id: string, e: React.MouseEvent) => void }) {
+export function ThemeMap({ project, board, entries, commit, onOpen, onRemove }: {
+  project: string; board: ThemeBoard; entries: Entry[];
+  /** A new arrangement, with a line for it so it can be taken back; a quiet one is remembered without being said. */
+  commit: (b: ThemeBoard, label?: string, quiet?: boolean) => void;
+  onOpen: (id: string, e: React.MouseEvent) => void;
+  /** Delete on the map deletes the captures, as it does in a grid: said, and taken back with Undo. */
+  onRemove?: (ids: string[]) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -39,6 +46,10 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
   const [listing, setListing] = useState(false);
   const [smooth, setSmooth] = useState(false);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  // Steered by a question: what answers is lit, what sits near it is lit less, the rest steps back. Nothing moves until it is gathered.
+  const [asking, setAsking] = useState(false);
+  const [steered, setSteered] = useState<Steer | null>(null);
+  const askField = useRef<HTMLInputElement>(null);
   const sel = useSelection();
   const byID = useMemo(() => new Map(entries.map(e => [e.id, e])), [entries]);
   const layout = useMemo(() => layoutMap(board, id => { const e = byID.get(id); return e?.imageFile && e.width && e.height ? e.width / e.height : e?.imageFile ? 1.5 : undefined; }), [board, byID]);
@@ -136,11 +147,37 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
       if (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || e.metaKey || e.ctrlKey || e.altKey || layered() || document.querySelector('.focus, .palette, .scrim, .pop.menu')) return;
       if (e.key === 'v' || e.key === 'V') setTool('select');
       else if (e.key === 'h' || e.key === 'H') setTool('hand');
-      else if (e.key === 'Escape') { if (listing) setListing(false); else if (selection.get().ids.size) selection.clear(); }
+      else if (e.key === 'Escape') { if (listing) setListing(false); else if (selection.get().ids.size) selection.clear(); else if (steered) setSteered(null); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && onRemove) {
+        // What is selected on the map, or the capture the keyboard is on.
+        const on = new Set(board.groups.flatMap(g => g.ids)), sel = [...selection.get().ids].filter(id => on.has(id));
+        const at = (document.activeElement as HTMLElement | null)?.closest?.<HTMLElement>('.map .pin[data-id]')?.dataset.id;
+        const ids = sel.length ? sel : at ? [at] : [];
+        if (!ids.length) return;
+        e.preventDefault();
+        selection.set({ ids: new Set(), anchor: null });
+        onRemove(ids);
+      }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [listing]);
+  }, [listing, steered, board, onRemove]);
+
+  const ask = (q: string) => {
+    if (!q.trim()) { setSteered(null); return; }
+    const s = steer(q, board, entries, project);
+    setSteered(s); setAsking(false); setOffering(null);
+    const b = boundsOf(layout, s.ids.length ? s.ids : s.near);
+    const el = box.current;
+    if (b && el) { const k = Math.min(0.9, Math.max(0.2, Math.min((el.clientWidth - 160) / b.w, (el.clientHeight - 320) / b.h))); setSmooth(true); setView({ k, x: el.clientWidth / 2 - (b.x + b.w / 2) * k, y: (el.clientHeight + 150) / 2 - (b.y + b.h / 2) * k }); }
+  };
+  const gatherIt = () => {
+    if (!steered?.ids.length) return;
+    const id = `g${Date.now().toString(36)}`;
+    commit(gather(board, steered, id), `${steered.ids.length === 1 ? '1 capture' : `${steered.ids.length} captures`} gathered as a group`);
+    setSteered(null);
+  };
+  const lit_ = steered ? new Set(steered.ids) : null, dim = steered ? new Set(steered.near) : null;
 
   const move = (e: React.PointerEvent) => {
     if (!drag) return;
@@ -171,26 +208,26 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
       }
       const home = (id: string) => board.groups.find(g => g.ids.includes(id))?.id;
       const going = target ? d.ids.filter(id => home(id) !== target.id) : [];
-      if (target && going.length) commit(moveCards(board, going, target.id));
+      if (target && going.length) commit(moveCards(board, going, target.id), `${going.length === 1 ? 'Moved' : `${going.length} moved`} to ${target.title}`);
       return;
     }
     const c = layout.clusters.find(c => c.id === d.id)!;
     if (!d.moved) { zoomToGroup(c); return; }
-    commit({ ...board, touched: true, groups: board.groups.map(g => g.id === d.id ? { ...g, x: Math.round(c.x + d.dx), y: Math.round(c.y + d.dy) } : g) });
+    commit({ ...board, touched: true, groups: board.groups.map(g => g.id === d.id ? { ...g, x: Math.round(c.x + d.dx), y: Math.round(c.y + d.dy) } : g) }, `${c.title} moved`, true);
   };
   const newGroup = (x: number, y: number) => {
     const id = `g${Date.now().toString(36)}`;
-    commit({ ...board, touched: true, groups: [...board.groups, { id, title: 'New group', ids: [], x: Math.round(x), y: Math.round(y) }] });
+    commit({ ...board, touched: true, groups: [...board.groups, { id, title: 'New group', ids: [], x: Math.round(x), y: Math.round(y) }] }, 'Group added', true);
     setNaming(id);
   };
   const addAt = (e: React.MouseEvent) => {
     if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('map-world')) return;
     const p = world(e); newGroup(p.x - 120, p.y - 20);
   };
-  const patch = (id: string, p: { title?: string; note?: string }) => commit({ ...board, touched: true, groups: board.groups.map(g => g.id === id ? { ...g, ...p } : g) });
+  const patch = (id: string, p: { title?: string; note?: string }) => commit({ ...board, touched: true, groups: board.groups.map(g => g.id === id ? { ...g, ...p } : g) }, p.title !== undefined ? 'Group renamed' : 'Note changed', true);
   const rename = (id: string, title: string) => { setNaming(null); const t = title.trim(); if (t) patch(id, { title: t }); };
   const renote = (id: string, note: string) => { setNoting(null); const t = note.trim(); if (t !== (board.groups.find(g => g.id === id)?.note ?? '').trim()) patch(id, { note: t }); };
-  const take = (group: string, ids: string[]) => { commit(moveCards(board, ids, group)); if (ids.length >= (fits.get(group)?.length ?? 0)) setOffering(null); };
+  const take = (group: string, ids: string[]) => { commit(moveCards(board, ids, group), `${ids.length === 1 ? 'Added' : `${ids.length} added`} to ${board.groups.find(g => g.id === group)?.title ?? 'the group'}`); if (ids.length >= (fits.get(group)?.length ?? 0)) setOffering(null); };
   // The strip opens under the line, or over it when the floating bar or the window's edge is in the way.
   const look = (id: string | null, el?: HTMLElement) => {
     clearTimeout(closing.current);
@@ -221,7 +258,7 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
   };
 
   return (
-    <div className={`map ${drag?.kind === 'pan' ? 'panning' : ''} ${tool === 'select' ? 'selecting' : ''} ${view.k >= 1.05 ? 'close' : ''} ${view.k < 0.5 ? 'far' : ''} ${sel.ids.size ? 'has-sel' : ''} ${(hover && near.length && !drag) || offered.length ? 'tracing' : ''}`} ref={box}
+    <div className={`map ${drag?.kind === 'pan' ? 'panning' : ''} ${tool === 'select' ? 'selecting' : ''} ${view.k >= 1.05 ? 'close' : ''} ${view.k < 0.5 ? 'far' : ''} ${sel.ids.size ? 'has-sel' : ''} ${(hover && near.length && !drag) || offered.length ? 'tracing' : ''} ${steered ? 'steered' : ''}`} ref={box}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onDoubleClick={addAt}>
       <div className="map-world" style={{ ['--t' as any]: Math.max(1, 0.7 / view.k), ['--u' as any]: 1 / view.k, transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, transition: smooth ? 'transform .45s cubic-bezier(.2,.8,.2,1)' : undefined }}>
         <svg className="map-lines" width="1" height="1">
@@ -241,7 +278,7 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
                   : <h3>{c.title}</h3>}
                 <span>{c.items.length}</span>
                 {!c.note && noting !== c.id && naming !== c.id && <button className="c-add" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onClick={() => setNoting(c.id)}>Add a note</button>}
-                {!c.items.length && naming !== c.id && <button className="icon" title="Remove this group" aria-label={`Remove the empty group ${c.title}`} onPointerDown={e => e.stopPropagation()} onClick={() => commit({ ...board, touched: true, groups: board.groups.filter(g => g.id !== c.id) })}><Icon d={I.close} size={11} /></button>}
+                {!c.items.length && naming !== c.id && <button className="icon" title="Remove this group" aria-label={`Remove the empty group ${c.title}`} onPointerDown={e => e.stopPropagation()} onClick={() => commit({ ...board, touched: true, groups: board.groups.filter(g => g.id !== c.id) }, 'Group removed')}><Icon d={I.close} size={11} /></button>}
               </header>
               {noting === c.id
                 ? <textarea className="c-note editing" autoFocus defaultValue={c.note ?? ''} placeholder="What ties these together?" rows={2} onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}
@@ -254,7 +291,7 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
                   <div className="c-offer-line">
                     <span>{fit.length} might fit</span>
                     <button onClick={() => take(c.id, fit)}>Add</button>
-                    <button className="no" onClick={() => { setOffering(null); commit(skipOffer(board, c.id, fit)); }}>Dismiss</button>
+                    <button className="no" onClick={() => { setOffering(null); commit(skipOffer(board, c.id, fit), 'Offer dismissed', true); }}>Dismiss</button>
                   </div>
                   {offering === c.id && (
                     <div className={`c-offer-look ${rising ? 'up' : ''}`}>
@@ -275,8 +312,9 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
           const e = byID.get(it.id); if (!e) return null;
           const mine = drag?.kind === 'card' && drag.ids.includes(it.id) ? drag : null, group = drag?.kind === 'group' && drag.id === c.id ? drag : null;
           const lit = offered.length ? offered.includes(it.id) : hover === it.id || near.includes(it.id);
+          const answers = lit_?.has(it.id), nearby = dim?.has(it.id);
           return (
-            <figure key={it.id} className={`pin ${mine?.moved ? 'lifting' : ''} ${lit ? 'lit' : ''} ${sel.ids.has(it.id) ? 'sel' : ''}`} data-id={it.id} style={{ left: it.x + (mine?.dx ?? group?.dx ?? 0), top: it.y + (mine?.dy ?? group?.dy ?? 0), width: it.w, height: it.h }}
+            <figure key={it.id} className={`pin ${mine?.moved ? 'lifting' : ''} ${lit ? 'lit' : ''} ${answers ? 'answers' : ''} ${nearby ? 'nearby' : ''} ${sel.ids.has(it.id) ? 'sel' : ''}`} data-id={it.id} style={{ left: it.x + (mine?.dx ?? group?.dx ?? 0), top: it.y + (mine?.dy ?? group?.dy ?? 0), width: it.w, height: it.h }}
               onPointerEnter={() => setHover(it.id)} onPointerLeave={() => setHover(h => h === it.id ? null : h)}
               // The keyboard reaches every capture on the map: after the groups' names Tab walks them group by group, the map moves to the one it is on,
               // Enter opens it and Space adds it to the selection or takes it away.
@@ -319,6 +357,24 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
           </div>
         </div>
       )}
+      {steered && (
+        <div className="map-steer" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} role="status">
+          <p className="q">{steered.question}</p>
+          <p className="n">{steered.found} <span>{steered.how} Read on this computer; nothing was sent.</span></p>
+          <div className="row">
+            {steered.ids.length > 0 && <button className="btn primary" onClick={gatherIt} title="Put what answers in a group of its own, named for the question">Gather as a group</button>}
+            <button className="btn quiet" onClick={() => { setAsking(true); setTimeout(() => askField.current?.focus(), 20); }}>Ask again</button>
+            <button className="btn quiet" onClick={() => setSteered(null)}>Done <kbd>esc</kbd></button>
+          </div>
+        </div>
+      )}
+      {asking && (
+        <form className="map-ask" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onSubmit={e => { e.preventDefault(); ask(askField.current?.value ?? ''); }}>
+          <input ref={askField} autoFocus defaultValue={steered?.question ?? ''} placeholder="Show me everything about…" aria-label="Ask the map"
+            onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setAsking(false); } }} onBlur={e => { if (!e.currentTarget.value.trim()) setAsking(false); }} />
+          <kbd>↵</kbd>
+        </form>
+      )}
       <div className="map-tools" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
         <button className={`tool ${tool === 'hand' ? 'on' : ''}`} onClick={() => setTool('hand')} title="Drag to move the map (H). Hold Shift to draw a box.">Move</button>
         <button className={`tool ${tool === 'select' ? 'on' : ''}`} onClick={() => setTool('select')} title="Drag to draw a box round captures (V). Scroll to move the map.">Select</button>
@@ -328,6 +384,7 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
         <button onClick={() => zoomBy(1.35)} aria-label="Zoom in" title="Zoom in">+</button>
         <i />
         <button className="fit" onClick={() => fit()} title="See everything">Fit</button>
+        <button className={`fit ${asking || steered ? 'on' : ''}`} onClick={() => { setAsking(!asking); }} title="Light up what answers a question, with Ask’s matcher" aria-expanded={asking}>Ask</button>
         <button className={`fit ${listing ? 'on' : ''}`} onClick={() => setListing(!listing)} title="The whole map, and every group by name" aria-expanded={listing}>Groups<em>{layout.clusters.length}</em></button>
         <button className="fit" title="Or double-click empty space" onClick={() => { const el = box.current!; newGroup((el.clientWidth / 2 - view.x) / view.k - 120, (el.clientHeight / 2 - view.y) / view.k - 60); }}><Icon d={I.plus} size={13} />Group</button>
       </div>
