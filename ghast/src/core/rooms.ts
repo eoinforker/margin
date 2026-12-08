@@ -38,7 +38,7 @@ export function kindOf(room: Pick<Room, 'title' | 'kind'>): RoomKind {
 }
 
 export function addRoom(rooms: Room[], title: string, note = '', kind?: RoomKind): { rooms: Room[]; room: Room } {
-  const room: Room = { id: `r${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`, title: title.trim() || 'New room', note, ids: [], ...(kind ? { kind } : {}) };
+  const room: Room = { id: `r${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`, title: title.trim() || 'New room', note, ids: [], ...(kind ? { kind } : {}), at: new Date().toISOString() };
   return { rooms: [...rooms, room], room };
 }
 /** Puts a capture in a room, or takes it out. It stays wherever else it was. */

@@ -180,6 +180,8 @@ export type RoomKind = 'guidelines' | 'context' | 'references' | 'collection';
 export interface ThemeGroup {
   id: string; title: string; ids: string[]; note?: string; x?: number; y?: number; pub?: Shared;
   skipped?: string[]; kind?: RoomKind; cover?: string;
+  /** When a room was opened. Rooms from before this was kept have none. */
+  at?: string;
 }
 export interface ThemeBoard { groups: ThemeGroup[]; touched?: boolean }
 
@@ -257,6 +259,13 @@ export interface Settings {
   nudge?: { day: string; shown: number; ignored: number; lastAt?: string };
   /** How the last picture was framed for sharing, so the next one starts the same way. */
   frame?: import('./frame').FrameStyle;
+  /** Firsts that happened, each kept once. Absent until the first look for them; nothing is ever taken off. */
+  keepsakes?: import('./rewards').Keepsake[];
+  /**
+   * What the person chose to let their public page say: the plain facts of their archive, and their keepsakes. Both are
+   * off until chosen, and the choice is for one account (`handle`): another account signed in on this computer starts with both off.
+   */
+  profile?: { handle?: string; showFacts?: boolean; showKeepsakes?: boolean };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
