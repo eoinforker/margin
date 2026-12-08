@@ -78,12 +78,15 @@ export function Palette({ cmds, scope, names, rooms, model, mac, start = '', onA
     }
     const first = looksLikeQuestion(q) || !found.length;
     if (first) out.push({ label: 'Ask', rows: askRows() });
-    // Every capture that holds it, as a page with filters: first when the best of what was found is a capture,
-    // so Enter on words opens the results; after a project or a room called that, so Enter still goes there.
+    // Every capture that holds it, as a page with filters: first when the best of what was found is a capture, so Enter
+    // on words opens the results; after a project, a room or a block called exactly that, so Enter still goes there.
     const all: { label: string; rows: Row[] } | null = onFind && found.some(s => s.label === 'Blocks') ? { label: 'Search', rows: [{ key: 'find', type: 'find', q }] } : null;
-    if (all && found[0]?.label === 'Blocks') out.push(all);
+    // A block named exactly what was typed is where Enter goes: the results page follows it.
+    const top = found[0]?.rows[0], named = top?.type === 'cmd' && top.hit.item.title.trim().toLowerCase() === q.toLowerCase();
+    const lead = all && found[0]?.label === 'Blocks' && !named;
+    if (lead) out.push(all!);
     out.push(...found.slice(0, 1));
-    if (all && found[0]?.label !== 'Blocks') out.push(all);
+    if (all && !lead) out.push(all);
     out.push(...found.slice(1));
     // A short plain name that nothing is called yet can become a project or a room.
     const name = q.replace(/\s+/g, ' ');

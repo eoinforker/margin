@@ -110,6 +110,9 @@ describe('search, as a page of results', () => {
   it('opens from the palette and from Enter in the search field, and Escape closes the palette at once', () => {
     const pal = read('src/renderer/views/palette.tsx'), app = read('src/renderer/app.tsx');
     expect(pal).toMatch(/type: 'find'/);
+    // A block named exactly what was typed keeps Enter; otherwise Enter on words opens the results.
+    expect(pal).toMatch(/named = top\?\.type === 'cmd' && top\.hit\.item\.title\.trim\(\)\.toLowerCase\(\) === q\.toLowerCase\(\)/);
+    expect(pal).toMatch(/const lead = all && found\[0\]\?\.label === 'Blocks' && !named;/);
     expect(pal).toMatch(/else if \(e\.key === 'Escape'\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); onClose\(\); \}/);
     expect(pal).not.toMatch(/onKeyDown=\{key\} \/>\s*<kbd>/);
     expect(app).toMatch(/openFind\(q, view === 'project' \? current : null\)/);
