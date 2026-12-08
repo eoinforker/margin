@@ -15,14 +15,13 @@ await Promise.all([
 ]);
 
 fs.copyFileSync('src/renderer/index.html', `${out}/index.html`);
-// Type: Bricolage Grotesque for headlines, Figtree for everything else. Both SIL OFL.
+// Type: Fredoka for headlines, Nunito for everything else. Both SIL OFL.
 const fonts = {
-  'display-600.woff2': '@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-600-normal.woff2',
-  'text-500.woff2': '@fontsource/figtree/files/figtree-latin-500-normal.woff2',
-  'text-700.woff2': '@fontsource/figtree/files/figtree-latin-700-normal.woff2',
-  'text-600.woff2': '@fontsource/figtree/files/figtree-latin-600-normal.woff2',
-  'text-500-italic.woff2': '@fontsource/figtree/files/figtree-latin-500-italic.woff2',
-  'Bricolage-OFL.txt': '@fontsource/bricolage-grotesque/LICENSE',
-  'Figtree-OFL.txt': '@fontsource/figtree/LICENSE',
+  'display-600.woff2': '@fontsource/fredoka/files/fredoka-latin-600-normal.woff2',
+  'text-600.woff2': '@fontsource/nunito/files/nunito-latin-600-normal.woff2',
+  'text-800.woff2': '@fontsource/nunito/files/nunito-latin-800-normal.woff2',
+  'text-700-italic.woff2': '@fontsource/nunito/files/nunito-latin-700-italic.woff2',
+  'Fredoka-OFL.txt': '@fontsource/fredoka/LICENSE',
+  'Nunito-OFL.txt': '@fontsource/nunito/LICENSE',
 };
 for (const [to, from] of Object.entries(fonts)) fs.copyFileSync(path.join('node_modules', from), path.join(out, 'fonts', to));

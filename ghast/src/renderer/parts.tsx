@@ -24,39 +24,9 @@ export const I = {
 };
 
 /** Ghast's mark: a gleam across the corner, and the note beside it. */
-const BODY = 'M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z';
-
-/** The mark: the ghost in one colour, small enough for a menu bar. */
-export const Mark = ({ size = 18 }: { size?: number }) => (
-  <svg className="mark" width={size} height={size} viewBox="0 0 120 120" aria-hidden>
-    <path fill="currentColor" fillRule="evenodd" d={`${BODY}M46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z`} />
-  </svg>
-);
-
-export type Mood = 'happy' | 'curious' | 'proud' | 'sleepy' | 'wow';
-
-/**
- * Ghast, the ghost who keeps your process: one shape and two eyes.
- * The eyes say what it's doing.
- */
-export function Ghost({ size = 96, mood = 'happy', float = true }: { size?: number; mood?: Mood; float?: boolean }) {
-  const look = mood === 'curious' ? 4 : 0;
-  return (
-    <svg className={`ghost ${float ? 'float' : ''} ${mood}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="Ghast">
-      <g className="g-body">
-        <path d={BODY} fill="currentColor" />
-        {mood === 'proud' ? <path className="g-line" d="M37 58q8-11 16 0M65 58q8-11 16 0" fill="none" stroke="var(--on-ghost)" strokeWidth="5" strokeLinecap="round" />
-          : mood === 'sleepy' ? <path className="g-line" d="M38 55h15M66 55h15" fill="none" stroke="var(--on-ghost)" strokeWidth="5" strokeLinecap="round" />
-          : <><ellipse className="g-eye" cx={46 + look} cy="54" rx={mood === 'wow' ? 8 : 6.5} ry={mood === 'wow' ? 11 : 9.5} /><ellipse className="g-eye" cx={72 + look} cy="54" rx={mood === 'wow' ? 8 : 6.5} ry={mood === 'wow' ? 11 : 9.5} /></>}
-      </g>
-    </svg>
-  );
-}
-
-/** Ghast saying something: the mascot with a speech bubble. */
-export function Says({ mood, size = 72, children }: { mood?: Mood; size?: number; children: React.ReactNode }) {
-  return <div className="says"><Ghost size={size} mood={mood} /><div className="bubble">{children}</div></div>;
-}
+export { Confetti, Ghost, Mark, Says } from './ghost';
+export type { Mood, Prop } from './ghost';
+import { Ghost, Mood, Prop } from './ghost';
 
 /** A capture as it sits on the table: the picture, or its words when it has none. */
 export function Thumb({ entry, height, onClick, selected, caption, why, draggable, onDragStart }: {
@@ -217,6 +187,6 @@ export function useToast(): [string | null, (t: string) => void] {
   return [text, (t: string) => { setText(t); clearTimeout(timer.current); timer.current = window.setTimeout(() => setText(null), 2200); }];
 }
 
-export function Empty({ title, children, mood = 'sleepy' }: { title: string; children?: React.ReactNode; mood?: Mood }) {
-  return <div className="empty"><Ghost size={112} mood={mood} /><h2>{title}</h2><div>{children}</div></div>;
+export function Empty({ title, children, mood = 'sleepy', prop }: { title: string; children?: React.ReactNode; mood?: Mood; prop?: Prop }) {
+  return <div className="empty"><div className="blob"><Ghost size={150} mood={mood} prop={prop} /></div><h2>{title}</h2><div>{children}</div></div>;
 }

@@ -43,7 +43,7 @@ export function Timeline({ entries, zoom, setZoom, query, selected, onOpen, gest
   }, [filtered, zoom, showAuto, searching]);
 
   if (!entries.length) {
-    return <Empty title="Nothing here yet">
+    return <Empty title="Nothing here yet" prop="camera" mood="happy">
       <p>Tap <kbd>{gesture}</kbd> anywhere to keep what you’re looking at. Select a frame, some text or a link first and Ghast keeps it as what it is.</p>
       <p className="quiet">Or just work. Ghast keeps a picture when your design moves on, and picks up the screenshots you already take.</p>
     </Empty>;
@@ -67,7 +67,7 @@ export function Timeline({ entries, zoom, setZoom, query, selected, onOpen, gest
       </div>
 
       {searching && <p className="tl-count">{visible.length} of {entries.length} captures</p>}
-      {!visible.length && <Empty title="Nothing matches"><p className="quiet">Try fewer words, or clear the filter.</p></Empty>}
+      {!visible.length && <Empty title="Nothing matches" mood="curious" prop="glass"><p className="quiet">Try fewer words, or clear the filter.</p></Empty>}
 
       {(zoom <= 1 || searching) && days(visible).map(d => (
         <section className="day" key={d.key}>

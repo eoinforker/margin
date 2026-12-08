@@ -30,9 +30,15 @@ export function Home({ entries, projects, onProject, onOpen }: { entries: Entry[
     <div className="home">
       <header className="home-head">
         <div>
-          <h1>Everything <span className="h-ghost"><Ghost size={50} float={false} /></span> you’ve made, <em>and what runs through it.</em></h1>
-          <p>{entries.length} moments across {live.length} project{live.length === 1 ? '' : 's'}.</p>
+          <h1>Everything you’ve made, <em>and what runs through it.</em></h1>
+          <div className="tiles">
+            <div className="tile sky"><b>{entries.length}</b><span>moments kept</span></div>
+            <div className="tile sun"><b>{entries.filter(e => e.rationale.trim()).length}</b><span>with your why</span></div>
+            <div className="tile pink"><b>{live.length}</b><span>project{live.length === 1 ? '' : 's'}</span></div>
+            <div className="tile mint"><b>{lines.length}</b><span>throughlines</span></div>
+          </div>
         </div>
+        <Ghost size={210} mood="happy" prop="wave" />
       </header>
 
       <section className="proj-grid">

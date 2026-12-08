@@ -3,7 +3,7 @@ import { Zoom, threadOf, threads as findThreads } from '../core/sense';
 import { LensID } from '../core/story';
 import { byTime, hasWhy, isAutomatic } from '../core/types';
 import { call, ghast, useAppState } from './api';
-import { Focus, Ghost, Icon, I, Mark, useToast } from './parts';
+import { Focus, Ghost, Icon, I, Mark, Mood, Prop, useToast } from './parts';
 import { Evolution } from './views/evolution';
 import { Home } from './views/home';
 import { LookBack } from './views/lookback';
@@ -17,6 +17,14 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'timeline', name: 'Timeline' }, { id: 'evolution', name: 'Evolution' }, { id: 'themes', name: 'Themes' },
   { id: 'lookback', name: 'Look back' }, { id: 'tell', name: 'Tell' },
 ];
+
+const BANNER: Record<Tab, { title: string; line: string; mood: Mood; prop: Prop }> = {
+  timeline: { title: 'Timeline', line: 'Everything you kept, in order. Zoom out to see the shape of it.', mood: 'happy', prop: 'camera' },
+  evolution: { title: 'Evolution', line: 'How one thing changed. Wipe between versions or follow a detail.', mood: 'curious', prop: 'glass' },
+  themes: { title: 'Themes', line: 'I made a first sort. Drag things around until it means something.', mood: 'happy', prop: 'cards' },
+  lookback: { title: 'Look back', line: 'A few short questions about what you made. Your words, not mine.', mood: 'curious', prop: 'pencil' },
+  tell: { title: 'Tell', line: 'One archive, cut for whoever is listening. Start with your agent.', mood: 'proud', prop: 'megaphone' },
+};
 
 export function App({ initialRoute }: { initialRoute: string }) {
   const state = useAppState();
@@ -59,7 +67,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
     return () => window.removeEventListener('keydown', key);
   }, [focus]);
 
-  if (!state) return <div className="boot"><Ghost size={96} mood="sleepy" /></div>;
+  if (!state) return <div className="boot"><Ghost size={120} mood="sleepy" /></div>;
 
   const open = (name: string) => { setProject(name); setView('project'); setFocus(null); setSelected(new Set()); setQuery(''); call('saveSettings', { currentProject: name }); };
   const openEntry = (id: string, e?: React.MouseEvent) => {
@@ -83,7 +91,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   return (
     <div className={`app ${state.platform}`} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={e => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={onDrop}>
       <aside className="sidebar">
-        <div className="brand"><Mark size={22} /><span>ghast</span></div>
+        <div className="brand"><Ghost size={40} float={false} /><span>ghast</span></div>
         <button className={`side-item ${view === 'home' ? 'on' : ''}`} onClick={() => setView('home')}>All projects</button>
         <div className="side-label">Projects</div>
         <div className="side-list">
@@ -118,10 +126,14 @@ export function App({ initialRoute }: { initialRoute: string }) {
                 <h1>{current}</h1>
                 <span className="sub">{entries.length ? `${entries.length} moments · ${whys} with a why` : 'Empty'}{meta?.repo ? ' · git' : ''}{meta?.folders?.length ? ' · folder' : ''}</span>
               </button>
-              <nav className="tabs">{TABS.map(t => <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.name}</button>)}</nav>
+              <nav className="tabs">{TABS.map(t => <button key={t.id} data-t={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><i className="tab-dot" />{t.name}</button>)}</nav>
               <label className="search"><Icon d={I.search} size={14} /><input ref={search} value={query} placeholder="Search" onChange={e => { setQuery(e.target.value); if (tab !== 'timeline') setTab('timeline'); }} />{query && <button className="icon" onClick={() => setQuery('')}><Icon d={I.close} size={11} /></button>}</label>
             </header>
-            <div className="content" key={current + tab}>
+            {entries.length > 0 && <div className={`banner t-${tab}`} key={'b' + tab}>
+              <div><b>{BANNER[tab].title}</b><span>{BANNER[tab].line}</span></div>
+              <Ghost size={124} mood={BANNER[tab].mood} prop={BANNER[tab].prop} />
+            </div>}
+            <div className={`content t-${tab}`} key={current + tab}>
               {tab === 'timeline' && <Timeline entries={entries} zoom={zoom} setZoom={setZoom} query={query} selected={selected} onOpen={openEntry} gesture={state.gesture} />}
               {tab === 'evolution' && <Evolution threads={threads} active={thread} setActive={setThread} onOpen={id => setFocus(id)} />}
               {tab === 'themes' && <Themes project={current} entries={entries} saved={state.themes[current]} onOpen={openEntry} />}

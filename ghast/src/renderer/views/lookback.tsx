@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Question, questionsFor } from '../../core/questions';
 import { Entry, displayTitle, hasWhy, isAutomatic } from '../../core/types';
 import { call, fmtDay, media } from '../api';
-import { Empty, Says } from '../parts';
+import { Confetti, Empty, Ghost, Says } from '../parts';
 
 const SKIP_KEY = 'ghast.skipped';
 const loadSkipped = (): Set<string> => { try { return new Set(JSON.parse(localStorage.getItem(SKIP_KEY) ?? '[]')); } catch { return new Set(); } };
@@ -54,9 +54,23 @@ export function LookBack({ entries, onOpen, toast }: { entries: Entry[]; onOpen:
       </header>
 
       {!q ? (
-        <Empty mood={entries.length ? 'proud' : 'sleepy'} title={entries.length ? 'All caught up!' : 'Nothing here yet'}>
-          <p className="quiet">{entries.length ? (scope === 'week' ? 'Nothing from this week needs your words. Try the whole project.' : 'Everything worth explaining already has your words on it.') : 'Questions appear once the project has captures.'}</p>
-        </Empty>
+        done > 0 ? (
+          <div className="cheer">
+            <Confetti />
+            <Ghost size={200} mood="proud" prop="star" />
+            <h2>All caught up!</h2>
+            <p>That’s the thinking behind this stretch, in your own words.</p>
+            <div className="tiles">
+              <div className="tile sun"><b>{done}</b><span>answered</span></div>
+              <div className="tile mint"><b>{stats.n ? Math.round((stats.why / stats.n) * 100) : 0}%</b><span>have a why</span></div>
+              <div className="tile sky"><b>{stats.n}</b><span>moments</span></div>
+            </div>
+          </div>
+        ) : (
+          <Empty mood={entries.length ? 'proud' : 'sleepy'} prop={entries.length ? 'star' : undefined} title={entries.length ? 'Nothing to ask!' : 'Nothing here yet'}>
+            <p className="quiet">{entries.length ? (scope === 'week' ? 'Nothing from this week needs your words. Try the whole project.' : 'Everything worth explaining already has your words on it.') : 'Questions appear once the project has captures.'}</p>
+          </Empty>
+        )
       ) : (
         <article className="question" key={q.id}>
           <div className={`q-pics n${q.entryIDs.length}`}>
@@ -74,7 +88,7 @@ export function LookBack({ entries, onOpen, toast }: { entries: Entry[]; onOpen:
           <div className="q-ask">
             <div className="q-progress" title={`${questions.length} to go`}><i style={{ width: `${Math.round((done / (done + questions.length)) * 100)}%` }} /></div>
             <span className="q-left">{questions.length} to go</span>
-            <Says mood="curious"><h2>{q.text}</h2></Says>
+            <Says mood="curious" prop="pencil"><h2>{q.text}</h2></Says>
             {q.kind !== 'gap' && q.kind !== 'evolution' && existing(byID.get(q.entryIDs[0])) && <p className="q-have">You wrote: <em>{existing(byID.get(q.entryIDs[0]))}</em></p>}
             <textarea ref={box} value={text} rows={3} placeholder="A line or two, in your words." onChange={e => setText(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save(); }} />

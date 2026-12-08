@@ -11,8 +11,8 @@ type State =
   | { type: 'review'; moments: number; questions: number };
 interface Rect { x: number; y: number; width: number; height: number }
 
-import { Ghost } from './parts';
-const Mark = ({ mood = 'happy' as const, size = 30 }: { mood?: 'happy' | 'curious' | 'proud'; size?: number }) => <Ghost size={size} mood={mood} float={false} />;
+import { Ghost, Mood, Prop } from './parts';
+const Mark = ({ mood = 'happy' as Mood, prop, size = 40 }: { mood?: Mood; prop?: Prop; size?: number }) => <Ghost size={size} mood={mood} prop={prop} float={false} />;
 
 /** The pill at the top centre of the screen. */
 export function IslandView() {
@@ -54,9 +54,10 @@ function Card({ entry, ask, text }: { entry: Entry; ask: boolean; text?: string 
   return (
     <div className="card">
       <div className="top">
+        <Mark prop="camera" size={58} />
         {entry.imageFile ? <img src={media(entry.imageFile)} alt="" /> : <div className="ph">{entry.kind === 'text' ? '“”' : entry.kind === 'link' ? '↗' : '·'}</div>}
         <div className="what">
-          <span className="kept"><Mark size={18} />{text ?? `Kept in ${entry.project}`}</span>
+          <span className="kept">{text ?? `Kept in ${entry.project}`}</span>
           <span className="name">{title === KIND_LABEL[entry.kind] && entry.sourceApp ? `${title} · ${entry.sourceApp}` : title}</span>
         </div>
         <button className={`pin ${pivot ? 'on' : ''}`} title="Mark as a turning point" onClick={() => { setPivot(!pivot); call('island:pivot', entry.id, !pivot); call('island:hold'); }}>◆</button>

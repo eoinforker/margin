@@ -18,7 +18,7 @@ export function Tell({ project, entries, onOpen, toast, lens, setLens }: { proje
   const since = lens === 'update' ? now - days * 86400_000 : undefined;
   const s: Skeleton = useMemo(() => skeleton(lens, project, entries, { since, now }), [lens, project, entries, since]);
 
-  if (!entries.length) return <Empty title="Nothing to tell yet"><p className="quiet">Once the project has captures, Ghast can cut it for an agent, a team or a case study.</p></Empty>;
+  if (!entries.length) return <Empty title="Nothing to tell yet" prop="megaphone"><p className="quiet">Once the project has captures, Ghast can cut it for an agent, a team or a case study.</p></Empty>;
 
   const save = async (format: 'md' | 'html') => {
     setBusy(true);
