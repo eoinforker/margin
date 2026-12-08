@@ -1,20 +1,56 @@
 # The Ghast website
 
-Static HTML and CSS with one small script. No framework, no dependencies,
+Static HTML and CSS with one dependency-free script. No framework, no CDN,
 no trackers. The look follows [the brand](../ghast/docs/BRAND.md).
 
 ```
 src/layout.html     the shell every page shares: head, floating nav, footer
 src/pages/*.html    one file per page: a few "key: value" lines, ---, the body
+src/sprite.svg      the drawn "captures" used in the live scenes (symbols)
 src/og.html         the Open Graph picture, as a page
 build.mjs           puts the pages into the layout and writes public/
-public/             what is deployed. assets/, fonts/, shots/ live here;
-                    the .html files in it are written by build.mjs
+public/             what is deployed. assets/ (site.css, site.js), fonts/ and
+                    shots/ live here; the .html files are written by build.mjs
 ```
 
 Pages: home, `/download/`, `/manifesto/`, `/changelog/`, `/privacy/`,
 `/terms/` and `404.html`. Privacy and terms are plain-language **drafts**,
 marked as such on the page, with the gaps a lawyer must fill highlighted.
+
+## How it is put together
+
+The page is a house. Most of it is ink on paper; a few sections are *rooms*
+(`.room.night`, `.room.green`, `.room.yellow`), one flat colour wall to wall.
+A room redefines the same tokens (`--paper`, `--ink`, ...) so everything in it
+follows. Two supporting colours, ember `#ff6a3d` and sky `#b9d4ff`, appear
+only inside the drawn captures in `sprite.svg`, never in the interface.
+
+The home page shows the product working rather than describing it:
+
+- **Hero.** The ghost looks over the top of the app; its eyes follow the
+  pointer and glance the way the page scrolls. Poke it. The things floating
+  in the night can be picked up and moved.
+- **Capturing** (`[data-steps]`). The words scroll, the stage stays, and the
+  step nearest the middle of the window sets `data-step` on the stage.
+- **The toy.** Type a why and it becomes a block. Nothing is sent.
+- **Themes** (`[data-map]`). Groups can be dragged (or moved with arrow
+  keys); the script redraws the threads between them.
+- **Rooms** (`[data-scrub="pin"]`). A pinned scene; scrolling sets `--p`
+  from 0 to 1 and the blocks' transforms are computed from it in CSS.
+- **Sharing** (`[data-pub]`). One switch; on, the room has a page.
+
+Everything reads without the script (scenes rest in their end state), and
+with `prefers-reduced-motion` nothing animates, pins or drifts.
+
+## What the words may claim
+
+Ghast is to become a product you can reach and share from anywhere, with the
+desktop app as the place you capture. That is not built yet, so the site
+says: yours, private by default, shared only when you choose, exportable. It
+does not lead with "stays on your computer" or "no account", and it does not
+claim sync or a web app. Where storage must be described as it is today, it
+is small print: captures are kept on your computer; a room you make public
+lives at a web address.
 
 ## Change something
 
@@ -22,13 +58,17 @@ marked as such on the page, with the gaps a lawyer must fill highlighted.
     cd public && python3 -m http.server 8765      # look at it
 
 The built pages are committed, so `public/` can be deployed as it is.
-`{{ghost:mood:size}}` and `{{mark:size}}` in a page draw the ghost inline
-(the same path as `ghast/src/renderer/ghost.tsx`). `{{version}}` is read from
-`ghast/package.json`; `{{repo}}` is set at the top of `build.mjs`.
+In a page: `{{ghost:mood:size}}` and `{{mark:size}}` draw the ghost inline
+(the same path as `ghast/src/renderer/ghost.tsx`; every eye is drawn in all
+its states and the mood class picks one). `{{art:name}}` is one of the drawn
+captures, `{{blk:name|Title|why}}` a whole block, `{{sprite}}` the symbols
+they refer to (put it once on a page that uses them). `{{version}}` is read
+from `ghast/package.json`; `{{repo}}` is set at the top of `build.mjs`.
 
 Screenshots in `public/shots/` are WebP copies of `ghast/docs/*.png`. When
 the app's look changes, re-export them (any tool; they were made with Pillow
-at quality 88) and keep the names.
+at quality 88) and keep the names. `public/og.png` is a 1200 x 630 screenshot
+of `src/og.html` served from `public/`.
 
 ## Deploy to Cloudflare
 

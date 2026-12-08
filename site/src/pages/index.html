@@ -162,12 +162,12 @@ class: home
   <h2 class="say">A first guess at what belongs together. <em>Then it is yours to move.</em></h2>
   <div class="map" data-map>
     <svg class="threads" aria-hidden="true"></svg>
-    <div class="grp" tabindex="0" data-g="research" data-to="concepts refs" style="--x:4%;--y:10%"><span class="grp-l">Research <small>4</small></span><div>{{art:note}}{{art:chart}}{{art:code}}{{art:page}}</div></div>
-    <div class="grp" tabindex="0" data-g="refs" data-to="type" style="--x:36%;--y:4%"><span class="grp-l">Visual references <small>4</small></span><div>{{art:photo}}{{art:swatch}}{{art:grid}}{{art:poster}}</div></div>
-    <div class="grp" tabindex="0" data-g="concepts" data-to="filter deck" style="--x:26%;--y:54%"><span class="grp-l">Intervention concepts <small>3</small></span><div>{{art:wire}}{{art:night}}{{art:page}}</div></div>
-    <div class="grp" tabindex="0" data-g="type" data-to="deck" style="--x:70%;--y:12%"><span class="grp-l">Type <small>2</small></span><div>{{art:type}}{{art:mark}}</div></div>
-    <div class="grp" tabindex="0" data-g="filter" data-to="" style="--x:2%;--y:62%"><span class="grp-l">Filter overlay <small>2</small></span><div>{{art:grid}}{{art:code}}</div></div>
-    <div class="grp" tabindex="0" data-g="deck" data-to="" style="--x:64%;--y:58%"><span class="grp-l">Deck <small>4</small></span><div>{{art:night}}{{art:poster}}{{art:wire}}{{art:chart}}</div></div>
+    <div class="grp" role="group" tabindex="0" data-g="research" data-to="concepts refs" style="--x:4%;--y:10%"><span class="grp-l">Research <small>4</small></span><div>{{art:note}}{{art:chart}}{{art:code}}{{art:page}}</div></div>
+    <div class="grp" role="group" tabindex="0" data-g="refs" data-to="type" style="--x:36%;--y:4%"><span class="grp-l">Visual references <small>4</small></span><div>{{art:photo}}{{art:swatch}}{{art:grid}}{{art:poster}}</div></div>
+    <div class="grp" role="group" tabindex="0" data-g="concepts" data-to="filter deck" style="--x:26%;--y:54%"><span class="grp-l">Intervention concepts <small>3</small></span><div>{{art:wire}}{{art:night}}{{art:page}}</div></div>
+    <div class="grp" role="group" tabindex="0" data-g="type" data-to="deck" style="--x:70%;--y:12%"><span class="grp-l">Type <small>2</small></span><div>{{art:type}}{{art:mark}}</div></div>
+    <div class="grp" role="group" tabindex="0" data-g="filter" data-to="" style="--x:2%;--y:62%"><span class="grp-l">Filter overlay <small>2</small></span><div>{{art:grid}}{{art:code}}</div></div>
+    <div class="grp" role="group" tabindex="0" data-g="deck" data-to="" style="--x:64%;--y:58%"><span class="grp-l">Deck <small>4</small></span><div>{{art:night}}{{art:poster}}{{art:wire}}{{art:chart}}</div></div>
     <div class="map-bar" aria-hidden="true"><span>&minus;</span><b>52%</b><span>+</span><i></i><span>Fit</span></div>
     <p class="map-hint label">Drag a group. Arrow keys work too.</p>
   </div>
@@ -291,7 +291,7 @@ class: home
 </section>
 
 <section class="ask room night">
-  <h2 class="giant"><a href="/download/"><span>Get</span> <span class="ask-ghost" data-poke>{{ghost:happy:200}}</span> <span>Ghast</span></a></h2>
+  <h2 class="giant"><a href="/download/"><span>Get</span> <span class="ask-ghost">{{ghost:happy:200}}</span> <span>Ghast</span></a></h2>
   <p class="lede">For Mac, Windows and Linux.</p>
   <div class="cta"><a class="pill go big" href="/download/" data-for-os>Download Ghast</a><a class="pill glass big" href="/manifesto/">Read the manifesto</a></div>
 </section>

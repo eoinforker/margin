@@ -33,18 +33,28 @@
   // (The list is asked for, not "latest", which answers 404 while there is none.)
   var rel = $('[data-release]');
   if (rel && win.fetch) {
-    fetch('https://api.github.com/repos/' + rel.getAttribute('data-release') + '/releases?per_page=10', { headers: { Accept: 'application/vnd.github+json' } })
-      .then(function (r) { return r.ok ? r.json() : []; })
+    var mine = function (x) { return /^Ghast[-_.]/i.test(x.name); };
+    var point = function (r) {
+      if (!r) return;
+      each('[data-asset]', function (a) {
+        var want = new RegExp(a.getAttribute('data-asset'), 'i');
+        var hit = r.assets.filter(function (x) { return mine(x) && want.test(x.name); })[0];
+        if (hit) a.href = hit.url;
+      });
+      rel.textContent = 'Version ' + String(r.tag).replace(/^v/, '') + ' · ' + new Date(r.at).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
+    };
+    // Asked once an hour at most, and remembered for the visit in between.
+    var kept = null, KEY = 'ghast-release';
+    try { kept = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
+    if (kept && Date.now() - kept.t < 36e5) point(kept.r);
+    else fetch('https://api.github.com/repos/' + rel.getAttribute('data-release') + '/releases?per_page=10', { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (list) {
-        var mine = function (x) { return /^Ghast[-_.]/i.test(x.name); };
-        var r = (list || []).filter(function (x) { return !x.draft && !x.prerelease && (x.assets || []).some(mine); })[0];
-        if (!r) return;
-        each('[data-asset]', function (a) {
-          var want = new RegExp(a.getAttribute('data-asset'), 'i');
-          var hit = r.assets.filter(function (x) { return mine(x) && want.test(x.name); })[0];
-          if (hit) a.href = hit.browser_download_url;
-        });
-        rel.textContent = 'Version ' + String(r.tag_name).replace(/^v/, '') + ' · ' + new Date(r.published_at).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
+        if (!list) return;
+        var r = list.filter(function (x) { return !x.draft && !x.prerelease && (x.assets || []).some(mine); })[0];
+        r = r ? { tag: r.tag_name, at: r.published_at, assets: r.assets.map(function (x) { return { name: x.name, url: x.browser_download_url }; }) } : null;
+        try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), r: r })); } catch (e) {}
+        point(r);
       })
       .catch(function () {});
   }

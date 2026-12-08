@@ -243,7 +243,7 @@ html:not(.js) .marquee { overflow-x: auto; }
 .keys kbd { display: grid; place-items: center; min-width: 54px; height: 54px; padding: 0 13px; border-radius: 12px; background: var(--paper); box-shadow: 0 0 0 1px var(--edge), inset 0 -3px 0 var(--line); font: 500 21px/1 var(--sans); color: var(--ink); }
 .keys kbd.word { font-size: 15px; }
 .keys .label { margin-left: 8px; }
-.island { width: 440px; max-width: 100%; background: #121317; color: #f0efeb; border-radius: 20px; padding: 14px; --eye: #121317; text-align: left; }
+.island { width: 440px; max-width: 100%; background: #121317; color: #f0efeb; border-radius: 20px; padding: 14px; --eye: #121317; text-align: left; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); }
 .island-top { display: flex; align-items: center; gap: 12px; padding: 2px 4px 12px; }
 .island-top .art { width: 62px; flex: none; box-shadow: none; }
 .island-top .label { color: var(--g); display: block; margin-bottom: 6px; }
@@ -279,7 +279,7 @@ html:not(.js) .marquee { overflow-x: auto; }
   .stagebox { order: -1; top: 62px; z-index: 5; background: var(--paper); margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) 12px; }
   .cap { height: min(92vw, 52vh); border-radius: 18px; }
   .cap .island { padding: 10px; border-radius: 16px; top: 3.5%; }
-  .desk { inset: 37% 7% 5%; }
+  .desk { inset: 41% 7% 5%; }
   .desk-bar { display: none; }
   .desk-canvas { padding: 4% 7%; }
   .shot { width: min(100%, 24vh); }
@@ -559,7 +559,7 @@ html:not(.js) .toy, html:not(.js) .switch, html:not(.js) .pub-state, html:not(.j
 .prose ul li::before, .log ul li::before { content: ""; position: absolute; left: 2px; top: .72em; width: 8px; height: 1px; background: var(--ink3); }
 .prose strong { font-weight: 500; color: var(--ink); }
 .prose blockquote { margin: 1.4em 0 0; font: italic 400 clamp(34px, 5vw, 68px)/1.02 var(--serif); letter-spacing: -.025em; color: var(--ink); }
-.draft { display: flex; gap: 12px; align-items: baseline; padding: 14px 16px; border-radius: 10px; background: var(--mark); color: var(--mark-ink); font-size: 15.5px; margin-bottom: 2.4em; }
+.prose .draft { display: flex; gap: 12px; align-items: baseline; padding: 14px 16px; border-radius: 10px; background: var(--mark); color: var(--mark-ink); font-size: 15.5px; margin-bottom: 2.4em; }
 .draft .label { color: inherit; flex: none; }
 /* The manifesto: what Ghast holds to, numbered and ruled, set large. */
 .creed { max-width: var(--wide); margin: clamp(56px, 8vw, 120px) auto 0; counter-reset: creed; }
@@ -642,3 +642,10 @@ html:not(.js) .toy, html:not(.js) .switch, html:not(.js) .pub-state, html:not(.j
   .gb:nth-child(4) { --dx: -40vw !important; --dy: 26vh !important; }
   .gb:nth-child(5) { --dx: 30vw !important; --dy: 30vh !important; }
 }
+
+/* Which step the stage is on, set small in its corner. */
+.cap[data-step]::after { position: absolute; z-index: 4; left: 16px; bottom: 14px; font: 400 10.5px/1 var(--mono); letter-spacing: .08em; color: var(--ink3); }
+.cap[data-step="0"]::after { content: "01 / 04"; }
+.cap[data-step="1"]::after { content: "02 / 04"; }
+.cap[data-step="2"]::after { content: "03 / 04"; }
+.cap[data-step="3"]::after { content: "04 / 04"; }
