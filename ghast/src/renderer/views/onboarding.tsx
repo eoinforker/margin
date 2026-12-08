@@ -5,6 +5,7 @@ import { DoubleTap, KEYS, gestureKeys } from '../../core/gesture';
 import { Entry, Settings, hasWhy, validProjectName } from '../../core/types';
 import { AppState, call, ghast } from '../api';
 import { Block, Ghost, Icon, I, Mark, Mood } from '../parts';
+import { coverStyle, useCover } from '../cover';
 import { MODES } from './sheets';
 
 const DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
@@ -294,30 +295,29 @@ function Modes({ mode, set, only }: { mode: Settings['mode']; set: (m: Settings[
   );
 }
 
-// A working day, drawn the same way for each mode so they can be compared.
+// A working day for each way of documenting, as one illustrated line on a card: prints where something was captured
+// by hand, soft leaves where Ghast kept a step quietly, and a small question where it would ask. Compared side by side.
 const MINE = [14, 49, 81];
 const AUTO = [5, 23, 32, 41, 58, 66, 73, 90];
 const ASKS = [36, 70];
-const ROWS: { id: Settings['mode']; name: string; auto: boolean; asks: boolean }[] = [
-  { id: 'quiet', name: 'Quiet', auto: true, asks: false }, { id: 'remind', name: 'Remind', auto: true, asks: true }, { id: 'off', name: 'Off', auto: false, asks: false },
+const ROWS: { id: Settings['mode']; name: string; says: string; auto: boolean; asks: boolean }[] = [
+  { id: 'quiet', name: 'Quiet', says: 'Ghast keeps the steps between', auto: true, asks: false }, { id: 'remind', name: 'Remind', says: 'and asks, now and then', auto: true, asks: true }, { id: 'off', name: 'Off', says: 'only what you capture', auto: false, asks: false },
 ];
 
 function Day({ mode }: { mode: Settings['mode'] }) {
   return (
-    <div className="ob-day" aria-hidden>
-      <label>A working day</label>
+    <div className="ob-days" aria-hidden>
       {ROWS.map(r => (
-        <div key={r.id} className={`ob-day-row ${mode === r.id ? 'on' : ''}`}>
-          <span>{r.name}</span>
-          <div className="ob-track">
-            {r.auto && AUTO.map(x => <i key={'a' + x} className="auto" style={{ left: `${x}%` }} />)}
-            {r.asks && ASKS.map(x => <i key={'q' + x} className="ask" style={{ left: `${x}%` }} />)}
-            {MINE.map(x => <i key={'m' + x} className="mine" style={{ left: `${x}%` }} />)}
+        <div key={r.id} className={`ob-dayc ${mode === r.id ? 'on' : ''}`}>
+          <b>{r.name}</b><span>{r.says}</span>
+          <div className="ob-line-day">
+            {r.auto && AUTO.map(x => <i key={'a' + x} className="leaf" style={{ left: `${x}%` }} />)}
+            {r.asks && ASKS.map(x => <i key={'q' + x} className="ask" style={{ left: `${x}%` }}>?</i>)}
+            {MINE.map(x => <i key={'m' + x} className="print" style={{ left: `${x}%` }} />)}
           </div>
+          <div className="ob-hours"><span>9:00</span><span>13:00</span><span>18:00</span></div>
         </div>
       ))}
-      <div className="ob-day-row axis"><span /><div className="ob-hours"><span>9:00</span><span>12:00</span><span>15:00</span><span>18:00</span></div></div>
-      <div className="ob-legend"><span><i className="mine" />Captured by hand</span><span><i className="auto" />Kept quietly by Ghast</span><span><i className="ask" />“Capture this step?”</span></div>
     </div>
   );
 }
@@ -327,8 +327,12 @@ function Stage({ step, name, live, blocks, target, draft, landed, mode, mood }: 
   step: Step; name: string; live: boolean; blocks: Entry[]; target: Entry | null; draft: string; landed: boolean; mode: Settings['mode']; mood: Mood;
 }) {
   const shown = cleanName(name);
+  // The panel is the project's cover the whole way through: a theme picked by the name as it is typed, then the
+  // colours of the first picture once one has landed, as the project's own cover will be.
+  const files = blocks.filter(b => b.imageFile).map(b => b.imageFile!);
+  const cover = useCover(shown || 'Ghast', files, step === 'hello' ? 'garden' : undefined, .5);
   return (
-    <aside className={`ob-stage s-${step}`}>
+    <aside className={`ob-stage s-${step} ${files.length ? 'has-print' : ''}`} style={coverStyle(cover)} data-from={cover.from}>
       <div className="ob-crumb">
         <h2><span>Ghast</span><i>/</i><b>{shown}{step === 'name' ? <u className="ob-caret" /> : live && <i className="live" title="New captures land here" />}</b></h2>
         <span className="sub">{live && step !== 'name' ? standing(blocks) : ''}</span>

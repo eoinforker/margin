@@ -4,6 +4,7 @@ import { boxOf } from '../../core/select';
 import { related } from '../../core/sense';
 import { Entry, ThemeBoard, displayTitle } from '../../core/types';
 import { media } from '../api';
+import { themeFor } from '../../core/cover';
 import { layered } from '../dialog';
 import { Icon, I, press } from '../parts';
 import { selection, useSelection } from '../selection';
@@ -54,6 +55,8 @@ export function ThemeMap({ project, board, entries, commit, onOpen, onRemove }: 
   const byID = useMemo(() => new Map(entries.map(e => [e.id, e])), [entries]);
   const layout = useMemo(() => layoutMap(board, id => { const e = byID.get(id); return e?.imageFile && e.width && e.height ? e.width / e.height : e?.imageFile ? 1.5 : undefined; }), [board, byID]);
   const links = useMemo(() => themeLinks(board, entries), [board, entries]);
+  // Every group is a pile on a mat of its own theme's colour; a thread between two runs from one colour to the other.
+  const tint = (id: string) => { const g = board.groups.find(x => x.id === id); return themeFor(g?.title ?? id).stops[2]; };
   const fits = useMemo(() => offers(board, entries), [board, entries]);
   const onMap = useMemo(() => { const ids = new Set(board.groups.flatMap(g => g.ids)); return entries.filter(e => ids.has(e.id)); }, [board, entries]);
   const where = useMemo(() => { const m = new Map<string, { x: number; y: number }>(); for (const c of layout.clusters) for (const it of c.items) m.set(it.id, { x: it.x + it.w / 2, y: it.y + (it.h - CELL.caption) / 2 }); return m; }, [layout]);
@@ -262,14 +265,14 @@ export function ThemeMap({ project, board, entries, commit, onOpen, onRemove }: 
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onDoubleClick={addAt}>
       <div className="map-world" style={{ ['--t' as any]: Math.max(1, 0.7 / view.k), ['--u' as any]: 1 / view.k, transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, transition: smooth ? 'transform .45s cubic-bezier(.2,.8,.2,1)' : undefined }}>
         <svg className="map-lines" width="1" height="1">
-          {links.map(l => { const a = centre(l.a), b = centre(l.b); return a && b ? <g key={l.a + l.b}><title>{l.shared.join(', ')}</title><path className="thread" d={`M${a.x} ${a.y}Q${(a.x + b.x) / 2 + (b.y - a.y) * 0.12} ${(a.y + b.y) / 2 - (b.x - a.x) * 0.12} ${b.x} ${b.y}`} strokeWidth={Math.min(3, 0.8 + l.strength / 5) / Math.max(view.k, 0.4)} /></g> : null; })}
+          {links.map(l => { const a = centre(l.a), b = centre(l.b), gid = `th-${l.a}-${l.b}`.replace(/[^\w-]/g, ''); return a && b ? <g key={l.a + l.b}><title>{l.shared.join(', ')}</title><defs><linearGradient id={gid} gradientUnits="userSpaceOnUse" x1={a.x} y1={a.y} x2={b.x} y2={b.y}><stop offset="0" stopColor={tint(l.a)} /><stop offset="1" stopColor={tint(l.b)} /></linearGradient></defs><path className="thread" stroke={`url(#${gid})`} d={`M${a.x} ${a.y}Q${(a.x + b.x) / 2 + (b.y - a.y) * 0.12} ${(a.y + b.y) / 2 - (b.x - a.x) * 0.12} ${b.x} ${b.y}`} strokeWidth={Math.min(3, 0.8 + l.strength / 5) / Math.max(view.k, 0.4)} /></g> : null; })}
           {hover && near.map(id => { const a = where.get(hover), b = where.get(id); return a && b ? <path key={id} className="near" d={`M${a.x} ${a.y}L${b.x} ${b.y}`} strokeWidth={1.5 / view.k} /> : null; })}
         </svg>
         {layout.clusters.map(c => {
           const off = drag?.kind === 'group' && drag.id === c.id ? drag : null;
           const fit = fits.get(c.id) ?? [];
           return (
-            <section key={c.id} data-group={c.id} className={`cluster ${target?.id === c.id ? 'over' : ''} ${off?.moved ? 'lifting' : ''} ${offering === c.id ? 'offering' : ''}`} style={{ left: c.x + (off?.dx ?? 0), top: c.y + (off?.dy ?? 0), width: c.w, height: c.h }}>
+            <section key={c.id} data-group={c.id} className={`cluster ${target?.id === c.id ? 'over' : ''} ${off?.moved ? 'lifting' : ''} ${offering === c.id ? 'offering' : ''}`} style={{ left: c.x + (off?.dx ?? 0), top: c.y + (off?.dy ?? 0), width: c.w, height: c.h, ['--tint' as any]: tint(c.id) }}>
               <header onPointerDown={e => { if (e.button !== 0 || naming === c.id) return; e.stopPropagation(); box.current!.setPointerCapture(e.pointerId); setDrag({ kind: 'group', id: c.id, sx: e.clientX, sy: e.clientY, dx: 0, dy: 0, moved: false }); }}
                 onDoubleClick={e => { e.stopPropagation(); setNaming(c.id); }} title="Click to zoom in · double-click to rename · drag to move"
                 tabIndex={0} role="button" aria-label={`${c.title}, ${c.items.length} block${c.items.length === 1 ? '' : 's'}. Enter renames it`} onKeyDown={e => { if ((e.key === 'Enter' || e.key === 'F2') && e.target === e.currentTarget) { e.preventDefault(); setNaming(c.id); } }}>
