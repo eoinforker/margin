@@ -78,20 +78,20 @@
 .share-pop .row { margin-top: 4px; }
 
 /* The memory: principles as ruled rows on the paper, not cards; where each comes from in grey words. */
-.mem-principles { gap: 0; margin-top: 12px; border-top: 1px solid var(--edge); }
-.mem-p { padding: 16px 0 14px; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); }
-.mem-p.pinned { box-shadow: none; }
-.mem-p.pinned .mem-p-head > p::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 10px 2px 0; border-radius: 50%; background: var(--accent); vertical-align: middle; }
-.mem-p.struck { background: none; box-shadow: none; }
-.mem-p-acts .btn { background: none; color: var(--ink2); border-radius: 999px; } .mem-p-acts .btn:hover { background: var(--fill2); color: var(--ink); }
-.mem-p-acts .btn.on { color: var(--g-deep); }
-.mem-date { font: 400 12px/1.6 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink3); }
-.mem-basis { font: 400 12.5px/1.5 var(--sans); color: var(--ink3); }
-.mem-cites { border-top: 0; padding-top: 2px; }
-.mem-kind { font: 400 12px var(--sans); color: var(--ink3); }
-.mem-tag.pivot { font: 500 11.5px var(--sans); border-radius: 999px; }
-.mem-chip { box-shadow: inset 0 0 0 1px var(--line); background: none; } .mem-chip em { font: 400 12px var(--sans); font-style: normal; font-variant-numeric: tabular-nums; }
-.mem-swatch { box-shadow: 0 0 0 1px var(--line); }
+.memory .mem-principles { gap: 0; margin-top: 12px; border-top: 1px solid var(--edge); }
+.memory .mem-p { padding: 16px 0 14px; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); }
+.memory .mem-p.pinned { box-shadow: none; }
+.memory .mem-p.pinned .mem-p-head > p::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 10px 2px 0; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.memory .mem-p.struck { background: none; box-shadow: none; }
+.memory .mem-p-acts .btn { background: none; color: var(--ink2); border-radius: 999px; } .memory .mem-p-acts .btn:hover { background: var(--fill2); color: var(--ink); }
+.memory .mem-p-acts .btn.on { color: var(--g-deep); }
+.memory .mem-date { font: 400 12px/1.6 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink3); }
+.memory .mem-basis { font: 400 12.5px/1.5 var(--sans); color: var(--ink3); }
+.memory .mem-cites { border-top: 0; padding-top: 2px; }
+.memory .mem-kind { font: 400 12px var(--sans); color: var(--ink3); }
+.memory .mem-tag.pivot { font: 500 11.5px var(--sans); border-radius: 999px; }
+.memory .mem-chip { box-shadow: inset 0 0 0 1px var(--line); background: none; } .memory .mem-chip em { font: 400 12px var(--sans); font-style: normal; font-variant-numeric: tabular-nums; }
+.memory .mem-swatch { box-shadow: 0 0 0 1px var(--line); }
 
 /* The Decisions tab: the title says what the page is, no label over it; the ways out are quiet words; directions sit on
    the paper like covers on a shelf (prints on a mat, words under them); a reason is the person's italic, with no rule
@@ -120,13 +120,13 @@
 .dl-ev img, .dl-ev .ph { border-radius: 0; }
 
 /* A team's page: names and roles are words, so they are in the interface's face; pictures keep square corners. */
-.tp-who em, .ti-guest em, .team-card em, .dir-chip i { font: 400 12px var(--sans); font-style: normal; color: var(--ink3); }
-.tp-role { font: 500 12px var(--sans); }
-.tp-sso { font: 400 12.5px var(--sans); }
-.space-word { font: 400 12.5px var(--sans); box-shadow: 0 0 0 1px var(--line); }
-.space-blocks img { border-radius: 0; }
-.ti-made, .join-peek { box-shadow: 0 0 0 1px var(--line); background: none; }
-.dir-chip { box-shadow: inset 0 0 0 1px var(--line); background: none; }
+.team-page .tp-who em, .team-page .ti-guest em, .team-page .team-card em, .team-page .dir-chip i { font: 400 12px var(--sans); font-style: normal; color: var(--ink3); }
+.team-page .tp-role { font: 500 12px var(--sans); }
+.team-page .tp-sso { font: 400 12.5px var(--sans); }
+.team-page .space-word { font: 400 12.5px var(--sans); box-shadow: 0 0 0 1px var(--line); }
+.team-page .space-blocks img { border-radius: 0; }
+.team-page .ti-made, .team-page .join-peek { box-shadow: 0 0 0 1px var(--line); background: none; }
+.team-page .dir-chip { box-shadow: inset 0 0 0 1px var(--line); background: none; }
 
 /* The web's sign-in: no slab of colour. The place's name large on the paper, one line, and the shape of what is kept on
    a quiet mat, as in the first run; the form beside it, past a hairline. */
@@ -156,3 +156,9 @@
 .keys dl { margin: 0; }
 .keys dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
 .keys dd { margin: 0; color: var(--ink3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* A toast says what happened at the top of the window, clear of the dock and the add button (Bluesky, Linear); on a
+   phone it sits just above the bar, where the thumb is. */
+.app .toast, .app:has(.askbar) .toast { top: 72px; bottom: auto; }
+@media (max-width: 640px) { .app.web .toast, .app.web:has(.askbar) .toast { top: auto; } }
+.dl-out .btn { box-shadow: none; }

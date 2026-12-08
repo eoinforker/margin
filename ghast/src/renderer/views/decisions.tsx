@@ -175,7 +175,6 @@ export function Decisions({ meta, entries, frame, onOpen, onCompare, toast, stat
     <div className="decisions">
       <header className="dl-head">
         <div>
-          <span className="f-label">The decision log</span>
           <h2>Why {meta.name} is the way it is</h2>
           <p className="dl-count">{log.total ? <><b>{log.reasoned} of {log.total}</b> decisions have a reason in your words.</> : 'Nothing has been decided here yet.'}{dirs.length ? ` ${dirs.length} direction${dirs.length === 1 ? '' : 's'} tried.` : ''}</p>
         </div>
