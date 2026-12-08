@@ -87,6 +87,7 @@ code { font-family: var(--mono); }
 /* Floating chrome, as in the app: the name top left, pills top right. */
 .nav { position: fixed; z-index: 30; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: calc(var(--inset) + 10px) calc(var(--inset) + 12px); pointer-events: none; }
 .nav > * { pointer-events: auto; }
+.nav :focus-visible { outline: 2px solid var(--g); outline-offset: 3px; box-shadow: 0 0 0 3px var(--ink); border-radius: 999px; }
 .brand, .links { background: color-mix(in srgb, var(--paper) 80%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 0 0 1px var(--line); }
 .brand { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 15px 0 11px; border-radius: 999px; font: 500 17px/1 var(--sans); letter-spacing: -.02em; }
 .brand .mark { transition: transform .35s var(--spring); transform-origin: 50% 90%; }
@@ -297,7 +298,12 @@ html:not(.js) .marquee { overflow-x: auto; }
 
 /* The toy: the highlighter room. Yours to write. */
 .toy { margin-top: clamp(110px, 15vw, 240px); padding: clamp(56px, 8vw, 130px) var(--gutter); }
-.toy-in { max-width: var(--wide); margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 80px) clamp(28px, 6vw, 96px); align-items: start; }
+.toy { overflow: hidden; }
+.toy-in > * { min-width: 0; }
+.toy-watch { position: absolute; right: clamp(-10px, 5vw, 110px); bottom: -7%; width: clamp(96px, 17vw, 290px); color: var(--ink); line-height: 0; pointer-events: none; }
+.toy-watch .ghost { width: 100%; height: auto; }
+.toy-grid { padding-bottom: clamp(40px, 9vw, 150px); }
+.toy-in { position: relative; z-index: 1; max-width: var(--wide); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px) clamp(28px, 6vw, 96px); align-items: start; }
 .toy-say { grid-column: 1 / -1; }
 .toy-say .label { display: block; margin-bottom: 22px; }
 .toy .say { margin: 0; text-align: left; max-width: 12.5em; }
@@ -312,10 +318,13 @@ html:not(.js) .marquee { overflow-x: auto; }
 .toy input::placeholder { color: rgba(240, 239, 235, .42); }
 .toy kbd { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: rgba(255, 255, 255, .12); font: 12px/1 var(--mono); color: rgba(240, 239, 235, .7); }
 .toy-note { margin-top: 16px; font-size: 14.5px; color: var(--ink2); max-width: 30em; min-height: 3em; }
-.toy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 20px; align-items: start; }
+.toy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px 22px; align-items: start; }
+.toy-grid .blk i { font-size: clamp(14px, 1.25vw, 17px); }
+html:not(.js) .toy, html:not(.js) .switch, html:not(.js) .pub-state, html:not(.js) .map-hint { display: none; }
+@media (hover: none) { .foot-boo { display: none; } }
 .toy-grid .blk.fresh { animation: land .8s var(--spring) both; }
 .toy-grid .blk.mine .art { box-shadow: 0 0 0 1px var(--edge), 0 0 0 4px var(--paper), 0 0 0 6px var(--ink); }
-@media (max-width: 800px) { .toy-in { grid-template-columns: 1fr; } .toy-say { grid-column: auto; } .toy-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 800px) { .toy-in { grid-template-columns: minmax(0, 1fr); } .toy-say { grid-column: auto; } .toy-grid { grid-template-columns: repeat(2, 1fr); } }
 
 /* A project's views behind the same pills the app has. */
 .tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: clamp(36px, 4vw, 56px); }
@@ -571,7 +580,7 @@ html:not(.js) .marquee { overflow-x: auto; }
 .get .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 10px; }
 .get .pill { background: var(--paper); }
 .get .pill:hover { background: var(--pill-hover); }
-.get.on { order: -1; background: var(--night); color: #f0efeb; --ink: #f0efeb; --ink2: rgba(240, 239, 235, .72); --paper: #25262d; --pill-hover: #30313a; --dot: var(--g); }
+.get.on { order: -1; background: var(--night); color: #f0efeb; --ink: #f0efeb; --ink2: rgba(240, 239, 235, .72); --paper: #25262d; --pill-hover: #30313a; --dot: var(--g); --g-deep: #57e2b0; }
 .get.on .here { display: flex; }
 .get.on .pill:first-child { background: var(--g); color: #0a1f17; }
 .get.on .pill:first-child:hover { background: #5fe6b7; }
@@ -605,7 +614,7 @@ html:not(.js) .marquee { overflow-x: auto; }
 .confetti { position: fixed; z-index: 50; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .confetti i { position: absolute; width: 9px; height: 13px; animation: paper 1.2s var(--ease) forwards; }
 @keyframes paper { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
-.boo { position: fixed; z-index: 50; left: 0; top: 38vh; color: var(--ink); --eye: var(--paper); pointer-events: none; animation: fly 2.6s cubic-bezier(.4, 0, .6, 1) forwards; }
+.boo { position: fixed; z-index: 50; left: 0; top: 38vh; color: var(--g); --eye: #0a1f17; pointer-events: none; animation: fly 2.6s cubic-bezier(.4, 0, .6, 1) forwards; }
 @keyframes fly { from { transform: translateX(-240px) rotate(-6deg); } 50% { transform: translate(50vw, -9vh) rotate(5deg); } to { transform: translateX(calc(100vw + 60px)) rotate(-6deg); } }
 
 /* Things arrive once, quietly, as they come into view. */

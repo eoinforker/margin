@@ -73,12 +73,12 @@
   // The ghost. Its eyes are its whole vocabulary: they follow the pointer,
   // glance the way the page is moving, and change with its mood.
   var MOODS = ['happy', 'curious', 'proud', 'sleepy', 'wink'];
+  var wear = function (g, m) { MOODS.forEach(function (x) { g.classList.toggle(x, x === m); }); };
   var mood = function (g, m, ms) {
     if (!g) return;
-    var was = MOODS.filter(function (x) { return g.classList.contains(x); })[0] || 'happy';
-    MOODS.forEach(function (x) { g.classList.remove(x); });
-    g.classList.add(m);
-    if (ms) setTimeout(function () { mood(g, was); }, ms);
+    if (!g.base) g.base = MOODS.filter(function (x) { return g.classList.contains(x); })[0] || 'happy';
+    clearTimeout(g.moodT); wear(g, m);
+    if (ms) g.moodT = setTimeout(function () { wear(g, g.base); look(); }, ms); else g.base = m;
   };
   var act = function (g, cls) { g.classList.remove(cls); void g.getBoundingClientRect(); g.classList.add(cls); };
   var px = -1, py = -1, glance = 0, glanceT;
@@ -90,7 +90,7 @@
       if (px >= 0) {
         var x = px - (r.left + r.width / 2), y = py - (r.top + r.height * .44), d = Math.sqrt(x * x + y * y) || 1;
         var reach = Math.min(1, d / 160);
-        dx = x / d * 5.5 * reach; dy = clamp(y / d * 4.5 * reach + glance * 3, -5, 5.5);
+        dx = x / d * 7.5 * reach; dy = clamp(y / d * 5.5 * reach + glance * 3, -6, 6.5);
       }
       eyes.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px)';
     });
@@ -272,7 +272,7 @@
       n++; input.value = '';
       var next = things[n % things.length];
       $('[data-toy-art]').innerHTML = svg(next[0]); $('[data-toy-title]').textContent = next[1];
-      mood(tg, 'wink', 900); if (!still) act(tg, 'hop');
+      [tg, $('.toy-watch .ghost')].forEach(function (g) { mood(g, 'wink', 900); if (!still) act(g, 'hop'); });
     });
   }
 
