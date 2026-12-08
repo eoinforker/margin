@@ -16,8 +16,20 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
   await win.setViewportSize({ width: 1360, height: 860 }).catch(() => {});
   const shot = async n => { await win.waitForTimeout(500); await win.screenshot({ path: path.join(out, n + '.png') }); };
   await win.waitForSelector('.app');
-  await shot('01-onboarding');
-  for (let i = 0; i < 6; i++) { const b = win.locator('.onboarding footer .btn.primary'); if (!(await b.count())) break; await b.click(); await win.waitForTimeout(250); if (i === 1) await shot('02-onboarding-mid'); }
+  // The first run, done for real: a name, a capture with the double tap, a why, a mode.
+  const go = () => win.locator('.onboarding footer .btn.primary').click();
+  await win.waitForSelector('.ob-step.s-hello'); await win.waitForTimeout(1600); await shot('01-onboarding');
+  await go(); await win.locator('.ob-line').fill('Checkout redesign'); await shot('02-onboarding-name');
+  await go(); await win.waitForSelector('.ob-step.s-first'); await win.waitForTimeout(900); await shot('02-onboarding-first');
+  await win.keyboard.press('Control'); await win.keyboard.press('Control');
+  let ov; for (let i = 0; i < 40 && !ov; i++) { ov = app.windows().find(w => /#overlay/.test(w.url())); if (!ov) await new Promise(r => setTimeout(r, 250)); }
+  await ov.waitForSelector('.ov-bar'); await ov.mouse.move(240, 160); await ov.mouse.down(); await ov.mouse.move(760, 520, { steps: 5 }); await ov.mouse.up();
+  await win.waitForSelector('.ob-grid .block'); await win.waitForTimeout(900); await shot('02-onboarding-block');
+  await go(); await win.locator('.ob-step.s-why textarea').fill('Because the middle plan is the one that should be chosen.'); await shot('02-onboarding-why');
+  await go(); await win.waitForSelector('.ob-solo.landed'); await shot('02-onboarding-landed');
+  await go(); await win.waitForSelector('.ob-step.s-rhythm'); await win.waitForTimeout(700); await shot('02-onboarding-rhythm');
+  await go(); await win.waitForSelector('.ob-step.s-ready'); await win.waitForTimeout(700); await shot('02-onboarding-ready');
+  await go(); await win.waitForSelector('.topbar');
   await shot('03-first');
   const tab = async t => { await win.locator('.tabs button', { hasText: t }).first().click(); };
   await win.locator('.dock .lib').click(); await shot('04-library');

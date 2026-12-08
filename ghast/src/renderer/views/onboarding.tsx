@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Step, after, before, blocksIn, canContinue, cleanName, counter, firstBlock, resume, standing, tally } from '../../core/firstrun';
+import { Step, after, allQuiet, before, blocksIn, canContinue, cleanName, counter, firstBlock, resume, standing, tally } from '../../core/firstrun';
 import { DoubleTap, KEYS, gestureKeys } from '../../core/gesture';
 import { Entry, Settings, hasWhy } from '../../core/types';
 import { AppState, call, ghast } from '../api';
@@ -15,7 +15,7 @@ const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matche
  * why, choose how much Ghast does alone. The right-hand side is the
  * project taking shape, and it is what the window opens on at the end.
  */
-export function Onboarding({ state, onDone }: { state: AppState; onDone: (project?: string) => void }) {
+export function Onboarding({ state, onDone }: { state: AppState; onDone: (project?: string, everything?: boolean) => void }) {
   const s = state.settings;
   const mac = state.platform === 'darwin';
   const key = mac ? '⌘' : 'Ctrl';
@@ -46,7 +46,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
   const leave = (open?: string) => {
     if (leaving) return;
     setLeaving(true);
-    setTimeout(async () => { onDone(open); await save({ onboarded: true, firstRun: undefined }); }, still() ? 0 : 480);
+    setTimeout(async () => { onDone(open, allQuiet(blocks)); await save({ onboarded: true, firstRun: undefined }); }, still() ? 0 : 480);
   };
 
   const next = async () => {
@@ -320,7 +320,7 @@ function Stage({ step, name, live, blocks, target, draft, landed, mode, mood }: 
   return (
     <aside className={`ob-stage s-${step}`}>
       <div className="ob-crumb">
-        <h2><span>Ghast</span><i>/</i><b>{shown}{step === 'name' && <u className="ob-caret" />}</b>{live && step !== 'name' && <i className="live" title="New captures land here" />}</h2>
+        <h2><span>Ghast</span><i>/</i><b>{shown}{step === 'name' ? <u className="ob-caret" /> : live && <i className="live" title="New captures land here" />}</b></h2>
         <span className="sub">{live && step !== 'name' ? standing(blocks) : ''}</span>
       </div>
       {step === 'why' && target ? (

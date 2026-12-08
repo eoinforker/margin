@@ -19,10 +19,19 @@ export function cleanName(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim().slice(0, 60).trim();
 }
 
-/** What the person kept or brought in. Automatic pictures aren't theirs to explain. */
+/**
+ * What the person kept or brought in, newest first. Commits and followed
+ * files count: they chose to bring them. Only the quiet pictures Ghast
+ * takes by itself are left out, since nobody asked for those.
+ */
 export function blocksIn(entries: Entry[], project: string | undefined): Entry[] {
   if (!project) return [];
-  return entries.filter(e => e.project === project && !isAutomatic(e)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return entries.filter(e => e.project === project && e.origin !== 'auto' && e.kind !== 'snapshot').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/** True when the channel's usual view would show none of this: it hides what came in on its own until it has words. */
+export function allQuiet(list: Entry[]): boolean {
+  return list.length > 0 && list.every(isAutomatic);
 }
 
 /**

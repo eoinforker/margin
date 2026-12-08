@@ -28,17 +28,61 @@ async function until(what, fn, ms = 8000) {
   await win.waitForSelector('.app');
   const call = (m, ...a) => win.evaluate(([m, a]) => window.ghast.call(m, ...a), [m, a]);
   const state = () => call('state');
-  const find = re => until('window ' + re, () => app.windows().find(w => re.test(w.url())));
+  const find = re => until('window ' + re, () => app.windows().find(w => !w.isClosed() && re.test(w.url())));
   const pic = async (w, n) => { if (shots) { await sleep(450); await w.screenshot({ path: path.join(shots, n + '.png') }); } };
   const step = n => console.log('ok  ' + n);
 
-  // First run: examples are there, onboarding shows once.
+  // First run, done the way a person does it: name a project, double-tap to capture,
+  // write one why, choose how Ghast documents, and land inside the project.
   let s = await state();
   assert.ok(s.entries.length > 100, 'examples seeded');
-  assert.equal(await win.locator('.onboarding').count(), 1);
-  await call('saveSettings', { onboarded: true, mode: 'off' });
-  await call('createProject', 'Test'); await call('saveSettings', { currentProject: 'Test' });
+  const go = () => win.locator('.onboarding footer .btn.primary').click();
+  const shown = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => !/#/.test(w.webContents.getURL()) && w.isVisible()));
+  await win.waitForSelector('.onboarding .ob-step.s-hello');
+  assert.equal(await win.locator('.topbar').count(), 0, 'the first run has the window to itself');
+  await pic(win, 'e2e-first-run');
+  await win.keyboard.press('Enter');
+  await win.waitForSelector('.ob-step.s-name');
+  assert.ok(await win.locator('.onboarding footer .btn.primary').isDisabled(), 'no name, no going on');
+  await win.locator('.ob-line').fill('Test');
+  assert.match(await win.locator('.ob-crumb h2').innerText(), /Test/, 'the project takes shape as it is named');
+  await win.keyboard.press('Enter');
+  await win.waitForSelector('.ob-step.s-first');
+  assert.equal((await state()).settings.currentProject, 'Test');
+  assert.ok(await win.locator('.onboarding footer .btn.primary').isDisabled(), 'nothing in it yet');
+  await win.locator('.ob-capture .btn').waitFor();
+  await win.keyboard.press('Control'); await win.keyboard.press('Control');
+  const ov0 = await find(/#overlay/);
+  await ov0.waitForSelector('.ov-bar');
+  await until('window steps aside', async () => !(await shown()));
+  await ov0.mouse.move(300, 200); await ov0.mouse.down(); await ov0.mouse.move(700, 480, { steps: 5 }); await ov0.mouse.up();
+  const first = await until('first capture kept', async () => (await state()).entries.find(x => x.project === 'Test' && x.kind === 'capture'));
+  assert.deepEqual(await app.evaluate(() => { const c = globalThis.__ghast.island.current; return [c.type, !!c.ask]; }), ['card', false], 'the island confirms; the why is asked in the window, not twice');
+  await until('window comes back', shown);
+  await win.waitForSelector('.ob-grid .block');
+  await pic(win, 'e2e-first-block');
+  await go();
+  await win.waitForSelector('.ob-step.s-why textarea');
+  await win.locator('.ob-step.s-why textarea').fill('Kept the first frame so there is something to compare against.');
+  assert.match(await win.locator('.ob-draft').innerText(), /compare against/);
+  await win.keyboard.press('Enter');
+  await until('first why saved', async () => (await state()).entries.find(e => e.id === first.id)?.rationale.startsWith('Kept the first'));
+  await win.waitForSelector('.ob-solo.landed .why');
+  await go();
+  await win.waitForSelector('.ob-step.s-rhythm');
+  await win.locator('.ob-mode', { has: win.locator('b', { hasText: /^Off$/ }) }).click();
+  await until('mode chosen', async () => (await state()).settings.mode === 'off');
+  await win.keyboard.press('Escape');
+  await win.waitForSelector('.ob-step.s-why'); // Escape goes back, and the why is still there
+  await go(); await win.waitForSelector('.ob-step.s-rhythm');
+  await go(); await win.waitForSelector('.ob-step.s-ready');
+  assert.match(await win.locator('.ob-facts').innerText(), /1 block · 1 with a why/);
+  await go();
   await until('onboarding gone', async () => !(await win.locator('.onboarding').count()));
+  s = await state();
+  assert.ok(s.settings.onboarded && !s.settings.firstRun, 'finished, and nothing left to resume');
+  assert.match(await win.locator('.crumb h1').innerText(), /Test/, 'it ends inside the project');
+  await until('with the block in it', async () => (await win.locator('.channel .block').count()) === 1);
   step('first run');
 
   // Capture mode: drag an area, it lands in the project, the island asks why.
@@ -48,7 +92,7 @@ async function until(what, fn, ms = 8000) {
   await ov.waitForSelector('.ov-bar');
   await pic(ov, 'e2e-overlay');
   await ov.mouse.move(200, 160); await ov.mouse.down(); await ov.mouse.move(620, 430, { steps: 6 }); await pic(ov, 'e2e-overlay-drag'); await ov.mouse.up();
-  const shot = await until('capture saved', async () => { const e = (await state()).entries; return e.length > before && e.find(x => x.project === 'Test' && x.kind === 'capture'); });
+  const shot = await until('capture saved', async () => { const e = (await state()).entries; return e.length > before && e.find(x => x.project === 'Test' && x.kind === 'capture' && x.id !== first.id); });
   assert.ok(shot.imageFile && shot.width > 300 && shot.height > 200, `cropped to the drag (${shot.width}×${shot.height})`);
   assert.ok(fs.existsSync(path.join(home, 'images', shot.imageFile)));
   step('drag to capture');

@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { classify, cleanWindowTitle, detectURL, isWorkApp, parseFigmaLink } from '../src/core/detect';
-import { STEPS, after, before, blocksIn, canContinue, cleanName, counter, firstBlock, resume, standing, tally } from '../src/core/firstrun';
+import { STEPS, after, allQuiet, before, blocksIn, canContinue, cleanName, counter, firstBlock, resume, standing, tally } from '../src/core/firstrun';
 import { DoubleTap, KEYS, gestureKeys } from '../src/core/gesture';
 import { difference, fingerprint, nudgeAnswered, nudgeShown, reviewDue, rollDay, shouldAttempt, shouldKeep, shouldNudge, NUDGE_INTERVAL } from '../src/core/quiet';
 import { Archive } from '../src/core/store';
@@ -338,6 +338,10 @@ describe('first run', () => {
     expect(firstBlock([note], 'New')).toBeNull(); // a note is already the person's words
     expect(firstBlock([{ ...shot, rationale: 'Because.' }], 'New')).toBeNull();
     expect(firstBlock([shot], undefined)).toBeNull();
+    expect(allQuiet([commit])).toBe(true); // the channel hides commits until they have words
+    expect(allQuiet([commit, shot])).toBe(false);
+    expect(allQuiet([{ ...commit, rationale: 'Because.' }])).toBe(false);
+    expect(allQuiet([])).toBe(false);
   });
   it('says what came in', () => {
     const commits = [1, 2, 3].map(() => mk('iteration', { origin: 'git', prompt: 'x' }));

@@ -133,8 +133,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
   ];
   const menuEntry = menu ? state.entries.find(e => e.id === menu.id) : null;
 
-  // The first run has the window to itself; it ends by opening the project it made.
-  if (!state.settings.onboarded) return <div className={`app ${state.platform}`}><Onboarding state={state} onDone={name => { if (name) open(name); }} /></div>;
+  // The first run has the window to itself; it ends by opening the project it made. If all that came in
+  // was a history, the view shows it, rather than the usual grid that waits for things to have words.
+  if (!state.settings.onboarded) return <div className={`app ${state.platform}`}><Onboarding state={state} onDone={(name, everything) => { if (name) open(name); if (everything) setOpts({ ...opts, show: 'auto' }); }} /></div>;
 
   return (
     <div className={`app ${state.platform}`} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={e => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={onDrop}>

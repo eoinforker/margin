@@ -25,7 +25,8 @@ async function until(what, fn, ms = 10000) { const end = Date.now() + ms; for (;
     await win.setViewportSize({ width: 1360, height: 860 }).catch(() => {});
     win.on('dialog', d => d.accept());
     await win.waitForSelector('.app');
-    for (let i = 0; i < 6; i++) { const b = win.locator('.onboarding footer .btn.primary'); if (!(await b.count())) break; await b.click(); await sleep(200); }
+    await win.locator('.onboarding .ob-skip').click(); // the first run can be skipped from any step
+    await until('onboarding gone', async () => !(await win.locator('.onboarding').count()));
     const pic = async n => { if (shots) { await sleep(500); await win.screenshot({ path: path.join(shots, n + '.png') }); } };
     const tab = t => win.locator('.tabs button', { hasText: t }).first().click();
     const signUp = async (name, handle) => {
