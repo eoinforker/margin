@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { projectStats, rhythm, throughlines } from '../../core/sense';
-import { Entry, ProjectMeta, RoomKind, byTime, displayTitle, isAutomatic } from '../../core/types';
+import { projectStats, throughlines } from '../../core/sense';
+import { Entry, ProjectMeta, RoomKind, byTime, displayTitle, isAutomatic, own } from '../../core/types';
 import { ROOM_KINDS, Room, STARTER_ROOMS, addRoom, kindOf, roomEntries, roomFace } from '../../core/rooms';
 import { AppState, call, fmtDay, media } from '../api';
-import { useLayer, useScrim } from '../dialog';
+import { useLayer, useLeave, useScrim } from '../dialog';
 import { Block, Empty, Icon, I, Thumb, press } from '../parts';
 import { BlockList, ViewOptions, applyView } from './blocks';
 import { People, Where } from './people';
@@ -15,19 +15,23 @@ export type LibView = 'projects' | 'rooms' | 'people' | 'blocks' | 'lines';
  * with its latest blocks beside it; Everything is one grid across all of
  * them; Throughlines is what keeps coming back.
  */
-export function Home({ state, where, go, onAccount, view, setView, rooms, saveRooms, room, setRoom, toast, entries, projects, query, opts, onProject, onOpen, onMenu }: {
+export function Home({ state, where, go, onAccount, view, setView, rooms, saveRooms, room, setRoom, toast, entries, projects, query, opts, onProject, onOpen, onMenu, onRemoveExamples }: {
   state: AppState; where: Where; go: (w: Where) => void; onAccount: () => void;
   view: LibView; setView: (v: LibView) => void; rooms: Room[]; saveRooms: (r: Room[]) => void; room: string | null; setRoom: (id: string | null) => void; toast: (t: string) => void; entries: Entry[]; projects: ProjectMeta[]; query: string; opts: ViewOptions;
-  onProject: (name: string) => void; onOpen: (id: string, e?: React.MouseEvent) => void; onMenu: (id: string, e: React.MouseEvent) => void;
+  onProject: (name: string) => void; onOpen: (id: string, e?: React.MouseEvent) => void; onMenu: (id: string, e: React.MouseEvent) => void; onRemoveExamples: () => void;
 }) {
   const names = projects.filter(p => !p.archived).map(p => p.name);
-  const { stats, start, weekCount } = useMemo(() => projectStats(entries, names), [entries, names.join('|')]);
-  const lines = useMemo(() => throughlines(entries), [entries]);
-  const beat = useMemo(() => rhythm(entries, entries.reduce((m, e) => Math.max(m, Date.parse(e.createdAt)), 0) || Date.now(), 8), [entries]);
+  // The shipped examples are shown, marked, and never counted: every figure and every throughline here is the person's own work.
+  const mine = useMemo(() => own(entries), [entries]);
+  const examples = useMemo(() => new Set(projects.filter(p => p.example).map(p => p.name)), [projects]);
+  const shippedCount = entries.length - mine.length;
+  const { stats } = useMemo(() => projectStats(entries, names), [entries, names.join('|')]);
+  const { stats: lanes, start, weekCount } = useMemo(() => projectStats(mine, names), [mine, names.join('|')]);
+  const lines = useMemo(() => throughlines(mine), [mine]);
   const [term, setTerm] = useState<string | null>(null);
   const active = lines.find(l => l.term === term) ?? null;
-  const live = stats.filter(s => s.count);
-  const whys = entries.filter(e => e.rationale.trim()).length;
+  const live = lanes.filter(s => s.count);
+  const whys = mine.filter(e => e.rationale.trim()).length;
   const maxWeek = live.reduce((m, s) => s.weeks.reduce((a: number, n: number) => Math.max(a, n), m), 1);
   const months = useMemo(() => {
     const out: { label: string; at: number }[] = [];
@@ -44,36 +48,54 @@ export function Home({ state, where, go, onAccount, view, setView, rooms, saveRo
   }, [entries]);
   const covers = useMemo(() => new Map(projects.filter(p => p.cover?.file).map(p => [p.name, p.cover!.file])), [projects]);
   const all = useMemo(() => view === 'blocks' ? applyView(entries, opts, query) : [], [entries, opts, query, view]);
+  const plural = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`;
+  const chan = (s: typeof stats[number]) => (
+    <div className="chan" key={s.name}>
+      <button className={`chan-card ${examples.has(s.name) ? 'ex' : ''}`} data-drop={`project:${s.name}`} onClick={() => onProject(s.name)}>
+        <b>{s.name}</b>
+        {examples.has(s.name) && <span className="ex-tag">Example</span>}
+        <span>{s.count ? `${plural(s.count, 'block')} · ${s.whys} with a why` : 'Empty'}</span>
+        {s.count > 0 && <span>{fmtDay(s.from!) === fmtDay(s.to!) ? fmtDay(s.from!) : `${fmtDay(s.from!)} – ${fmtDay(s.to!)}`}</span>}
+        {!!s.themes.length && <em>{s.themes.slice(0, 3).join(' · ')}</em>}
+      </button>
+      {covers.get(s.name) && <button className="chan-cover" onClick={() => onProject(s.name)} aria-label={`${s.name}, its cover`} title="The cover, framed in the export studio"><img src={media(covers.get(s.name))} loading="lazy" alt="" /></button>}
+      {(recent.get(s.name) ?? []).slice(0, covers.get(s.name) ? 5 : 6).map(e => <Block key={e.id} entry={e} small onClick={ev => onOpen(e.id, ev)} />)}
+      {!s.count && <span className="chan-none">Nothing kept here yet</span>}
+    </div>
+  );
+  const yours = stats.filter(s => !examples.has(s.name)), shipped = stats.filter(s => examples.has(s.name));
 
   return (
     <div className="home">
-      {view === 'projects' && <div className="chan-info">
+      {view === 'projects' && <div className="chan-info three">
         <section>
-          <h4>Info</h4>
-          <dl><dt>Blocks</dt><dd>{entries.length}</dd><dt>With your why</dt><dd>{whys} · {entries.length ? Math.round((whys / entries.length) * 100) : 0}%</dd><dt>Projects</dt><dd>{live.length}</dd></dl>
+          <h4>Yours</h4>
+          {mine.length
+            ? <dl><dt>Blocks</dt><dd>{mine.length.toLocaleString()}</dd><dt>With your why</dt><dd>{whys.toLocaleString()}</dd><dt>Projects</dt><dd>{live.length}</dd></dl>
+            : <p className="about none">Nothing of your own yet. What is captured or brought in is counted here{shippedCount ? '; the examples never are' : ''}.</p>}
         </section>
         <section>
           <h4>Keeps coming back</h4>
           <dl className="links">{lines.slice(0, 4).map(l => <button key={l.kind + l.term} onClick={() => { setTerm(l.term); setView('lines'); }}><dt>{l.term}</dt><dd>{l.projects.length} projects</dd></button>)}</dl>
-          {!lines.length && <p className="about none">Once two projects share a theme or a turn of phrase, it shows up here.</p>}
+          {!lines.length && <p className="about none">Once two of your projects share a theme or a turn of phrase, it shows up here.</p>}
+        </section>
+        <section>
+          <h4>Rooms</h4>
+          <dl className="links">{rooms.slice(0, 4).map(r => <button key={r.id} onClick={() => { setRoom(r.id); setView('rooms'); }}><dt>{r.title}</dt><dd>{roomEntries(r, entries).length}</dd></button>)}</dl>
+          {rooms.length > 4 && <button className="link" onClick={() => setView('rooms')}>{rooms.length - 4} more</button>}
+          {!rooms.length && <p className="about none">What is kept for good, whatever project it came from: guidelines, references, context for agents. <button className="link" onClick={() => setView('rooms')}>Open a room</button></p>}
         </section>
       </div>}
 
       {view === 'projects' && (
         <section className="chans">
-          {stats.map(s => (
-            <div className="chan" key={s.name}>
-              <button className="chan-card" data-drop={`project:${s.name}`} onClick={() => onProject(s.name)}>
-                <b>{s.name}</b>
-                <span>{s.count ? `${s.count} blocks · ${s.whys} with a why` : 'Empty'}</span>
-                {s.count > 0 && <span>{fmtDay(s.from!)} – {fmtDay(s.to!)}</span>}
-                {!!s.themes.length && <em>{s.themes.slice(0, 3).join(' · ')}</em>}
-              </button>
-              {covers.get(s.name) && <button className="chan-cover" onClick={() => onProject(s.name)} aria-label={`${s.name}, its cover`} title="The cover, framed in the export studio"><img src={media(covers.get(s.name))} loading="lazy" alt="" /></button>}
-              {(recent.get(s.name) ?? []).slice(0, covers.get(s.name) ? 5 : 6).map(e => <Block key={e.id} entry={e} small onClick={ev => onOpen(e.id, ev)} />)}
-              {!s.count && <span className="chan-none">Nothing kept here yet</span>}
-            </div>
-          ))}
+          {yours.map(chan)}
+          {shipped.length > 0 && <div className="ex-band" role="group" aria-label="Example projects">
+            <span className="f-label">Examples</span>
+            <p>{shipped.length === 1 ? 'A project that comes' : `${shipped.length === 2 ? 'Two' : shipped.length} projects that come`} with Ghast, to look around in. {shipped.length === 1 ? 'It is' : 'They are'} not your work, and nothing above counts {shipped.length === 1 ? 'it' : 'them'}.</p>
+            <button className="btn" onClick={onRemoveExamples}>Remove the examples</button>
+          </div>}
+          {shipped.map(chan)}
         </section>
       )}
 
@@ -100,7 +122,7 @@ export function Home({ state, where, go, onAccount, view, setView, rooms, saveRo
       <section className="lines">
         <h3>Throughlines</h3>
         {lines.length ? <>
-          <p className="quiet">Themes and words that come back in more than one project. Read from your own titles and reasons only.</p>
+          <p className="quiet">Themes and words that come back in more than one of your projects. Read from your own titles and reasons only.</p>
           <div className="line-chips">
             {lines.map(l => <button key={l.kind + l.term} className={`chip ${term === l.term ? 'on' : ''} ${l.kind}`} onClick={() => setTerm(term === l.term ? null : l.term)}>{l.term}<span>{l.projects.length} projects · {l.entries.length}</span></button>)}
           </div>
@@ -114,21 +136,7 @@ export function Home({ state, where, go, onAccount, view, setView, rooms, saveRo
               ))}
             </div>
           )}
-        </> : <p className="quiet">Once two projects share a theme or a turn of phrase, it shows up here.</p>}
-      </section>
-
-      <section className="rhythm">
-        <h3>How documenting has gone</h3>
-        <p className="quiet">The last eight weeks, told plainly. No streaks, no scores.</p>
-        <div className="beat">
-          {beat.map(w => (
-            <div key={w.weekStart} className="wk" title={`${w.captures} captures, ${w.byHand} by you`}>
-              <div className="dots">{[0, 1, 2, 3, 4, 5, 6].map(i => <i key={i} className={i < w.days ? 'on' : ''} />)}</div>
-              <span>{new Date(w.weekStart).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-              <span className="n">{w.captures ? `${w.captures} · ${w.captures - w.byHand} auto` : '—'}</span>
-            </div>
-          ))}
-        </div>
+        </> : <p className="quiet">Once two of your projects share a theme or a turn of phrase, it shows up here.{shippedCount ? ' The example projects are left out: they are not your work.' : ''}</p>}
       </section>
       </>}
     </div>
@@ -235,14 +243,15 @@ const kindWord = (k: RoomKind) => k === 'guidelines' ? 'guidelines' : k === 'ref
 function RoomContext({ room, kind, count, setKind, onClose, toast }: { room: Room; kind: RoomKind; count: number; setKind: (k: RoomKind) => void; onClose: () => void; toast: (t: string) => void }) {
   const [text, setText] = useState<string | null>(null);
   useEffect(() => { let live = true; call<string | null>('roomContext', room.id).then(t => { if (live) setText(t ?? ''); }); return () => { live = false; }; }, [room.id, kind, room.note, room.title, room.ids.join()]);
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   useLayer(box, onClose);
   useScrim(.46);
+  useLeave(scrim);
   const lines = (text ?? '').split('\n'), gap = lines.indexOf('');
   const cls = (l: string, i: number) => i < gap || gap < 0 ? 'say' : /^\d+\. /.test(l) ? 'n' : /^ {3}(Why|Note|Decided|Also considered): /.test(l) ? 'why' : /^ {3}/.test(l) ? 'k' : l ? 'say' : 'sp';
   const words = (text ?? '').split(/\s+/).filter(Boolean).length;
   return (
-    <div className="scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="scrim" ref={scrim} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={box} tabIndex={-1} className="sheet wide ctx-sheet" role="dialog" aria-modal aria-label="What an agent receives">
         <header><h2>What an agent receives</h2><button className="icon" onClick={onClose} aria-label="Close"><Icon d={I.close} /></button></header>
         <div className="ctx-kind">

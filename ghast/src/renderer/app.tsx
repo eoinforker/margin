@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { answer as answerAsk, planFor, sentNote, withModel } from '../core/ask';
 import { detectURL } from '../core/detect';
+import { blockItem } from '../core/palette';
 import { questionsFor } from '../core/questions';
 import { ROOMS_KEY, Room, addRoom, roomsOf } from '../core/rooms';
 import { UndoStack, placesOf, said } from '../core/undo';
 import { Zoom, reconcileBoard, threadOf, threads as findThreads } from '../core/sense';
 import { LensID } from '../core/story';
-import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic, isVideoFile, validProjectName } from '../core/types';
+import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic, isVideoFile, own, validProjectName } from '../core/types';
 import { call, ghast, useAppState } from './api';
 import { GridLayer, GridOpts, clickSelect, quickLook, useGrid } from './grid';
 import { layered } from './dialog';
-import { ContextMenu, Focus, Ghost, Icon, I, MenuItem, Pop, Seg, useToast } from './parts';
+import { Choose, ContextMenu, Focus, Ghost, Icon, I, MenuItem, Pop, Seg, useToast } from './parts';
 import { selection, useSelection } from './selection';
 import { AskState, AskView } from './views/ask';
 import { Blocks, DEFAULT_VIEW, ViewOptions } from './views/blocks';
@@ -85,7 +86,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const focused = focus ? state?.entries.find(e => e.id === focus) ?? null : null;
   const onboarded = !!state?.settings.onboarded;
   const onboardedNow = useRef(onboarded); onboardedNow.current = onboarded;
-  const asks = useMemo(() => questionsFor(entries, { limit: 30 }).length, [entries]);
+  // The look-back asks about the person's own work; an example project has no questions waiting.
+  const asks = useMemo(() => questionsFor(own(entries), { limit: 30 }).length, [entries]);
 
   // A project with nothing in it yet opens on the library rather than a blank page.
   useEffect(() => {
@@ -126,6 +128,25 @@ export function App({ initialRoute }: { initialRoute: string }) {
   useEffect(() => { askSeq.current++; setAsked(null); selection.clear(); }, [view, tab, lib, room, project]);
   useEffect(() => { if (focus) setAsked(a => { const i = a ? a.answer.hits.findIndex(h => h.id === focus) : -1; return a && i >= 0 && i !== a.at ? { ...a, at: i } : a; }); }, [focus]);
 
+  // The dock floats over the page. While the page is being read downwards it steps aside; it is back on the way up,
+  // at either end, when the pointer comes for it, and whenever the keyboard is in it.
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const tops = new WeakMap<Element, number>();
+    const scroll = (e: Event) => {
+      const el = e.target as HTMLElement;
+      if (!(el instanceof HTMLElement) || !el.matches('.content')) return;
+      const top = el.scrollTop, was = tops.get(el) ?? 0;
+      tops.set(el, top);
+      if (top <= 24 || top + el.clientHeight >= el.scrollHeight - 24 || top < was - 4) setAway(false);
+      else if (top > was + 4) setAway(true);
+    };
+    const near = (e: MouseEvent) => { if (e.clientX < 400 && e.clientY > window.innerHeight - 120) setAway(false); };
+    document.addEventListener('scroll', scroll, true); window.addEventListener('mousemove', near);
+    return () => { document.removeEventListener('scroll', scroll, true); window.removeEventListener('mousemove', near); };
+  }, []);
+  useEffect(() => { setAway(false); }, [view, tab, lib, room, project, focus]);
+
   if (!state) return <div className="boot"><Ghost size={44} mood="sleepy" float /></div>;
 
   const open = (name: string) => { setAsked(null); setProject(name); setView('project'); setTab('blocks'); setFocus(null); selection.clear(); setQuery(''); setPop(null); call('saveSettings', { currentProject: name }); };
@@ -155,7 +176,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const focusEntries = focused ? (focused.project === current ? entries : state.entries.filter(e => e.project === focused.project).sort(byTime)) : [];
   const focusThread = focused ? threadOf(focused.project === current ? threads : findThreads(focusEntries), focused.id) : null;
   const whys = entries.filter(hasWhy).length;
-  const mode = state.settings.mode;
+  // Where the app in front can't be known (Wayland, no X11 tool), quiet and remind can't run: what is in effect is Off, and that is what is said.
+  const canFront = state.front?.ok !== false;
+  const mode: DocMode = canFront ? state.settings.mode : 'off';
   const update = updateRow(state.update);
   const set = (patch: Partial<ViewOptions>) => setOpts({ ...opts, ...patch });
 
@@ -201,6 +224,13 @@ export function App({ initialRoute }: { initialRoute: string }) {
     selection.clear();
     did(said.moved(places.length, to), async () => { await call('place', places); return places.length === 1 ? 'Moved back' : `${places.length} blocks moved back`; });
   };
+  // The shipped examples go in one action, and come back with Undo like anything else.
+  const removeExamples = async () => {
+    const n = await call<number>('removeExamples');
+    if (!n) return;
+    selection.clear(); setFocus(null);
+    did(`The examples are removed: ${n} blocks`, async () => (await call<number>('restoreExamples')) ? 'The examples are back' : 'The examples couldn’t be put back');
+  };
   // Rooms are read afresh when something is taken back, so an undo never brings back a stale copy of the others.
   const patchRoom = (id: string, ids: (now: string[]) => string[]) => saveRooms(roomsNow.current.map(r => r.id === id ? { ...r, ids: ids(r.ids) } : r));
   const connectIDs = (ids: string[], roomID: string) => {
@@ -231,9 +261,20 @@ export function App({ initialRoute }: { initialRoute: string }) {
   // One menu for a block, wherever it is met: a grid, the timeline, the map, what's related.
   const menuFor = (e: Entry): (MenuItem | null)[] => {
     const sel = selection.get().ids, many = sel.has(e.id) && sel.size > 1 ? [...sel] : null;
+    // Where a block, or the selection, can go: any other project; any room, or a new one. Both can be taken back.
+    const ids = many ?? [e.id], from = new Set(placesOf(state.entries, ids).map(p => p.project));
+    const places: MenuItem[] = [
+      { label: many ? `Move ${many.length} to…` : 'Move to…', icon: I.folder, more: () => names.filter(n => !(from.size === 1 && from.has(n))).map(n => ({ label: n, run: () => moveIDs(ids, n) })) },
+      { label: many ? `Connect ${many.length} to room…` : 'Connect to room…', icon: I.arrow, more: () => [
+        ...rooms.map((r): MenuItem => { const inIt = ids.every(id => r.ids.includes(id)); return { label: r.title, on: inIt, note: String(r.ids.length), run: () => inIt ? disconnectIDs(ids, r.id) : connectIDs(ids, r.id) }; }),
+        ...(rooms.length ? [null] : []),
+        { label: 'A new room', icon: I.plus, run: () => { const made = addRoom(roomsNow.current, 'New room'); saveRooms(made.rooms.map(r => r.id === made.room.id ? { ...r, ids } : r)); toast(`${ids.length === 1 ? 'Connected' : `${ids.length} connected`} to a new room`, { label: 'Open it', run: () => { setAsked(null); setFocus(null); setRoom(made.room.id); setLib('rooms'); setView('home'); } }); } },
+      ] },
+    ];
     if (many) return [
       { label: `Copy ${many.length} for agent`, icon: I.agent, run: async () => { await call('copyContext', e.project, many); toast(`${many.length} copied for your agent`); } },
       { label: `Favourite ${many.length}`, icon: I.star, run: () => { call('updateMany', many, { favorite: true }); } },
+      null, ...places,
       ...(openRoom ? [null, { label: `Take ${many.length} out of this room`, icon: I.close, run: () => disconnectIDs(many, openRoom.id) }] : []),
       null,
       { label: `Delete ${many.length}`, icon: I.trash, danger: true, hint: '⌫', run: () => removeIDs(many) },
@@ -244,7 +285,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       null,
       { label: e.favorite ? 'Remove favourite' : 'Favourite', icon: I.star, on: !!e.favorite, run: () => call('update', e.id, { favorite: !e.favorite }) },
       { label: e.pivot ? 'Not a turning point' : 'Turning point', on: !!e.pivot, run: () => call('update', e.id, { pivot: !e.pivot }) },
-      null,
+      null, ...places, null,
       { label: 'Copy for agent', icon: I.agent, run: async () => { await call('copyContext', e.project, [e.id]); toast('Copied for your agent'); } },
       ...(e.imageFile ? [{ label: 'Copy picture', icon: I.copy, run: () => { call('copyImage', e.imageFile); toast('Picture copied'); } },
         { label: 'Save picture…', icon: I.out, run: async () => { if (await call('saveImage', e.imageFile, displayTitle(e))) toast('Picture saved'); } }] : []),
@@ -313,7 +354,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       { id: 'do:project', kind: 'action', title: 'New project', icon: I.plus, words: 'create add', run: () => { setFocus(null); setPop('switch'); setTimeout(() => (document.querySelector('.switcher .side-new') as HTMLElement | null)?.focus(), 60); } },
       { id: 'do:room', kind: 'action', title: 'New room', icon: I.plus, words: 'create add collection', run: () => { const made = addRoom(rooms, 'New room'); saveRooms(made.rooms); setRoom(made.room.id); setLib('rooms'); setView('home'); setFocus(null); } },
       ...(['light', 'dark', 'system'] as const).map((a): Cmd => ({ id: 'do:theme-' + a, kind: 'action', title: a === 'system' ? 'Match the system theme' : `${a[0].toUpperCase() + a.slice(1)} theme`, sub: look === a ? 'On now' : undefined, words: 'appearance switch theme mode night day colour color', run: () => { call('saveSettings', { appearance: a }); } })),
-      ...MODES.map((m): Cmd => ({ id: 'do:mode-' + m.id, kind: 'action', title: m.id === 'quiet' ? 'Document quietly' : m.id === 'remind' ? 'Document with reminders' : 'Turn automatic capture off', sub: mode === m.id ? 'On now' : undefined, words: `documenting mode ${m.name} automatic capture nudge`, run: () => { call('saveSettings', { mode: m.id }); toast(m.id === 'off' ? 'Automatic capture is off' : `Documenting: ${m.name.toLowerCase()}`); } })),
+      ...MODES.filter(() => canFront).map((m): Cmd => ({ id: 'do:mode-' + m.id, kind: 'action', title: m.id === 'quiet' ? 'Document quietly' : m.id === 'remind' ? 'Document with reminders' : 'Turn automatic capture off', sub: mode === m.id ? 'On now' : undefined, words: `documenting mode ${m.name} automatic capture nudge`, run: () => { call('saveSettings', { mode: m.id }); toast(m.id === 'off' ? 'Automatic capture is off' : `Documenting: ${m.name.toLowerCase()}`); } })),
       ...(['grid', 'mood', 'list'] as const).map((l): Cmd => ({ id: 'do:layout-' + l, kind: 'action', title: l === 'grid' ? 'Show as a grid' : l === 'mood' ? 'Show as a moodboard' : 'Show as a list', sub: opts.layout === l ? 'On now' : undefined, words: 'view layout', run: () => set({ layout: l }) })),
       { id: 'do:settings', kind: 'action', title: 'Settings', icon: I.gear, hint: mac ? '⌘,' : 'Ctrl ,', words: 'preferences options shortcut key', run: () => setSettings(true) },
       ...(meta ? [{ id: 'do:sources', kind: 'action' as const, title: `Sources for ${current}`, icon: I.git, words: 'git folder figma connect project settings', run: () => setSheet('project') }] : []),
@@ -323,7 +364,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
         : [{ id: 'do:signin', kind: 'action' as const, title: 'Sign in to share rooms', icon: I.out, words: 'account log in sign up publish', run: () => setSheet('account') }]),
       { id: 'do:handoff', kind: 'action', title: 'Hand off to your agent', icon: I.agent, words: 'tell context claude cursor mcp', run: go('tell') },
       { id: 'do:random', kind: 'action', title: 'Open something at random', icon: I.shuffle, words: 'shuffle surprise', run: shuffle },
-      ...state.entries.filter(e => !isAutomatic(e)).map((e): Cmd => ({ id: 'block:' + e.id, kind: 'block', title: displayTitle(e), why: e.rationale.trim() || undefined, words: [e.project, e.tab, e.body.slice(0, 200)].filter(Boolean).join(' '), entry: e, run: () => setFocus(e.id) })),
+      ...state.entries.filter(e => !isAutomatic(e)).map((e): Cmd => ({ ...blockItem(e), run: () => setFocus(e.id) })),
     ];
   };
 
@@ -354,19 +395,20 @@ export function App({ initialRoute }: { initialRoute: string }) {
             <button onClick={() => { setAsked(null); setView('home'); }}>Ghast</button><i>/</i>
             {asked ? <><button onClick={() => setAsked(null)}>{asked.answer.scope ?? 'Library'}</button><i>/</i><span>Ask</span></> : view === 'home' ? <span>Library</span> : <>
               {tab === 'blocks' ? <span>{current}</span> : <><button onClick={() => setTab('blocks')}>{current}</button><i>/</i><span>{TABS.find(t => t.id === tab)!.name}</span></>}
+              {meta?.example && <em className="ex-tag" title="This project came with Ghast, to look around in. It is not counted as your work.">Example</em>}
             </>}
           </h1>
-          {!asked && view === 'project' && <span className="sub">{entries.length ? `${entries.length} blocks · ${whys} with a why` : 'Empty'}</span>}
+          {!asked && view === 'project' && <span className="sub">{entries.length ? `${entries.length} block${entries.length === 1 ? '' : 's'} · ${whys} with a why` : 'Empty'}</span>}
         </div>
         {asked ? <div className="content" key="ask"><AskView ask={asked} entries={state.entries} blocked={!!focus || !!palette || !!sheet || settings || !!pop} onStep={at => setAsked(a => a && { ...a, at })} onOpen={id => setFocus(id)} onKeep={keepAsk} onAgain={() => openPalette('? ' + asked.answer.question)} onDismiss={() => { askSeq.current++; setAsked(null); }} onMenu={openMenu} /></div>
-        : view === 'home' ? <div className="content" key={'lib' + lib}><Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} /></div> : current && meta && (
+        : view === 'home' ? <div className="content" key={'lib' + lib}><Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} onRemoveExamples={removeExamples} /></div> : current && meta && (
           <div className="content" key={current + tab}>
             {tab === 'blocks' && <Blocks meta={meta} entries={entries} threads={threads} saved={state.themes[current]} view={opts} query={query} onOpen={openEntry} onMenu={openMenu}
               onThemes={() => setTab('themes')} onSources={() => setSheet('project')} onAdd={w => { setDraft(''); setPop(w); }} gesture={state.gesture} />}
             {tab === 'timeline' && <Timeline entries={entries} zoom={zoom} setZoom={setZoom} query={query} onOpen={openEntry} gesture={state.gesture} />}
             {tab === 'evolution' && <Evolution threads={threads} active={thread} setActive={setThread} onOpen={id => setFocus(id)} />}
             {tab === 'themes' && <Themes project={current} entries={entries} saved={state.themes[current]} onOpen={openEntry} />}
-            {tab === 'lookback' && <LookBack entries={entries} onOpen={id => setFocus(id)} toast={toast} />}
+            {tab === 'lookback' && <LookBack entries={entries} example={!!meta.example} onOpen={id => setFocus(id)} toast={toast} />}
             {tab === 'tell' && <Tell project={current} entries={entries} onOpen={id => setFocus(id)} toast={toast} lens={lens} setLens={setLens} />}
           </div>
         )}
@@ -374,7 +416,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
 
       {pop && <div className="pop-scrim" onMouseDown={() => setPop(null)} />}
 
-      <nav className="dock" aria-label="Places">
+      <nav className={`dock ${away && !pop ? 'away' : ''}`} aria-label="Places">
         <button className={`tile lib ${view === 'home' ? 'on' : ''}`} aria-current={view === 'home' ? 'page' : undefined} onClick={() => { setAsked(null); setView('home'); setPop(null); }}><Ghost size={22} /><span>Library</span></button>
         <button className={`tile proj ${view === 'project' ? 'on' : ''}`} data-drop={current ? `project:${current}` : undefined} onClick={() => setPop(pop === 'switch' ? null : 'switch')} title="Switch project" aria-haspopup="dialog" aria-expanded={pop === 'switch'}><Icon d={I.folder} size={20} /><span>{current ?? 'Project'}</span></button>
         <i className="gap" />
@@ -387,7 +429,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
           <div className="side-list">
             {state.projects.filter(p => !p.archived).map(p => {
               const n = state.entries.reduce((c, e) => c + (e.project === p.name ? 1 : 0), 0);
-              return <button key={p.name} className={`side-item pop-row ${p.name === current ? 'on' : ''}`} onClick={() => open(p.name)}><span>{p.name}</span>{p.name === state.settings.currentProject && <i className="live" title="New captures land here" />}<em>{n || ''}</em></button>;
+              return <button key={p.name} className={`side-item pop-row ${p.name === current ? 'on' : ''}`} onClick={() => open(p.name)}><span>{p.name}</span>{p.example && <i className="ex-tag">Example</i>}{p.name === state.settings.currentProject && <i className="live" title="New captures land here" />}<em>{n || ''}</em></button>;
             })}
           </div>
           <input className="side-new" aria-label="New project" placeholder="New project…" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); start((e.target as HTMLInputElement).value); } }} />
@@ -397,7 +439,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
         <Pop className="me-menu" label="Ghast" onClose={() => setPop(null)}>
           <div className="me-card"><Ghost size={40} mood={mode === 'off' ? 'sleepy' : 'happy'} /><div><b>Ghast</b><span>{mode === 'quiet' ? 'Documenting quietly' : mode === 'remind' ? 'Documenting, with reminders' : 'Automatic capture is off'}</span></div></div>
           {update && <div className="pop-line update"><span>{update.text}</span><button className="btn" onClick={() => call(update.action === 'restart' ? 'updateRestart' : 'updateDownload')}>{update.button}</button></div>}
-          <div className="pop-line"><span>Documenting</span><Seg label="Documenting" value={mode} options={MODES.map(m => [m.id, m.name] as const)} set={m => call('saveSettings', { mode: m })} /></div>
+          {canFront ? <div className="pop-line"><span>Documenting</span><Seg label="Documenting" value={mode} options={MODES.map(m => [m.id, m.name] as const)} set={m => call('saveSettings', { mode: m })} /></div>
+            : <div className="pop-line"><span>Quiet and Remind can’t run on this desktop</span><button className="btn" onClick={() => { setSettings(true); setPop(null); }}>Why</button></div>}
           <div className="pop-line"><span>Theme</span><Seg label="Theme" value={state.settings.appearance} options={[['light', 'Light'], ['dark', 'Dark'], ['system', 'System']] as const} set={a => call('saveSettings', { appearance: a })} /></div>
           <hr />
           {state.account
@@ -482,12 +525,8 @@ function SelBar({ current, projects, rooms, room, toast, onMove, onConnect, onTa
       <b aria-live="polite">{ids.length} selected</b>
       <button title="Copy for agent" onClick={async () => { await call('copyContext', current, ids); toast(`${ids.length} copied for your agent`); }}><Icon d={I.agent} /><span>Copy for agent</span></button>
       <button title="Favourite" onClick={() => { call('updateMany', ids, { favorite: true }); selection.clear(); }}><Icon d={I.star} /><span>Favourite</span></button>
-      <select value="" aria-label="Move to a project" onChange={e => { if (e.target.value) onMove(ids, e.target.value); }}>
-        <option value="">Move to…</option>{projects.map(n => <option key={n}>{n}</option>)}
-      </select>
-      {rooms.length > 0 && <select value="" aria-label="Connect to a room" onChange={e => { if (e.target.value) { onConnect(ids, e.target.value); selection.clear(); } }}>
-        <option value="">Connect to…</option>{rooms.filter(r => r.id !== room?.id).map(r => <option key={r.id} value={r.id}>{r.title}</option>)}
-      </select>}
+      <Choose up icon={I.folder} label="Move to a project" title="Move to…" options={projects.map(n => [n, n] as const)} set={n => onMove(ids, n)} />
+      {rooms.some(r => r.id !== room?.id) && <Choose up icon={I.arrow} label="Connect to a room" title="Connect to…" options={rooms.filter(r => r.id !== room?.id).map(r => [r.id, r.title] as const)} set={id => { onConnect(ids, id); selection.clear(); }} />}
       {room && <button title="Take out of this room" onClick={() => onTakeOut(ids, room.id)}><Icon d={I.close} /><span>Take out</span></button>}
       <button title="Delete" onClick={() => onDelete(ids)}><Icon d={I.trash} /><span>Delete</span></button>
       <button className="icon" onClick={() => selection.clear()} aria-label="Clear the selection" title="Clear the selection"><Icon d={I.close} /></button>

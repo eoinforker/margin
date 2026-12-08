@@ -1,12 +1,13 @@
 /* Selecting, carrying and looking closely. Ink is what's selected; green is where the keyboard is. */
 .content [data-id] { scroll-margin: 28px 0 116px; }
-.block.cur .b-pic { outline: 2px solid var(--g); outline-offset: 6px; }
-.block.sel.cur .b-pic { outline-color: var(--ink); box-shadow: 0 0 0 9px var(--paper), 0 0 0 11px var(--g); }
-.block.small.cur .b-pic, .block.small.sel .b-pic { outline-offset: 2px; box-shadow: none; }
+/* The ring goes round the picture itself, not the square of space it stands in. */
+.block.cur .b-pic > :is(img, video, .b-words) { outline: 2px solid var(--g); outline-offset: 5px; }
+.block.sel.cur .b-pic > :is(img, video, .b-words) { outline-color: var(--ink); box-shadow: 0 0 0 8px var(--paper), 0 0 0 10px var(--g); }
+.block.small.cur .b-pic > :is(img, video, .b-words), .block.small.sel .b-pic > :is(img, video, .b-words) { outline-offset: 2px; box-shadow: none; }
 .thumb.cur .pic { outline: 2px solid var(--g); outline-offset: 2px; }
 .thumb.sel.cur .pic { outline-color: var(--ink); box-shadow: 0 0 0 5px var(--paper), 0 0 0 7px var(--g); }
 .row-block.cur { box-shadow: inset 3px 0 0 var(--g); }
-.row-block.sel .block.sel .b-pic, .row-block .block.cur .b-pic { outline: 0; box-shadow: none; }
+.row-block.sel .block.sel .b-pic > :is(img, video, .b-words), .row-block .block.cur .b-pic > :is(img, video, .b-words) { outline: 0; box-shadow: 0 0 0 1px var(--line); }
 .lifted { opacity: .32; transition: opacity .15s; }
 body.carrying, body.carrying * { cursor: grabbing !important; }
 body.carrying .block:hover .b-pic, body.banding .block:hover .b-pic, body.carrying .thumb:hover .pic, body.banding .thumb:hover .pic { transform: none; }

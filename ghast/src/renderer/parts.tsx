@@ -110,9 +110,12 @@ export function Block({ entry, onClick, selected, why, count, small }: {
         {entry.imageFile ? <img src={media(entry.imageFile)} loading="lazy" decoding="async" alt={title} draggable={false} />
           : video ? <video src={media(entry.mediaFile) + '#t=0.1'} preload="metadata" muted />
           : <div className={`b-words k-${entry.kind}`}><span className="k">{entry.kind === 'iteration' ? (entry.diffStat ?? 'Iteration') : KIND_LABEL[entry.kind]}</span><p>{entry.kind === 'text' ? `“${(text ?? '').slice(0, 260)}”` : (text ?? '').slice(0, 260)}</p></div>}
-        {(count ?? 0) > 1 && <span className="b-count" title={`${count} versions`}>{count}</span>}
-        {(entry.kind === 'recording' || isVideoFile(entry.mediaFile)) && <span className="b-tag"><Icon d={I.play} size={9} />{entry.duration ? `${Math.round(entry.duration)}s` : 'Film'}</span>}
-        {entry.pivot && <span className="b-pivot" title="Turning point">◆</span>}
+        {/* What marks a block sits in one row at the foot of its picture, which is where the picture always is. */}
+        {((count ?? 0) > 1 || entry.pivot || entry.kind === 'recording' || isVideoFile(entry.mediaFile)) && <span className="b-marks">
+          {entry.pivot && <span className="b-pivot" title="Turning point">◆</span>}
+          {(count ?? 0) > 1 && <span className="b-count" title={`${count} versions`}>{count}</span>}
+          {(entry.kind === 'recording' || isVideoFile(entry.mediaFile)) && <span className="b-tag"><Icon d={I.play} size={9} />{entry.duration ? `${Math.round(entry.duration)}s` : 'Film'}</span>}
+        </span>}
       </div>
       {!small && <figcaption><span className="t">{entry.favorite ? '★ ' : ''}{title}</span>{why && entry.rationale.trim() && <span className="why">{entry.rationale.trim()}</span>}</figcaption>}
     </figure>
@@ -319,8 +322,14 @@ export function Pop({ className, label, onClose, children }: { className: string
   return <div ref={box} tabIndex={-1} role="dialog" aria-label={label} className={`pop ${className}`}>{children}</div>;
 }
 
-export interface MenuItem { label: string; icon?: string; danger?: boolean; on?: boolean; hint?: string; run: () => void }
-/** A small menu at the pointer, for the things you'd do to one capture. */
+export interface MenuItem {
+  label: string; icon?: string; danger?: boolean; on?: boolean; hint?: string; run?: () => void;
+  /** Opens a second list in the menu's place (the projects to move to, the rooms to connect to). */
+  more?: () => (MenuItem | null)[];
+  /** Said quietly at the right: a count. */
+  note?: string;
+}
+/** A small menu at the pointer, for the things you'd do to one capture. A row that leads on swaps the list for its own, with a way back. */
 export function ContextMenu({ at, items, onClose }: { at: { x: number; y: number }; items: (MenuItem | null)[]; onClose: () => void }) {
   useEffect(() => {
     const close = () => onClose();
@@ -328,18 +337,66 @@ export function ContextMenu({ at, items, onClose }: { at: { x: number; y: number
     return () => { window.removeEventListener('blur', close); window.removeEventListener('resize', close); };
   }, []);
   const box = useRef<HTMLDivElement>(null);
-  useLayer(box, onClose, { rows: '.pop-row' });
+  const [sub, setSub] = useState<{ title: string; items: (MenuItem | null)[] } | null>(null);
+  // Escape (or Left) steps back out of the second list before it closes the menu.
+  const subNow = useRef(sub); subNow.current = sub;
+  useLayer(box, () => { if (subNow.current) setSub(null); else onClose(); }, { rows: '.pop-row' });
+  useEffect(() => { box.current?.querySelector<HTMLElement>(sub ? '.pop-row:not(.back)' : '.pop-row')?.focus(); }, [sub]);
+  const shown = sub?.items ?? items;
   // Never off the edge of the window, whatever the menu's length.
-  const x = Math.max(8, Math.min(at.x, window.innerWidth - 230)), y = Math.max(8, Math.min(at.y, window.innerHeight - items.reduce((h, it) => h + (it ? 33 : 11), 0) - 20));
+  const height = Math.min(window.innerHeight - 28, shown.reduce((h, it) => h + (it ? 33 : 11), sub ? 46 : 12));
+  const x = Math.max(8, Math.min(at.x, window.innerWidth - 240)), y = Math.max(8, Math.min(at.y, window.innerHeight - height - 20));
   return (
     <div className="pop-scrim" onMouseDown={onClose} onContextMenu={e => { e.preventDefault(); onClose(); }}>
-      <div ref={box} tabIndex={-1} role="menu" className="pop menu" style={{ left: x, top: y }} onMouseDown={e => e.stopPropagation()}>
-        {items.map((it, i) => it === null ? <hr key={i} /> : (
-          <button key={i} role={it.on === undefined ? 'menuitem' : 'menuitemcheckbox'} aria-checked={it.on === undefined ? undefined : it.on} className={`pop-row ${it.danger ? 'danger' : ''} ${it.on ? 'on' : ''}`} onClick={() => { it.run(); onClose(); }}>
-            <i className="ic">{it.icon && <Icon d={it.icon} size={14} />}</i><span>{it.label}</span>{it.hint && <kbd>{it.hint}</kbd>}
+      <div ref={box} tabIndex={-1} role="menu" aria-label={sub?.title} className={`pop menu ${sub ? 'sub' : ''}`} key={sub?.title ?? ''} style={{ left: x, top: y, maxHeight: window.innerHeight - 28 }} onMouseDown={e => e.stopPropagation()}
+        onKeyDown={e => { if (e.key === 'ArrowLeft' && sub) { e.preventDefault(); e.stopPropagation(); setSub(null); } }}>
+        {sub && <><button role="menuitem" className="pop-row back" onClick={() => setSub(null)}><i className="ic"><Icon d={I.left} size={13} /></i><span>{sub.title}</span></button><hr /></>}
+        {shown.map((it, i) => it === null ? <hr key={i} /> : (
+          <button key={i} role={it.on === undefined ? 'menuitem' : 'menuitemcheckbox'} aria-checked={it.on === undefined ? undefined : it.on} aria-haspopup={it.more ? 'menu' : undefined} className={`pop-row ${it.danger ? 'danger' : ''} ${it.on ? 'on' : ''}`}
+            onClick={() => { if (it.more) setSub({ title: it.label.replace(/…$/, ''), items: it.more() }); else { it.run?.(); onClose(); } }}
+            onKeyDown={e => { if (e.key === 'ArrowRight' && it.more) { e.preventDefault(); e.stopPropagation(); setSub({ title: it.label.replace(/…$/, ''), items: it.more() }); } }}>
+            <i className="ic">{it.icon && <Icon d={it.icon} size={14} />}</i><span>{it.label}</span>{it.note && <em>{it.note}</em>}{it.hint && <kbd>{it.hint}</kbd>}{it.more && <i className="go"><Icon d={I.right} size={11} /></i>}
           </button>
         ))}
+        {sub && !shown.length && <p className="pop-none">Nothing to choose from yet.</p>}
       </div>
+    </div>
+  );
+}
+
+/**
+ * One of a list, chosen from the app's own menu rather than the system's: a button that says what is chosen,
+ * and a popover of rows under it. Arrows walk the rows, Enter chooses, Escape hands focus back. `title` makes
+ * it a menu of things to do (Move to…) rather than a value: the button then says the title and nothing is marked.
+ */
+export function Choose<T extends string | number>({ value, options, set, label, title, disabled, up, icon }: {
+  value?: T; options: readonly (readonly [T, string])[]; set: (v: T) => void; label: string; title?: string; disabled?: boolean; up?: boolean; icon?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const now = options.find(o => o[0] === value);
+  return (
+    <span className={`choose ${open ? 'open' : ''} ${up ? 'up' : ''}`}>
+      <button type="button" className="choose-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={title ? label : `${label}: ${now?.[1] ?? ''}`} disabled={disabled} onClick={() => setOpen(!open)}>
+        {icon && <Icon d={icon} />}<span>{title ?? now?.[1] ?? ''}</span><svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 3.500 5 6.500l3-3" /></svg>
+      </button>
+      {open && <ChooseList value={title ? undefined : value} options={options} label={label} onClose={() => setOpen(false)} set={v => { setOpen(false); set(v); }} />}
+    </span>
+  );
+}
+function ChooseList<T extends string | number>({ value, options, set, label, onClose }: { value?: T; options: readonly (readonly [T, string])[]; set: (v: T) => void; label: string; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayer(box, onClose, { rows: '.pop-row' });
+  // The row in use is where the keyboard starts; a click anywhere else lets the list go.
+  useEffect(() => {
+    (box.current?.querySelector<HTMLElement>('.pop-row.on') ?? box.current?.querySelector<HTMLElement>('.pop-row'))?.focus({ preventScroll: true });
+    const away = (e: MouseEvent) => { if (!box.current?.parentElement?.contains(e.target as Node)) onClose(); };
+    window.addEventListener('mousedown', away, true);
+    return () => window.removeEventListener('mousedown', away, true);
+  }, []);
+  return (
+    <div ref={box} tabIndex={-1} role="listbox" aria-label={label} className="pop choose-list">
+      {options.map(([id, name]) => <button type="button" key={String(id)} role="option" aria-selected={value === id} className={`pop-row ${value === id ? 'on' : ''}`} onClick={() => set(id)}><span>{name}</span></button>)}
+      {!options.length && <p className="pop-none">Nothing to choose from yet.</p>}
     </div>
   );
 }

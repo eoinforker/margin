@@ -1,7 +1,8 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Win, gridCols, windowOf } from '../../core/select';
 import { Thread, reconcileBoard } from '../../core/sense';
-import { Entry, ProjectMeta, ThemeBoard, byTime, hasWhy, isAutomatic, isKeyMoment, searchText } from '../../core/types';
+import { findBlocks } from '../../core/palette';
+import { Entry, ProjectMeta, ThemeBoard, byTime, hasWhy, isAutomatic, isKeyMoment } from '../../core/types';
 import { ago, call, fmtDay } from '../api';
 import { Block, Empty, Icon, I, press } from '../parts';
 import { Near, chunks } from '../near';
@@ -11,10 +12,10 @@ export interface ViewOptions { layout: 'grid' | 'mood' | 'list'; sort: 'new' | '
 export const DEFAULT_VIEW: ViewOptions = { layout: 'grid', sort: 'new', show: 'all', whys: true };
 
 export function applyView(entries: Entry[], v: ViewOptions, query: string): Entry[] {
-  const q = query.trim().toLowerCase();
+  // Searching is the palette's matcher over every block here, best match first: what the view shows and its order are for browsing.
+  if (query.trim()) return findBlocks(entries, query);
   let list = entries.filter(e =>
     v.show === 'key' ? isKeyMoment(e) : v.show === 'nowhy' ? !hasWhy(e) && !isAutomatic(e) : v.show === 'fav' ? !!e.favorite : v.show === 'auto' ? true : !isAutomatic(e) || e.favorite);
-  if (q) list = entries.filter(e => q.split(/\s+/).every(w => searchText(e).includes(w)));
   list = [...list].sort(byTime);
   return v.sort === 'new' ? list.reverse() : list;
 }
@@ -117,9 +118,13 @@ export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onM
   const first = entries[0], last = entries[entries.length - 1];
   const whys = entries.filter(hasWhy).length;
   const groups = board.groups.filter(g => g.ids.length).slice(0, 5);
+  // One group that Ghast named for everything is not yet a theme worth listing.
+  const sorted = groups.length > 1 || groups.some(g => g.title !== 'Unsorted');
+  const leaf = (f: string) => f.split(/[\\/]/).filter(Boolean).pop() ?? f;
+  const sources: [string, string][] = [...(meta.repo ? [['Git', leaf(meta.repo)] as [string, string]] : []), ...(meta.folders?.length ? [['Folders', meta.folders.map(leaf).join(', ')] as [string, string]] : []), ...(meta.figmaFile ? [['Figma', 'Connected'] as [string, string]] : [])];
   return (
     <div className="channel">
-      <div className="chan-info">
+      <div className="chan-info three">
         <section>
           <h4>Info</h4>
           <p className={meta.about ? 'about' : 'about none'} {...press(onSources, meta.about ? `About this project: ${meta.about}. Change it` : 'Say what this project is, in your words')}>{meta.about || 'What is this project, in your words?'}</p>
@@ -127,17 +132,18 @@ export function Blocks({ meta, entries, threads, saved, view, query, onOpen, onM
         </section>
         <section>
           <h4>Documents itself from</h4>
-          <dl>
-            <dt>Git</dt><dd>{meta.repo ? meta.repo.split(/[\\/]/).pop() : '—'}</dd>
-            <dt>Folders</dt><dd>{meta.folders?.length ? meta.folders.map(f => f.split(/[\\/]/).pop()).join(', ') : '—'}</dd>
-            <dt>Figma</dt><dd>{meta.figmaFile ? 'Connected' : '—'}</dd>
-          </dl>
+          {/* Only what is connected is listed. With nothing connected there is a sentence, not a column of dashes. */}
+          {sources.length > 0
+            ? <dl>{sources.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd title={v}>{v}</dd></Fragment>)}</dl>
+            : <p className="about none">Nothing yet. A git history, a folder of exports or a Figma file can bring this project’s past in, and keep adding to it.</p>}
           <button className="btn" onClick={onSources}>Connect <Icon d={I.arrow} size={13} /></button>
         </section>
         <section>
           <h4>Themes in this project</h4>
-          <dl className="links">{groups.map(g => <button key={g.id} onClick={onThemes}><dt>{g.title}</dt><dd>{g.ids.length}</dd></button>)}</dl>
-          {board.groups.length > groups.length && <button className="link" onClick={onThemes}>{board.groups.length - groups.length} more</button>}
+          {sorted
+            ? <><dl className="links">{groups.map(g => <button key={g.id} onClick={onThemes}><dt>{g.title}</dt><dd>{g.ids.length}</dd></button>)}</dl>
+                {board.groups.length > groups.length && <button className="link" onClick={onThemes}>{board.groups.length - groups.length} more</button>}</>
+            : <p className="about none">Groups form on the map as the project fills in. <button className="link" onClick={onThemes}>Open the map</button></p>}
         </section>
       </div>
       {query.trim() && <p className="tl-count">{list.length} of {entries.length} match “{query.trim()}”</p>}

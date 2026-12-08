@@ -1,4 +1,4 @@
-import { RefObject, useEffect } from 'react';
+import { RefObject, useEffect, useLayoutEffect } from 'react';
 import { blend, tabNext } from '../core/chrome';
 import { call } from './api';
 
@@ -72,5 +72,43 @@ export function useScrim(alpha: number) {
     if (!/^#[0-9a-f]{6}$/i.test(paper)) return;
     call('captionOver', blend(paper, '#0c0d10', alpha));
     return () => { call('captionOver', null); };
+  }, []);
+}
+
+/** The page's own rules, gathered once, for a copy that lives outside the page's reach. */
+let pageRules: CSSStyleSheet | null = null;
+function rules(): CSSStyleSheet {
+  if (pageRules) return pageRules;
+  let css = '';
+  for (const sheet of document.styleSheets) { try { for (const r of sheet.cssRules) if (!(r instanceof CSSImportRule)) css += r.cssText + '\n'; } catch { /* a sheet that can't be read */ } }
+  pageRules = new CSSStyleSheet(); pageRules.replaceSync(css);
+  return pageRules;
+}
+
+/**
+ * A closing transition for something that is simply taken off the page (a sheet and its scrim). However it was
+ * closed (Escape, its button, the work it was for being done) a still copy of it stays for a moment and fades,
+ * so it leaves the way it came. The copy is a picture and nothing more: it is kept in a closed shadow tree, so
+ * it can't be clicked, focused, read aloud or found by anything looking for the sheet, and a sheet opened in
+ * the same moment is the only one there is. With reduced motion there is no copy.
+ */
+export function useLeave(ref: RefObject<HTMLElement | null>, ms = 170) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    return () => {
+      const parent = el?.parentElement;
+      if (!el || !parent || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      try {
+        const host = document.createElement('div');
+        host.className = 'leaving-host'; host.setAttribute('aria-hidden', 'true'); host.inert = true;
+        const tree = host.attachShadow({ mode: 'closed' });
+        tree.adoptedStyleSheets = [rules()];
+        const ghost = el.cloneNode(true) as HTMLElement;
+        ghost.classList.add('leaving');
+        tree.appendChild(ghost);
+        parent.insertBefore(host, el);
+        setTimeout(() => host.remove(), ms);
+      } catch { /* no copy: it is simply gone */ }
+    };
   }, []);
 }

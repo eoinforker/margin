@@ -1,3 +1,4 @@
+import { layered } from './dialog';
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Room } from '../core/rooms';
 import { Box, Dir, boxOf, click, hits, range, reorder, slot, step } from '../core/select';
@@ -162,7 +163,8 @@ export function useGrid(opts: React.RefObject<GridOpts | null>) {
       if (e.key === 'Escape' && live.current) { e.preventDefault(); e.stopPropagation(); live.current.cancel(); return; }
       if (typing) return;
       if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); o.undo(); return; }
-      if (!o.on || !gridHere()) return;
+      // A menu open over the grid (the selection bar's own) has the keys until it is let go.
+      if (!o.on || layered() || !gridHere()) return;
       const sel = selection.get(), cur = selection.cursor();
       if (ui.quick) {
         if (e.key === ' ' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setQuick(false); return; }

@@ -18,9 +18,9 @@
 .set-main .set-row b { font-weight: 500; font-size: 13.5px; } .set-main .set-row p { color: var(--ink2); font-size: 12.5px; line-height: 1.45; margin-top: 3px; max-width: 50ch; }
 .set-main .set-row .path { font: 11px/1.5 var(--mono); user-select: text; overflow-wrap: anywhere; }
 .set-main .ctl { max-width: 50%; gap: 8px; } .set-main .ctl kbd { font-size: 11px; padding: 3px 8px; }
-.settings select, .settings input.wide { background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border: 0; border-radius: 8px; padding: 7px 10px; outline: none; transition: box-shadow .12s; }
-.settings input.wide { width: 270px; max-width: 100%; } .settings select:hover, .settings input.wide:hover { box-shadow: inset 0 0 0 1px var(--ink3); }
-.settings select:focus-visible, .settings input.wide:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.settings input.wide { background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); border: 0; border-radius: 8px; padding: 7px 10px; outline: none; transition: box-shadow .12s; }
+.settings input.wide { width: 270px; max-width: 100%; } .settings input.wide:hover { box-shadow: inset 0 0 0 1px var(--ink3); }
+.settings input.wide:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .set-main .set-foot { margin-top: 0; }
 
 /* The three ways of documenting: rows with a mark on the one in use, as in the first run. */

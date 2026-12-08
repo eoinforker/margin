@@ -10,6 +10,10 @@ export interface AppState {
   /** True while the window fills the screen: a Mac then has no traffic lights to keep clear of. */
   fullscreen?: boolean;
   account: { url: string; handle: string; name: string } | null; serviceURL: string;
+  /** Whether Ghast can know which app is in front on this computer. Quiet mode and reminders stand on it; where it can't, the reason. */
+  front?: import('../core/front').FrontSupport;
+  /** How a key is kept in settings.json: sealed by the system's keychain, or as typed where there is none (a Linux desktop with no keyring). */
+  keeping?: 'keychain' | 'none';
   /** Absent or mode "off" in any copy that doesn't update itself. */
   update?: UpdateState;
 }

@@ -276,8 +276,6 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 1px 5px; border
 .line-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; } .line-chips .chip { padding: 6px 12px; font-size: 13px; display: inline-flex; gap: 8px; align-items: baseline; }
 .line-chips .chip.theme { font-weight: 500; color: var(--ink); } .line-chips .chip span { font: 10px var(--mono); color: var(--ink3); } .line-chips .chip.on span { color: inherit; opacity: .75; } .line-chips .chip.on { color: var(--paper); }
 .line-detail { margin-top: 20px; display: grid; gap: 18px; animation: rise .3s var(--ease); } .line-row { display: grid; grid-template-columns: 120px 1fr; gap: 12px; }
-.beat { display: flex; gap: 22px; margin-top: 16px; flex-wrap: wrap; } .wk { display: grid; gap: 5px; font: 10.5px var(--mono); color: var(--ink3); }
-.wk .dots { display: flex; gap: 3px; } .wk .dots i { width: 9px; height: 9px; border-radius: 2px; background: var(--fill2); } .wk .dots i.on { background: var(--ink); } .wk .n { color: var(--ink2); }
 
 /* Sheets */
 .scrim { position: fixed; inset: 0; z-index: 50; background: color-mix(in srgb, var(--ink) 30%, transparent); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 30px; animation: fade .2s; }

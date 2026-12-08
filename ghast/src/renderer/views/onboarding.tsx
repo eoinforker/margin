@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Step, after, allQuiet, before, blocksIn, canContinue, cleanName, counter, firstBlock, naming, resume, standing, tally } from '../../core/firstrun';
+import { frontSays } from '../../core/front';
 import { DoubleTap, KEYS, gestureKeys } from '../../core/gesture';
 import { Entry, Settings, hasWhy, validProjectName } from '../../core/types';
 import { AppState, call, ghast } from '../api';
@@ -157,8 +158,10 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
     return () => { clearInterval(t); window.removeEventListener('focus', look); };
   }, [waiting]);
 
+  // Where the app in front can't be known, quiet and remind can't run; the step says so rather than offer them.
+  const cant = state.front && !state.front.ok ? frontSays(state.front.why) : null;
   const mood: Mood = wink ? 'wink' : step === 'hello' ? 'happy' : step === 'name' ? 'curious' : step === 'why' ? (landed ? 'happy' : 'curious')
-    : step === 'rhythm' ? (s.mode === 'off' ? 'sleepy' : s.mode === 'remind' ? 'curious' : 'happy') : step === 'ready' ? 'proud' : 'happy';
+    : step === 'rhythm' ? (s.mode === 'off' || cant ? 'sleepy' : s.mode === 'remind' ? 'curious' : 'happy') : step === 'ready' ? 'proud' : 'happy';
 
   const screenNote = (what: string) => (
     <div className="ob-perm" role="note">
@@ -221,17 +224,19 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
     rhythm: <>
       <span className="ob-eyebrow">The rest of the time</span>
       <h1>How much should Ghast <em>do on its own?</em></h1>
-      <p>Nobody remembers to document for long. This can be changed at any time from the dock.</p>
-      <Modes mode={s.mode} set={mode => save({ mode })} />
+      {cant
+        ? <div className="ob-perm" role="note"><label>On this computer</label><p><b>{cant.title}.</b> {cant.text}</p></div>
+        : <p>Nobody remembers to document for long. This can be changed at any time from the dock.</p>}
+      <Modes mode={cant ? 'off' : s.mode} set={mode => save({ mode })} only={!!cant} />
       <label className="ob-check"><input type="checkbox" checked={s.watchScreenshots} onChange={e => save({ watchScreenshots: e.target.checked })} />Pick up the screenshots already being taken with {mac ? '⇧⌘4' : state.platform === 'win32' ? 'Win+Shift+S' : 'the system’s own key'}</label>
-      {mac && !state.screenAccess && s.mode !== 'off' && screenNote('take its quiet pictures while a design tool is in front')}
+      {mac && !cant && !state.screenAccess && s.mode !== 'off' && screenNote('take its quiet pictures while a design tool is in front')}
     </>,
     ready: <>
       <span className="ob-eyebrow">Ready</span>
       <h1>{project} <em>has a beginning.</em></h1>
       <dl className="ob-facts">
         <dt>In it</dt><dd>{standing(blocks)}</dd>
-        <dt>Documenting</dt><dd>{s.mode === 'quiet' ? 'Quietly' : s.mode === 'remind' ? 'Quietly, with a reminder or two' : 'Only what is captured by hand'}</dd>
+        <dt>Documenting</dt><dd>{cant ? 'Only what is captured by hand' : s.mode === 'quiet' ? 'Quietly' : s.mode === 'remind' ? 'Quietly, with a reminder or two' : 'Only what is captured by hand'}</dd>
         <dt>To capture</dt><dd><kbd>{key}</kbd> <kbd>{key}</kbd> in any app, or {state.shortcut}</dd>
         {s.weeklyReview && <dt>Look back</dt>}{s.weeklyReview && <dd>{DAYS[s.reviewDay]} at {s.reviewHour}:00</dd>}
       </dl>
@@ -242,7 +247,7 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
           <div className="row"><button className="btn" onClick={() => call('askAccessibility')}>Ask macOS</button><button className="btn quiet" onClick={() => call('openAccessibilitySettings')}>Open System Settings</button></div>
         </div>
       )}
-      <p className="fine">Two example projects are in the library to look around in. They can be deleted.</p>
+      {state.projects.some(p => p.example) && <p className="fine">Two example projects are in the library to look around in. They are marked as examples, never counted as this work, and one button in the library removes them.</p>}
     </>,
   };
 
@@ -262,14 +267,15 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: (projec
           <button ref={main} className="btn primary" disabled={!ready} onClick={next}>{label}<kbd>↵</kbd></button>
         </footer>
       </section>
-      <Stage step={step} name={step === 'name' ? name : project ?? name} live={!!project} blocks={blocks} target={target} draft={why} landed={landed} mode={s.mode} mood={mood} />
+      <Stage step={step} name={step === 'name' ? name : project ?? name} live={!!project} blocks={blocks} target={target} draft={why} landed={landed} mode={cant ? 'off' : s.mode} mood={mood} />
     </div>
   );
 }
 
 /** Quiet, remind or off, as a list to move through with the arrow keys. */
-function Modes({ mode, set }: { mode: Settings['mode']; set: (m: Settings['mode']) => void }) {
+function Modes({ mode, set, only }: { mode: Settings['mode']; set: (m: Settings['mode']) => void; /** Only Off can run on this computer. */ only?: boolean }) {
   const move = (e: React.KeyboardEvent, i: number) => {
+    if (only) return;
     const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
     if (!d) return;
     e.preventDefault();
@@ -280,8 +286,8 @@ function Modes({ mode, set }: { mode: Settings['mode']; set: (m: Settings['mode'
   return (
     <div className="ob-modes" role="radiogroup" aria-label="How Ghast documents">
       {MODES.map((m, i) => (
-        <button key={m.id} role="radio" aria-checked={mode === m.id} tabIndex={mode === m.id ? 0 : -1} data-first={mode === m.id ? '' : undefined} className={`ob-mode ${mode === m.id ? 'on' : ''}`} onClick={() => set(m.id)} onKeyDown={e => move(e, i)}>
-          <i /><b>{m.name}</b><span>{m.text}</span>
+        <button key={m.id} role="radio" aria-checked={mode === m.id} aria-disabled={only && m.id !== 'off' ? true : undefined} tabIndex={mode === m.id ? 0 : -1} data-first={mode === m.id ? '' : undefined} className={`ob-mode ${mode === m.id ? 'on' : ''} ${only && m.id !== 'off' ? 'cant' : ''}`} onClick={() => { if (!only) set(m.id); }} onKeyDown={e => move(e, i)}>
+          <i /><b>{m.name}</b><span>{only && m.id !== 'off' ? 'Not available on this computer.' : m.text}</span>
         </button>
       ))}
     </div>

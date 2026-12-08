@@ -3,15 +3,17 @@ import { createPortal } from 'react-dom';
 import { updateRow } from '../../core/update';
 import { ProjectMeta, Settings, validProjectName } from '../../core/types';
 import { AppState, call } from '../api';
-import { useLayer, useScrim } from '../dialog';
-import { Icon, I, Mark, Seg } from '../parts';
+import { useLayer, useLeave, useScrim } from '../dialog';
+import { frontSays } from '../../core/front';
+import { Choose, Icon, I, Mark, Seg } from '../parts';
 
 export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null);
   useLayer(box, onClose);
   useScrim(.46);
+  useLeave(scrim);
   return (
-    <div className="scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="scrim" ref={scrim} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={box} tabIndex={-1} className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal aria-label={title}>
         <header><h2>{title}</h2><button className="icon" onClick={onClose} aria-label="Close"><Icon d={I.close} /></button></header>
         <div className="sheet-body">{children}</div>
@@ -37,7 +39,8 @@ export const MODES: { id: Settings['mode']; name: string; text: string }[] = [
 ];
 
 /** The three ways of documenting, as ruled rows: the name, what it means, and a mark on the one in use. */
-export function ModePicker({ mode, set }: { mode: Settings['mode']; set: (m: Settings['mode']) => void }) {
+export function ModePicker({ mode, set, only }: { mode: Settings['mode']; set: (m: Settings['mode']) => void; /** Only Off can run here: the other two are shown, and said to be unavailable. */ only?: boolean }) {
+  if (only) return <div className="modes" role="radiogroup" aria-label="Documenting">{MODES.map(m => <button key={m.id} role="radio" aria-checked={m.id === 'off'} aria-disabled={m.id !== 'off'} tabIndex={m.id === 'off' ? 0 : -1} className={m.id === 'off' ? 'on' : 'cant'}><i /><b>{m.name}</b><span>{m.id === 'off' ? m.text : 'Not available on this desktop.'}</span></button>)}</div>;
   const move = (e: React.KeyboardEvent, i: number) => {
     const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
     if (!d) return;
@@ -69,6 +72,9 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const update = updateRow(state.update);
   const host = state.account?.url.replace(/^https?:\/\//, '');
+  // Where the app in front can't be known, quiet and remind can't run. That is said here, where they would be chosen.
+  const cant = state.front && !state.front.ok ? frontSays(state.front.why) : null;
+  const kept = state.keeping === 'keychain' ? `Kept on this computer, sealed by ${mac ? 'the Keychain' : win ? 'Windows' : 'the desktop’s keyring'}.` : `Kept on this computer, in Ghast’s settings file, as typed: there is no ${mac || win ? 'keychain' : 'keyring'} here to seal it with.`;
 
   // The list on the left follows the page: the section nearest the top is the one marked.
   const onScroll = () => {
@@ -107,20 +113,21 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
           <h1>Settings</h1>
 
           {Section({ id: 'documenting', note: 'How much Ghast does on its own while work is going on.', children: <>
-            <ModePicker mode={s.mode} set={mode => save({ mode })} />
+            {cant && <div className="set-cant" role="note"><b>{cant.title}</b><p>{cant.text}</p></div>}
+            <ModePicker mode={s.mode} set={mode => save({ mode })} only={!!cant} />
             <Row label="Pick up my screenshots" hint={`Anything taken with ${mac ? '⇧⌘4 or ⇧⌘5' : win ? 'Win+Shift+S or PrtSc' : 'the system’s own screenshot key'} lands in the current project on its own. The habit already there is enough.`}><Toggle label="Pick up my screenshots" on={s.watchScreenshots} set={v => save({ watchScreenshots: v })} /></Row>
-            <Row label="Automatic capture every" hint="Only while one of the design tools is in front and someone is at the keyboard. A picture that looks like the last one is thrown away.">
-              <select aria-label="Automatic capture every" value={s.autoMinutes} disabled={s.mode === 'off'} onChange={e => save({ autoMinutes: Number(e.target.value) })}>{[5, 10, 15, 30].map(m => <option key={m} value={m}>{m} minutes</option>)}</select>
-            </Row>
-            <Row label="Design tools" hint="Automatic capture and reminders only happen in these. Matched in the app’s name, separated by commas.">
+            {!cant && <Row label="Automatic capture every" hint="Only while one of the design tools is in front and someone is at the keyboard. A picture that looks like the last one is thrown away.">
+              <Choose label="Automatic capture every" value={s.autoMinutes} disabled={s.mode === 'off'} options={[5, 10, 15, 30].map(m => [m, `${m} minutes`] as const)} set={m => save({ autoMinutes: m })} />
+            </Row>}
+            {!cant && <Row label="Design tools" hint="Automatic capture and reminders only happen in these. Matched in the app’s name, separated by commas.">
               <input className="wide" aria-label="Design tools" value={apps} spellCheck={false} onChange={e => setApps(e.target.value)} onBlur={() => save({ workApps: apps.split(',').map(a => a.trim()).filter(Boolean) })} />
-            </Row>
-            {s.mode === 'remind' && <Row label="Reminders a day, at most" hint="Each one let go doubles the wait before the next.">
-              <select aria-label="Reminders a day, at most" value={s.nudgeDailyLimit} onChange={e => save({ nudgeDailyLimit: Number(e.target.value) })}>{[1, 2, 3].map(n => <option key={n}>{n}</option>)}</select>
+            </Row>}
+            {!cant && s.mode === 'remind' && <Row label="Reminders a day, at most" hint="Each one let go doubles the wait before the next.">
+              <Choose label="Reminders a day, at most" value={s.nudgeDailyLimit} options={[1, 2, 3].map(n => [n, String(n)] as const)} set={n => save({ nudgeDailyLimit: n })} />
             </Row>}
             <Row label="Weekly look-back" hint="Once a week Ghast shows what was made and asks a few short questions. That is where the whys get written, not in the middle of the work.">
-              {s.weeklyReview && <><select aria-label="Day of the look-back" value={s.reviewDay} onChange={e => save({ reviewDay: Number(e.target.value) })}>{days.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>
-                <select aria-label="Hour of the look-back" value={s.reviewHour} onChange={e => save({ reviewHour: Number(e.target.value) })}>{[9, 12, 15, 16, 17, 18].map(h => <option key={h} value={h}>{h}:00</option>)}</select></>}
+              {s.weeklyReview && <><Choose label="Day of the look-back" value={s.reviewDay} options={days.map((d, i) => [i, d] as const)} set={d => save({ reviewDay: d })} />
+                <Choose label="Hour of the look-back" value={s.reviewHour} options={[9, 12, 15, 16, 17, 18].map(h => [h, `${h}:00`] as const)} set={h => save({ reviewHour: h })} /></>}
               <Toggle label="Weekly look-back" on={s.weeklyReview} set={v => save({ weeklyReview: v })} />
             </Row>
           </> })}
@@ -138,14 +145,14 @@ export function SettingsPage({ state, onClose, toast, onAccount, onProfile }: { 
 
           {Section({ id: 'intelligence', note: 'Optional. With a key of your own, Ghast adds a factual line to each capture (“Checkout screen with three plan cards”) so it is easier to find and group. It describes what it sees. It never writes a reason, and nothing in Ghast needs it. Ask also uses the key to plan a search: it sends the question with the titles and whys in reach, never pictures, and says so beside the answer.', children: <>
             <Row label="Provider" hint={s.ai.provider === 'none' ? 'Off. Nothing is sent to a model.' : 'Pictures of new captures, and Ask’s titles and whys, go to this provider with your key.'}><Seg label="Provider" value={s.ai.provider} options={[['none', 'Off'], ['anthropic', 'Claude'], ['gemini', 'Gemini']] as const} set={p => { if (p !== s.ai.provider) { setKey(''); save({ ai: { ...s.ai, provider: p, key: '' } }); } }} /></Row>
-            {s.ai.provider !== 'none' && <Row label="API key" hint="Stored on this computer, in Ghast’s settings file."><input className="wide" aria-label="API key" type="password" value={key} placeholder={s.ai.provider === 'anthropic' ? 'sk-ant-…' : 'AIza…'} onChange={e => setKey(e.target.value)} onBlur={() => key.trim() !== (s.ai.key ?? '') && save({ ai: { ...s.ai, key: key.trim() } })} /></Row>}
+            {s.ai.provider !== 'none' && <Row label="API key" hint={kept}><input className="wide" aria-label="API key" type="password" value={key} placeholder={s.ai.provider === 'anthropic' ? 'sk-ant-…' : 'AIza…'} onChange={e => setKey(e.target.value)} onBlur={() => key.trim() !== (s.ai.key ?? '') && save({ ai: { ...s.ai, key: key.trim() } })} /></Row>}
           </> })}
 
           {Section({ id: 'archive', note: 'A folder of plain files. It can be backed up, moved or read without Ghast.', children: <>
             <Row label="Where it lives" hint={<span className="path">{state.archivePath}</span>}><button className="btn" onClick={() => call('openPath', state.archivePath)}>Open folder</button></Row>
-            <Row label="In it" hint={`${state.entries.length.toLocaleString()} block${state.entries.length === 1 ? '' : 's'} in ${state.projects.length} project${state.projects.length === 1 ? '' : 's'}.`} />
+            <Row label="In it" hint={inIt(state)} />
             <Row label="Coming from Margin?" hint="Bring a Margin archive over as it is. Nothing in the original is changed."><button className="btn" onClick={async () => { const r = await call('importMargin'); if (r?.error) toast(r.error); else if (r) toast(`${r.added} moments brought over`); }}>Bring it in…</button></Row>
-            <Row label="Figma token" hint="Only for pulling a file’s named versions into a project. A personal access token with file read access."><input className="wide" aria-label="Figma token" type="password" value={figma} onChange={e => setFigma(e.target.value)} onBlur={() => (figma.trim() || undefined) !== s.figmaToken && save({ figmaToken: figma.trim() || undefined })} /></Row>
+            <Row label="Figma token" hint={`Only for pulling a file’s named versions into a project. A personal access token with file read access. ${kept}`}><input className="wide" aria-label="Figma token" type="password" value={figma} onChange={e => setFigma(e.target.value)} onBlur={() => (figma.trim() || undefined) !== s.figmaToken && save({ figmaToken: figma.trim() || undefined })} /></Row>
           </> })}
 
           {Section({ id: 'account', note: 'An account is only for the rooms made public, and for following other people’s. Everything else stays on this computer.', children: state.account
@@ -209,6 +216,14 @@ export function ProjectSheet({ project, state, onClose, toast, count, onRename, 
       <Row label="Delete this project" hint={`${count} moments and their files. This can’t be undone.`}><button className="btn danger" onClick={() => { if (confirm(`Delete “${project.name}” and its ${count} moments? This can’t be undone.`)) { call('removeProject', project.name).then(onDeleted); } }}>Delete project</button></Row>
     </Sheet>
   );
+}
+
+/** What the archive holds, with the examples that came with Ghast said apart from the person's own work. */
+function inIt(state: AppState): string {
+  const shipped = state.entries.filter(e => e.example).length, mine = state.entries.length - shipped;
+  const projects = state.projects.filter(p => !p.example).length;
+  const yours = `${mine.toLocaleString()} block${mine === 1 ? '' : 's'} in ${projects} project${projects === 1 ? '' : 's'}`;
+  return shipped ? `${yours} of your own, and the ${shipped.toLocaleString()} blocks of the example projects.` : `${yours}.`;
 }
 
 /** The reasons a service takes a report under, in words. One it names that isn't here is shown as it is. */
@@ -333,11 +348,14 @@ export function AccountSheet({ state, onClose, toast }: { state: AppState; onClo
   const [url, setUrl] = useState(state.serviceURL);
   const [handle, setHandle] = useState(''); const [email, setEmail] = useState(''); const [name, setName] = useState(''); const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  // Which service is being signed in to is for the few who run their own. It is tucked away, and opens by itself
+  // only when there is no service to sign in to, or when the address is what went wrong.
+  const [advanced, setAdvanced] = useState(!state.serviceURL);
   const go = async () => {
     setBusy(true); setError('');
     const r = mode === 'new' ? await call('signUp', url, handle, email, password, name) : await call('signIn', url, handle || email, password);
     setBusy(false);
-    if (r?.error) { setError(r.error); return; }
+    if (r?.error) { setError(r.error); if (r.code === 'unreachable' || /service address/i.test(r.error)) setAdvanced(true); return; }
     toast(r.mail === 'sent' ? `Signed in as @${r.handle}. A link to confirm your email is on its way.` : `Signed in as @${r.handle}`); onClose();
   };
   // Only a service with a way to send email can reset a password; ask it before offering.
@@ -377,14 +395,20 @@ export function AccountSheet({ state, onClose, toast }: { state: AppState; onClo
       <Seg wide label="Sign in or create an account" value={mode} options={[['in', 'Sign in'], ['new', 'Create an account']] as const} set={setMode} />
       <p className="set-note">An account is only for the rooms you choose to make public, and for following other people’s. Everything else stays on this computer.</p>
       <form className="acct" onSubmit={e => { e.preventDefault(); if (ready && !busy) go(); }}>
-        <label>Service address<input className="wide" data-autofocus={url ? undefined : ''} value={url} placeholder="ghast.example.com" onChange={e => setUrl(e.target.value)} spellCheck={false} /></label>
-        {mode === 'new' && <label>Name<input className="wide" value={name} placeholder="How you want to appear" onChange={e => setName(e.target.value)} /></label>}
-        <label>{mode === 'new' ? 'Handle' : 'Handle or email'}<input className="wide" value={handle} placeholder={mode === 'new' ? 'letters, numbers, dashes' : ''} onChange={e => setHandle(e.target.value)} spellCheck={false} autoCapitalize="off" /></label>
+        {mode === 'new' && <label>Name<input className="wide" data-autofocus="" value={name} placeholder="How you want to appear" onChange={e => setName(e.target.value)} /></label>}
+        <label>{mode === 'new' ? 'Handle' : 'Handle or email'}<input className="wide" data-autofocus={mode === 'new' ? undefined : ''} value={handle} placeholder={mode === 'new' ? 'letters, numbers, dashes' : ''} onChange={e => setHandle(e.target.value)} spellCheck={false} autoCapitalize="off" /></label>
         {mode === 'new' && <label>Email<input className="wide" type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>}
         <label>Password<input className="wide" type="password" value={password} placeholder={mode === 'new' ? 'At least 8 characters' : ''} onChange={e => setPassword(e.target.value)} /></label>
         {error && <p className="acct-error" role="alert">{error}</p>}
         <div className="row"><button className="btn primary" disabled={!ready || busy}>{busy ? 'One moment…' : mode === 'new' ? 'Create account' : 'Sign in'}</button>
           {mode === 'in' && <button type="button" className="link acct-forgot" disabled={busy || !url.trim()} onClick={startForgot}>Forgot your password?</button>}</div>
+        <div className={`acct-more ${advanced ? 'open' : ''}`}>
+          <button type="button" className="acct-adv" aria-expanded={advanced} aria-controls="acct-adv" onClick={() => setAdvanced(!advanced)}><Icon d={I.right} size={11} />Advanced</button>
+          {advanced && <div id="acct-adv">
+            <label>Service address<input className="wide" value={url} placeholder="ghast.example.com" onChange={e => setUrl(e.target.value)} spellCheck={false} autoCapitalize="off" /></label>
+            <p className="quiet small">{state.serviceURL ? 'Where the account lives. Change it only to use a Ghast service that someone runs themselves.' : 'This copy of Ghast has no service of its own. Give the address of one to sign in to.'}</p>
+          </div>}
+        </div>
       </form>
     </Sheet>
   );

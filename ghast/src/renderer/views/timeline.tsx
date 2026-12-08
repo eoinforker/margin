@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Chapter, Zoom, chapters, days } from '../../core/sense';
-import { Entry, displayTitle, hasWhy, isAutomatic, isKeyMoment, searchText } from '../../core/types';
+import { findBlocks } from '../../core/palette';
+import { Entry, displayTitle, hasWhy, isAutomatic, isKeyMoment } from '../../core/types';
 import { fmtDay, fmtLong } from '../api';
 import { Empty, Thumb, press } from '../parts';
 import { Near, chunks } from '../near';
@@ -30,12 +31,12 @@ export function Timeline({ entries, zoom, setZoom, query, onOpen, gesture }: Tim
   const [filter, setFilter] = useState<'all' | 'fav' | 'nowhy'>('all');
 
   const filtered = useMemo(() => {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    // The same matcher as the palette decides what is found; the timeline keeps it in the order it happened.
+    const found = query.trim() ? new Set(findBlocks(entries, query).map(e => e.id)) : null;
     return entries.filter(e => {
       if (filter === 'fav' && !e.favorite) return false;
       if (filter === 'nowhy' && (hasWhy(e) || isAutomatic(e) || e.kind === 'text')) return false;
-      if (words.length) { const t = searchText(e); return words.every(w => t.includes(w)); }
-      return true;
+      return !found || found.has(e.id);
     });
   }, [entries, query, filter]);
 

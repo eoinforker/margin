@@ -71,6 +71,13 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
     setSmooth(true);
     setView({ k, x: el.clientWidth / 2 - (c.x + c.w / 2) * k, y: c.h * k > el.clientHeight - 190 ? 78 - c.y * k : el.clientHeight / 2 - 30 - (c.y + c.h / 2) * k });
   };
+  // Focus can land on a capture that is off the edge. The browser would scroll the map's box to show it, which is not how
+  // this surface moves: put that back, and pan (zooming in if it is too small to read) so the capture is in view.
+  const reveal = (it: { x: number; y: number; w: number; h: number }) => {
+    const el = box.current!; el.scrollTop = 0; el.scrollLeft = 0;
+    const x = it.x * view.k + view.x, y = it.y * view.k + view.y, w = it.w * view.k, h = it.h * view.k;
+    if (x < 24 || y < 24 || x + w > el.clientWidth - 24 || y + h > el.clientHeight - 96 || view.k < 0.45) zoomTo(it.x + it.w / 2, it.y + it.h / 2, Math.max(view.k, 0.7));
+  };
   const world = (e: { clientX: number; clientY: number }) => { const r = box.current!.getBoundingClientRect(); return { x: (e.clientX - r.left - view.x) / view.k, y: (e.clientY - r.top - view.y) / view.k }; };
 
   // Wheel: pinch or ctrl-scroll zooms around the pointer, plain scroll pans.
@@ -241,6 +248,15 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
           return (
             <figure key={it.id} className={`pin ${mine?.moved ? 'lifting' : ''} ${lit ? 'lit' : ''} ${sel.ids.has(it.id) ? 'sel' : ''}`} data-id={it.id} style={{ left: it.x + (mine?.dx ?? group?.dx ?? 0), top: it.y + (mine?.dy ?? group?.dy ?? 0), width: it.w, height: it.h }}
               onPointerEnter={() => setHover(it.id)} onPointerLeave={() => setHover(h => h === it.id ? null : h)}
+              // The keyboard reaches every capture on the map: after the groups' names Tab walks them group by group, the map moves to the one it is on,
+              // Enter opens it and Space adds it to the selection or takes it away.
+              tabIndex={0} role="button" aria-label={`${displayTitle(e)}, in ${c.title}${e.rationale.trim() ? `. ${e.rationale.trim()}` : ''}`}
+              onFocus={ev => { if (ev.currentTarget.matches(':focus-visible')) { reveal(it); setHover(it.id); selection.setCursor(it.id); } }} onBlur={() => setHover(h => h === it.id ? null : h)}
+              onKeyDown={ev => {
+                if (ev.target !== ev.currentTarget || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+                if (ev.key === 'Enter') { ev.preventDefault(); onOpen(it.id, ev as unknown as React.MouseEvent); }
+                else if (ev.key === ' ') { ev.preventDefault(); const ids = new Set(selection.get().ids); if (ids.has(it.id)) ids.delete(it.id); else ids.add(it.id); selection.set({ ids, anchor: it.id }); }
+              }}
               onPointerDown={ev => {
                 if (ev.button !== 0) return;
                 ev.stopPropagation(); box.current!.setPointerCapture(ev.pointerId);

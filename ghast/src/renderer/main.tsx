@@ -8,6 +8,7 @@ import './grid.css';
 import './places.css';
 import './studio.css';
 import './settings.css';
+import './craft.css';
 import './chrome.css';
 import { App } from './app';
 import { IslandView } from './island';

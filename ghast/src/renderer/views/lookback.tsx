@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Question, questionsFor } from '../../core/questions';
-import { Entry, displayTitle, hasWhy, isAutomatic } from '../../core/types';
+import { Entry, displayTitle, hasWhy, isAutomatic, own } from '../../core/types';
 import { call, fmtDay, media } from '../api';
 import { Confetti, Empty, Ghost, press } from '../parts';
 
@@ -12,7 +12,14 @@ const loadSkipped = (): Set<string> => { try { return new Set(JSON.parse(localSt
  * in a line or two. A few minutes once a week instead of a prompt on
  * every capture. Ghast only asks: every answer is saved as yours.
  */
-export function LookBack({ entries, onOpen, toast }: { entries: Entry[]; onOpen: (id: string) => void; toast: (t: string) => void }) {
+export function LookBack(props: { entries: Entry[]; example?: boolean; onOpen: (id: string) => void; toast: (t: string) => void }) {
+  // Only the person's own work is looked back on. In a project that came with Ghast there is nothing of theirs to ask about.
+  const mine = useMemo(() => own(props.entries), [props.entries]);
+  if (props.example && !mine.length) return <Empty title="Nothing to look back on here" mood="sleepy"><p className="quiet">This is an example project. The look-back asks about work that is yours, in a project of your own.</p></Empty>;
+  return <Asking entries={mine} onOpen={props.onOpen} toast={props.toast} />;
+}
+
+function Asking({ entries, onOpen, toast }: { entries: Entry[]; onOpen: (id: string) => void; toast: (t: string) => void }) {
   const [scope, setScope] = useState<'week' | 'all'>('week');
   const [skipped, setSkipped] = useState(loadSkipped);
   const [text, setText] = useState('');

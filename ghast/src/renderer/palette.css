@@ -50,9 +50,9 @@
 .ask-grid { border-top: 1px solid var(--line); padding-top: 40px; }
 .ask-cell { min-width: 0; animation: lit .44s var(--ease) backwards; }
 @keyframes lit { from { opacity: 0; transform: translateY(12px); } }
-.ask-cell.on .b-pic { outline: 2px solid var(--g-deep); outline-offset: 7px; }
+.ask-cell.on .b-pic > :is(img, video, .b-words) { outline: 2px solid var(--g-deep); outline-offset: 6px; }
 .ask-cell.near .b-pic { opacity: .72; } .ask-cell.near:hover .b-pic, .ask-cell.near.on .b-pic { opacity: 1; }
-.ask-why { display: block; margin-top: 7px; text-align: center; font: 10.5px var(--mono); color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ask-why { display: block; margin-top: 7px; text-align: left; font: 10.5px var(--mono); color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ask-none { display: grid; place-items: center; padding: 9vh 0 0; border-top: 1px solid var(--line); } .ask-none .ghost { --ghost: var(--ink); }
 .askbar { position: fixed; left: 50%; bottom: 22px; translate: -50% 0; z-index: 30; display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: 14px; background: var(--side); color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 14px 40px rgba(0,0,0,.3); font-size: 12.5px; white-space: nowrap; animation: rise .3s var(--ease); }
 .askbar button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 9px; color: inherit; font-weight: 500; } .askbar button:hover { background: rgba(255,255,255,.12); }
