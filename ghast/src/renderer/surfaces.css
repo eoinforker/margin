@@ -264,3 +264,14 @@ img[data-wait] { background-color: var(--fill); background-size: cover; backgrou
   .sk-app .sk-dock { left: 0; right: 0; bottom: 0; border-radius: 0; justify-content: space-around; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); } .sk-app .sk-dock i { width: 22%; height: 50px; }
 }
 img[data-wait][data-tiny] { background-image: var(--tiny); }
+
+/* ——— The first run's panel (GAPS-APP gap 11) ——— */
+/* Always the quiet mat with its hairline, never a field of colour from a picture; the words on it in ink. */
+.ob-stage, .ob-stage.s-hello { background: var(--card-2) !important; --cover-ink: var(--ink); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
+.ob-stage .ob-crumb h2 span, .ob-stage .ob-crumb h2 > i:not(.live), .ob-stage .ob-crumb .sub { color: var(--ink3); }
+.ob-stage .ob-slot { border: 1px dashed var(--edge); color: var(--ink3); font: 500 13px/1.4 var(--sans); }
+/* A first capture alone is set large in the middle of the panel, flat on the mat with its hairline, and fades in. */
+.ob-grid.one { grid-template-columns: minmax(0, 1fr); width: min(460px, 78%); margin: auto; padding-bottom: 40px; }
+.ob-grid.one .block .b-pic { aspect-ratio: auto; display: block; } .ob-grid.one .block .b-pic img { width: 100%; height: auto; max-height: 52vh; object-fit: contain; }
+.ob-grid .block .b-pic img { box-shadow: 0 0 0 1px var(--line); }
+
