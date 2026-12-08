@@ -74,6 +74,10 @@ export interface Entry {
   trim?: import('./film').Trim;
   /** A why that was said rather than typed: the person's voice, kept as audio. */
   voice?: import('./voice').Voice;
+  /** Never given to an agent or put on a shared page: the person said so. It stays in their own archive and private copy. */
+  neverShare?: boolean;
+  /** The colours the picture is made of, as #rrggbb, read by the window (core/cover.ts). Facts about the picture, like `ai`. */
+  colours?: string[];
 }
 
 /** The person's own work: everything but the shipped examples. Totals, throughlines and look-backs are built from this. */
@@ -280,6 +284,10 @@ export interface Settings {
    * off until chosen, and the choice is for one account (`handle`): another account signed in on this computer starts with both off.
    */
   profile?: { handle?: string; showFacts?: boolean; showKeepsakes?: boolean };
+  /** What the person changed in their design memory: pinned, struck out, reworded, written (core/memory.ts). It travels. */
+  memory?: import('./memory').MemoryEdits;
+  /** Agents on this computer (the stdio server) may read the design memory. Off until the person connects one; for this computer only. */
+  agents?: { local?: boolean; at?: string };
 }
 
 export const DEFAULT_SETTINGS: Settings = {

@@ -15,6 +15,7 @@ import { Entry, ProjectMeta, Settings, ThemeBoard, filesOf, validProjectName } f
 import { cropOf } from './crop';
 import { voiceOf } from './voice';
 import { themeOf } from './cover';
+import { cleanEdits } from './memory';
 
 export type Kind = 'entry' | 'project' | 'board' | 'room' | 'settings';
 export const GONE = '_gone';
@@ -62,7 +63,7 @@ export interface SyncState {
 }
 
 /** The settings that travel. Keys, the session, the shortcut, what this computer was last doing: those stay. */
-export const TRAVELLING: (keyof Settings)[] = ['mode', 'autoMinutes', 'workApps', 'askWhy', 'weeklyReview', 'reviewDay', 'reviewHour', 'nudgeDailyLimit', 'appearance', 'frame'];
+export const TRAVELLING: (keyof Settings)[] = ['mode', 'autoMinutes', 'workApps', 'askWhy', 'weeklyReview', 'reviewDay', 'reviewHour', 'nudgeDailyLimit', 'appearance', 'frame', 'memory'];
 /** What of a project travels. Its repository and folders are places on one computer, and stay there with what was already pulled. */
 const PROJECT_FIELDS = ['name', 'about', 'archived', 'figmaFile', 'cover', 'pub', 'look'] as const;
 const NEVER = new Set(['__proto__', 'constructor', 'prototype', 'id']);
@@ -313,7 +314,7 @@ export function apply(state: SyncState, local: Local, incoming: Wire[], fileOf: 
     } else if (inc.kind === 'settings') {
       if (gone) continue;
       const s = local.settings as any;
-      for (const k of TRAVELLING) if (k in f && typeof f[k] === typeof (s[k] ?? f[k])) s[k] = f[k];
+      for (const k of TRAVELLING) if (k in f && typeof f[k] === typeof (s[k] ?? f[k])) s[k] = k === 'memory' ? cleanEdits(f[k]) : f[k];
       out.changed = true;
     } else continue;
     state.recs[key] = next;

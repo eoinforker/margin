@@ -1,0 +1,117 @@
+// The design memory as an agent asks for it: the tools, their words, and
+// what each one answers. The same code answers the agent server on the
+// person's computer (src/mcp/server.ts) and the hosted memory API
+// (service/src/memory.ts), so an agent reads the same thing either way.
+//
+// Nothing here decides who may read. The caller hands over only what the
+// grant allows: blocks of the projects it names, none marked never share.
+// Every answer says which blocks it cited, so the caller can keep a record
+// of what was read.
+
+import { ask, reason } from './ask';
+import { Room } from './rooms';
+import { Entry, ProjectMeta, displayTitle } from './types';
+import {
+  Memory, buildMemory, checkAgainst, checkMarkdown, citeOf, citeText, citedIn, decisionsAbout, memoryMarkdown, principlesAbout, rejectedAbout, wordsOf,
+} from './memory';
+
+/** What an agent may be shown: already narrowed to what the grant allows. */
+export interface MemorySource {
+  entries: Entry[]; projects: ProjectMeta[]; rooms: Room[]; edits: unknown; now?: number;
+  /** The projects the grant names, or null for all of them. Said to the agent, so it knows what it cannot see. */
+  allowed: string[] | null;
+}
+export interface ToolAnswer { text: string; cited: string[]; project: string | null; isError?: boolean }
+
+const PROJECT = { type: 'string', description: 'A project’s name. Leave out for the whole archive the grant allows.' };
+export const MEMORY_TOOLS = [
+  { name: 'get_design_memory', description: 'The designer’s design memory, as Ghast has learned it from their own archive: principles (with what they confirmed, pinned), decisions and turning points, what was tried and dropped and why, recurring themes, colours and type from kept work, references. Every line cites the blocks it came from with the designer’s own words in quotes. Read this before designing or building anything for them, and build in this taste.', inputSchema: { type: 'object', properties: { project: PROJECT }, additionalProperties: false } },
+  { name: 'get_principles', description: 'Only the designer’s principles, each with how Ghast came to it and the blocks that show it. Pinned ones were confirmed by the designer; struck-out ones are never given.', inputSchema: { type: 'object', properties: { project: PROJECT, topic: { type: 'string', description: 'Optional: only principles that speak to this, e.g. "motion" or "colour".' } }, additionalProperties: false } },
+  { name: 'get_decisions', description: 'Decisions and turning points about a topic, with the designer’s reasons and what else was considered.', inputSchema: { type: 'object', properties: { topic: { type: 'string', description: 'e.g. "navigation", "onboarding". Leave out for all of them.' }, project: PROJECT }, additionalProperties: false } },
+  { name: 'get_rejected', description: 'What was tried, considered and dropped about a topic, and why. Use it to avoid proposing what the designer already turned down.', inputSchema: { type: 'object', properties: { topic: { type: 'string' }, project: PROJECT }, additionalProperties: false } },
+  { name: 'why_was', description: 'Why something is the way it is: give a block’s id (or the first 8 characters of it, as cited) or a topic, and get the designer’s own reasons, with the blocks they are in.', inputSchema: { type: 'object', properties: { what: { type: 'string', description: 'A block id, or words like "the dark rail" or "why no stars".' }, project: PROJECT }, required: ['what'], additionalProperties: false } },
+  { name: 'check_against_memory', description: 'Check a proposed design against the designer’s memory before building it: which principles it keeps, which it breaks, and which dead ends it walks back into, each with the blocks that say so. It matches words, so read the cited blocks before deciding.', inputSchema: { type: 'object', properties: { description: { type: 'string', description: 'The proposed design in a few sentences.' }, project: PROJECT }, required: ['description'], additionalProperties: false } },
+];
+export const MEMORY_TOOL_NAMES = new Set(MEMORY_TOOLS.map(t => t.name));
+
+/** Which project an agent meant, among those it may read: as named, or the one whose name holds the words. Null for the whole grant. */
+export function projectFor(src: MemorySource, raw: unknown): string | null {
+  const want = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (!want) return null;
+  const names = [...new Set([...src.projects.map(p => p.name), ...src.entries.map(e => e.project)])].filter(n => !src.allowed || src.allowed.includes(n));
+  const real = names.find(n => n.toLowerCase() === want) ?? names.find(n => n.toLowerCase().includes(want));
+  if (!real) throw new Error(`There is no project called "${raw}" that this agent may read.${names.length ? ` It may read: ${names.join(', ')}.` : ''}`);
+  return real;
+}
+
+export function memoryFor(src: MemorySource, project: string | null): Memory {
+  return buildMemory({ entries: src.entries, projects: src.projects, rooms: src.rooms, edits: src.edits, scope: project, audience: 'agent', now: src.now });
+}
+
+const allowedLine = (src: MemorySource) => src.allowed ? `\n\nThis agent may read only: ${src.allowed.join(', ')}.` : '';
+
+/** Answers one memory tool. Throws with a sentence an agent can act on when the call can't be answered. */
+export function callMemoryTool(name: string, args: any, src: MemorySource): ToolAnswer {
+  const a = args && typeof args === 'object' ? args : {};
+  const project = projectFor(src, a.project);
+  const m = memoryFor(src, project);
+  const topic = typeof a.topic === 'string' ? a.topic.slice(0, 200) : '';
+  switch (name) {
+    case 'get_design_memory':
+      return { text: memoryMarkdown(m) + allowedLine(src), cited: citedIn(m), project };
+    case 'get_principles': {
+      const principles = principlesAbout(m, topic);
+      return { text: memoryMarkdown({ ...m, principles }, ['principles']), cited: citedIn({ principles }), project };
+    }
+    case 'get_decisions': {
+      const decisions = decisionsAbout(m, topic);
+      const text = decisions.length ? memoryMarkdown({ ...m, decisions }, ['decisions']) : `No decisions${topic ? ` about “${topic}”` : ''} are recorded.`;
+      return { text, cited: citedIn({ decisions }), project };
+    }
+    case 'get_rejected': {
+      const rejected = rejectedAbout(m, topic);
+      const text = rejected.length ? memoryMarkdown({ ...m, rejected }, ['rejected']) : `Nothing${topic ? ` about “${topic}”` : ''} is recorded as tried and dropped.`;
+      return { text, cited: citedIn({ rejected }), project };
+    }
+    case 'why_was': {
+      const what = String(a.what ?? '').trim().slice(0, 300);
+      if (!what) throw new Error('Say what to look up: a block id, or a few words.');
+      const pool = project ? src.entries.filter(e => e.project === project) : src.entries;
+      // An id, or the first characters of one as memory cites it.
+      const id = /^[0-9a-f-]{6,36}$/i.test(what) ? what.toUpperCase() : '';
+      const byId = id ? pool.filter(e => e.id.toUpperCase().startsWith(id)) : [];
+      if (byId.length === 1) {
+        const e = byId[0], c = citeOf(e);
+        const holds = m.principles.filter(p => p.cites.some(x => x.id === e.id));
+        const lines = [`# ${displayTitle(e)}`, `${c.at}, in ${e.project}. ${e.kind}${e.pivot ? ', marked as a turning point' : ''}. Id ${e.id}.`,
+          wordsOf(e) ? `The designer’s words: “${wordsOf(e)}”` : 'The designer wrote no reason for this one. Do not invent one.',
+          e.alternatives?.trim() ? `Considered instead: ${e.alternatives.trim()}` : '',
+          holds.length ? `Memory draws on it for: ${holds.map(p => p.text).join(' · ')}` : ''];
+        return { text: lines.filter(Boolean).join('\n\n') + '\n', cited: [e.id], project };
+      }
+      const found = ask(what, pool, project).hits.filter(h => h.because !== 'near').slice(0, 6);
+      const by = new Map(pool.map(e => [e.id, e]));
+      if (!found.length) return { text: `Nothing in the memory speaks to “${what}”. The designer may never have written why; do not invent a reason.`, cited: [], project };
+      const text = `# Why: ${what}\nThe blocks that answer, best first, with the designer’s own words. Ghast found them by ${found[0].because === 'picked' ? 'a model’s pick' : 'matching words'}; it wrote none of the reasons.\n\n` + found.map(h => {
+        const e = by.get(h.id)!;
+        return `- ${displayTitle(e)} ${citeText(citeOf(e))}${e.alternatives?.trim() ? ` Considered instead: ${e.alternatives.trim()}` : ''} (${reason(h, by)})`;
+      }).join('\n') + '\n';
+      return { text, cited: found.map(h => h.id), project };
+    }
+    case 'check_against_memory': {
+      const description = String(a.description ?? '').trim().slice(0, 4000);
+      if (!description) throw new Error('Describe the proposed design in a few sentences.');
+      const c = checkAgainst(m, description);
+      return { text: checkMarkdown(c, description), cited: [...new Set([...c.keeps, ...c.breaks].flatMap(v => v.cites.map(x => x.id)))], project };
+    }
+  }
+  throw new Error(`Unknown tool: ${name}`);
+}
+
+/** What a grant leaves an agent: only the projects it names, never a block marked never share, rooms holding only what is left. */
+export function narrow(all: { entries: Entry[]; projects: ProjectMeta[]; rooms: Room[] }, allowed: string[] | null): { entries: Entry[]; projects: ProjectMeta[]; rooms: Room[] } {
+  const ok = (p: string) => !allowed || allowed.includes(p);
+  const entries = all.entries.filter(e => !e.neverShare && ok(e.project));
+  const ids = new Set(entries.map(e => e.id));
+  return { entries, projects: all.projects.filter(p => ok(p.name)), rooms: all.rooms.map(r => ({ ...r, ids: r.ids.filter(id => ids.has(id)) })) };
+}
