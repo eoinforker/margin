@@ -130,7 +130,7 @@ main{max-width:var(--page);margin:0 auto;padding:clamp(104px,15vh,148px) clamp(1
 .turn b{display:block;font:500 clamp(15px,1.4vw,18px)/1.2 var(--sans);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .lost{min-height:62vh;display:grid;place-items:center;text-align:center;padding:24px 0 0}.lost .ghost{margin:0 auto 24px;color:var(--ink)}
-.lost h1{font:500 clamp(40px,7.4vw,104px)/.95 var(--sans);letter-spacing:-.06em;text-wrap:balance}.lost h1 em{font-weight:400;letter-spacing:-.045em}
+.lost h1{font:500 clamp(40px,7.4vw,104px)/.95 var(--sans);letter-spacing:-.06em;text-wrap:balance}.lost h1 em{font-style:normal;color:var(--ink2)}
 .lost p{margin:clamp(18px,2.2vw,28px) auto 0;max-width:24em;font:500 clamp(17px,1.7vw,22px)/1.22 var(--sans);letter-spacing:-.025em;color:var(--ink3);text-wrap:balance}
 .cta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:30px}
 .say{max-width:470px;margin-top:28px}.say p{margin:0 0 24px;color:var(--ink2);font-size:17px;line-height:1.5;text-wrap:pretty}.say p.bad{color:var(--ink)}.say p.bad:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-right:9px;vertical-align:2px}

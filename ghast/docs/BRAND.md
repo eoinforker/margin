@@ -20,10 +20,11 @@ owns its category. Three things in proportion:
 | Ghost light | `#3ddba4`, deep `#0c7a57`. One colour, small amounts |
 | Highlighter | `#ffe270`, only for "yours to write" and turning points |
 
-- **Type.** Geist for the interface and headlines (medium, tight). Geist Mono
-  for dates, counts and small capital labels. Newsreader italic for *your own
-  words*, and for the second half of a headline. The serif italic is the one
-  rule worth remembering: if it's italic, a person wrote it.
+- **Type.** Geist for the interface and headlines (medium, tight); the
+  second half of a headline may step back to the quiet ink, never to the
+  serif. Geist Mono for dates, counts and small capital labels. Newsreader
+  italic for *your own words*, and for nothing else. The serif italic is the
+  one rule worth remembering: if it's italic, a person wrote it.
 - **Shape.** 7 to 10px corners, 1px hairlines, flat fills. Primary buttons
   are ink. No drop-shadow cards, no gradients, no thick outlines.
 - **Colour.** Green appears on the Capture button, the "captures land here"

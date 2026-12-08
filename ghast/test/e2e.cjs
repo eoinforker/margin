@@ -46,6 +46,7 @@ async function until(what, fn, ms = 8000) {
   const shown = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(w => /index\.html$/.test(w.webContents.getURL()) && w.isVisible()));
   await win.waitForSelector('.onboarding .ob-step.s-hello');
   assert.equal(await win.locator('.topbar').count(), 0, 'the first run has the window to itself');
+  assert.equal(await win.locator('.ob-step.s-hello h1 em').evaluate(el => getComputedStyle(el).fontStyle), 'normal', 'a headline is Ghast’s words, so none of it is in the serif italic');
   await pic(win, 'e2e-first-run');
   await win.keyboard.press('Enter');
   await win.waitForSelector('.ob-step.s-name');

@@ -21,7 +21,8 @@
 /* Type */
 body { letter-spacing: -.003em; font-feature-settings: "ss01", "cv11"; }
 .empty h2, .ch-head h3, .evo-stage h2, .q-ask h2, .tell-main h2, .sk-section h3, .home h3, .home-head h1, .sheet h3, .p-title, .group header input, .dropzone, .cheer h2, .focus-words p.quote { font-family: var(--serif); font-weight: 500; }
-h1 em, h2 em, .cheer p em { font: italic 1.07em/1 var(--serif); letter-spacing: -.015em; color: inherit; }
+/* The second half of a headline is Ghast's, so it is never in the serif: that italic is only ever a person's own words. */
+h1 em, h2 em { font-style: normal; color: var(--ink3); }
 .side-label, .evo-list h4, .lenses h4, .f-label, .zl, .q-left, .eyebrow, .figures dt, .agent-box label { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink3); }
 .proj-title .sub, .day .n, .ch-n, .ch-meta, .w-date, .w-n, .tl-count, .lb-stats, .p-meta, .meta, .more { font-feature-settings: "tnum"; letter-spacing: 0; }
 .thumb .words p, .thumb .words.k-iteration p, .q-words, .sk-words { font: 12.5px/1.45 var(--sans); }
