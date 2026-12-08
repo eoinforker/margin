@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ProjectMeta, Settings } from '../../core/types';
 import { AppState, call } from '../api';
-import { Ghost, Icon, I, Mark } from '../parts';
+import { Icon, I, Mark } from '../parts';
 
 function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, []);
@@ -23,7 +23,7 @@ const Toggle = ({ on, set }: { on: boolean; set: (v: boolean) => void }) => (
   <button className={`toggle ${on ? 'on' : ''}`} role="switch" aria-checked={on} onClick={() => set(!on)}><i /></button>
 );
 
-const MODES: { id: Settings['mode']; name: string; text: string }[] = [
+export const MODES: { id: Settings['mode']; name: string; text: string }[] = [
   { id: 'quiet', name: 'Quiet', text: 'Ghast captures for you and never interrupts. One look-back a week.' },
   { id: 'remind', name: 'Remind', text: 'The same, and it asks “Capture this step?” a couple of times a day at most. It backs off when you ignore it.' },
   { id: 'off', name: 'Off', text: 'Only what you capture yourself. Nothing automatic.' },
@@ -148,48 +148,5 @@ export function AccountSheet({ state, onClose, toast }: { state: AppState; onClo
         <div className="row"><button className="btn primary" disabled={!ready || busy}>{busy ? 'One moment…' : mode === 'new' ? 'Create account' : 'Sign in'}</button></div>
       </form>
     </Sheet>
-  );
-}
-
-export function Onboarding({ state, onDone }: { state: AppState; onDone: () => void }) {
-  const [step, setStep] = useState(0);
-  const s = state.settings;
-  const mac = state.platform === 'darwin';
-  const save = (patch: Partial<Settings>) => call('saveSettings', patch);
-  const steps = [
-    <>
-      <h1>Your design process, <em>kept as it happens.</em></h1>
-      <p>Ghast stays out of your way and keeps the steps of a design as they happen: the frames, the pages, the builds, and your reasons. So later you can see how it got here, hand it to your agent, or tell the story.</p>
-      <div className="ob-key"><kbd>{mac ? '⌘' : 'Ctrl'}</kbd><kbd>{mac ? '⌘' : 'Ctrl'}</kbd><span>Double-tap to keep what you’re looking at. Select a frame, some text or a link first and Ghast keeps it as what it is, with the way back to it.</span></div>
-    </>,
-    <>
-      <h1>Mostly, <em>it documents itself.</em></h1>
-      <p>Nobody remembers to document for long, so Ghast doesn’t rely on it. It takes a quiet picture when your design moves on, picks up the screenshots you already take, and can read a project’s git history or an exports folder.</p>
-      <ModePicker mode={s.mode} set={mode => save({ mode })} />
-      <label className="ob-check"><input type="checkbox" checked={s.watchScreenshots} onChange={e => save({ watchScreenshots: e.target.checked })} /> Pick up the screenshots I take with {mac ? '⇧⌘4' : 'Win+Shift+S'}</label>
-    </>,
-    <>
-      <h1>The thinking <em>stays yours.</em></h1>
-      <p>Ghast never writes your reasons. Once a week it shows you what you made and asks a few short questions; that’s where the whys get written. When you’re ready to tell it, the same archive can be cut for your agent, your team or a case study.</p>
-      {mac && <ul className="ob-perms">
-        <li><b>Accessibility</b> lets the double-tap work in any app. Without it, use {state.shortcut}.</li>
-        <li><b>Screen Recording</b> lets Ghast capture areas and take its quiet pictures. macOS asks the first time.</li>
-      </ul>}
-      <p className="quiet">Two example projects are here to explore. Everything stays on this computer.</p>
-    </>,
-  ];
-  return (
-    <div className="scrim ob">
-      <div className="sheet onboarding">
-        <div className="ob-mark"><Mark size={20} /><span>Ghast</span></div>
-        <div className={`ob-ghost s${step}`} key={'g' + step}><Ghost size={148} mood={(['happy', 'sleepy', 'curious'] as const)[step]} /></div>
-        <div className="ob-step" key={step}>{steps[step]}</div>
-        <footer>
-          <div className="pips">{steps.map((_, i) => <i key={i} className={i === step ? 'on' : ''} />)}</div>
-          {step > 0 && <button className="btn quiet" onClick={() => setStep(step - 1)}>Back</button>}
-          <button className="btn primary" onClick={() => step < steps.length - 1 ? setStep(step + 1) : (save({ onboarded: true }), onDone())}>{step < steps.length - 1 ? 'Continue' : 'Get started'}</button>
-        </footer>
-      </div>
-    </div>
   );
 }

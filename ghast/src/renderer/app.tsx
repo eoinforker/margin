@@ -11,7 +11,8 @@ import { Evolution } from './views/evolution';
 import { Home, LibView } from './views/home';
 import { LookBack } from './views/lookback';
 import { Where } from './views/people';
-import { AccountSheet, Onboarding, ProjectSheet, SettingsSheet } from './views/sheets';
+import { Onboarding } from './views/onboarding';
+import { AccountSheet, ProjectSheet, SettingsSheet } from './views/sheets';
 import { Tell } from './views/tell';
 import { Themes } from './views/themes';
 import { Timeline } from './views/timeline';
@@ -52,6 +53,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const entries = useMemo(() => (state?.entries ?? []).filter(e => e.project === current).sort(byTime), [state?.entries, current]);
   const threads = useMemo(() => findThreads(entries), [entries]);
   const focused = focus ? state?.entries.find(e => e.id === focus) ?? null : null;
+  const onboarded = !!state?.settings.onboarded;
   const asks = useMemo(() => questionsFor(entries, { limit: 30 }).length, [entries]);
 
   // A project with nothing in it yet opens on the library rather than a blank page.
@@ -63,6 +65,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   useEffect(() => ghast.on('route', (r: string) => { if (r === 'review') { setView('project'); setTab('lookback'); } }), []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (!onboarded) return; // the first run has its own keys
       const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName);
       if ((e.metaKey || e.ctrlKey) && (e.key === 'f' || e.key === 'k')) { e.preventDefault(); setFocus(null); setTimeout(() => search.current?.focus(), 30); }
       if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); setSheet('settings'); }
@@ -72,7 +75,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [focus, pop]);
+  }, [focus, pop, onboarded]);
 
   if (!state) return <div className="boot"><Ghost size={44} mood="sleepy" float /></div>;
 
@@ -129,6 +132,9 @@ export function App({ initialRoute }: { initialRoute: string }) {
     { label: 'Delete', icon: I.trash, danger: true, run: () => { if (confirm('Delete this capture? Its file is removed too.')) call('remove', [e.id]); } },
   ];
   const menuEntry = menu ? state.entries.find(e => e.id === menu.id) : null;
+
+  // The first run has the window to itself; it ends by opening the project it made.
+  if (!state.settings.onboarded) return <div className={`app ${state.platform}`}><Onboarding state={state} onDone={name => { if (name) open(name); }} /></div>;
 
   return (
     <div className={`app ${state.platform}`} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={e => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={onDrop}>
@@ -264,7 +270,6 @@ export function App({ initialRoute }: { initialRoute: string }) {
       {sheet === 'settings' && <SettingsSheet state={state} onClose={() => setSheet(null)} toast={toast} />}
       {sheet === 'account' && <AccountSheet state={state} onClose={() => setSheet(null)} toast={toast} />}
       {sheet === 'project' && meta && <ProjectSheet key={meta.name} project={meta} state={state} count={entries.length} onClose={() => setSheet(null)} toast={toast} />}
-      {!state.settings.onboarded && <Onboarding state={state} onDone={() => {}} />}
       {dropping && <div className="dropzone"><div>Drop to bring into <b>{current}</b></div></div>}
       {toastText && <div className="toast">{toastText}</div>}
     </div>

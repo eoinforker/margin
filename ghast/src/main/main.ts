@@ -1,4 +1,4 @@
-import { BrowserWindow, Menu, Tray, app, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, net, protocol, shell } from 'electron';
+import { BrowserWindow, Menu, Tray, app, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, net, protocol, shell, systemPreferences } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -17,6 +17,8 @@ import { Sources } from './sources';
 
 const isMac = process.platform === 'darwin';
 const testing = !!process.env.GHAST_TEST;
+/** Under test, one system can look at another's first run: GHAST_AS=darwin is a Mac that has granted nothing yet. */
+const pretend = testing ? process.env.GHAST_AS : undefined;
 if (process.env.GHAST_HOME) app.setPath('userData', process.env.GHAST_HOME);
 app.setName('Ghast');
 
@@ -153,10 +155,15 @@ function snapshot() {
   return {
     entries: archive.entries, projects: archive.projects, themes: archive.themes, settings: { ...archive.settings, service: undefined },
     account: online.account, serviceURL: online.defaultURL,
-    platform: process.platform, gesture: doubleTapOn ? gestureLabel(process.platform) : shortcutLabel(archive.settings.shortcut),
+    platform: pretend ?? process.platform, gesture: doubleTapOn ? gestureLabel(process.platform) : shortcutLabel(archive.settings.shortcut),
     doubleTap: doubleTapOn, shortcut: shortcutLabel(archive.settings.shortcut), version: app.getVersion(),
-    archivePath: archive.root, screenAccess: capture.hasScreenAccess(),
+    archivePath: archive.root, screenAccess: !pretend && capture.hasScreenAccess(), accessibility: !pretend && hasAccessibility(),
   };
+}
+
+/** Whether macOS lets Ghast notice keys while another app is in front. Elsewhere nothing has to be granted. */
+function hasAccessibility(prompt = false) {
+  return !isMac || systemPreferences.isTrustedAccessibilityClient(prompt);
 }
 
 function shortcutLabel(accel: string) {
@@ -273,6 +280,19 @@ function wireIPC() {
     pickFiles: (project: string) => pickFiles(project),
     importPaths: (project: string, paths: string[]) => paths.map(p => capture.importFile(p, project, 'import')).filter(Boolean).length,
     openScreenSettings: () => capture.openScreenSettings(),
+
+    // First run
+    firstCapture: async () => {
+      if (!capture.hasScreenAccess()) { capture.askScreen(); return 'screen'; }
+      main?.hide();
+      await new Promise(r => setTimeout(r, 180));
+      await capture.guidedShot(() => showMain());
+    },
+    askScreen: () => capture.askScreen(),
+    askAccessibility: () => hasAccessibility(true),
+    openAccessibilitySettings: () => { if (isMac) shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'); },
+    /** A permission may have been granted in System Settings since the last look. */
+    recheck: () => { registerShortcuts(); broadcast(); },
 
     // Sources
     pickRepo: async (project: string) => {

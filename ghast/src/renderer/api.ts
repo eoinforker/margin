@@ -4,7 +4,7 @@ import type { Entry, ProjectMeta, Settings, ThemeBoard } from '../core/types';
 export interface AppState {
   entries: Entry[]; projects: ProjectMeta[]; themes: Record<string, ThemeBoard>; settings: Settings;
   platform: string; gesture: string; doubleTap: boolean; shortcut: string; version: string;
-  archivePath: string; screenAccess: boolean;
+  archivePath: string; screenAccess: boolean; accessibility: boolean;
   account: { url: string; handle: string; name: string } | null; serviceURL: string;
 }
 

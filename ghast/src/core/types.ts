@@ -205,6 +205,8 @@ export interface Settings {
   /** The Ghast service you're signed in to, if any. The token is encrypted by the system keychain where there is one. */
   service?: { url: string; handle: string; name?: string; token: string };
   onboarded: boolean;
+  /** Where the first run was left, until it's finished. */
+  firstRun?: import('./firstrun').FirstRun;
   examples: boolean;
   nudge?: { day: string; shown: number; ignored: number; lastAt?: string };
 }

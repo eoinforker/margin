@@ -20,7 +20,7 @@
 
 /* Type */
 body { letter-spacing: -.003em; font-feature-settings: "ss01", "cv11"; }
-.empty h2, .ch-head h3, .evo-stage h2, .q-ask h2, .tell-main h2, .sk-section h3, .home h3, .home-head h1, .sheet h3, .ob-step h1, .p-title, .group header input, .dropzone, .cheer h2, .focus-words p.quote { font-family: var(--serif); font-weight: 500; }
+.empty h2, .ch-head h3, .evo-stage h2, .q-ask h2, .tell-main h2, .sk-section h3, .home h3, .home-head h1, .sheet h3, .p-title, .group header input, .dropzone, .cheer h2, .focus-words p.quote { font-family: var(--serif); font-weight: 500; }
 h1 em, h2 em, .cheer p em { font: italic 1.07em/1 var(--serif); letter-spacing: -.015em; color: inherit; }
 .side-label, .evo-list h4, .lenses h4, .f-label, .zl, .q-left, .eyebrow, .figures dt, .agent-box label { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink3); }
 .proj-title .sub, .day .n, .ch-n, .ch-meta, .w-date, .w-n, .tl-count, .lb-stats, .p-meta, .meta, .more { font-feature-settings: "tnum"; letter-spacing: 0; }
@@ -231,18 +231,6 @@ select, .sheet input.wide { background: var(--paper); box-shadow: inset 0 0 0 1p
 .confetti { position: absolute; left: 0; right: 0; top: calc(9vh + 40px); height: 0; pointer-events: none; }
 .confetti i { position: absolute; width: 5px; height: 9px; border-radius: 1px; opacity: 0; animation: fling 1.5s cubic-bezier(.15, .7, .3, 1) .15s forwards; }
 @keyframes fling { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 150px)) rotate(calc(var(--r) + 220deg)); } }
-
-/* First run: the ghost comes up over the edge to have a look. */
-.scrim.ob { background: var(--raised); backdrop-filter: none; }
-.onboarding { position: relative; width: 580px; min-height: 560px; padding: 0 36px 24px; overflow: hidden; outline: none; box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgba(0,0,0,.12); }
-.ob-mark { position: absolute; top: 18px; left: 22px; z-index: 2; margin: 0; color: #fff; font: 600 14px var(--sans); letter-spacing: -.02em; gap: 7px; }
-.ob-ghost { height: 172px; margin: 0 -36px 30px; position: relative; overflow: hidden; display: grid; justify-items: center; align-items: end; --ghost: #fff; --ghost-eye: var(--side);
-  background: radial-gradient(90% 120% at 50% 118%, color-mix(in srgb, var(--g) 34%, transparent), transparent 62%), var(--side); }
-.ob-ghost .ghost { margin-bottom: -46px; animation: peek .8s var(--spring) .1s backwards; } @keyframes peek { from { transform: translateY(90px); } }
-.ob-step h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.035em; text-wrap: balance; } .ob-step h1 em { color: var(--ink2); }
-.ob-step p { font-size: 14px; } .ob-key { border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); } .ob-key kbd { font-size: 15px; padding: 5px 10px; border-radius: 7px; }
-.ob-perms b { font-weight: 500; } .ob-check input { accent-color: var(--ink); }
-.pips i.on { background: var(--ink); }
 
 .selbar { left: 50%; background: var(--side); color: #fff; border-radius: 12px; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 14px 40px rgba(0,0,0,.3); } .selbar b { font-weight: 500; } .selbar .quiet { color: rgba(255,255,255,.5); } .selbar button:hover { background: rgba(255,255,255,.12); }
 .toast { background: var(--side); color: #fff; border-radius: 20px; font-weight: 500; right: auto; left: 50%; bottom: 30px; translate: -50% 0; padding: 9px 16px; }

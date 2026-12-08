@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Download Ghast for Mac, Windows and Linux</title>
+<meta name="description" content="Get Ghast for your computer. Builds come straight from the project's GitHub releases. No account, nothing to sign up for.">
+
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfbf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131418" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ghast">
+<meta property="og:title" content="Download Ghast for Mac, Windows and Linux">
+<meta property="og:description" content="Get Ghast for your computer. Builds come straight from the project's GitHub releases. No account, nothing to sign up for.">
+<meta property="og:image" content="/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ghast. Keep the work. Remember why.">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="nav">
+  <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="22" height="22" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
+  <nav aria-label="Site">
+    <a class="pill more" href="/manifesto/">Manifesto</a>
+    <a class="pill more" href="/changelog/">Changelog</a>
+    <a class="pill ink" href="/download/">Download</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="page">
+  <div class="page-head">
+    <span class="label">Download</span>
+    <h1>Get Ghast. <em>Keep going.</em></h1>
+    <p class="lede"><b>One app, three kinds of computer.</b> Every build comes straight from the project&rsquo;s releases on GitHub.</p>
+    <p class="label release" data-release="eoinforker/margin">v0.7.0</p>
+  </div>
+
+  <p class="phone">Ghast is a desktop app. Open this page on your computer, or send yourself the link.</p>
+
+  <div class="gets">
+    <div class="get" data-os="mac">
+      <h2>Mac <span class="label here">This computer</span></h2>
+      <p>A disk image. macOS will ask for Screen Recording, to capture, and Accessibility, to notice the double tap.</p>
+      <div class="btns">
+        <a class="pill big" href="https://github.com/eoinforker/margin/releases/latest" data-asset="-mac-arm64\.dmg$">Apple silicon</a>
+        <a class="pill big" href="https://github.com/eoinforker/margin/releases/latest" data-asset="-mac-x64\.dmg$">Intel</a>
+      </div>
+    </div>
+    <div class="get" data-os="win">
+      <h2>Windows <span class="label here">This computer</span></h2>
+      <p>A one-click installer for 64-bit Windows. It installs for you alone and asks for no permissions.</p>
+      <div class="btns">
+        <a class="pill big" href="https://github.com/eoinforker/margin/releases/latest" data-asset="-win-x64\.exe$">Windows installer</a>
+      </div>
+    </div>
+    <div class="get" data-os="linux">
+      <h2>Linux <span class="label here">This computer</span></h2>
+      <p>Whatever the newest release carries for Linux. If it carries nothing yet, the source builds with Node in a few minutes.</p>
+      <div class="btns">
+        <a class="pill big" href="https://github.com/eoinforker/margin/releases/latest" data-asset="(\.AppImage|\.deb|-linux-[^/]*\.(tar\.gz|zip))$">Linux build</a>
+        <a class="pill big" href="https://github.com/eoinforker/margin">Source</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h2>The first time you open it</h2>
+    <p>These builds are not yet signed with a developer certificate, so your computer will be cautious about them.</p>
+    <ul>
+      <li><strong>On a Mac,</strong> right-click Ghast in Applications and choose Open, then Open again. You only do this once.</li>
+      <li><strong>On Windows,</strong> SmartScreen may say it does not recognise the app. Choose More info, then Run anyway.</li>
+    </ul>
+    <h2>What it asks for</h2>
+    <ul>
+      <li><strong>Mac:</strong> Screen Recording, to capture. Accessibility, to notice the double tap and press copy for you. Automation, to read the address of the page in your browser.</li>
+      <li><strong>Windows:</strong> nothing. Apps running as administrator cannot be read by the double tap unless Ghast is too.</li>
+    </ul>
+    <h2>Where your work goes</h2>
+    <p>Into a folder on your computer, and nowhere else: <code>~/Library/Application Support/Ghast/Archive</code> on a Mac, <code>%APPDATA%\Ghast\Archive</code> on Windows. Deleting the app leaves the folder alone.</p>
+    <h2>Older and newer</h2>
+    <p>Every build is listed on the <a href="https://github.com/eoinforker/margin/releases">releases page</a>, and what changed in each is in the <a href="/changelog/">changelog</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p class="foot-line">A designer&rsquo;s process, kept. <span>On your computer, in your words.</span></p>
+  <div class="foot-panel">
+    <div class="foot-top">
+      <a class="foot-mark" href="/" aria-label="Ghast, home"><svg class="mark" width="30" height="30" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg></a>
+      <span class="foot-word">Ghast</span>
+      <a class="pill ink" href="/download/">Download</a>
+    </div>
+    <div class="foot-cols">
+      <ul>
+        <li><a href="/download/">Mac</a></li>
+        <li><a href="/download/">Windows</a></li>
+        <li><a href="/download/">Linux</a></li>
+      </ul>
+      <ul>
+        <li><a href="/#capture">Capturing</a></li>
+        <li><a href="/#house">Rooms</a></li>
+        <li><a href="/#agents">For agents</a></li>
+        <li><a href="/#people">Public rooms</a></li>
+      </ul>
+      <ul>
+        <li><a href="/manifesto/">Manifesto</a></li>
+        <li><a href="/changelog/">Changelog</a></li>
+        <li><a href="https://github.com/eoinforker/margin">Source</a></li>
+      </ul>
+      <ul>
+        <li><a href="/privacy/">Privacy</a></li>
+        <li><a href="/terms/">Terms</a></li>
+      </ul>
+    </div>
+    <p class="foot-legal">&copy; Ghast 2026 <span>v0.7.0</span></p>
+  </div>
+</footer>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>

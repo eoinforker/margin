@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Changelog. What changed in Ghast.</title>
+<meta name="description" content="What is new in Ghast, version by version, and what has not been carried over yet.">
+
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfbf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131418" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ghast">
+<meta property="og:title" content="Changelog. What changed in Ghast.">
+<meta property="og:description" content="What is new in Ghast, version by version, and what has not been carried over yet.">
+<meta property="og:image" content="/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ghast. Keep the work. Remember why.">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="nav">
+  <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="22" height="22" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
+  <nav aria-label="Site">
+    <a class="pill more" href="/manifesto/">Manifesto</a>
+    <a class="pill more" href="/changelog/">Changelog</a>
+    <a class="pill ink" href="/download/">Download</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="page">
+  <div class="page-head">
+    <span class="label">Changelog</span>
+    <h1>What changed, <em>and when.</em></h1>
+    <p class="lede">Ghast keeps a record of its own process too. Builds are on the <a href="https://github.com/eoinforker/margin/releases">releases page</a>.</p>
+  </div>
+  <div class="log">
+    <article>
+      <header><b>0.7.0</b><span class="label">December 2026<br>The first Ghast</span></header>
+      <div>
+        <h2>A new name, a new shape, and Windows</h2>
+        <p>The app that began as Margin, a Mac app, has been rebuilt to run on Mac and Windows, and renamed for the ghost that now lives in it. An archive made with Margin opens as it is.</p>
+        <h3>Arranged around blocks</h3>
+        <ul>
+          <li>A project is a channel: what is known about it in ruled columns, then every capture as a block in an even grid.</li>
+          <li>No sidebar. Views are pills top left, search top right, a dock bottom left and one round button to add.</li>
+          <li>Open a block to see the thing itself beside its facts, its connections and what is related.</li>
+          <li>One view menu (grid, moodboard or list) and a right-click menu on every block.</li>
+        </ul>
+        <h3>The house</h3>
+        <ul>
+          <li>Rooms: collections that cut across projects, for guidelines, references and standing context. A block can sit in many.</li>
+          <li>The library: every project, every room, and the throughlines that keep coming back.</li>
+          <li>The themes map is back: one surface to pan and zoom, groups as framed piles, threads between groups that share meaning.</li>
+        </ul>
+        <h3>People</h3>
+        <ul>
+          <li>An optional service: sign in, and a room can be made public at its own address.</li>
+          <li>Follow people, and keep one of their blocks in a room of your own, marked with where it came from.</li>
+          <li>Public rooms are plain pages with no scripts.</li>
+        </ul>
+        <h3>For agents</h3>
+        <ul>
+          <li>The MCP server gains <code>list_rooms</code> and <code>get_room</code>, so an agent can read your guidelines before it builds.</li>
+        </ul>
+        <h3>Not carried over from Margin yet</h3>
+        <p>The export studio (backgrounds, trims, zooms, GIF), the Figma plugin bridge, coding-session hooks, the phone inbox, voice input, Ask, and the updater.</p>
+      </div>
+    </article>
+    <article>
+      <header><b>Before</b><span class="label">Until November 2026<br>Margin, for Mac</span></header>
+      <div>
+        <h2>Where it came from</h2>
+        <p>Ghast grew out of Margin, a Mac app with the same idea: double-press a key, add one line about why. Its last version was 0.6. Its history is in the <a href="https://github.com/eoinforker/margin/commits">commit log</a>.</p>
+      </div>
+    </article>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p class="foot-line">A designer&rsquo;s process, kept. <span>On your computer, in your words.</span></p>
+  <div class="foot-panel">
+    <div class="foot-top">
+      <a class="foot-mark" href="/" aria-label="Ghast, home"><svg class="mark" width="30" height="30" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg></a>
+      <span class="foot-word">Ghast</span>
+      <a class="pill ink" href="/download/">Download</a>
+    </div>
+    <div class="foot-cols">
+      <ul>
+        <li><a href="/download/">Mac</a></li>
+        <li><a href="/download/">Windows</a></li>
+        <li><a href="/download/">Linux</a></li>
+      </ul>
+      <ul>
+        <li><a href="/#capture">Capturing</a></li>
+        <li><a href="/#house">Rooms</a></li>
+        <li><a href="/#agents">For agents</a></li>
+        <li><a href="/#people">Public rooms</a></li>
+      </ul>
+      <ul>
+        <li><a href="/manifesto/">Manifesto</a></li>
+        <li><a href="/changelog/">Changelog</a></li>
+        <li><a href="https://github.com/eoinforker/margin">Source</a></li>
+      </ul>
+      <ul>
+        <li><a href="/privacy/">Privacy</a></li>
+        <li><a href="/terms/">Terms</a></li>
+      </ul>
+    </div>
+    <p class="foot-legal">&copy; Ghast 2026 <span>v0.7.0</span></p>
+  </div>
+</footer>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>

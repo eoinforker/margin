@@ -1,0 +1,58 @@
+title: Download Ghast for Mac, Windows and Linux
+description: Get Ghast for your computer. Builds come straight from the project's GitHub releases. No account, nothing to sign up for.
+path: /download/
+---
+<section class="page">
+  <div class="page-head">
+    <span class="label">Download</span>
+    <h1>Get Ghast. <em>Keep going.</em></h1>
+    <p class="lede"><b>One app, three kinds of computer.</b> Every build comes straight from the project&rsquo;s releases on GitHub.</p>
+    <p class="label release" data-release="{{repo}}">v{{version}}</p>
+  </div>
+
+  <p class="phone">Ghast is a desktop app. Open this page on your computer, or send yourself the link.</p>
+
+  <div class="gets">
+    <div class="get" data-os="mac">
+      <h2>Mac <span class="label here">This computer</span></h2>
+      <p>A disk image. macOS will ask for Screen Recording, to capture, and Accessibility, to notice the double tap.</p>
+      <div class="btns">
+        <a class="pill big" href="https://github.com/{{repo}}/releases/latest" data-asset="-mac-arm64\.dmg$">Apple silicon</a>
+        <a class="pill big" href="https://github.com/{{repo}}/releases/latest" data-asset="-mac-x64\.dmg$">Intel</a>
+      </div>
+    </div>
+    <div class="get" data-os="win">
+      <h2>Windows <span class="label here">This computer</span></h2>
+      <p>A one-click installer for 64-bit Windows. It installs for you alone and asks for no permissions.</p>
+      <div class="btns">
+        <a class="pill big" href="https://github.com/{{repo}}/releases/latest" data-asset="-win-x64\.exe$">Windows installer</a>
+      </div>
+    </div>
+    <div class="get" data-os="linux">
+      <h2>Linux <span class="label here">This computer</span></h2>
+      <p>Whatever the newest release carries for Linux. If it carries nothing yet, the source builds with Node in a few minutes.</p>
+      <div class="btns">
+        <a class="pill big" href="https://github.com/{{repo}}/releases/latest" data-asset="(\.AppImage|\.deb|-linux-[^/]*\.(tar\.gz|zip))$">Linux build</a>
+        <a class="pill big" href="https://github.com/{{repo}}">Source</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h2>The first time you open it</h2>
+    <p>These builds are not yet signed with a developer certificate, so your computer will be cautious about them.</p>
+    <ul>
+      <li><strong>On a Mac,</strong> right-click Ghast in Applications and choose Open, then Open again. You only do this once.</li>
+      <li><strong>On Windows,</strong> SmartScreen may say it does not recognise the app. Choose More info, then Run anyway.</li>
+    </ul>
+    <h2>What it asks for</h2>
+    <ul>
+      <li><strong>Mac:</strong> Screen Recording, to capture. Accessibility, to notice the double tap and press copy for you. Automation, to read the address of the page in your browser.</li>
+      <li><strong>Windows:</strong> nothing. Apps running as administrator cannot be read by the double tap unless Ghast is too.</li>
+    </ul>
+    <h2>Where your work goes</h2>
+    <p>Into a folder on your computer, and nowhere else: <code>~/Library/Application Support/Ghast/Archive</code> on a Mac, <code>%APPDATA%\Ghast\Archive</code> on Windows. Deleting the app leaves the folder alone.</p>
+    <h2>Older and newer</h2>
+    <p>Every build is listed on the <a href="https://github.com/{{repo}}/releases">releases page</a>, and what changed in each is in the <a href="/changelog/">changelog</a>.</p>
+  </div>
+</section>

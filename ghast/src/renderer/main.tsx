@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import './ghast.css';
+import './onboarding.css';
 import { App } from './app';
 import { IslandView } from './island';
 import { OverlayView } from './overlay';

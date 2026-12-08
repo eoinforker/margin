@@ -22,6 +22,8 @@ interface Shot { image: NativeImage; display: Electron.Display; sourceId: string
 export class Capture {
   /** The frozen screen the overlay is showing, by token. */
   shots = new Map<string, Shot>();
+  /** True while the first run is taking its capture. */
+  private guided = false;
   private overlay?: BrowserWindow;
   private overlayToken?: string;
   private pendingLink?: { link: string; label?: string };
@@ -213,7 +215,19 @@ export class Capture {
   }
 
   private afterCapture(e: Entry, text?: string) {
-    this.island.card(e, { ask: this.archive.settings.askWhy, text });
+    this.island.card(e, { ask: this.archive.settings.askWhy && !this.guided, text });
+  }
+
+  /**
+   * The first run's capture: the same overlay, but the why is asked in the
+   * window afterwards rather than on the island, and the caller is told
+   * when the overlay has gone, whether or not anything was kept.
+   */
+  async guidedShot(done: () => void) {
+    this.guided = true;
+    await this.openOverlay('shot');
+    const finish = () => setTimeout(() => { this.guided = false; done(); }, 80);
+    if (this.overlay) this.overlay.once('closed', finish); else finish();
   }
 
   /** With an AI key: a factual line about what the capture shows. Never a reason. */
@@ -356,5 +370,10 @@ export class Capture {
 
   openScreenSettings() {
     if (isMac) shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture');
+  }
+
+  /** Asking for the screen once is what makes macOS show its prompt and list Ghast in Settings. */
+  askScreen() {
+    if (isMac && !this.hasScreenAccess()) desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }).catch(() => {});
   }
 }

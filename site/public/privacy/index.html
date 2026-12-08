@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy. What Ghast knows about you.</title>
+<meta name="description" content="A plain-language draft of Ghast's privacy policy. The app is local-first: your archive stays on your computer unless you sign in and make a room public.">
+
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfbf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131418" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ghast">
+<meta property="og:title" content="Privacy. What Ghast knows about you.">
+<meta property="og:description" content="A plain-language draft of Ghast's privacy policy. The app is local-first: your archive stays on your computer unless you sign in and make a room public.">
+<meta property="og:image" content="/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ghast. Keep the work. Remember why.">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="nav">
+  <a class="brand" href="/" aria-label="Ghast, home"><svg class="mark" width="22" height="22" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg><span>Ghast</span></a>
+  <nav aria-label="Site">
+    <a class="pill more" href="/manifesto/">Manifesto</a>
+    <a class="pill more" href="/changelog/">Changelog</a>
+    <a class="pill ink" href="/download/">Download</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="page">
+  <div class="page-head">
+    <span class="label">Privacy</span>
+    <h1>What Ghast knows. <em>Not much.</em></h1>
+  </div>
+  <div class="prose">
+    <p class="draft"><span class="label">Draft</span><span>This is a plain-language draft, not a finished policy. It has not been reviewed by a lawyer and must be before Ghast is offered to the public. Highlighted gaps are still to be filled in.</span></p>
+    <p class="first">Ghast is local-first. What you capture is written to a folder on your computer and stays there. Nobody at Ghast can see it, because it is never sent to us.</p>
+
+    <h2>The app, on its own</h2>
+    <ul>
+      <li>Your archive (captures, pictures, your reasons, projects, rooms, settings) is stored only on your computer.</li>
+      <li>The app has no analytics, no crash reporting and no advertising, and it does not need an account.</li>
+      <li>If you connect a project to Figma, the app asks Figma for that file&rsquo;s named versions using the token you gave it. If you connect it to a git repository, it reads the log on your computer.</li>
+    </ul>
+
+    <h2>If you turn on AI</h2>
+    <p>This is off unless you add your own key from Anthropic or Google in Settings. With a key, Ghast sends the picture of a capture to that company to get a one-line description, which makes search better. Their terms apply to what is sent. Ghast never asks them to write your reasons. Remove the key and it stops.</p>
+
+    <h2>If you sign in and make a room public</h2>
+    <p>Signing in is optional. It exists so that a room can have a public address. If you do, the Ghast service stores:</p>
+    <ul>
+      <li>Your handle, name, email address and a salted hash of your password. Never the password itself.</li>
+      <li>A hash of each sign-in token, so you stay signed in.</li>
+      <li>The rooms you made public: their titles, notes, blocks, your reasons for those blocks, and their pictures.</li>
+      <li>Who you follow, and which public blocks you kept from someone else.</li>
+    </ul>
+    <p>A public room can be read by anyone with its address. Rooms you have not made public, and everything else in your archive, are not uploaded. Make a room private and it is taken down. Delete your account and your rooms go with it.</p>
+    <p>The service runs on Cloudflare, which processes requests, including IP addresses, in order to deliver them. <mark>[Where the data is stored, how long server logs are kept, and any other processors.]</mark></p>
+
+    <h2>This website</h2>
+    <p>No cookies, no trackers, no analytics scripts. Fonts and pictures are served from this site. The download page asks GitHub which release is newest, so GitHub sees that request; downloads themselves come from GitHub.</p>
+
+    <h2>Your choices</h2>
+    <ul>
+      <li>To see or move your data: open the archive folder. It is plain files.</li>
+      <li>To remove what is public: make the room private, or delete your account in the app.</li>
+      <li>To ask anything, or to exercise rights you have under laws such as GDPR or CCPA: <mark>[contact address]</mark>.</li>
+    </ul>
+
+    <h2>Children</h2>
+    <p>Ghast is not directed at children. <mark>[Minimum age for an account, to be set with counsel.]</mark></p>
+
+    <h2>Who is responsible</h2>
+    <p><mark>[The legal name and address of whoever operates Ghast.]</mark> If this policy changes in a way that matters, the change will be listed in the <a href="/changelog/">changelog</a> before it takes effect.</p>
+    <p class="label" style="margin-top:3em">Draft of December 2026</p>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p class="foot-line">A designer&rsquo;s process, kept. <span>On your computer, in your words.</span></p>
+  <div class="foot-panel">
+    <div class="foot-top">
+      <a class="foot-mark" href="/" aria-label="Ghast, home"><svg class="mark" width="30" height="30" viewBox="8 4 104 108" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2ZM46 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20ZM74 44a8 10 0 1 0 0 20 8 10 0 1 0 0-20Z"/></svg></a>
+      <span class="foot-word">Ghast</span>
+      <a class="pill ink" href="/download/">Download</a>
+    </div>
+    <div class="foot-cols">
+      <ul>
+        <li><a href="/download/">Mac</a></li>
+        <li><a href="/download/">Windows</a></li>
+        <li><a href="/download/">Linux</a></li>
+      </ul>
+      <ul>
+        <li><a href="/#capture">Capturing</a></li>
+        <li><a href="/#house">Rooms</a></li>
+        <li><a href="/#agents">For agents</a></li>
+        <li><a href="/#people">Public rooms</a></li>
+      </ul>
+      <ul>
+        <li><a href="/manifesto/">Manifesto</a></li>
+        <li><a href="/changelog/">Changelog</a></li>
+        <li><a href="https://github.com/eoinforker/margin">Source</a></li>
+      </ul>
+      <ul>
+        <li><a href="/privacy/">Privacy</a></li>
+        <li><a href="/terms/">Terms</a></li>
+      </ul>
+    </div>
+    <p class="foot-legal">&copy; Ghast 2026 <span>v0.7.0</span></p>
+  </div>
+</footer>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>

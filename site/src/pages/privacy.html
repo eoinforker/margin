@@ -1,0 +1,52 @@
+title: Privacy. What Ghast knows about you.
+description: A plain-language draft of Ghast's privacy policy. The app is local-first: your archive stays on your computer unless you sign in and make a room public.
+path: /privacy/
+---
+<section class="page">
+  <div class="page-head">
+    <span class="label">Privacy</span>
+    <h1>What Ghast knows. <em>Not much.</em></h1>
+  </div>
+  <div class="prose">
+    <p class="draft"><span class="label">Draft</span><span>This is a plain-language draft, not a finished policy. It has not been reviewed by a lawyer and must be before Ghast is offered to the public. Highlighted gaps are still to be filled in.</span></p>
+    <p class="first">Ghast is local-first. What you capture is written to a folder on your computer and stays there. Nobody at Ghast can see it, because it is never sent to us.</p>
+
+    <h2>The app, on its own</h2>
+    <ul>
+      <li>Your archive (captures, pictures, your reasons, projects, rooms, settings) is stored only on your computer.</li>
+      <li>The app has no analytics, no crash reporting and no advertising, and it does not need an account.</li>
+      <li>If you connect a project to Figma, the app asks Figma for that file&rsquo;s named versions using the token you gave it. If you connect it to a git repository, it reads the log on your computer.</li>
+    </ul>
+
+    <h2>If you turn on AI</h2>
+    <p>This is off unless you add your own key from Anthropic or Google in Settings. With a key, Ghast sends the picture of a capture to that company to get a one-line description, which makes search better. Their terms apply to what is sent. Ghast never asks them to write your reasons. Remove the key and it stops.</p>
+
+    <h2>If you sign in and make a room public</h2>
+    <p>Signing in is optional. It exists so that a room can have a public address. If you do, the Ghast service stores:</p>
+    <ul>
+      <li>Your handle, name, email address and a salted hash of your password. Never the password itself.</li>
+      <li>A hash of each sign-in token, so you stay signed in.</li>
+      <li>The rooms you made public: their titles, notes, blocks, your reasons for those blocks, and their pictures.</li>
+      <li>Who you follow, and which public blocks you kept from someone else.</li>
+    </ul>
+    <p>A public room can be read by anyone with its address. Rooms you have not made public, and everything else in your archive, are not uploaded. Make a room private and it is taken down. Delete your account and your rooms go with it.</p>
+    <p>The service runs on Cloudflare, which processes requests, including IP addresses, in order to deliver them. <mark>[Where the data is stored, how long server logs are kept, and any other processors.]</mark></p>
+
+    <h2>This website</h2>
+    <p>No cookies, no trackers, no analytics scripts. Fonts and pictures are served from this site. The download page asks GitHub which release is newest, so GitHub sees that request; downloads themselves come from GitHub.</p>
+
+    <h2>Your choices</h2>
+    <ul>
+      <li>To see or move your data: open the archive folder. It is plain files.</li>
+      <li>To remove what is public: make the room private, or delete your account in the app.</li>
+      <li>To ask anything, or to exercise rights you have under laws such as GDPR or CCPA: <mark>[contact address]</mark>.</li>
+    </ul>
+
+    <h2>Children</h2>
+    <p>Ghast is not directed at children. <mark>[Minimum age for an account, to be set with counsel.]</mark></p>
+
+    <h2>Who is responsible</h2>
+    <p><mark>[The legal name and address of whoever operates Ghast.]</mark> If this policy changes in a way that matters, the change will be listed in the <a href="/changelog/">changelog</a> before it takes effect.</p>
+    <p class="label" style="margin-top:3em">Draft of December 2026</p>
+  </div>
+</section>
