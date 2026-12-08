@@ -108,7 +108,7 @@ const step = s => console.log('ok  ' + s);
     await win.locator('.pf-work .chan-card').first().click();
     await win.waitForSelector('.pr-trail');
     assert.equal(await win.locator('.pr-step').count(), proc.trail.steps.length);
-    assert.ok(await win.locator('.pr-dir.abandoned .said', { hasText: 'Three columns read as a spreadsheet' }).count());
+    assert.ok(await win.locator('.pr-dir.is-abandoned .said', { hasText: 'Three columns read as a spreadsheet' }).count());
     assert.ok(await win.locator('.pr-seal').count() >= 7);
     assert.ok(!(await win.locator('.pr').innerText()).includes('Bluebird'));
     await pic('process-people');

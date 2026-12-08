@@ -86,8 +86,8 @@ export function ProcessView({ handle, slug, state, back }: { handle: string; slu
       {t.directions.length > 0 && <section className="pr-dirs">
         <h3>Directions tried</h3>
         <div className="pr-dir-list">{t.directions.map(d => (
-          <div key={d.id} className={`pr-dir ${d.state}`}>
-            <span className={`pr-chip ${d.state}`}>{STATE[d.state]}</span>
+          <div key={d.id} className={`pr-dir is-${d.state}`}>
+            <span className={`pr-chip is-${d.state}`}>{STATE[d.state]}</span>
             <b>{d.name}</b>
             {d.reason ? <p className="said">{d.reason}</p> : d.state !== 'open' && <p className="quiet small">No reason written.</p>}
             <small>{dayOf(d.at)}{d.closedAt ? ` to ${dayOf(d.closedAt)}` : ''} · {count(d.blocks, 'block')}</small>
@@ -96,7 +96,7 @@ export function ProcessView({ handle, slug, state, back }: { handle: string; slu
       <section className="pr-trail-wrap">
         <h3>The trail</h3>
         <ol className="pr-trail">{t.steps.map((x, i) => (
-          <li key={(x.block ?? x.direction?.id ?? '') + i} className={`pr-step ${x.kind}${x.shipped ? ' shipped' : ''}`}>
+          <li key={(x.block ?? x.direction?.id ?? '') + i} className={`pr-step is-${x.kind}${x.shipped ? ' is-shipped' : ''}`}>
             <div className="pr-step-body">
               <p className="pr-meta"><b>{dayOf(x.at)}</b><span>{KIND[x.kind]}</span>{x.direction && x.kind !== 'opened' && <span>on {x.direction.name}</span>}{x.first && <em className="pr-flag">First capture</em>}{x.shipped && <em className="pr-flag">Shipped</em>}{x.pivot && <em className="pr-flag">Turning point</em>}</p>
               <h4>{x.title || 'Untitled'}</h4>
