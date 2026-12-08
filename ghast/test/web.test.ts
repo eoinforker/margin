@@ -253,7 +253,7 @@ describe('a public page, read by someone signed in on the web', () => {
     const { send, noor, mira } = await world();
     const page = await noor.call('GET', '/mira/brand/b1');
     expect(page.data).toContain('action="/web/keep"');
-    expect(page.data).toMatch(/<button class="pill ink">Keep<\/button>/);
+    expect(page.data).toMatch(/<button class="pill keep">Keep<\/button>/);
     expect((await mira.call('GET', '/mira/brand/b1')).data).not.toContain('/web/keep');
     expect((await send('GET', '/mira/brand/b1')).data).not.toContain('/web/keep');
     const form = { csrf: noor.csrf, handle: 'mira', slug: 'brand', block: 'b1', back: '/mira/brand/b1' };
