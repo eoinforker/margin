@@ -15,7 +15,14 @@ await Promise.all([
 ]);
 
 fs.copyFileSync('src/renderer/index.html', `${out}/index.html`);
-// Type: Nunito, round and friendly, in the four cuts the interface uses. SIL OFL.
-const nunito = 'node_modules/@fontsource/nunito/files';
-for (const f of ['600-normal', '800-normal', '900-normal', '700-italic']) fs.copyFileSync(path.join(nunito, `nunito-latin-${f}.woff2`), path.join(out, 'fonts', `nunito-${f}.woff2`));
-fs.copyFileSync('node_modules/@fontsource/nunito/LICENSE', path.join(out, 'fonts', 'Nunito-OFL.txt'));
+// Type: Bricolage Grotesque for headlines, Figtree for everything else. Both SIL OFL.
+const fonts = {
+  'display-600.woff2': '@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-600-normal.woff2',
+  'text-500.woff2': '@fontsource/figtree/files/figtree-latin-500-normal.woff2',
+  'text-700.woff2': '@fontsource/figtree/files/figtree-latin-700-normal.woff2',
+  'text-600.woff2': '@fontsource/figtree/files/figtree-latin-600-normal.woff2',
+  'text-500-italic.woff2': '@fontsource/figtree/files/figtree-latin-500-italic.woff2',
+  'Bricolage-OFL.txt': '@fontsource/bricolage-grotesque/LICENSE',
+  'Figtree-OFL.txt': '@fontsource/figtree/LICENSE',
+};
+for (const [to, from] of Object.entries(fonts)) fs.copyFileSync(path.join('node_modules', from), path.join(out, 'fonts', to));

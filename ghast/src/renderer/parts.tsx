@@ -36,33 +36,19 @@ export const Mark = ({ size = 18 }: { size?: number }) => (
 export type Mood = 'happy' | 'curious' | 'proud' | 'sleepy' | 'wow';
 
 /**
- * Ghast, the ghost who keeps your process. It hangs about while you work
- * and remembers what you made; its face says what it's doing.
+ * Ghast, the ghost who keeps your process: one shape and two eyes.
+ * The eyes say what it's doing.
  */
 export function Ghost({ size = 96, mood = 'happy', float = true }: { size?: number; mood?: Mood; float?: boolean }) {
-  const look = mood === 'curious' ? 3 : 0;
-  const open = mood !== 'proud' && mood !== 'sleepy';
+  const look = mood === 'curious' ? 4 : 0;
   return (
     <svg className={`ghost ${float ? 'float' : ''} ${mood}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="Ghast">
-      <ellipse className="g-shadow" cx="60" cy="113" rx="26" ry="4" />
       <g className="g-body">
-        <path d={BODY} fill="var(--ghost)" />
-        <path d="M34 60c0-22 11-36 26-36" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth="6" strokeLinecap="round" />
-        <ellipse cx="35" cy="69" rx="6" ry="4" fill="var(--pink)" opacity=".75" /><ellipse cx="85" cy="69" rx="6" ry="4" fill="var(--pink)" opacity=".75" />
-        {open ? <>
-          <ellipse cx="46" cy="54" rx="9" ry="11" fill="#fff" /><ellipse cx="74" cy="54" rx="9" ry="11" fill="#fff" />
-          <ellipse cx={47 + look} cy={mood === 'wow' ? 53 : 56} rx="5" ry="6.5" fill="#2b2140" /><ellipse cx={75 + look} cy={mood === 'wow' ? 53 : 56} rx="5" ry="6.5" fill="#2b2140" />
-          <circle cx={49 + look} cy="53" r="1.8" fill="#fff" /><circle cx={77 + look} cy="53" r="1.8" fill="#fff" />
-        </> : mood === 'proud'
-          ? <path d="M38 56q8-10 16 0M66 56q8-10 16 0" fill="none" stroke="#2b2140" strokeWidth="4" strokeLinecap="round" />
-          : <path d="M38 54q8 7 16 0M66 54q8 7 16 0" fill="none" stroke="#2b2140" strokeWidth="4" strokeLinecap="round" />}
-        {mood === 'wow' ? <ellipse cx="60" cy="74" rx="5" ry="6" fill="#2b2140" />
-          : mood === 'curious' ? <circle cx="62" cy="74" r="3" fill="#2b2140" />
-          : mood === 'sleepy' ? <path d="M56 74h8" stroke="#2b2140" strokeWidth="3.5" strokeLinecap="round" />
-          : <path d={mood === 'proud' ? 'M50 70q10 12 20 0' : 'M53 71q7 7 14 0'} fill="none" stroke="#2b2140" strokeWidth="3.5" strokeLinecap="round" />}
+        <path d={BODY} fill="currentColor" />
+        {mood === 'proud' ? <path className="g-line" d="M37 58q8-11 16 0M65 58q8-11 16 0" fill="none" stroke="var(--on-ghost)" strokeWidth="5" strokeLinecap="round" />
+          : mood === 'sleepy' ? <path className="g-line" d="M38 55h15M66 55h15" fill="none" stroke="var(--on-ghost)" strokeWidth="5" strokeLinecap="round" />
+          : <><ellipse className="g-eye" cx={46 + look} cy="54" rx={mood === 'wow' ? 8 : 6.5} ry={mood === 'wow' ? 11 : 9.5} /><ellipse className="g-eye" cx={72 + look} cy="54" rx={mood === 'wow' ? 8 : 6.5} ry={mood === 'wow' ? 11 : 9.5} /></>}
       </g>
-      {(mood === 'wow' || mood === 'proud') && <path className="g-spark" fill="var(--sun)" d="M100 14l3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM16 26l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" />}
-      {mood === 'sleepy' && <text className="g-spark" x="96" y="30" fontSize="18" fontWeight="900" fill="var(--sky)">z</text>}
     </svg>
   );
 }

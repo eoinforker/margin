@@ -22,7 +22,8 @@
     "uiohook-napi": "^1.5.4"
   },
   "devDependencies": {
-    "@fontsource/nunito": "^5.3.1",
+    "@fontsource/bricolage-grotesque": "^5.3.1",
+    "@fontsource/figtree": "^5.3.1",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

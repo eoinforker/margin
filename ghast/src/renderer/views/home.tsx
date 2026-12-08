@@ -29,9 +29,8 @@ export function Home({ entries, projects, onProject, onOpen }: { entries: Entry[
   return (
     <div className="home">
       <header className="home-head">
-        <Ghost size={120} mood="happy" />
         <div>
-          <h1>Everything you’ve made, <em>and what runs through it.</em></h1>
+          <h1>Everything <span className="h-ghost"><Ghost size={50} float={false} /></span> you’ve made, <em>and what runs through it.</em></h1>
           <p>{entries.length} moments across {live.length} project{live.length === 1 ? '' : 's'}.</p>
         </div>
       </header>

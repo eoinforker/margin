@@ -126,8 +126,8 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: () => v
   const save = (patch: Partial<Settings>) => call('saveSettings', patch);
   const steps = [
     <>
-      <h1>Boo! I’m Ghast. <em>I keep your process while you work.</em></h1>
-      <p>I hang about out of the way and keep the steps of a design as they happen: the frames, the pages, the builds, and your reasons. So later you can see how it got here, hand it to your agent, or tell the story.</p>
+      <h1>Your design process, <em>kept for you.</em></h1>
+      <p>Ghast is your process companion. It stays out of the way and keeps the steps of a design as they happen: the frames, the pages, the builds, and your reasons. So later you can see how it got here, hand it to your agent, or tell the story.</p>
       <div className="ob-key"><kbd>{mac ? '⌘' : 'Ctrl'}</kbd><kbd>{mac ? '⌘' : 'Ctrl'}</kbd><span>Double-tap to keep what you’re looking at. Select a frame, some text or a link first and Ghast keeps it as what it is, with the way back to it.</span></div>
     </>,
     <>
@@ -150,12 +150,12 @@ export function Onboarding({ state, onDone }: { state: AppState; onDone: () => v
     <div className="scrim ob">
       <div className="sheet onboarding">
         <div className="ob-mark"><Mark size={22} /><span>ghast</span></div>
-        <div className="ob-ghost" key={'g' + step}><Ghost size={132} mood={(['happy', 'sleepy', 'proud'] as const)[step]} /></div>
+        <div className="ob-ghost" key={'g' + step}><Ghost size={84} mood={(['happy', 'sleepy', 'proud'] as const)[step]} /></div>
         <div className="ob-step" key={step}>{steps[step]}</div>
         <footer>
           <div className="pips">{steps.map((_, i) => <i key={i} className={i === step ? 'on' : ''} />)}</div>
           {step > 0 && <button className="btn quiet" onClick={() => setStep(step - 1)}>Back</button>}
-          <button className="btn primary" onClick={() => step < steps.length - 1 ? setStep(step + 1) : (save({ onboarded: true }), onDone())}>{step < steps.length - 1 ? 'Continue' : 'Let’s go'}</button>
+          <button className="btn primary" onClick={() => step < steps.length - 1 ? setStep(step + 1) : (save({ onboarded: true }), onDone())}>{step < steps.length - 1 ? 'Continue' : 'Get started'}</button>
         </footer>
       </div>
     </div>

@@ -1,68 +1,75 @@
 # Ghast, the brand
 
-Ghast is a small purple ghost who hangs about while you design and remembers
-what you made. The brand is friendly, round and a little silly, so that
-documenting feels like something a companion does for you and not a chore.
+**Ghast is to design what Phantom is to finance:** the friendly, trusted
+companion in a field whose tools feel like work. It looks after something
+valuable (your process), stays out of the way, and never makes you feel
+you're doing it wrong.
+
+What that means in practice:
+
+- **Calm before cute.** One ghost, one accent, lots of quiet space. The
+  product is a serious tool with a friendly face, not a game.
+- **Plain, confident headlines.** "Your design process, kept for you."
+  The second half of a headline is the quieter half.
+- **Trust.** Everything stays on your computer. Ghast asks; it never writes
+  your reasons. No streaks, no scores, no guilt.
 
 ## The ghost
 
-Drawn in code (`Ghost` in `src/renderer/parts.tsx`), so it is one shape
-everywhere: app icon, tray, sidebar, island, empty states.
+One shape and two eyes, drawn in code (`Ghost` in `src/renderer/parts.tsx`),
+so it is identical in the icon, tray, sidebar, island and empty states. It
+can sit inside a headline in place of a word space.
 
-| Mood | Where |
+| Eyes | Meaning |
 |---|---|
-| happy | hello, all projects |
-| curious | asking you a question in Look back, a reminder in the island |
-| proud | all caught up, the weekly look-back |
-| sleepy | nothing here yet, quiet mode |
-| wow | reserved for big moments |
-
-It floats gently. It never guilt-trips: there are no streaks to lose and no
-scores. The dots under "How documenting has gone" only show what happened.
+| open | hello, at rest |
+| looking aside | asking you something |
+| arcs | all caught up |
+| closed | nothing here yet, quiet |
+| wide | reserved for big moments |
 
 ## Colour
 
-| | | |
-|---|---|---|
-| Ghost | `#8f6bff` | the brand, primary buttons, selection |
-| Ghost deep | `#6a45e0` | the edge a button sinks into |
-| Ghost tint | `#efe9ff` | selected rows, washes |
-| Sun | `#ffc83d` | turning points, the live project |
-| Pink | `#ff8ac6` | favourites, cheeks |
-| Sky | `#49c0ff` | links, quiet actions |
-| Mint | `#3fd9a0` | progress, on |
-| Plum ink | `#3a3152` | text. Never pure black |
+One accent, set by two tokens in `src/renderer/styles.css`: `--ghost` and
+`--on-ghost` (the text that sits on it). Change those and the brand follows.
 
-Your captures bring their own colour, so Ghast keeps its chrome white and
-its colour in small, bright pieces.
+| | Light | Dark |
+|---|---|---|
+| Paper | `#fbfaf6` | `#0e0e0f` |
+| Raised | `#f0eee7` | `#1a1a1c` |
+| Ink | `#1c1c1e` | `#f4f4f1` |
+| Ghost (accent) | `#cdf264` | `#d2f56b` |
+| On ghost | `#1a2200` | `#1a2200` |
+
+The accent is for the ghost, the one primary action on a screen, and what is
+marked. Everything else is paper and ink, because your captures bring the
+colour. The island and capture mode are near-black in both themes.
+
+**Why lime and not purple.** Phantom is a purple ghost. A purple ghost for
+Ghast would read as Phantom's, so the position is borrowed and the identity
+is not: a different colour, an upright ghost with a scalloped hem, and
+different typefaces.
 
 ## Shape and type
 
-- **Nunito**, heavy. Headlines at 900, the interface at 600 and 800, your own
-  words in 700 italic.
-- **Pressable.** Buttons and tabs have a 2px outline and a 4px bottom edge;
-  pressing sinks them into it.
-- **Outlined cards.** 2px soft outlines, 14–28px corners, no drop shadows.
+- **Bricolage Grotesque** for headlines, **Figtree** for everything else;
+  your own words in Figtree italic.
+- **Pills.** Buttons, tabs, chips and search are fully rounded and flat.
+- **Filled, not outlined.** Surfaces are soft fills with 18–28px corners.
 - **Captures stay square.** Anything you made keeps its corners and is never
-  restyled; anything of Ghast's own is rounded. The two never blur.
-
-## Voice
-
-Short, warm, first person on first meeting ("Boo! I'm Ghast."), then mostly
-out of the way. Ghast asks; it never writes your reasons for you.
+  restyled.
 
 ## References
 
 Patterns studied, not copied. No assets from these are used.
 
-- Duolingo (iOS and web, via Mobbin): the mascot with a speech bubble asking
-  one question at a time, the lesson progress bar, buttons with a darker
-  bottom edge, 2px outlined cards, the sidebar's tinted selected row.
-- Gamma (web, via Mobbin): the soft pastel wash behind the canvas, floating
-  rounded tool panels.
-- Marshmallow by Ragged Edge, Town, Hilos (via Mobbin): a mascot made from
-  one simple shape with eyes; a character carrying the headline.
+- Phantom (iOS and site, via Mobbin): the register. A near-black app with one
+  soft accent, pill buttons with dark text on the accent, filled cards,
+  large medium-weight headlines with one quieter phrase, the mascot set
+  inside a headline, a glow of the accent rising from the edge of the page.
+- Duolingo (via Mobbin): the mascot asking one question at a time from a
+  speech bubble, and a thin progress bar while you answer.
+- Gamma (via Mobbin): floating rounded tool panels over the work.
 
 A note on the name: "Ghast" is also a creature in Minecraft. This ghost is
-its own drawing and shares nothing with it, but check the name before
-shipping commercially.
+its own drawing, but check the name before shipping commercially.

@@ -1,35 +1,37 @@
-/* Ghast: a friendly ghost who keeps your design process. This file is
-   the layout; ghast.css is the skin. One typeface, Nunito, in three
-   roles, each mapped to a fixed cut so the interface never drifts thin:
-     display  headlines, and your own words in italic
-     sans     the interface
-     label    dates, counts, file names                                  */
+/* Ghast: the friendly home for your design process. This file is the
+   layout; ghast.css is the skin. Two typefaces in three roles, each
+   mapped to a fixed cut so nothing drifts thin:
+     display  Bricolage Grotesque: headlines
+     sans     Figtree: the interface, and your own words in italic
+     label    Figtree semibold: dates, counts, file names
+   One accent, --ghost. Change it and --on-ghost (the text that sits on
+   it) and the whole brand follows.                                      */
 
-@font-face { font-family: "Ghast Display"; src: url("fonts/nunito-900-normal.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: block; }
-@font-face { font-family: "Ghast Display"; src: url("fonts/nunito-700-italic.woff2") format("woff2"); font-style: italic; font-weight: 100 900; font-display: block; }
-@font-face { font-family: "Ghast Sans"; src: url("fonts/nunito-600-normal.woff2") format("woff2"); font-weight: 100 450; font-display: block; }
-@font-face { font-family: "Ghast Sans"; src: url("fonts/nunito-800-normal.woff2") format("woff2"); font-weight: 451 900; font-display: block; }
-@font-face { font-family: "Ghast Sans"; src: url("fonts/nunito-700-italic.woff2") format("woff2"); font-style: italic; font-weight: 100 900; }
-@font-face { font-family: "Ghast Label"; src: url("fonts/nunito-800-normal.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Ghast Display"; src: url("fonts/display-600.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Ghast Display"; src: url("fonts/text-500-italic.woff2") format("woff2"); font-style: italic; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Ghast Sans"; src: url("fonts/text-500.woff2") format("woff2"); font-weight: 100 450; font-display: block; }
+@font-face { font-family: "Ghast Sans"; src: url("fonts/text-700.woff2") format("woff2"); font-weight: 451 900; font-display: block; }
+@font-face { font-family: "Ghast Sans"; src: url("fonts/text-500-italic.woff2") format("woff2"); font-style: italic; font-weight: 100 900; }
+@font-face { font-family: "Ghast Label"; src: url("fonts/text-600.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
 
 :root {
   color-scheme: light dark;
-  --paper: #ffffff; --raised: #f8f6ff; --ink: #3a3152;
-  --ghost: #8f6bff; --ghost-deep: #6a45e0; --ghost-tint: #efe9ff;
-  --sun: #ffc83d; --sun-deep: #e0a100; --pink: #ff8ac6; --sky: #49c0ff; --sky-deep: #1899d6; --mint: #3fd9a0;
-  --mark: #ffe066; --mark-ink: #3a3152; --rec: #ff4b4b;
-  --ink2: color-mix(in srgb, var(--ink) 72%, transparent);
-  --ink3: color-mix(in srgb, var(--ink) 50%, transparent);
-  --line: #e9e4f5; --edge: #dcd5ee;
-  --fill: color-mix(in srgb, var(--ghost) 7%, transparent);
-  --fill2: color-mix(in srgb, var(--ghost) 14%, transparent);
-  --serif: "Ghast Display", ui-rounded, system-ui, sans-serif;
-  --sans: "Ghast Sans", ui-rounded, system-ui, "Segoe UI", sans-serif;
-  --mono: "Ghast Label", ui-rounded, system-ui, sans-serif;
-  --r: 14px; --ease: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.3, 1.5, .5, 1);
+  --paper: #fbfaf6; --raised: #f0eee7; --ink: #1c1c1e;
+  --ghost: #cdf264; --ghost-deep: #bde64a; --ghost-tint: #eaf7bd; --on-ghost: #1a2200;
+  --sun: #ffc83d; --pink: #ff8ac6; --sky: #49c0ff; --mint: #2fbf71;
+  --mark: #cdf264; --mark-ink: #1a2200; --rec: #f0443a;
+  --ink2: color-mix(in srgb, var(--ink) 66%, transparent);
+  --ink3: color-mix(in srgb, var(--ink) 44%, transparent);
+  --line: color-mix(in srgb, var(--ink) 9%, transparent);
+  --fill: color-mix(in srgb, var(--ink) 4.5%, transparent);
+  --fill2: color-mix(in srgb, var(--ink) 9%, transparent);
+  --serif: "Ghast Display", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Ghast Sans", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --mono: "Ghast Label", ui-sans-serif, system-ui, sans-serif;
+  --r: 14px; --ease: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.3, 1.35, .5, 1);
 }
 @media (prefers-color-scheme: dark) {
-  :root { --paper: #1b1726; --raised: #231e31; --ink: #f1edfb; --line: #342d47; --edge: #2a2439; --ghost: #a288ff; --ghost-tint: #2e2648; --sky-deep: #6fd0ff; --mark-ink: #2b2140; }
+  :root { --paper: #0e0e0f; --raised: #1a1a1c; --ink: #f4f4f1; --ghost: #d2f56b; --ghost-deep: #dcfa85; --ghost-tint: #2a3310; --mark: #d2f56b; }
 }
 
 * { box-sizing: border-box; }

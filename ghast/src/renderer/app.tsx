@@ -83,7 +83,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
   return (
     <div className={`app ${state.platform}`} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={e => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={onDrop}>
       <aside className="sidebar">
-        <div className="brand"><Mark size={26} /><span>ghast</span></div>
+        <div className="brand"><Mark size={22} /><span>ghast</span></div>
         <button className={`side-item ${view === 'home' ? 'on' : ''}`} onClick={() => setView('home')}>All projects</button>
         <div className="side-label">Projects</div>
         <div className="side-list">
