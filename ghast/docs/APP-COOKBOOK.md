@@ -679,3 +679,8 @@ Blunt, from screenshots at 2x, light and dark, desk 1360x860 and phone 390.
    picture; the web gate.
 5. **P2**: Today row, headlines view, `?` keys sheet, go-to keys,
    motion moments, skeleton mats, alt text, kind pills in search.
+
+## Seen after app pass 1 (to fix in the fix pass)
+- **Library:** a project with no pictures still shows a flat blue tile ("Inbox") and one with a dark first capture reads as a solid black tile. Both look unfinished next to Sublime's cards and Figma's file browser. An empty project should be a quiet outlined tile with its name and one line ("Nothing yet. Drop something in."); a project's tile should be its real captures at their real shapes, never one dark slab.
+- **Empty project:** the "Or bring in what already exists" options lay out as a 2x2 grid with each icon far left and its label pushed far right, with big gaps. Make them plain rows like the three above (icon, label, hint), or a row of small chips.
+- **Team space tile on a phone:** a full-width dark navy slab with the name cut off under a toast. Same fix as the library.
