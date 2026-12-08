@@ -46,6 +46,8 @@ export function Palette({ cmds, scope, names, rooms, model, mac, start = '', onA
   const box = useRef<HTMLDivElement>(null);
   useLayer(box, onClose, { bare: true });
   const [at, setAt] = useState(0);
+  // Found things come in kinds (blocks, projects, rooms, places to go): a pill narrows the list to one, as Linear's search does.
+  const [only, setOnly] = useState<string | null>(null);
   const [recent] = useState(() => read<string[]>(RECENT, []));
   const [asked] = useState(askedBefore);
   const input = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null);
@@ -86,9 +88,11 @@ export function Palette({ cmds, scope, names, rooms, model, mac, start = '', onA
     return out;
   }, [cmds, q, asking, scope, recent, asked, names, rooms]);
 
-  const rows = useMemo(() => sections.flatMap(s => s.rows), [sections]);
+  const kinds = q && !asking ? sections.filter(s => s.rows.some(r => r.type === 'cmd')).map(s => s.label) : [];
+  const shown = only && kinds.includes(only) ? sections.filter(s => s.label === only) : sections;
+  const rows = useMemo(() => shown.flatMap(s => s.rows), [shown]);
   const nothing = !!q && !asking && !looksLikeQuestion(q) && !sections.some(s => s.rows.some(r => r.type === 'cmd'));
-  useEffect(() => setAt(0), [q, asking]);
+  useEffect(() => setAt(0), [q, asking, only]);
   useLayoutEffect(() => { list.current?.querySelector('.pal-row.on')?.scrollIntoView({ block: 'nearest' }); }, [at, rows]);
   useEffect(() => { input.current?.focus(); const el = input.current; if (el) el.setSelectionRange(el.value.length, el.value.length); }, []);
 
@@ -126,10 +130,14 @@ export function Palette({ cmds, scope, names, rooms, model, mac, start = '', onA
             onChange={e => setQuery(e.target.value)} onKeyDown={key} />
           <kbd>esc</kbd>
         </label>
+        {kinds.length > 1 && <div className="pal-kinds" role="group" aria-label="Show only">
+          <button className={only && kinds.includes(only) ? '' : 'on'} aria-pressed={!only || !kinds.includes(only)} onMouseDown={e => e.preventDefault()} onClick={() => setOnly(null)}>All</button>
+          {kinds.map(k => <button key={k} className={only === k ? 'on' : ''} aria-pressed={only === k} onMouseDown={e => e.preventDefault()} onClick={() => setOnly(only === k ? null : k)}>{k}</button>)}
+        </div>}
         <div className="pal-list" id="pal-list" role="listbox" ref={list}>
           {nothing && <div className="pal-none"><div><b>Nothing is called “{q.length > 38 ? q.slice(0, 36) + '…' : q}”.</b><span>It can still be asked of the archive, or made.</span></div></div>}
           {asking && !q && <div className="pal-none"><div><b>Ask in your own words.</b><span>The answer is your own blocks, gathered where they can be stepped through. {model ? `${model} reads titles and whys to plan the search.` : 'Matched on this computer.'}</span></div></div>}
-          {sections.map(s => (
+          {shown.map(s => (
             <section key={s.label}>
               <h4>{s.label}</h4>
               {s.rows.map(row => {

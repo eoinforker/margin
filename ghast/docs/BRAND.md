@@ -231,13 +231,43 @@ A few pages are set out with more care (`src/renderer/occasion.css`):
   under them in Bricolage and the facts in grey, rooms as their own row. No
   boxes of figures. An example is marked by a grey word beside its name.
 - **A block's page** shows the picture large on paper. A decision or a note
-  opens as its card made large. One main action; the rest in one menu.
+  opens as its card made large. Beside it: the title in Bricolage, the why in
+  the person's italic, the facts as a ruled list, Connect as a green word
+  with an arrow (not a boxed button), and the connections as ruled rows (the
+  name, its count and its kind in grey). One main action, a plain round
+  button that never outweighs the why; the rest in one menu. What is related
+  is shown at once under a hairline, on the same paper. On a phone the
+  actions come straight under the words, as a post's do.
 - **Caught up** is one flat card in the project's colour: the stretch's
   dates, its prints, the best why in the person's italic, no numbers.
 - **The first run's first screen** shows the shape of what will be made on
   a quiet mat: the slots the first things land in and the line that is the
   person's to write. The project's colour arrives with its name.
-- **The web's sign-in** is a flat colour panel beside the form.
+- **The web's sign-in** is the place's name large on the paper, one line,
+  and the shape of what is kept on a quiet mat (the same slots as the first
+  run), with the form past a hairline. No slab of colour. A button that can't
+  be pressed yet is grey words on a grey fill.
+- **Sharing** says who can see it first, in one sentence ("Only you can see
+  this room", "Anyone with the link can open it", "Anyone can find it"), and
+  what that means in a grey line under it; then the address as a ruled line
+  with Copy and Open, then the one action.
+- **The Decisions tab** is titled by what it is ("Why Umbrella is the way it
+  is"), with no label over it. The ways to take it out are quiet words; the
+  directions sit like covers on a shelf (prints on a mat, words under them);
+  a reason is the person's italic with no rule beside it.
+- **The memory and a team's page** are ruled rows on the paper, not cards. A
+  pinned principle is marked by a green dot.
+- **Keys.** `?` shows every key on one sheet, two columns of ruled rows with
+  the keys in grey words. `G` then `L`, `P` or `R` goes to the library, the
+  project or the rooms.
+- **A toast** says what happened at the top of the window on a desk, clear of
+  the dock and the add button, and just above the bar on a phone.
+- **The public pages** (`service/src/pages.ts`) are the app read-only, in the
+  same system: Bricolage and Instrument Serif (bundled with their licences),
+  the same paper, ink and accent, a room's or a person's name on the paper
+  with the cover's colour only as the frame behind the prints, the facts as
+  one grey line, blocks on the same 4:3 mat, connections as ruled rows.
+  `test/made.test.ts` holds them to it.
 
 ## How the interface is arranged
 
@@ -255,7 +285,11 @@ The shape is borrowed from three places, studied on their own sites.
   add sheet rises from the bar as a bottom sheet with a grabber.
 - **Raindrop** gives the menus. One view menu (grid, moodboard or list; sort;
   what to show) and a right-click menu on every block. Every menu is the
-  app's own popover, solid over the page.
+  app's own popover, solid over the page. A block's menu fits one screen:
+  short groups between hairlines, an icon on every row, keys said in grey
+  words at the right, and destinations in a list of their own (Move to,
+  Connect to room, and Share, which holds framing, copying, saving and
+  copying for an agent).
 - **One mat, one baseline.** In every grid a block sits on the same 4:3 mat
   (the card colour's quiet step, 14px of it round a picture, `--r`
   corners): a picture whole and square-cornered on it, a card of words
@@ -382,7 +416,8 @@ signing in. The manner is Raindrop's and Dia's: type a few letters, press
 Enter.
 
 - **Places before things.** Projects, rooms and views outrank blocks. Letters
-  match in order, word starts first; what matched is underlined.
+  match in order, word starts first; what matched is in bold, the rest of the
+  title regular. On a phone the field says only "Search or ask".
 - **With nothing typed** it shows what was used lately, what was asked
   before, then where one can go and what one can do.
 - **With nothing found** it says so plainly and offers the three things that
@@ -391,7 +426,8 @@ Enter.
 - **The keyboard is enough.** Arrows move, Enter chooses, Tab asks, Escape
   clears and then closes. The mouse works and is never needed.
 - A block's row shows its picture square, its title, and its why in the
-  serif, because the why is the person's.
+  serif, because the why is the person's. A block with no picture shows its
+  kind's mark, never two letters. Where it is and when are grey words.
 
 ![Ask](ask.png)
 
