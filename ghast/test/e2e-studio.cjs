@@ -195,7 +195,9 @@ async function until(what, fn, ms = 8000) {
   step('the cover leads the project in the library');
 
   // From a block's menu, straight in.
-  await win.locator('.chan .block').first().click({ button: 'right' }); // the first row with anything in it: the person's own projects come before the examples, and may be empty
+  // The library's projects are covers now; their blocks are met under Everything, where every block has its menu.
+  await win.locator('.tabs button', { hasText: 'Everything' }).click();
+  await win.locator('.home .block:has(.b-pic > img)').first().click({ button: 'right' });
   await win.locator('.pop.menu .pop-row', { hasText: 'Frame for sharing' }).click();
   await win.waitForSelector('.studio canvas');
   await win.keyboard.press('Escape'); await win.waitForSelector('.zoomer img'); await win.keyboard.press('Escape');

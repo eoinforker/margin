@@ -149,7 +149,7 @@ async function until(what, fn, ms = 8000) {
   await win.locator('.focus').evaluate(el => el.scrollTo(0, 900));
   await win.locator('.related .block').first().click({ button: 'right' });
   await win.waitForSelector('.pop.menu');
-  assert.match(await win.locator('.pop.menu').innerText(), /Open[\s\S]*Favourite[\s\S]*Copy for agent[\s\S]*Delete/);
+  assert.match(await win.locator('.pop.menu').innerText(), /Open[\s\S]*(Favourite|Remove favourite)[\s\S]*Copy for agent[\s\S]*Delete/); // the favourite row reads either way, by whether the block already is one
   await win.mouse.click(5, 5);
   // Deleting from the page closes it, says so, and can be taken back.
   await win.locator('.focus').evaluate(el => el.scrollTo(0, 0));
@@ -188,6 +188,8 @@ async function until(what, fn, ms = 8000) {
   await drag(await centre(blocks.nth(2)), await centre(win.locator('.dock .proj')));
   assert.equal(await win.locator('.carry-stack b').innerText(), '2', 'a small stack with how many');
   assert.equal(await win.locator('.carry-card').count(), 2);
+  // The dock may have stepped aside while the page was read; it comes back the moment something is carried, and the hand follows it there.
+  { await sleep(400); const dock = await centre(win.locator('.dock .proj')); await win.mouse.move(dock.x, dock.y, { steps: 3 }); }
   await win.waitForSelector('.shelf');
   assert.equal(await win.locator('.carry-to').count(), 0, 'they are already in this project');
   const to = await centre(win.locator('.shelf [data-drop="project:Harbour"]'));
@@ -205,7 +207,9 @@ async function until(what, fn, ms = 8000) {
   const room = () => state().then(s => s.themes['@rooms'].groups.find(r => r.title === 'Agent context'));
   const lone = (await idsOf('.channel .block'))[3];
   assert.ok(!(await room()).ids.includes(lone));
+  await blocks.nth(3).scrollIntoViewIfNeeded(); await frame();
   await drag(await centre(blocks.nth(3)), await centre(win.locator('.dock .proj')));
+  { await sleep(400); const dock = await centre(win.locator('.dock .proj')); await win.mouse.move(dock.x, dock.y, { steps: 3 }); }
   const shelfRoom = await centre(win.locator('.shelf [data-drop="room:room2"]'));
   await win.mouse.move(shelfRoom.x, shelfRoom.y, { steps: 5 });
   assert.equal(await win.locator('.carry-to').innerText(), 'Connect to Agent context');
@@ -215,6 +219,7 @@ async function until(what, fn, ms = 8000) {
   await win.keyboard.press('Control+z');
   await until('taken out again', async () => !(await room()).ids.includes(lone));
   // Escape lets a carry go with nothing done.
+  await blocks.nth(1).scrollIntoViewIfNeeded(); await frame();
   await drag(await centre(blocks.nth(1)), { x: 600, y: 300 });
   await win.keyboard.press('Escape');
   assert.equal(await win.locator('.carry').count(), 0);
@@ -279,8 +284,11 @@ async function until(what, fn, ms = 8000) {
   step('everything, at 5,000');
 
   // A room: drag to rearrange, undo, take out.
-  await tab('Rooms');
-  await drag(await centre(win.locator('.home .block').first()), await centre(win.locator('.room-card', { hasText: 'Brand guidelines' })));
+  // The library's rooms are covers; a block is carried to one from Everything, the Rooms tab opening under the hand.
+  await tab('Everything'); await scroll(0);
+  await drag(await centre(win.locator('.home .block').first()), await centre(win.locator('.tabs button', { hasText: 'Rooms' })));
+  await until('the tab opens under the hand', async () => (await win.locator('.room-card', { hasText: 'Brand guidelines' }).count()) === 1);
+  { const card = await centre(win.locator('.room-card', { hasText: 'Brand guidelines' })); await win.mouse.move(card.x, card.y, { steps: 5 }); }
   assert.equal(await win.locator('.carry-to').innerText(), 'Connect to Brand guidelines', 'a room card takes a drop');
   await win.keyboard.press('Escape'); await win.mouse.up();
   await win.locator('.room-card', { hasText: 'Agent context' }).click();

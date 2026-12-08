@@ -80,8 +80,8 @@ export function CoverArt({ seed, files, theme, picture, mood, bare, src = media,
   const pics = files.slice(0, 3);
   return (
     <span className={`cc-art ${picture ? 'has-picture' : ''} ${pics.length ? `n${pics.length}` : 'none'} ${className}`} style={coverStyle(cover)} data-from={cover.from}>
-      {picture ? <img className="cc-picture" src={src(picture)} alt="" loading="lazy" decoding="async" draggable={false} />
-        : pics.length ? <span className="cc-stack" aria-hidden>{pics.map((f, i) => <img key={f} className={`p${i}`} src={src(f)} alt="" loading="lazy" decoding="async" draggable={false} />)}</span>
+      {picture ? <span className="chan-cover" title="The cover, framed in the export studio"><img className="cc-picture" src={src(picture)} alt="" loading="lazy" decoding="async" draggable={false} /></span>
+        : pics.length ? <span className="cc-stack" aria-hidden>{pics.map((f, i) => <img key={f} className={`p${i}`} data-file={f} src={src(f)} alt="" loading="lazy" decoding="async" draggable={false} />)}</span>
         : bare ? null : <span className="cc-ghost" aria-hidden><Ghost size={54} mood={mood ?? 'sleepy'} /></span>}
       {children}
     </span>

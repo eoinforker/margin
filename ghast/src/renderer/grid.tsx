@@ -128,8 +128,16 @@ export function useGrid(opts: React.RefObject<GridOpts | null>) {
         raf = requestAnimationFrame(tick);
       }
       update();
+      // Carried over one of the library's tabs, held there a moment, the tab opens under the hand: the way to the cards that take a drop.
+      if (id) {
+        let s: HTMLElement | null = null;
+        for (const n of document.elementsFromPoint(px, py)) { s = n.closest<HTMLElement>('[data-spring]'); if (s) break; }
+        if (s !== spring) { clearTimeout(springT); spring = s; if (s) springT = window.setTimeout(() => { if (spring === s && s.isConnected && !s.classList.contains('on')) s.click(); }, 550); }
+      }
     };
+    let spring: HTMLElement | null = null, springT = 0;
     const end = (drop: boolean) => {
+      clearTimeout(springT);
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); window.removeEventListener('blur', cancel);
       cancelAnimationFrame(raf); live.current = null;
       document.body.classList.remove('carrying', 'banding');

@@ -55,6 +55,7 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 .cover-card:hover .cc-stack .p0 { --y: -2%; --r: -1deg; }
 .cover-card:hover .n2 .cc-stack .p0 { --x: -22%; --r: -7deg; } .cover-card:hover .n2 .cc-stack .p1 { --x: 24%; --r: 9deg; }
 .cover-card:hover .n3 .cc-stack .p1 { --x: -46%; --r: -12deg; } .cover-card:hover .n3 .cc-stack .p2 { --x: 46%; --r: 11deg; }
+.cc-art .chan-cover { position: absolute; inset: 0; z-index: 0; aspect-ratio: auto; outline: 0; }
 .cc-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
 .cc-ghost { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; }
 .cc-ghost .ghost { --ghost: #fff; --ghost-eye: #16171b; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .28)); }
@@ -89,42 +90,42 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 
 /* ——— The band: a project's cover across the top of its pages ——— */
 
-.crumb.band { position: relative; isolation: isolate; overflow: hidden; margin: 4px 20px 26px; padding: 24px 30px 20px 32px; min-height: 156px; border-radius: 26px; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; color: var(--cover-ink); box-shadow: var(--sh-2); }
-.crumb.band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grain); opacity: .2; mix-blend-mode: overlay; pointer-events: none; }
-.crumb.band h1 { display: grid; gap: 6px; color: var(--cover-ink); font: inherit; min-width: 0; position: relative; z-index: 2; }
-.crumb.band .trail { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font: 500 12.5px/1.2 var(--sans); letter-spacing: 0; }
-.crumb.band .trail button, .crumb.band .trail i, .crumb.band .trail span { color: var(--cover-ink); font: inherit; font-style: normal; }
-.crumb.band .trail button { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--cover-ink) 35%, transparent); text-underline-offset: 3px; }
-.crumb.band .trail button:hover { text-decoration-color: var(--cover-ink); }
-.crumb.band .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font: 500 46px/1.02 var(--display); letter-spacing: -.022em; color: var(--cover-ink); overflow-wrap: anywhere; }
-.crumb.band .title button { font: inherit; color: inherit; letter-spacing: inherit; }
-.crumb.band .ex-tag { align-self: center; padding: 4px 9px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .8); color: #16171b; font: 500 9.5px var(--mono); letter-spacing: .07em; }
-.crumb.band .sub { position: relative; z-index: 2; color: var(--cover-ink); font: 400 11px var(--mono); }
+.crumb.cover-band { position: relative; isolation: isolate; overflow: hidden; margin: 4px 20px 26px; padding: 24px 30px 20px 32px; min-height: 156px; border-radius: 26px; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; color: var(--cover-ink); box-shadow: var(--sh-2); }
+.crumb.cover-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grain); opacity: .2; mix-blend-mode: overlay; pointer-events: none; }
+.crumb.cover-band h1 { display: grid; gap: 6px; color: var(--cover-ink); font: inherit; min-width: 0; position: relative; z-index: 2; }
+.crumb.cover-band .trail { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font: 500 12.5px/1.2 var(--sans); letter-spacing: 0; }
+.crumb.cover-band .trail button, .crumb.cover-band .trail i, .crumb.cover-band .trail span { color: var(--cover-ink); font: inherit; font-style: normal; }
+.crumb.cover-band .trail button { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--cover-ink) 35%, transparent); text-underline-offset: 3px; }
+.crumb.cover-band .trail button:hover { text-decoration-color: var(--cover-ink); }
+.crumb.cover-band .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font: 500 46px/1.02 var(--display); letter-spacing: -.022em; color: var(--cover-ink); overflow-wrap: anywhere; }
+.crumb.cover-band .title button { font: inherit; color: inherit; letter-spacing: inherit; }
+.crumb.cover-band .ex-tag { align-self: center; padding: 4px 9px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .8); color: #16171b; font: 500 9.5px var(--mono); letter-spacing: .07em; }
+.crumb.cover-band .sub { position: relative; z-index: 2; color: var(--cover-ink); font: 400 11px var(--mono); }
 .band-pics { position: absolute; right: 60px; top: 18px; bottom: -40px; width: 300px; z-index: 1; pointer-events: none; }
 .band-pics img { position: absolute; top: 0; width: 150px; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, .3), 0 20px 40px -14px rgba(0, 0, 0, .55); transition: transform .8s var(--spring-soft); }
 .band-pics .p0 { right: 0; transform: rotate(5deg) translateY(10px); z-index: 3; } .band-pics .p1 { right: 96px; transform: rotate(-6deg) translateY(22px); z-index: 2; } .band-pics .p2 { right: 190px; transform: rotate(3deg) translateY(34px); z-index: 1; }
-.crumb.band:hover .band-pics .p0 { transform: rotate(7deg) translateY(2px); } .crumb.band:hover .band-pics .p1 { transform: rotate(-8deg) translateY(14px); }
+.crumb.cover-band:hover .band-pics .p0 { transform: rotate(7deg) translateY(2px); } .crumb.cover-band:hover .band-pics .p1 { transform: rotate(-8deg) translateY(14px); }
 .band-ghost { position: absolute; right: 170px; bottom: -14px; z-index: 1; --ghost: rgba(255, 255, 255, .92); --ghost-eye: #0b3d2e; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .25)); pointer-events: none; }
 .band-look { position: absolute; right: 14px; top: 14px; z-index: 3; height: 30px; padding: 0 12px 0 9px; border-radius: 15px; display: inline-flex; align-items: center; gap: 7px; background: rgba(255, 255, 255, .78); color: #16171b; backdrop-filter: blur(10px) saturate(1.4); font: 500 12px var(--sans); box-shadow: 0 2px 10px rgba(0, 0, 0, .12); opacity: 0; transition: opacity .2s, transform .2s var(--spring); }
-.crumb.band:hover .band-look, .band-look:focus-visible, .band-look[aria-expanded="true"] { opacity: 1; }
+.crumb.cover-band:hover .band-look, .band-look:focus-visible, .band-look[aria-expanded="true"] { opacity: 1; }
 .band-look:active { transform: scale(.96); }
 .band-look i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
 @media (max-width: 1100px) { .band-pics { right: 120px; } .band-pics .p2 { display: none; } }
 @media (max-width: 860px) { .band-pics { display: none; } }
 
 /* Over the other views the band is the same cover, slimmer, so the work has the room. */
-.crumb.band.compact { min-height: 0; padding: 14px 24px 13px 28px; margin-bottom: 18px; border-radius: 20px; gap: 3px; }
-.crumb.band.compact h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-.crumb.band.compact .title { font-size: 28px; order: 1; } .crumb.band.compact .trail { order: 2; }
-.crumb.band.compact .band-pics { top: 10px; transform: scale(.62); transform-origin: 100% 0; }
-.crumb.band.compact .band-ghost { transform: scale(.55); transform-origin: 50% 100%; bottom: -8px; }
-.crumb.band.compact .band-look { top: 50%; translate: 0 -50%; }
+.crumb.cover-band.compact { min-height: 0; padding: 14px 24px 13px 28px; margin-bottom: 18px; border-radius: 20px; gap: 3px; }
+.crumb.cover-band.compact h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.crumb.cover-band.compact .title { font-size: 28px; order: 1; } .crumb.cover-band.compact .trail { order: 2; }
+.crumb.cover-band.compact .band-pics { top: 10px; transform: scale(.62); transform-origin: 100% 0; }
+.crumb.cover-band.compact .band-ghost { transform: scale(.55); transform-origin: 50% 100%; bottom: -8px; }
+.crumb.cover-band.compact .band-look { top: 50%; translate: 0 -50%; }
 
 /* An open room has a cover of its own; the library's steps aside for it. */
-.crumb.band.slim { display: none; }
+.crumb.cover-band.slim { display: none; }
 
 /* The cover chooser: the pictures' own colours, or a theme. */
-.pop.looks { position: fixed; width: 300px; --from: 100% 0; }
+.pop.looks { position: fixed; right: 36px; top: 120px; width: 300px; --from: 100% 0; }
 .looks-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 6px 4px 4px; }
 .looks-grid button { display: grid; gap: 5px; justify-items: center; font-size: 11px; color: var(--ink2); padding: 0; border-radius: 10px; }
 .looks-grid button span:first-child { width: 100%; aspect-ratio: 1.3; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 4px 10px -4px rgba(0, 0, 0, .3); transition: transform .3s var(--spring); }
@@ -329,9 +330,9 @@ input::placeholder, textarea::placeholder { font-family: var(--sans); font-style
 /* ——— Narrow windows and phones ——— */
 
 @media (max-width: 900px) {
-  .app .crumb.band, .app.web .crumb.band { margin: 2px 14px 20px; padding: 18px 20px 16px; min-height: 124px; border-radius: 22px; gap: 6px; }
-  .app .crumb.band .title, .app.web .crumb.band h1 .title { font-size: 34px; }
-  .app .crumb.band h1, .app.web .crumb.band h1 { font: inherit; gap: 4px; }
+  .app .crumb.cover-band, .app.web .crumb.cover-band { margin: 2px 14px 20px; padding: 18px 20px 16px; min-height: 124px; border-radius: 22px; gap: 6px; }
+  .app .crumb.cover-band .title, .app.web .crumb.cover-band h1 .title { font-size: 34px; }
+  .app .crumb.cover-band h1, .app.web .crumb.cover-band h1 { font: inherit; gap: 4px; }
   .band-ghost { display: none; }
   .chans { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 16px; }
 }

@@ -331,7 +331,8 @@ async function until(what, fn, ms = 8000) {
   await win.locator('.room .block').nth(2).click({ button: 'right' }); await win.locator('.pop.menu .pop-row', { hasText: 'Use as the room’s cover' }).click();
   const cover = await until('the cover is kept', async () => (await rooms()).find(r => r.id === keepers.id).cover);
   await win.locator('.room .link', { hasText: 'All rooms' }).click();
-  assert.equal(await win.locator('.chan', { has: win.locator('.room-card', { hasText: 'Keepers' }) }).locator('.block').first().getAttribute('data-id'), cover);
+  // The cover's picture is the first print laid on the room's cover, in front of the others.
+  assert.equal(await win.locator('.chan-card.room-card', { hasText: 'Keepers' }).locator('.cc-stack img.p0').getAttribute('data-file'), (await state()).entries.find(e => e.id === cover).imageFile);
   await pic(win, 'e2e-rooms');
   step('rooms: a kind, what an agent receives, a cover');
 
@@ -452,7 +453,7 @@ async function until(what, fn, ms = 8000) {
     await first.click({ modifiers: ['Control'] }); await win.keyboard.press('Delete'); await until('deleted', async () => (await state()).entries.length === n - 1);
     await app.evaluate(() => globalThis.__ghast.toPage('undo')); await until('the menu\'s undo puts it back', async () => (await state()).entries.length === n);
     assert.ok((await state()).entries.some(e => e.id === id));
-    await win.keyboard.press('Escape'); await win.locator('.crumb').click({ position: { x: 5, y: 5 } }); await app.evaluate(() => globalThis.__ghast.toPage('selectAll'));
+    await win.keyboard.press('Escape'); await win.locator('.crumb').click({ position: { x: 24, y: 24 } }); await app.evaluate(() => globalThis.__ghast.toPage('selectAll'));
     await until('the menu\'s select all takes the blocks', async () => /\d+ selected/.test(await win.locator('.selbar').textContent().catch(() => '')));
     await win.keyboard.press('Escape');
     await win.locator('.search input').fill('popup'); await win.locator('.search input').focus(); await app.evaluate(() => globalThis.__ghast.toPage('selectAll')); await sleep(150); await win.keyboard.type('x');

@@ -410,12 +410,29 @@ export function App({ initialRoute }: { initialRoute: string }) {
   // was a history, the view shows it, rather than the usual grid that waits for things to have words.
   if (!state.settings.onboarded) return <div className={`app ${state.platform} ${state.fullscreen ? 'fs' : ''}`}><Onboarding state={state} onDone={(name, everything) => { if (name) open(name); if (everything) setOpts({ ...opts, show: 'auto' }); }} /></div>;
 
+  // The cover band heads every page and scrolls away with it, so the work has the whole window once it is being read.
+  const band = (
+    <Band slim={!asked && view === 'home' && lib === 'rooms' && !!room} compact={!!asked || (view === 'home' ? lib !== 'projects' : tab !== 'blocks')} ghost={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
+      look={!asked && view === 'project' && meta ? { open: pop === 'look', toggle: () => setPop(pop === 'look' ? null : 'look') } : undefined}>
+      <h1>
+        <span className="trail"><button onClick={() => { setAsked(null); setView('home'); }}>Ghast</button><i>/</i>
+          {asked ? <span>Ask</span> : view === 'home' ? <span>{LIB.find(t => t.id === lib)?.name ?? 'Library'}</span> : <span>{TABS.find(t => t.id === tab)!.name}</span>}</span>
+        <span className="title">
+          {asked ? <button onClick={() => setAsked(null)}>{asked.answer.scope ?? 'Library'}</button> : view === 'home' ? <span>Library</span>
+            : tab === 'blocks' ? <span>{current}</span> : <button onClick={() => setTab('blocks')}>{current}</button>}
+          {!asked && view === 'project' && meta?.example && <em className="ex-tag" title="This project came with Ghast, to look around in. It is not counted as your work.">Example</em>}
+        </span>
+      </h1>
+      {!asked && view === 'project' && <span className="sub">{entries.length ? `${entries.length} block${entries.length === 1 ? '' : 's'} · ${whys} with a why` : 'Empty'}</span>}
+    </Band>
+  );
+
   return (
     <div className={`app ${state.platform} ${state.fullscreen ? 'fs' : ''}`} onContextMenu={blockMenu} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={e => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={onDrop}>
       <header className="topbar">
         <nav className="tabs" aria-label={view === 'home' ? 'Library' : 'Project views'}>
           {view === 'home'
-            ? LIB.map(t => <button key={t.id} className={lib === t.id && !asked ? 'on' : ''} aria-current={lib === t.id && !asked ? 'page' : undefined} onClick={() => { setAsked(null); setLib(t.id); setRoom(null); if (t.id === 'people') setWhere({ at: 'explore' }); }}>{t.name}</button>)
+            ? LIB.map(t => <button key={t.id} data-spring={t.id === 'projects' || t.id === 'rooms' ? '' : undefined} className={lib === t.id && !asked ? 'on' : ''} aria-current={lib === t.id && !asked ? 'page' : undefined} onClick={() => { setAsked(null); setLib(t.id); setRoom(null); if (t.id === 'people') setWhere({ at: 'explore' }); }}>{t.name}</button>)
             : TABS.map(t => <button key={t.id} className={tab === t.id && !asked ? 'on' : ''} aria-current={tab === t.id && !asked ? 'page' : undefined} onClick={() => { setTab(t.id); setAsked(null); }}>{t.name}{t.id === 'lookback' && asks > 0 && <em aria-label={`${asks} question${asks === 1 ? '' : 's'} waiting`}>{asks}</em>}</button>)}
         </nav>
         <div className="tools">
@@ -428,22 +445,10 @@ export function App({ initialRoute }: { initialRoute: string }) {
       </header>
 
       <main className="main" onPointerDown={gridDown}>
-        <Band slim={!asked && view === 'home' && lib === 'rooms' && !!room} compact={!!asked || (view === 'home' ? lib !== 'projects' : tab !== 'blocks')} ghost={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
-          look={!asked && view === 'project' && meta ? { open: pop === 'look', toggle: () => setPop(pop === 'look' ? null : 'look') } : undefined}>
-          <h1>
-            <span className="trail"><button onClick={() => { setAsked(null); setView('home'); }}>Ghast</button><i>/</i>
-              {asked ? <span>Ask</span> : view === 'home' ? <span>{LIB.find(t => t.id === lib)?.name ?? 'Library'}</span> : <span>{TABS.find(t => t.id === tab)!.name}</span>}</span>
-            <span className="title">
-              {asked ? <button onClick={() => setAsked(null)}>{asked.answer.scope ?? 'Library'}</button> : view === 'home' ? <span>Library</span>
-                : tab === 'blocks' ? <span>{current}</span> : <button onClick={() => setTab('blocks')}>{current}</button>}
-              {!asked && view === 'project' && meta?.example && <em className="ex-tag" title="This project came with Ghast, to look around in. It is not counted as your work.">Example</em>}
-            </span>
-          </h1>
-          {!asked && view === 'project' && <span className="sub">{entries.length ? `${entries.length} block${entries.length === 1 ? '' : 's'} · ${whys} with a why` : 'Empty'}</span>}
-        </Band>
-        {asked ? <div className="content" key="ask"><AskView ask={asked} entries={state.entries} blocked={!!focus || !!palette || !!sheet || settings || !!pop} onStep={at => setAsked(a => a && { ...a, at })} onOpen={id => setFocus(id)} onKeep={keepAsk} onAgain={() => openPalette('? ' + asked.answer.question)} onDismiss={() => { askSeq.current++; setAsked(null); }} onMenu={openMenu} /></div>
-        : view === 'home' ? <div className="content" key={'lib' + lib}><Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} frame={state.settings.frame} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} onRemoveExamples={removeExamples} /></div> : current && meta && (
+        {asked ? <div className="content" key="ask">{band}<AskView ask={asked} entries={state.entries} blocked={!!focus || !!palette || !!sheet || settings || !!pop} onStep={at => setAsked(a => a && { ...a, at })} onOpen={id => setFocus(id)} onKeep={keepAsk} onAgain={() => openPalette('? ' + asked.answer.question)} onDismiss={() => { askSeq.current++; setAsked(null); }} onMenu={openMenu} /></div>
+        : view === 'home' ? <div className="content" key={'lib' + lib}>{band}<Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} frame={state.settings.frame} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} onRemoveExamples={removeExamples} /></div> : current && meta && (
           <div className="content" key={current + tab}>
+            {band}
             {tab === 'blocks' && <Blocks meta={meta} entries={entries} threads={threads} saved={state.themes[current]} view={opts} query={query} onOpen={openEntry} onMenu={openMenu}
               onThemes={() => setTab('themes')} onSources={() => setSheet('project')} onAdd={w => { setDraft(''); setPop(w); }} gesture={state.gesture} />}
             {tab === 'timeline' && <Timeline entries={entries} zoom={zoom} setZoom={setZoom} query={query} onOpen={openEntry} gesture={state.gesture} />}
@@ -603,7 +608,7 @@ function Band({ seed, theme, files, look, slim, compact, ghost, children }: { se
   // Full on a project's front page and the library's; a slimmer band of the same cover over the other views.
   const cover = useCover(seed, files, theme, compact ? .18 : .42);
   return (
-    <div className={`crumb band ${slim ? 'slim' : ''} ${compact ? 'compact' : ''}`} style={coverStyle(cover)} data-from={cover.from}>
+    <div className={`crumb cover-band ${slim ? 'slim' : ''} ${compact ? 'compact' : ''}`} style={coverStyle(cover)} data-from={cover.from}>
       {files.length ? <span className="band-pics" aria-hidden>{files.slice(0, 3).map((f, i) => <img key={f} className={`p${i}`} src={media(f)} alt="" draggable={false} />)}</span>
         : ghost && !slim ? <span className="band-ghost" aria-hidden><Ghost size={104} mood="happy" /></span> : null}
       {children}
