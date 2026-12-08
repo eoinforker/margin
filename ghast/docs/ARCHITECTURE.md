@@ -45,6 +45,9 @@ ghast/
     memory.ts       design memory: a person's taste worked out from their archive
                     (principles, decisions, dead ends, colour, type, references),
                     every claim citing its blocks; their edits; checking a proposal
+    standards.ts    a project or the library as its own standards, from the memory: the
+                    document, Markdown, the printable page, what may leave, the room it is
+                    published through. standardslook.ts is the one sheet it is drawn in
     memorytools.ts  the memory as agent tools, shared by the agent server and the
                     service, and the config to connect an agent
     directions.ts   design version control: a why kept as a commit, directions
@@ -258,12 +261,12 @@ Nine tools: `list_projects`, `get_context`, `recent_captures`,
 an agent is marked `origin: 'agent'`, and the tool's own description tells
 the agent to record a why only if the person said it.
 
-Eight more read the design memory (below): `get_design_memory`,
+Nine more read the design memory (below): `get_design_memory`,
 `get_principles`, `get_decisions`, `get_rejected`, `why_was`,
-`check_against_memory`, and for design version control `list_directions`
-and `get_decision_log`.
+`check_against_memory`, for design version control `list_directions`
+and `get_decision_log`, and `get_standards` (below).
 
-Every tool, the nine and the eight, answers only while the person has
+Every tool, the nine and the nine, answers only while the person has
 switched *Agents on this computer* on (`settings.agents.local`); until
 then each call is refused, nothing is read and nothing is filed. Every
 call, refused or not, is written to `agent-reads.json`. No tool, old or
@@ -305,6 +308,41 @@ same blocks and edits always give the same memory.
   reads the colours of kept pictures that have none yet (`setColours`).
   *Connect an agent* writes the config for Claude Code, Cursor or any MCP
   client (`agentConfigs`) and shows what the agent will be given.
+
+## Standards
+
+A project, or the whole library, read as its own standards: a designer's
+guidelines for one person (`src/core/standards.ts`). It is the design memory
+laid out as a document, never anything new: the principles (each with the
+captures it cites, small, and the reasons in the person's words), the
+palette of kept pictures with where each colour was seen, the typefaces
+named in the reasons, the decisions newest first, the dead ends, and one
+line of how it was made (from how many captures, how many with a why, and
+that no model wrote it, except principles a model suggested and the person
+accepted). Empty and thin states say what to do next in one line.
+
+- **Corrected as the memory is.** Pin, strike out, put in your words, add
+  your own, never share: the same `MemoryEdits`, so the Memory page and the
+  Standards view always agree.
+- **One sheet** (`src/core/standardslook.ts`, the system's tokens only)
+  draws it in the app (adopted as a constructed sheet, which a browser's
+  Content-Security-Policy allows), on the published page and on the
+  printable page.
+- **What may leave** (`shareableStandards`): built for an agent's eyes, so
+  nothing struck out, no suggestion not accepted, no block marked never
+  share, nothing of a project kept on this computer only, never the
+  examples. It is what is exported (`standardsOut`: Markdown, or one
+  printable page with its pictures and faces beside it; downloaded in a
+  browser), what `get_standards` and `/api/memory/standards` answer, and
+  what is published.
+- **Published through a room.** The first publish makes a room of kind
+  guidelines marked `standards: <project>` (`*` for the library) holding the
+  blocks the standards cite; sharing that room, from the view or from the
+  room itself, works the standards out again and sends them with
+  `what: 'standards'`. The service keeps the document as data it cleaned
+  (`cleanStandards`, `rooms.standards`, migration 0009) and draws
+  `service/src/standards.ts` at the room's address, or at its link. A room
+  that publishes standards is never read back as rules by the memory.
 
 ## Design version control
 
@@ -585,6 +623,7 @@ Nothing, until one of these. Each row is a decision the person makes.
 | Ghast is used in a browser | The same as signing in with *Private copy* on, from that browser; and a copy of the archive is kept in that browser until it signs out. | The service |
 | Signed in, with *Private copy* on (signing in turns it on, and says so first; Settings turns it off) | The archive: every block with its words, why, link, dates and where it was captured; projects, theme boards, rooms; pictures, recordings, voice notes and the original behind a crop, up to 200 MB each; the settings that travel. Not keys, not repositories or followed folders, not the examples, and nothing of a project kept on this computer only. | The service, where only that account's session can read it |
 | A room or project is shared, or updated | Its blocks: title, the why, kind, words, link, project name, date, and the pictures. Blocks kept from someone else go without the person's own why, link or project; blocks of a project kept on this computer only are left out. | The service, then anyone with the link, or anyone |
+| A project's or the library's standards are published, or updated | The standards as one document (principles in the person's words, colours, typefaces named, decisions, dead ends, each citing its blocks) and the blocks it cites, as for a room. Never what was struck out, a suggestion not accepted, a block marked never share, a project kept on this computer only, or the examples. | The service, then anyone with the link, or anyone |
 | Follow, keep, report | Who is followed; the report. Keeping a block downloads it. | The service |
 | Your profile is saved | Name, the line in your own words, where you are from, a link. Nothing of the archive. | The service, then anyone |
 | *Show the plain facts of your archive* is switched on (Edit profile; off until chosen, per account) | Four figures: blocks kept, whys written, rooms open, the date of the first block. Sent again when they change and your page is opened or a room is published. | The service, then anyone |
