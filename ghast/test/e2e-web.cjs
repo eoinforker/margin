@@ -187,14 +187,15 @@ const PASSWORD = 'correct horse battery';
     await mira.page.mouse.move(120, 860); await mira.page.mouse.move(130, 870);
     await mira.page.locator('.dock .lib').click();
     await mira.page.locator('.tabs button', { hasText: 'Rooms' }).click();
-    await mira.page.locator('.chan-card.new').click();
-    await mira.page.waitForSelector('.room-head .p-title');
-    await mira.page.locator('.room-head .p-title').fill('Brand guidelines'); await mira.page.keyboard.press('Enter');
+    // A new account has no rooms yet: the page offers a few to start from, and one is taken.
+    await mira.page.locator('.start .tiles button', { hasText: 'Brand guidelines' }).click();
+    await mira.page.waitForSelector('.room > header .p-title');
+    await mira.page.locator('.room > header .p-title').fill('Brand guidelines'); await mira.page.keyboard.press('Enter');
     const room = await until('the room is named', async () => (await mira.state()).themes['@rooms']?.groups.find(r => r.title === 'Brand guidelines'));
     const note = (await mira.state()).entries.find(e => e.body === 'Lowercase wordmark, always.');
     await mira.call('saveThemes', '@rooms', { touched: true, groups: [{ ...room, ids: [hero.id, note.id] }] });
-    await until('the room holds two blocks', async () => (await mira.page.locator('.room-head').innerText()).includes('2 blocks'));
-    await mira.page.locator('.room-head .btn', { hasText: 'Make public' }).click();
+    await until('the room holds two blocks', async () => (await mira.page.locator('.room > header').innerText()).includes('2 blocks'));
+    await mira.page.locator('.room > header .btn', { hasText: 'Make public' }).click();
     const pub = await until('the room is public', async () => (await mira.state()).themes['@rooms'].groups[0].pub);
     assert.equal(pub.url, `${base}/mira/brand-guidelines`);
     await mira.pic('web-room');
@@ -240,7 +241,10 @@ const PASSWORD = 'correct horse battery';
     assert.deepEqual(await mira.ctx.cookies(), [], 'the cookie is gone');
     const left = await mira.page.evaluate(async () => ({ dbs: (await indexedDB.databases()).map(d => d.name), caches: await caches.keys(), local: Object.keys(localStorage).filter(k => k.startsWith('ghast.')) }));
     assert.deepEqual(left.local, []);
-    assert.ok(!left.dbs.includes('ghast') || await mira.page.evaluate(() => new Promise(res => { const r = indexedDB.open('ghast'); r.onsuccess = () => { const n = r.result.objectStoreNames.length; r.result.close(); res(n === 0); }; r.onerror = () => res(true); })), 'nothing of the archive is left in this browser');
+    assert.deepEqual(left.caches, [], 'not even the app’s own files are kept');
+    // The sign-in page opens the database again to ask whose it is; there must be nothing in it.
+    const stored = !left.dbs.includes('ghast') ? 0 : await mira.page.evaluate(() => new Promise(res => { const r = indexedDB.open('ghast'); r.onsuccess = () => { const db = r.result, names = [...db.objectStoreNames]; if (!names.length) { db.close(); return res(0); } const tx = db.transaction(names), counts = names.map(n => tx.objectStore(n).count()); tx.oncomplete = () => { db.close(); res(counts.reduce((a, c) => a + c.result, 0)); }; }; r.onerror = () => res(0); }));
+    assert.equal(stored, 0, 'nothing of the archive is left in this browser');
     assert.equal((await fetch(`${base}/api/sync/file/${'a'.repeat(64)}`)).status, 401);
     step('signs out: the cookie, the stored archive and its files are gone from the browser');
 
