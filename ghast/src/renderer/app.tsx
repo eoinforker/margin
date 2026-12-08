@@ -37,13 +37,14 @@ import { JoinSheet, TeamPage, TeamsPop } from './views/team';
 import { inviteToken } from '../core/teams';
 import { Themes } from './views/themes';
 import { Timeline } from './views/timeline';
+import { Standards } from './views/standards';
 
-type Tab = 'blocks' | 'timeline' | 'evolution' | 'decisions' | 'themes' | 'lookback' | 'tell';
+type Tab = 'blocks' | 'timeline' | 'evolution' | 'decisions' | 'standards' | 'themes' | 'lookback' | 'tell';
 const TABS: { id: Tab; name: string }[] = [
   { id: 'blocks', name: 'Blocks' }, { id: 'timeline', name: 'Timeline' }, { id: 'evolution', name: 'Evolution' }, { id: 'decisions', name: 'Decisions' },
-  { id: 'themes', name: 'Themes' }, { id: 'lookback', name: 'Look back' }, { id: 'tell', name: 'Tell' },
+  { id: 'standards', name: 'Standards' }, { id: 'themes', name: 'Themes' }, { id: 'lookback', name: 'Look back' }, { id: 'tell', name: 'Tell' },
 ];
-const LIB: { id: LibView; name: string }[] = [{ id: 'projects', name: 'Projects' }, { id: 'rooms', name: 'Rooms' }, { id: 'people', name: 'People' }, { id: 'blocks', name: 'Everything' }, { id: 'lines', name: 'Throughlines' }, { id: 'seasons', name: 'Seasons' }];
+const LIB: { id: LibView; name: string }[] = [{ id: 'projects', name: 'Projects' }, { id: 'rooms', name: 'Rooms' }, { id: 'people', name: 'People' }, { id: 'blocks', name: 'Everything' }, { id: 'lines', name: 'Throughlines' }, { id: 'standards', name: 'Standards' }, { id: 'seasons', name: 'Seasons' }];
 const MODES: { id: DocMode; name: string }[] = [{ id: 'quiet', name: 'Quiet' }, { id: 'remind', name: 'Remind' }, { id: 'off', name: 'Off' }];
 type Pop = null | 'switch' | 'me' | 'add' | 'note' | 'link' | 'view' | 'look' | 'teams';
 /** Two people: the dock's way to the teams. */
@@ -147,7 +148,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'f') { e.preventDefault(); setFocus(null); setAsked(null); setTimeout(() => search.current?.focus(), 30); }
       if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); setPop(null); setMenu(null); setSettings(true); return; }
       if (layered()) return; // a menu or popover is open: its keys are its own
-      if (!typing && !focus && !e.metaKey && !e.ctrlKey && e.key >= '1' && e.key <= '7') { setAsked(null); setView('project'); setTab(TABS[Number(e.key) - 1].id); }
+      if (!typing && !focus && !e.metaKey && !e.ctrlKey && e.key >= '1' && e.key <= '8') { setAsked(null); setView('project'); setTab(TABS[Number(e.key) - 1].id); }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       // ? shows every key; G then a letter goes somewhere, as in Linear.
       if (e.key === '?') { e.preventDefault(); setKeys(true); return; }
@@ -475,6 +476,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
 
       <main className="main" onPointerDown={gridDown}>
         {asked ? <div className="content" key="ask">{band}<AskView ask={asked} entries={state.entries} blocked={!!focus || !!palette || !!sheet || settings || !!pop} onStep={at => setAsked(a => a && { ...a, at })} onOpen={id => setFocus(id)} onKeep={keepAsk} onAgain={() => openPalette('? ' + asked.answer.question)} onDismiss={() => { askSeq.current++; setAsked(null); }} onMenu={openMenu} /></div>
+        : view === 'home' && lib === 'standards' ? <div className="content" key="lib-standards">{band}<Standards state={state} scope={null} onOpen={id => setFocus(id)} onMemory={() => setMemory({ scope: null })} onAccount={() => setSheet('account')} toast={toast} /></div>
         : view === 'home' ? <div className="content" key={'lib' + lib}>{band}<Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} frame={state.settings.frame} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} onRemoveExamples={removeExamples} onTeam={setTeamOpen} /></div> : current && meta && (
           <div className="content" key={current + tab}>
             {band}
@@ -483,6 +485,7 @@ export function App({ initialRoute }: { initialRoute: string }) {
             {tab === 'timeline' && <Timeline entries={entries} zoom={zoom} setZoom={setZoom} query={query} onOpen={openEntry} gesture={state.gesture} />}
             {tab === 'evolution' && <Evolution threads={threads} active={thread} setActive={setThread} onOpen={id => setFocus(id)} meta={meta} entries={entries} />}
             {tab === 'decisions' && <Decisions state={state} meta={meta} entries={entries} frame={state.settings.frame} onOpen={id => setFocus(id)} onCompare={(a, b) => { setThread(`dirs:${a}:${b}`); setTab('evolution'); }} toast={toast} />}
+            {tab === 'standards' && <Standards state={state} scope={current} onOpen={id => setFocus(id)} onMemory={() => setMemory({ scope: current })} onAccount={() => setSheet('account')} toast={toast} />}
             {tab === 'themes' && <Themes project={current} entries={entries} saved={state.themes[current]} onOpen={openEntry} did={did} onRemove={removeIDs} />}
             {tab === 'lookback' && <LookBack entries={entries} all={state.entries} example={!!meta.example} onOpen={id => setFocus(id)} toast={toast} onBack={() => setTab('blocks')} />}
             {tab === 'tell' && <Tell project={current} entries={entries} onOpen={id => setFocus(id)} toast={toast} lens={lens} setLens={setLens} />}

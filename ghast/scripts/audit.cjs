@@ -64,9 +64,10 @@ function inspect() {
   await win.locator('.ob-line').fill('Checkout redesign'); await win.locator('.onboarding footer .btn.primary').click(); await win.waitForSelector('.ob-step.s-first'); await at('first run: something in it');
   await win.locator('.ob-skip').click(); await win.waitForSelector('.topbar');
   await win.locator('.dock .lib').click();
-  for (const t of ['Projects', 'Rooms', 'People', 'Everything', 'Throughlines']) { await tab(t); await at('library: ' + t); }
+  for (const t of ['Projects', 'Rooms', 'People', 'Everything', 'Throughlines', 'Standards']) { await tab(t); await at('library: ' + t); }
   await win.locator('.dock .proj').click(); await at('switcher'); await win.locator('.side-list .side-item', { hasText: 'Umbrella' }).click();
-  for (const t of ['Blocks', 'Timeline', 'Evolution', 'Decisions', 'Themes', 'Look back', 'Tell']) { await tab(t); await at('project: ' + t); }
+  for (const t of ['Blocks', 'Timeline', 'Evolution', 'Decisions', 'Standards', 'Themes', 'Look back', 'Tell']) { await tab(t); await at('project: ' + t); }
+  await tab('Standards'); await win.locator('.std-out .btn.primary').click(); await at('standards: publish'); await esc();
   await tab('Timeline'); for (const i of [0, 2, 3]) { await win.locator('.zoom-track button').nth(i).click(); await at('timeline at zoom ' + i); }
   await tab('Evolution'); for (const m of ['Side by side', 'Follow a detail']) { await win.locator('.evo-stage .seg button', { hasText: m }).click(); await at('evolution: ' + m); }
   await tab('Themes'); await win.locator('.map-tools button', { hasText: 'Groups' }).click(); await at('map: groups'); await esc(); await win.locator('.th-bar .seg button', { hasText: 'Board' }).click(); await at('themes: board'); await win.locator('.th-bar .seg button', { hasText: 'Map' }).click();
@@ -95,7 +96,7 @@ function inspect() {
   await win.locator('.tools .icon[aria-label="Project"]').click(); await win.waitForSelector('.sheet'); await at('project sheet'); await esc();
   await win.locator('.dock .me').click(); await win.locator('.me-menu .pop-row', { hasText: 'Sign in' }).click(); await win.waitForSelector('.sheet'); await at('account sheet'); await esc();
   await win.locator('.dock .proj').click(); await win.locator('.side-new').fill('Fresh'); await win.keyboard.press('Enter'); await at('empty project');
-  for (const t of ['Timeline', 'Evolution', 'Decisions', 'Themes', 'Look back', 'Tell']) { await tab(t); await at('empty project: ' + t); }
+  for (const t of ['Timeline', 'Evolution', 'Decisions', 'Standards', 'Themes', 'Look back', 'Tell']) { await tab(t); await at('empty project: ' + t); }
   await win.locator('.dock .lib').click(); await tab('Rooms'); await at('no rooms'); await win.locator('.start .tiles button', { hasText: 'Brand guidelines' }).click(); await at('an empty room');
   { const st = await win.evaluate(() => window.ghast.call('state')), ids = st.entries.filter(e => e.project === 'Umbrella' && e.rationale.trim()).slice(0, 5).map(e => e.id);
     await win.evaluate(ids => window.ghast.call('state').then(s => window.ghast.call('saveThemes', '@rooms', { groups: s.themes['@rooms'].groups.map(r => ({ ...r, ids })), touched: true })), ids);

@@ -13,7 +13,7 @@ export function Keys({ mac, web, onClose }: { mac: boolean; web: boolean; onClos
     ['Anywhere', [
       ['Go to, do, or ask', `${m}K`], ['Search this project', `${m}F`], ['Settings', `${m},`],
       ['The library', 'G then L'], ['The project', 'G then P'], ['Rooms', 'G then R'],
-      ['A view of the project', '1 to 7'], ['Undo, and do again', `${m}Z, ${mac ? '⇧⌘Z' : 'Ctrl Y'}`],
+      ['A view of the project', '1 to 8'], ['Undo, and do again', `${m}Z, ${mac ? '⇧⌘Z' : 'Ctrl Y'}`],
       ...(web ? [] : [['Keep what is on the screen', mac ? 'Tap ⌘ twice' : 'Tap Ctrl twice'] as [string, string]]),
       ['These keys', '?'],
     ]],
