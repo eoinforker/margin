@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { sourceOf } from '../core/story';
 import { Room, addRoom, roomsWith, toggleInRoom } from '../core/rooms';
 import { Thread, moveCard, related } from '../core/sense';
+import { coverOf } from '../core/cover';
+import { coverStyle } from './cover';
 import { Entry, KIND_LABEL, ThemeBoard, displayTitle, isAutomatic, isVideoFile } from '../core/types';
 import { ago, call, fmtDay, fmtTime, media, onWeb } from './api';
 import { OnComputer } from './web';
@@ -354,8 +356,17 @@ export function useToast(): [string | null, (t: string, action?: ToastAction) =>
   return [said?.text ?? null, (t, action) => { setSaid({ text: t, action: action ?? null }); clearTimeout(timer.current); timer.current = window.setTimeout(() => setSaid(null), action ? 7000 : Math.max(2600, t.length * 70)); }, said?.action ?? null];
 }
 
-export function Empty({ title, children, mood = 'sleepy' }: { title: string; children?: React.ReactNode; mood?: Mood }) {
-  return <div className="empty"><Ghost size={52} mood={mood} float /><h2>{title}</h2><div>{children}</div></div>;
+export function Empty({ title, children, mood = 'sleepy', seed }: { title: string; children?: React.ReactNode; mood?: Mood; seed?: string }) {
+  return <div className="empty"><Scene seed={seed ?? title} mood={mood} /><h2>{title}</h2><div>{children}</div></div>;
+}
+
+/**
+ * A small scene for a page with nothing on it yet: a cover in one of the
+ * themes, a few panes of glass drifting on it, and the ghost.
+ */
+export function Scene({ seed, mood = 'sleepy', theme, size = 58 }: { seed: string; mood?: Mood; theme?: string; size?: number }) {
+  const c = useMemo(() => coverOf({ seed, theme, words: 1 }), [seed, theme]);
+  return <div className="scene" aria-hidden><span className="sc-mesh" style={coverStyle(c)} /><span className="sc-card a" /><span className="sc-card b" /><span className="sc-card c" /><Ghost size={size} mood={mood} float /></div>;
 }
 
 /** One of a few, side by side. Arrow keys move between them, as radio buttons do. */

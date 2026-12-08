@@ -9,7 +9,9 @@ import { History, placesOf, said } from '../core/undo';
 import { Zoom, reconcileBoard, threadOf, threads as findThreads } from '../core/sense';
 import { LensID } from '../core/story';
 import { DocMode, Entry, byTime, displayTitle, hasWhy, isAutomatic, isVideoFile, own, validProjectName } from '../core/types';
-import { call, ghast, useAppState } from './api';
+import { call, ghast, media, useAppState } from './api';
+import { THEMES } from '../core/cover';
+import { coverStyle, useCover } from './cover';
 import { Avatar } from './avatar';
 import { GridLayer, GridOpts, clickSelect, quickLook, useGrid } from './grid';
 import { layered } from './dialog';
@@ -38,7 +40,7 @@ const TABS: { id: Tab; name: string }[] = [
 ];
 const LIB: { id: LibView; name: string }[] = [{ id: 'projects', name: 'Projects' }, { id: 'rooms', name: 'Rooms' }, { id: 'people', name: 'People' }, { id: 'blocks', name: 'Everything' }, { id: 'lines', name: 'Throughlines' }, { id: 'seasons', name: 'Seasons' }];
 const MODES: { id: DocMode; name: string }[] = [{ id: 'quiet', name: 'Quiet' }, { id: 'remind', name: 'Remind' }, { id: 'off', name: 'Off' }];
-type Pop = null | 'switch' | 'me' | 'add' | 'note' | 'link' | 'view';
+type Pop = null | 'switch' | 'me' | 'add' | 'note' | 'link' | 'view' | 'look';
 /** How many keepsakes were on the shelf when the person last opened their page. */
 const SHELF_SEEN = 'ghast.shelf.seen';
 
@@ -185,6 +187,8 @@ export function App({ initialRoute }: { initialRoute: string }) {
   const focusEntries = focused ? (focused.project === current ? entries : state.entries.filter(e => e.project === focused.project).sort(byTime)) : [];
   const focusThread = focused ? threadOf(focused.project === current ? threads : findThreads(focusEntries), focused.id) : null;
   const whys = entries.filter(hasWhy).length;
+  // The band's pictures: the latest three kept on purpose, newest first.
+  const bandFiles = entries.filter(e => e.imageFile && !isAutomatic(e)).slice(-3).reverse().map(e => e.imageFile!);
   // Where the app in front can't be known (Wayland, no X11 tool), quiet and remind can't run: what is in effect is Off, and that is what is said.
   const canFront = state.front?.ok !== false;
   // In a browser nothing is captured on its own: there is no screen to watch, so documenting has no modes there.
@@ -419,16 +423,19 @@ export function App({ initialRoute }: { initialRoute: string }) {
       </header>
 
       <main className="main" onPointerDown={gridDown}>
-        <div className="crumb">
+        <Band slim={!asked && view === 'home' && lib === 'rooms' && !!room} ghost={!!asked || view === 'home'} seed={asked || view === 'home' || !current ? 'Ghast' : current} theme={asked || view === 'home' || !meta ? 'garden' : meta.look} files={asked || view === 'home' ? [] : bandFiles}
+          look={!asked && view === 'project' && meta ? { open: pop === 'look', toggle: () => setPop(pop === 'look' ? null : 'look') } : undefined}>
           <h1>
-            <button onClick={() => { setAsked(null); setView('home'); }}>Ghast</button><i>/</i>
-            {asked ? <><button onClick={() => setAsked(null)}>{asked.answer.scope ?? 'Library'}</button><i>/</i><span>Ask</span></> : view === 'home' ? <span>Library</span> : <>
-              {tab === 'blocks' ? <span>{current}</span> : <><button onClick={() => setTab('blocks')}>{current}</button><i>/</i><span>{TABS.find(t => t.id === tab)!.name}</span></>}
-              {meta?.example && <em className="ex-tag" title="This project came with Ghast, to look around in. It is not counted as your work.">Example</em>}
-            </>}
+            <span className="trail"><button onClick={() => { setAsked(null); setView('home'); }}>Ghast</button><i>/</i>
+              {asked ? <span>Ask</span> : view === 'home' ? <span>{LIB.find(t => t.id === lib)?.name ?? 'Library'}</span> : <span>{TABS.find(t => t.id === tab)!.name}</span>}</span>
+            <span className="title">
+              {asked ? <button onClick={() => setAsked(null)}>{asked.answer.scope ?? 'Library'}</button> : view === 'home' ? <span>Library</span>
+                : tab === 'blocks' ? <span>{current}</span> : <button onClick={() => setTab('blocks')}>{current}</button>}
+              {!asked && view === 'project' && meta?.example && <em className="ex-tag" title="This project came with Ghast, to look around in. It is not counted as your work.">Example</em>}
+            </span>
           </h1>
           {!asked && view === 'project' && <span className="sub">{entries.length ? `${entries.length} block${entries.length === 1 ? '' : 's'} · ${whys} with a why` : 'Empty'}</span>}
-        </div>
+        </Band>
         {asked ? <div className="content" key="ask"><AskView ask={asked} entries={state.entries} blocked={!!focus || !!palette || !!sheet || settings || !!pop} onStep={at => setAsked(a => a && { ...a, at })} onOpen={id => setFocus(id)} onKeep={keepAsk} onAgain={() => openPalette('? ' + asked.answer.question)} onDismiss={() => { askSeq.current++; setAsked(null); }} onMenu={openMenu} /></div>
         : view === 'home' ? <div className="content" key={'lib' + lib}><Home state={state} where={where} go={setWhere} onAccount={() => setSheet('account')} frame={state.settings.frame} view={lib} setView={setLib} rooms={rooms} saveRooms={saveRooms} room={room} setRoom={setRoom} toast={toast} entries={state.entries} projects={state.projects} query={query} opts={opts} onProject={open} onOpen={openEntry} onMenu={openMenu} onRemoveExamples={removeExamples} /></div> : current && meta && (
           <div className="content" key={current + tab}>
@@ -500,6 +507,17 @@ export function App({ initialRoute }: { initialRoute: string }) {
         </Pop>
       )}
 
+      {pop === 'look' && meta && (
+        <Pop className="looks" label="Cover" onClose={() => setPop(null)}>
+          <span className="f-label">Cover</span>
+          <div className="looks-grid">
+            {[undefined, ...THEMES.map(t => t.id)].map(id => (
+              <button key={id ?? 'auto'} className={`pop-row ${(meta.look ?? undefined) === id ? 'on' : ''}`} aria-pressed={(meta.look ?? undefined) === id} onClick={() => call('updateProject', meta.name, { look: id })}>
+                <Swatch seed={meta.name} theme={id} files={id ? [] : bandFiles} /><span>{id ? THEMES.find(t => t.id === id)!.name : 'Its pictures'}</span>
+              </button>))}
+          </div>
+        </Pop>
+      )}
       <div className="fab-wrap">
         {pop === 'add' && (
           <Pop className="add" label="Add" onClose={() => setPop(null)}>
@@ -567,4 +585,27 @@ function SelBar({ current, projects, rooms, room, toast, onMove, onConnect, onTa
       <button className="icon" onClick={() => selection.clear()} aria-label="Clear the selection" title="Clear the selection"><Icon d={I.close} /></button>
     </div>
   );
+}
+
+/**
+ * A project's cover, across the top of its pages: its colours drawn from its
+ * latest pictures (or the theme chosen for it), those pictures laid on the
+ * right, the name set large. The library's is the garden, with the ghost.
+ */
+function Band({ seed, theme, files, look, slim, ghost, children }: { seed: string; theme?: string; files: string[]; look?: { open: boolean; toggle: () => void }; slim?: boolean; ghost?: boolean; children: React.ReactNode }) {
+  const cover = useCover(seed, files, theme, slim ? 0 : .42);
+  return (
+    <div className={`crumb band ${slim ? 'slim' : ''}`} style={coverStyle(cover)} data-from={cover.from}>
+      {files.length ? <span className="band-pics" aria-hidden>{files.slice(0, 3).map((f, i) => <img key={f} className={`p${i}`} src={media(f)} alt="" draggable={false} />)}</span>
+        : ghost && !slim ? <span className="band-ghost" aria-hidden><Ghost size={104} mood="happy" /></span> : null}
+      {children}
+      {look && <button className="band-look" onClick={look.toggle} aria-haspopup="dialog" aria-expanded={look.open} aria-label="Choose the cover" title="Choose the cover"><i style={{ background: cover.css }} />Cover</button>}
+    </div>
+  );
+}
+
+/** A cover drawn small, to choose by. */
+function Swatch({ seed, theme, files }: { seed: string; theme?: string; files: string[] }) {
+  const c = useCover(seed, files, theme);
+  return <span style={coverStyle(c)} />;
 }

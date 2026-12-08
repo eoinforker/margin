@@ -129,7 +129,7 @@ export interface Blob { x: number; y: number; rx: number; ry: number; c: string 
 export interface Cover {
   /** The theme it was drawn from, or 'pictures'. */
   from: string;
-  /** The wash, top and foot, then the blooms over it, bottom first. */
+  /** The wash, top (the vivid colour) and foot (the deep one), then the blooms over it, bottom first. */
   top: string; foot: string; blobs: Blob[];
   /** The colour words are set in on it, and the veil laid over where they sit so they read (alpha 0 when none is needed). */
   ink: string; veil: Veil;
@@ -183,15 +183,16 @@ export function coverOf({ seed, colours, theme, words = 0 }: CoverInput): Cover 
   const t = chosen ?? (fromPics ? null : themeFor(seed));
   const stops = chosen?.stops ?? fromPics ?? t!.stops;
   const rnd = seeded(seed + '|' + stops.join(''));
-  const place = (cx: number, cy: number, spread: number) => ({ x: +(cx + (rnd() - .5) * spread).toFixed(3), y: +(cy + (rnd() - .5) * spread).toFixed(3), rx: +(.55 + rnd() * .35).toFixed(3), ry: +(.6 + rnd() * .4).toFixed(3) });
-  // The light bloom sits high, the vivid one to a side, the third low: depth from the top, weight at the foot.
-  const side = rnd() < .5 ? .18 : .82;
+  const place = (cx: number, cy: number, spread: number, r: [number, number]) => ({ x: +(cx + (rnd() - .5) * spread).toFixed(3), y: +(cy + (rnd() - .5) * spread).toFixed(3), rx: +(r[0] + rnd() * .25).toFixed(3), ry: +(r[1] + rnd() * .25).toFixed(3) });
+  // Light from above, weight at the foot: the vivid colour blooms high on one side, the light one at the top of the
+  // other, and the deepest gathers low where words are set. The wash itself runs from the vivid colour down to the deep one.
+  const side = rnd() < .5 ? .2 : .8;
   const blobs: Blob[] = [
-    { ...place(1 - side, .85, .3), c: stops[1] },
-    { ...place(side, .3, .3), c: stops[2] },
-    { ...place(.5 + (side - .5) * .3, .05, .4), c: stops[3] },
+    { ...place(1 - side * .9, 1.02, .2, [.5, .45]), c: stops[0] },
+    { ...place(side, .22, .2, [.5, .6]), c: stops[2] },
+    { ...place(1 - side, -.02, .3, [.42, .5]), c: stops[3] },
   ];
-  const base = { top: stops[0], foot: stops[1], blobs };
+  const base = { top: stops[1], foot: stops[0], blobs };
   const { ink, veil } = inkFor(base, Math.max(0, Math.min(1, words)));
   const glow = stops[2];
   return { from: chosen?.id ?? (fromPics ? 'pictures' : t!.id), ...base, ink, veil, glow, css: coverCss({ ...base, veil }) };

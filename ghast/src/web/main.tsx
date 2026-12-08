@@ -15,6 +15,7 @@ import '../renderer/craft.css';
 import '../renderer/chrome.css';
 import '../renderer/rewards.css';
 import '../renderer/media.css';
+import '../renderer/cover.css';
 import './web.css';
 import { detectURL } from '../core/detect';
 import { App } from '../renderer/app';

@@ -5,7 +5,7 @@ import { findBlocks } from '../../core/palette';
 import { Entry, ProjectMeta, ThemeBoard, byTime, hasWhy, isAutomatic, isKeyMoment } from '../../core/types';
 import { ago, call, fmtDay, onWeb } from '../api';
 import { OnComputer } from '../web';
-import { Block, Empty, Icon, I, press } from '../parts';
+import { Block, Empty, Icon, I, Scene, press } from '../parts';
 import { Near, chunks } from '../near';
 import { marks, useMarks, useShown } from '../selection';
 
@@ -160,8 +160,9 @@ export function Start({ project, onSources, onAdd, gesture }: { project: string;
   // In a browser there is no repository, folder or screen to reach: what can be brought is what the person hands over.
   if (onWeb) return (
     <div className="start">
-      <h2>Start {project}.</h2>
-      <p>Bring something in, or write the first thing down.</p>
+      <Scene seed={project} mood="happy" />
+      <h2>{project}, ready when you are.</h2>
+      <p>Bring a few pictures in, or write the first thing down. Its cover takes its colours from what it holds.</p>
       <div className="tiles three">
         <button onClick={pick('pickFiles')}><Icon d={I.clip} size={20} /><span>Pictures and files</span></button>
         <button onClick={() => onAdd('note')}><Icon d={I.note} size={20} /><span>Write a note</span></button>
@@ -173,15 +174,16 @@ export function Start({ project, onSources, onAdd, gesture }: { project: string;
   );
   return (
     <div className="start">
-      <h2>Start {project}.</h2>
-      <p>Most of a project’s history already exists somewhere. Bring it with you.</p>
+      <Scene seed={project} mood="happy" />
+      <h2>{project}, ready when you are.</h2>
+      <p>Most of a project’s history already exists somewhere. Bring it with you, and its cover takes its colours from what it holds.</p>
       <div className="tiles">
         <button onClick={pick('pickRepo')}><Icon d={I.git} size={20} /><span>Git history</span></button>
         <button onClick={pick('pickWatchFolder')}><Icon d={I.folder} size={20} /><span>A folder of exports</span></button>
         <button onClick={onSources}><Icon d={I.out} size={20} /><span>A Figma file’s versions</span></button>
         <button onClick={pick('pickFiles')}><Icon d={I.clip} size={20} /><span>Files from your computer</span></button>
       </div>
-      <p>Or start fresh.</p>
+      <p className="or">Or start fresh</p>
       <div className="tiles three">
         <button onClick={() => call('shoot')}><Icon d={I.camera} size={20} /><span>Capture <kbd>{gesture}</kbd></span></button>
         <button onClick={() => onAdd('note')}><Icon d={I.note} size={20} /><span>Write a note</span></button>
