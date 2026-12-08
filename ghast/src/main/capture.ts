@@ -38,8 +38,21 @@ export class Capture {
 
   // MARK: The gesture
 
+  /**
+   * Asks the island to finish the film. True while there is a recording to wait for. If the recorder was asked
+   * a while ago and never answered (its window died), the recording is let go, so capturing isn't stuck behind it.
+   */
+  private stopAsked = 0;
+  private stopRecording(): boolean {
+    if (!this.recording) return false;
+    if (this.island.current.type !== 'recording' || (this.stopAsked && Date.now() - this.stopAsked > 5000)) { this.recordingDone(null, null, 'webm', 0); return false; }
+    this.stopAsked ||= Date.now();
+    this.island.send('recording:stop');
+    return true;
+  }
+
   async shoot() {
-    if (this.recording) return this.island.send('recording:stop');
+    if (this.stopRecording()) return;
     if (this.busy || this.overlay) return;
     this.busy = true;
     try {
@@ -263,7 +276,7 @@ export class Capture {
     // One overlay at a time, counted from the moment it is asked for: reading the screen takes a moment, and a
     // key held down or a button pressed twice in that moment would stack frozen screens nothing could close.
     // Asking for a capture while a recording runs ends the recording, as the gesture does.
-    if (this.recording && this.island.current.type === 'recording') return this.island.send('recording:stop');
+    if (this.stopRecording()) return;
     if (this.overlay || this.opening) return;
     this.opening = true;
     try { await this.open(mode, link); } finally { this.opening = false; }
@@ -344,6 +357,7 @@ export class Capture {
   recordingDone(data: Buffer | null, poster: Buffer | null, ext: string, duration: number, size?: { width: number; height: number }) {
     const rec = this.recording;
     this.recording = null;
+    this.stopAsked = 0;
     this.island.recordingOver();
     if (!rec || !data || data.length < 200) { this.island.toast('Recording dropped'); return; }
     const when = new Date(rec.startedAt);
