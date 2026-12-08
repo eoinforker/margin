@@ -25,17 +25,17 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
   const [naming, setNaming] = useState<string | null>(null);
   const [smooth, setSmooth] = useState(false);
   const byID = useMemo(() => new Map(entries.map(e => [e.id, e])), [entries]);
-  const layout = useMemo(() => layoutMap(board), [board]);
+  const layout = useMemo(() => layoutMap(board, id => { const e = byID.get(id); return e?.imageFile && e.width && e.height ? e.width / e.height : e?.imageFile ? 1.5 : undefined; }), [board, byID]);
   const links = useMemo(() => themeLinks(board, entries), [board, entries]);
   const onMap = useMemo(() => { const ids = new Set(board.groups.flatMap(g => g.ids)); return entries.filter(e => ids.has(e.id)); }, [board, entries]);
-  const where = useMemo(() => { const m = new Map<string, { x: number; y: number }>(); for (const c of layout.clusters) for (const it of c.items) m.set(it.id, { x: it.x + CELL.w / 2, y: it.y + 50 }); return m; }, [layout]);
+  const where = useMemo(() => { const m = new Map<string, { x: number; y: number }>(); for (const c of layout.clusters) for (const it of c.items) m.set(it.id, { x: it.x + it.w / 2, y: it.y + (it.h - CELL.caption) / 2 }); return m; }, [layout]);
   const near = useMemo(() => hover && !drag ? related(onMap, hover, 3).map(e => e.id) : [], [hover, onMap, !!drag]);
 
   const fit = (animate = true) => {
     const el = box.current; if (!el) return;
-    const pad = 70, k = Math.min(1.15, Math.max(0.2, Math.min((el.clientWidth - pad * 2) / layout.width, (el.clientHeight - pad * 2) / layout.height)));
+    const pad = 64, k = Math.min(1, Math.max(0.36, Math.min((el.clientWidth - pad * 2) / layout.width, (el.clientHeight - pad * 2) / layout.height)));
     setSmooth(animate);
-    setView({ k, x: (el.clientWidth - layout.width * k) / 2 - layout.x * k, y: Math.max(pad, (el.clientHeight - layout.height * k) / 2) - layout.y * k });
+    setView({ k, x: Math.max(pad, (el.clientWidth - layout.width * k) / 2) - layout.x * k, y: Math.max(pad * 0.7, (el.clientHeight - layout.height * k) / 2) - layout.y * k });
   };
   useLayoutEffect(() => { fit(false); }, [board.groups.length === 0]);
   const zoomTo = (cx: number, cy: number, k: number) => { const el = box.current!; setSmooth(true); setView({ k, x: el.clientWidth / 2 - cx * k, y: el.clientHeight / 2 - cy * k }); };
@@ -82,22 +82,20 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
   const addAt = (e: React.MouseEvent) => {
     if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('map-world')) return;
     const p = world(e), id = `g${Date.now().toString(36)}`;
-    commit({ ...board, touched: true, groups: [...board.groups, { id, title: 'New group', ids: [], x: Math.round(p.x - CELL.w), y: Math.round(p.y - 20) }] });
+    commit({ ...board, touched: true, groups: [...board.groups, { id, title: 'New group', ids: [], x: Math.round(p.x - 120), y: Math.round(p.y - 20) }] });
     setNaming(id);
   };
   const rename = (id: string, title: string) => { setNaming(null); const t = title.trim(); if (t) commit({ ...board, touched: true, groups: board.groups.map(g => g.id === id ? { ...g, title: t } : g) }); };
 
-  const centre = (id: string) => { const c = layout.clusters.find(c => c.id === id); const off = drag?.kind === 'group' && drag.id === id ? drag : null; return c ? { x: c.x + c.w / 2 + (off?.dx ?? 0), y: c.y + 26 + (off?.dy ?? 0) } : null; };
-  const dot = 28 * view.k;
+  const centre = (id: string) => { const c = layout.clusters.find(c => c.id === id); const off = drag?.kind === 'group' && drag.id === id ? drag : null; return c ? { x: c.x + c.w / 2 + (off?.dx ?? 0), y: c.y + c.h / 2 + (off?.dy ?? 0) } : null; };
 
   return (
     <div className={`map ${drag?.kind === 'pan' ? 'panning' : ''} ${view.k >= 1.05 ? 'close' : ''} ${view.k < 0.5 ? 'far' : ''} ${hover && near.length && !drag ? 'tracing' : ''}`} ref={box}
-      style={{ backgroundSize: `${dot}px ${dot}px`, backgroundPosition: `${view.x}px ${view.y}px` }}
       onPointerDown={e => { if (e.button !== 0) return; if (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains('map-world')) { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setDrag({ kind: 'pan', sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y }); } }}
       onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onDoubleClick={addAt}>
-      <div className="map-world" style={{ ['--t' as any]: Math.max(1, 0.62 / view.k), transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, transition: smooth ? 'transform .45s cubic-bezier(.2,.8,.2,1)' : undefined }}>
+      <div className="map-world" style={{ ['--t' as any]: Math.max(1, 0.7 / view.k), transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, transition: smooth ? 'transform .45s cubic-bezier(.2,.8,.2,1)' : undefined }}>
         <svg className="map-lines" width="1" height="1">
-          {links.map(l => { const a = centre(l.a), b = centre(l.b); return a && b ? <g key={l.a + l.b}><title>{l.shared.join(', ')}</title><path className="thread" d={`M${a.x} ${a.y}C${a.x} ${(a.y + b.y) / 2} ${b.x} ${(a.y + b.y) / 2} ${b.x} ${b.y}`} strokeWidth={Math.min(3, 0.8 + l.strength / 5) / Math.max(view.k, 0.4)} /></g> : null; })}
+          {links.map(l => { const a = centre(l.a), b = centre(l.b); return a && b ? <g key={l.a + l.b}><title>{l.shared.join(', ')}</title><path className="thread" d={`M${a.x} ${a.y}Q${(a.x + b.x) / 2 + (b.y - a.y) * 0.12} ${(a.y + b.y) / 2 - (b.x - a.x) * 0.12} ${b.x} ${b.y}`} strokeWidth={Math.min(3, 0.8 + l.strength / 5) / Math.max(view.k, 0.4)} /></g> : null; })}
           {hover && near.map(id => { const a = where.get(hover), b = where.get(id); return a && b ? <path key={id} className="near" d={`M${a.x} ${a.y}L${b.x} ${b.y}`} strokeWidth={1.5 / view.k} /> : null; })}
         </svg>
         {layout.clusters.map(c => {
@@ -122,23 +120,24 @@ export function ThemeMap({ board, entries, commit, onOpen }: { board: ThemeBoard
           const mine = drag?.kind === 'card' && drag.id === it.id ? drag : null, group = drag?.kind === 'group' && drag.id === c.id ? drag : null;
           const lit = hover === it.id || near.includes(it.id);
           return (
-            <figure key={it.id} className={`pin ${mine?.moved ? 'lifting' : ''} ${lit ? 'lit' : ''}`} style={{ left: it.x + (mine?.dx ?? group?.dx ?? 0), top: it.y + (mine?.dy ?? group?.dy ?? 0), width: CELL.w, height: CELL.h }}
+            <figure key={it.id} className={`pin ${mine?.moved ? 'lifting' : ''} ${lit ? 'lit' : ''}`} style={{ left: it.x + (mine?.dx ?? group?.dx ?? 0), top: it.y + (mine?.dy ?? group?.dy ?? 0), width: it.w, height: it.h }}
               onPointerEnter={() => setHover(it.id)} onPointerLeave={() => setHover(h => h === it.id ? null : h)}
               onPointerDown={ev => { if (ev.button !== 0) return; ev.stopPropagation(); box.current!.setPointerCapture(ev.pointerId); setDrag({ kind: 'card', id: it.id, sx: ev.clientX, sy: ev.clientY, dx: 0, dy: 0, moved: false }); }}>
-              {e.imageFile ? <img src={media(e.imageFile)} loading="lazy" decoding="async" alt="" draggable={false} />
-                : <div className="pin-words">{(e.body || e.prompt || e.label || displayTitle(e)).slice(0, 110)}</div>}
+              {e.imageFile ? <img src={media(e.imageFile)} loading="lazy" decoding="async" alt="" draggable={false} style={{ height: it.h - CELL.caption }} />
+                : <div className="pin-words" style={{ height: it.h - CELL.caption }}>{(e.body || e.prompt || e.label || displayTitle(e)).slice(0, 220)}</div>}
               <figcaption><span>{displayTitle(e)}</span>{e.rationale.trim() && <em>{e.rationale.trim()}</em>}</figcaption>
             </figure>
           );
         }))}
       </div>
       <div className="map-tools" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
-        <button onClick={() => zoomBy(1 / 1.35)} aria-label="Zoom out">−</button>
+        <button onClick={() => zoomBy(1 / 1.35)} aria-label="Zoom out" title="Zoom out">−</button>
         <button className="pct" onClick={() => zoomBy(1 / view.k)} title="Actual size">{Math.round(view.k * 100)}%</button>
-        <button onClick={() => zoomBy(1.35)} aria-label="Zoom in">+</button>
-        <button className="fit" onClick={() => fit()}>Fit</button>
+        <button onClick={() => zoomBy(1.35)} aria-label="Zoom in" title="Zoom in">+</button>
+        <i />
+        <button className="fit" onClick={() => fit()} title="See everything">Fit</button>
+        <button className="fit" title="Or double-click empty space" onClick={() => { const el = box.current!, id = `g${Date.now().toString(36)}`; commit({ ...board, touched: true, groups: [...board.groups, { id, title: 'New group', ids: [], x: Math.round((el.clientWidth / 2 - view.x) / view.k - 120), y: Math.round((el.clientHeight / 2 - view.y) / view.k - 60) }] }); setNaming(id); }}><Icon d={I.plus} size={13} />Group</button>
       </div>
-      <p className="map-hint">Drag to move around · pinch or ctrl-scroll to zoom · double-click empty space for a new group</p>
     </div>
   );
 }

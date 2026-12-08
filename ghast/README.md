@@ -14,6 +14,11 @@ is a folder on your computer.
 | ![The themes map](docs/map.png) | ![Nearest captures](docs/map-hover.png) |
 | ![A room](docs/room.png) | ![A room, published](docs/published.png) |
 
+| ![A public room](docs/public-room.png) | ![The same room on the web](docs/web-room.png) |
+| ![Keeping someone else's block](docs/keep.png) | ![Account](docs/account.png) |
+
+The service that makes rooms public is in [service/](service/README.md).
+
 ![Menus](docs/menus.png)
 
 The look is described in [docs/BRAND.md](docs/BRAND.md).

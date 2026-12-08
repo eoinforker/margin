@@ -63,12 +63,17 @@ ghost has a house, and the house has three kinds of place.
   in one grid, and the throughlines that keep coming back.
 
 The themes map is the original app's idea brought back: one surface you pan
-and zoom, groups as clusters, faint threads between groups that share
+and zoom, groups as framed piles, faint threads between groups that share
 meaning, and lines to the three nearest captures when you rest on one.
 
-Sharing is deliberately local for now: a published room is a folder with a
-page in it. Following people, public profiles and connecting someone else's
-block into your own room need a hosted service and accounts.
+Sharing is opt-in and by the room. Sign in to a Ghast service and a room can
+be made public: it gets an address, other people can follow you, and anyone
+can keep one of your blocks in a room of their own, marked with where it
+came from. Everything you haven't made public stays on your computer.
+
+The map borrows its manner from canvas tools (Figma, Luma): a neutral
+surface, each group a white frame with a small label above it, pictures at
+their own proportions, and one floating bar for zoom.
 
 ## The ghost
 

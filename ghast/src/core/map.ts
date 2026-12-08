@@ -5,29 +5,43 @@
 import { words } from './sense';
 import { Entry, ThemeBoard } from './types';
 
-export const CELL = { w: 156, h: 132, head: 70, gap: 120 };
+export const CELL = { w: 208, gap: 16, caption: 34, words: 150, head: 64, between: 170 };
 
-export interface Placed { id: string; x: number; y: number }
+export interface Placed { id: string; x: number; y: number; w: number; h: number }
 export interface Cluster { id: string; title: string; note?: string; x: number; y: number; w: number; h: number; pinned: boolean; items: Placed[] }
 export interface MapLayout { clusters: Cluster[]; x: number; y: number; width: number; height: number }
 
-const shape = (n: number) => { const cols = Math.max(2, Math.ceil(Math.sqrt(Math.max(n, 1) * 1.6))); return { cols, rows: Math.max(1, Math.ceil(n / cols)) }; };
-
-/** Where everything sits. Groups you pinned keep their place; the rest are shelved around them. */
-export function layoutMap(board: ThemeBoard): MapLayout {
-  const sized = board.groups.map(g => { const { cols, rows } = shape(g.ids.length); return { g, cols, w: cols * CELL.w, h: CELL.head + rows * CELL.h }; });
-  const area = sized.reduce((a, s) => a + (s.w + CELL.gap) * (s.h + CELL.gap), 0);
-  const wrap = Math.max(1100, Math.sqrt(area) * 1.75);
+/**
+ * Where everything sits. Each group is a small pile laid out like a
+ * moodboard: columns of one width, every picture at its own proportions,
+ * each going into whichever column is shortest. Groups you pinned keep
+ * their place; the rest are shelved around them.
+ */
+export function layoutMap(board: ThemeBoard, ratioOf: (id: string) => number | undefined = () => undefined): MapLayout {
+  const piles = board.groups.map(g => {
+    const cols = Math.min(5, Math.max(2, Math.ceil(Math.sqrt(g.ids.length * 0.9))));
+    const tops = new Array(cols).fill(0);
+    const items = g.ids.map(id => {
+      const r = ratioOf(id);
+      const h = Math.round(r ? CELL.w / Math.min(Math.max(r, 0.62), 2.4) : CELL.words) + CELL.caption;
+      const c = tops.indexOf(Math.min(...tops));
+      const at = { id, x: c * (CELL.w + CELL.gap), y: tops[c], w: CELL.w, h };
+      tops[c] += h + CELL.gap;
+      return at;
+    });
+    return { g, items, w: cols * CELL.w + (cols - 1) * CELL.gap, h: CELL.head + Math.max(120, ...tops) };
+  });
+  const area = piles.reduce((a, s) => a + (s.w + CELL.between) * (s.h + CELL.between), 0);
+  const wrap = Math.max(1400, Math.sqrt(area * 2.7));
   let x = 0, y = 0, rowH = 0;
-  const clusters: Cluster[] = sized.map(({ g, cols, w, h }) => {
+  const clusters: Cluster[] = piles.map(({ g, items, w, h }) => {
     let cx: number, cy: number;
     if (g.x !== undefined && g.y !== undefined) { cx = g.x; cy = g.y; }
     else {
-      if (x > 0 && x + w > wrap) { x = 0; y += rowH + CELL.gap; rowH = 0; }
-      cx = x; cy = y; x += w + CELL.gap; rowH = Math.max(rowH, h);
+      if (x > 0 && x + w > wrap) { x = 0; y += rowH + CELL.between; rowH = 0; }
+      cx = x; cy = y; x += w + CELL.between; rowH = Math.max(rowH, h);
     }
-    return { id: g.id, title: g.title, note: g.note, x: cx, y: cy, w, h, pinned: g.x !== undefined,
-      items: g.ids.map((id, i) => ({ id, x: cx + (i % cols) * CELL.w, y: cy + CELL.head + Math.floor(i / cols) * CELL.h })) };
+    return { id: g.id, title: g.title, note: g.note, x: cx, y: cy, w, h, pinned: g.x !== undefined, items: items.map(it => ({ ...it, x: cx + it.x, y: cy + CELL.head + it.y })) };
   });
   const x0 = Math.min(0, ...clusters.map(c => c.x)), y0 = Math.min(0, ...clusters.map(c => c.y));
   const x1 = Math.max(1, ...clusters.map(c => c.x + c.w)), y1 = Math.max(1, ...clusters.map(c => c.y + c.h));
