@@ -192,15 +192,15 @@ code { font-family: var(--mono); font-size: .88em; }
 .acc { display: grid; grid-template-columns: minmax(240px, 330px) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); align-items: start; max-width: 1180px; margin: 56px auto 0; text-align: left; }
 .acc-list { display: grid; gap: 2px; border-top: 1px solid var(--line); padding-top: 10px; }
 .acc-list button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 12px 14px; border-radius: var(--r); cursor: pointer; color: var(--ink); }
-.acc-list button b b { display: block; font: 600 17px/1.25 var(--sans); letter-spacing: -.015em; }
-.acc-list button span span { display: block; margin-top: 4px; color: var(--ink-3); font-size: 15.5px; line-height: 1.4; }
-.acc-list button:focus-visible:focus-visible { outline: 2px solid var(--go); outline-offset: -2px; }
+.acc-list button b { display: block; font: 600 17px/1.25 var(--sans); letter-spacing: -.015em; }
+.acc-list button span { display: block; margin-top: 4px; color: var(--ink-3); font-size: 15.5px; line-height: 1.4; }
+.acc-list button:focus-visible { outline: 2px solid var(--go); outline-offset: -2px; }
 .js .acc-list button[aria-expanded="false"] span { display: none; }
 .js .acc-list button[aria-expanded="true"] { background: var(--tint); }
 .acc-list .pill { justify-self: start; margin: 14px 0 0 14px; }
 .acc-pic { position: relative; padding-bottom: 60px; }
 .acc-shot { margin: 0; }
-.acc-shot img img { border-radius: var(--r); outline: 1px solid var(--line); outline-offset: -1px; view-transition-name: swap; }
+.acc-shot img { border-radius: var(--r); outline: 1px solid var(--line); outline-offset: -1px; view-transition-name: swap; }
 .acc-dec { position: absolute; left: -28px; bottom: 0; width: min(300px, 46%); }
 
 /* Find, folded into the capture job: one line, the field typing a real reason beside the capture it finds, and the reasons rolling slowly past. */
