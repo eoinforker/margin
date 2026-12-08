@@ -7,8 +7,8 @@
 <meta name="description" content="Ghast records your design work as it happens: a capture, and one line about why. Later, you, your team and your AI tools can see what you chose, what you dropped, and the reasons. Free and open source.">
 
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f2ef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121312" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ghast">
 <meta property="og:title" content="Ghast. Keep why you designed it that way.">
@@ -21,10 +21,10 @@
 
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
-<script>document.documentElement.classList.add('js')</script>
+<script>(function(r){r.classList.add('js');try{var t=localStorage.getItem('ghast-theme');if(t==='light'||t==='dark')r.setAttribute('data-theme',t)}catch(e){}})(document.documentElement)</script>
 </head>
 <body class="home">
 <a class="skip" href="#main">Skip to the page</a>
@@ -38,17 +38,18 @@
 
 <main id="main">
 <section class="hero" aria-labelledby="hero-h">
-  <h1 id="hero-h">Keep why you designed it that way.</h1>
-  <div class="object">
-    <img class="photo" src="/photos/malachite.webp" width="1354" height="922" alt="A malachite scholar’s rock on a black wooden stand: a green stone someone chose to keep on a desk." fetchpriority="high">
-    <span class="chip file" aria-hidden="true">entries.json</span>
+  <div class="stage" data-chip-area>
+    <h1 id="hero-h">Keep why you designed it that way.<span class="perch"><svg class="sketch" width="64" height="64" viewBox="8 4 104 108" aria-hidden="true"><path class="sk-body" pathLength="1" d="M24 62C24 32 40 14 60 14s36 18 36 48v38c0 6-6 7-10 2l-6-7c-2-2.5-6-2.5-8 0l-6 7c-3 3.5-9 3.5-12 0l-6-7c-2-2.5-6-2.5-8 0l-6 7c-4 5-10 4-10-2Z"/><ellipse class="sk-eye" cx="46" cy="54" rx="6" ry="8"/><ellipse class="sk-eye" cx="74" cy="54" rx="6" ry="8"/></svg><span class="chip-at"><span class="chip file" aria-hidden="true" data-chip>entries.json</span></span></span></h1>
+    <div class="object">
+      <img class="photo" src="/photos/malachite.webp" width="1354" height="922" alt="A malachite scholar’s rock on a black wooden stand: a green stone someone chose to keep on a desk." fetchpriority="high">
+    </div>
+    <p class="lede">Capture your work as it happens, with one line about why. Later, you, your team and your AI tools can see what you chose, what you dropped, and the reasons.</p>
+    <p class="fine">Mac, Windows, Linux &middot; v0.7.0<span data-unreleased> &middot; not released yet, runs from source</span></p>
   </div>
-  <p class="lede">Capture your work as it happens, with one line about why. Later, you, your team and your AI tools can see what you chose, what you dropped, and the reasons.</p>
-  <p class="fine">Mac, Windows, Linux &middot; v0.7.0<span data-unreleased> &middot; not released yet, runs from source</span></p>
 </section>
 
 <section class="dream" aria-labelledby="dream-h">
-  <h2 id="dream-h" class="serif">Every design starts as a reason.</h2>
+  <h2 id="dream-h" class="state">Every design starts as a reason.</h2>
   <div class="object">
     <img class="photo" src="/photos/taihu.webp" width="1100" height="1498" alt="A pale, pitted limestone scholar’s rock that arches over a carved wooden stand." fetchpriority="high">
     <span class="chip file" aria-hidden="true">demo-how-might-we.jpg</span>
@@ -58,18 +59,18 @@
 <section class="mani" aria-label="Why Ghast exists">
   <p data-fade>A project holds hundreds of small decisions: a colour, a word, a layout that lost.</p>
   <p data-fade>We used to keep them in sketchbooks. Then in files called final_v7. Now they are spread across chats, comments and a version history nobody opens twice.</p>
-  <p class="say" data-fade>For a while, the work explained itself.</p>
+  <p class="say" data-fade data-words>For a while, the work explained itself.</p>
   <p data-fade>Then the reasons fell away. We kept the pictures and lost why we made them, and rebuilt ideas that had already failed because nobody wrote down why.</p>
   <p data-fade>Now we hand our work to AI tools that can see what we made and cannot know why we made it.</p>
-  <p class="say big" data-fade>Keep the why.</p>
-  <p class="say" data-fade>Ghast is a place for the reasons behind your work.</p>
+  <p class="say big" data-fade data-words>Keep the why.</p>
+  <p class="say" data-fade data-words>Ghast is a place for the reasons behind your work.</p>
   <p data-fade>Each capture carries one line about why, in your words. The directions you dropped stay, with what they taught you. Your tools can read it, and you can take all of it with you.</p>
-  <p class="say" data-fade>Think of the wall in a studio, covered in prints, with a note on every pin.</p>
+  <p class="say" data-fade data-words>Think of the wall in a studio, covered in prints, with a note on every pin.</p>
   <p data-fade>If you read this far, you probably keep a why or two already. <a href="/manifesto/">The whole manifesto</a>.</p>
 </section>
 
 <section class="call" aria-label="Get Ghast">
-  <a class="soft" href="/download/">Get Ghast</a>
+  <a class="soft" href="/download/"><img class="soft-ph" src="/photos/garnier.webp" width="1000" height="746" alt="" loading="lazy" decoding="async"><span>Get Ghast</span></a>
   <p>Free for one person, forever. Open source.</p>
 </section>
 
@@ -82,11 +83,12 @@
     <h2 id="capture-h">Keep anything on your screen, with one line about why.</h2>
     <p>Double-tap <span data-key-name>Command</span>, draw round it and type a sentence. It works over whatever you are in: Figma, a browser, a deck, a chat.</p>
   </div>
+  <figure class="isle" aria-label="The island, as Ghast shows it when something is kept"><div class="isle-top"><img src="/shots/ex-problem-slide.webp" width="640" height="358" alt="" loading="lazy" draggable="false"><span><b>Kept in Umbrella</b> Problem</span></div><p class="isle-field"><i class="why" data-typed>This is the number that picked our audience.</i></p></figure>
   <div class="row" role="list" aria-label="Blocks from Umbrella, an example project">
-    <div role="listitem"><figure class="blk"><img src="/shots/ex-problem-slide.webp" width="640" height="358" alt="" loading="lazy" draggable="false"><figcaption><b>Problem</b><span class="kind">(Figma frame)</span></figcaption></figure></div>
     <div role="listitem"><figure class="blk"><img src="/shots/ex-gemini-reply.webp" width="360" height="187" alt="" loading="lazy" draggable="false"><figcaption><b>Gemini</b><span class="kind">(screen)</span></figcaption></figure></div>
     <div role="listitem"><figure class="blk"><img src="/shots/ex-ref-type.webp" width="640" height="812" alt="" loading="lazy" draggable="false"><figcaption><b>BRAIN FOG</b><span class="kind">(reference)</span></figcaption></figure></div>
     <div role="listitem"><figure class="blk"><img src="/shots/ex-concept-info-bar.webp" width="640" height="331" alt="" loading="lazy" draggable="false"><figcaption><b>info bar on side + color coded text</b><span class="kind">(Figma frame)</span></figcaption></figure></div>
+    <div role="listitem" class="landing"><figure class="blk"><img src="/shots/ex-problem-slide.webp" width="640" height="358" alt="" loading="lazy" draggable="false"><figcaption><b>Problem</b><span class="kind">(Figma frame)</span></figcaption></figure></div>
     <div role="listitem"><figure class="blk"><img src="/shots/ex-parent-dashboard.webp" width="360" height="193" alt="" loading="lazy" draggable="false"><figcaption><b>Analytics dashboard</b><span class="kind">(screen)</span></figcaption></figure></div>
     <div role="listitem"><figure class="blk"><img src="/shots/ex-how-might-we.webp" width="640" height="359" alt="" loading="lazy" draggable="false"><figcaption><b>HMW</b><span class="kind">(Figma frame)</span></figcaption></figure></div>
     <div role="listitem"><figure class="blk"><img src="/shots/ex-deck-title.webp" width="640" height="358" alt="" loading="lazy" draggable="false"><figcaption><b>Title</b><span class="kind">(slide)</span></figcaption></figure></div>
@@ -98,18 +100,22 @@
 </section>
 
 <section class="feat f-decide" id="decisions" aria-labelledby="decide-h">
-  <div class="scatter">
-    <div class="s-mid"><figure class="dec"><span class="tag">Decision</span><b>Every idea sits between lightweight and heavy-handed.</b><i class="why">Info bar, hover to reveal, popups, full block. Start light and only escalate if the conversation keeps going.</i></figure></div>
-    <div class="s s1"><figure class="blk"><img src="/shots/ex-concept-info-bar.webp" width="640" height="331" alt="" loading="lazy" draggable="false"><span class="tag dead">Dead end</span><figcaption><b>info bar on side + color coded text</b><i class="why">Nobody reads a dashboard in the middle of a conversation.</i></figcaption></figure></div>
-    <div class="s s2"><figure class="blk"><img src="/shots/ex-concept-counselor-popup.webp" width="360" height="186" alt="" loading="lazy" draggable="false"><span class="tag">Not quite</span><figcaption><b>popups</b><i class="why">Offering a summary for a counselor is strong. Maybe too strong for the first time.</i></figcaption></figure></div>
-    <div class="s s3"><figure class="blk"><img src="/shots/ex-concept-see-original.webp" width="360" height="186" alt="" loading="lazy" draggable="false"><span class="tag">Kept</span><figcaption><b>complete filter</b><i class="why">Rewrite the reply and keep the original one click away. Honest, not hidden.</i></figcaption></figure></div>
-    <div class="s s4"><figure class="blk"><img src="/shots/ex-popup-blocked.webp" width="360" height="271" alt="" loading="lazy" draggable="false"><span class="tag">Not quite</span><figcaption><b>popup5</b><i class="why">Blocking the reply entirely. Only as the very last step, if ever.</i></figcaption></figure></div>
-    <div class="s s5"><figure class="blk"><img src="/shots/ex-filter-v3.webp" width="360" height="271" alt="" loading="lazy" draggable="false"><span class="tag">Kept</span><figcaption><b>Tier 1</b><i class="why">Tier 1 made simpler. A simple intervention you can dismiss like a reminder.</i></figcaption></figure></div>
-  </div>
   <div class="feat-say">
     <h2 id="decide-h">Every decision, with what led to it.</h2>
     <p>Mark a call as a decision and it stays beside the captures it came from, the dropped ones too, each with the reason it was dropped.</p>
-    <a class="pill" href="/download/">Get Ghast</a>
+  </div>
+  <div class="acc" data-swap>
+    <div class="acc-list">
+      <button type="button" aria-expanded="true" data-shot="blocks" data-alt="Umbrella, the example project, open in Ghast: its decision card in green beside its blocks."><b>The decision</b><span>A call, in green, at the front of the project, with the captures it was made from.</span></button>
+      <button type="button" aria-expanded="false" data-shot="evolution" data-alt="The evolution of the filter in Ghast: its versions side by side, in order."><b>Every version</b><span>The versions of one idea side by side, in the order they were made.</span></button>
+      <button type="button" aria-expanded="false" data-shot="block" data-alt="One block open in Ghast: the hero slide, its why in italic, where it came from and what it connects to."><b>The why on each</b><span>Open any capture and its reason is under it, in the words it was written in.</span></button>
+      <button type="button" aria-expanded="false" data-shot="themes" data-alt="Themes in Ghast: the project’s captures grouped by what they are about."><b>Themes</b><span>A first guess at what the work is about, read from where each capture was filed. Rename it, regroup it.</span></button>
+      <a class="pill" href="/download/">Get Ghast</a>
+    </div>
+    <div class="acc-pic">
+      <figure class="acc-shot" data-swap-pic><picture><source srcset="/shots/blocks-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/blocks-light.webp" width="2040" height="1290" loading="lazy" alt="Umbrella, the example project, open in Ghast: its decision card in green beside its blocks."></picture></figure>
+      <div class="acc-dec"><figure class="dec"><span class="tag">Decision</span><b>Every idea sits between lightweight and heavy-handed.</b><i class="why">Info bar, hover to reveal, popups, full block. Start light and only escalate if the conversation keeps going.</i></figure></div>
+    </div>
   </div>
 </section>
 
@@ -118,27 +124,25 @@
     <h2 id="find-h">Find it by why, not by file name.</h2>
   </div>
   <div class="find">
-    <div class="find-hit"><figure class="blk"><img src="/shots/ex-parent-dashboard.webp" width="360" height="193" alt="" loading="lazy" draggable="false"><figcaption><b>Analytics dashboard</b><i class="why">Dashboards feel like surveillance. Any score stays private to the teen.</i></figcaption></figure></div>
     <p class="field" aria-label="A search for: feels like surveillance"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-type="feels like surveillance">feels like surveillance</span></p>
+    <div class="find-hit" data-hit><figure class="blk"><img src="/shots/ex-parent-dashboard.webp" width="360" height="193" alt="" loading="lazy" draggable="false"><figcaption><b>Analytics dashboard</b><i class="why">Dashboards feel like surveillance. Any score stays private to the teen.</i></figcaption></figure></div>
   </div>
+  <div class="whys" role="group" aria-label="Reasons from Umbrella, the example project"><p data-roll><i class="why">Scoped it to emotional dependence, not homework cheating.</i><i class="why">This is the number that picked our audience.</i><i class="why">Quote for the problem slide.</i><i class="why">This is how a long chat with it feels. Blur as a material?</i><i class="why">Nobody reads a dashboard in the middle of a conversation.</i><i class="why">Exploring the gradient. Visually appealing, but it reads as decoration.</i><i class="why">Removed the border. Made the filter indicator more noticeable.</i><i class="why">They'll just hover everything. It trains the wrong habit.</i><i class="why">An overview score so the pattern adds up over a whole conversation.</i><i class="why">Dashboards feel like surveillance. Any score stays private to the teen.</i><i class="why">Blocking the reply entirely. Only as the very last step, if ever.</i><i class="why">Story order: background, research, demo, Q&amp;A.</i></p></div>
   <div class="feat-end">
     <p>Search reads your reasons as well as the titles, so the line you half remember is enough.</p>
     <a class="pill" href="/download/">Get Ghast</a>
   </div>
 </section>
 
-<section class="feat f-agents" id="agents" aria-labelledby="agents-h">
-  <div class="ring">
-    <div class="r r1"><figure class="blk"><img src="/shots/ex-annotation-gdoc.webp" width="360" height="271" alt="" loading="lazy" draggable="false"><figcaption><b>gdoc style annotation</b><i class="why">Like comments in a Google Doc: highlight the phrase, explain the tactic on the side.</i></figcaption></figure></div>
-    <div class="r r2"><figure class="dec"><span class="tag">Decision</span><b>Final presentation slide deck prep.</b><i class="why">Lead with the friend quote, then the spectrum from lightweight to heavy-handed, then the three tiers.</i></figure></div>
-    <div class="r r3 tools" aria-label="Some of the tools an agent can call"><code>get_design_memory</code><code>check_against_memory</code><code>get_context</code><code>how_it_evolved</code><code>search_captures</code></div>
-    <div class="r r4"><figure class="blk"><img src="/shots/ex-problem-slide.webp" width="640" height="358" alt="" loading="lazy" draggable="false"><figcaption><b>Problem</b><i class="why">This is the number that picked our audience.</i></figcaption></figure></div>
-    <div class="r r5 agent"><img src="/shots/agent.webp" width="1800" height="873" loading="lazy" alt="What Ghast hands an agent for Umbrella, in the app’s night theme: Agent context. Where the design stands, what was decided and why, and what not to try again. 22 of 22 moments here have a reason in your words."></div>
-  </div>
-  <div class="feat-say">
-    <h2 id="agents-h">Give your agents your taste.</h2>
-    <p>Claude Code, Cursor or any MCP client can read a project’s decisions and reasons before it builds, and check a plan against them. It answers only while you switch it on.</p>
-    <a class="pill" href="/download/">Get Ghast</a>
+<section class="f-agents" id="agents" aria-labelledby="agents-h">
+  <div class="band">
+    <div class="feat-say">
+      <h2 id="agents-h">Give your agents your taste.</h2>
+      <p>Claude Code, Cursor or any MCP client can read a project’s decisions and reasons before it builds, and check a plan against them. It answers only while you switch it on.</p>
+      <p class="tools" aria-label="Some of the tools an agent can call"><code>get_design_memory</code> <code>check_against_memory</code> <code>get_context</code> <code>how_it_evolved</code> <code>search_captures</code></p>
+      <a class="pill" href="/download/">Get Ghast</a>
+    </div>
+    <div class="agent"><img src="/shots/agent.webp" width="1800" height="873" loading="lazy" alt="What Ghast hands an agent for Umbrella, in the app’s night theme: Agent context. Where the design stands, what was decided and why, and what not to try again. 22 of 22 moments here have a reason in your words."></div>
   </div>
 </section>
 
@@ -154,6 +158,47 @@
     <figure class="coll"><span class="cover" style="--cover: #0c7a57; --cover-ink: #ffffff;"><img src="/shots/ex-concept-see-original.webp" width="360" height="186" alt="" loading="lazy" draggable="false"><img src="/shots/ex-filter-v3.webp" width="360" height="271" alt="" loading="lazy" draggable="false"><img src="/shots/ex-popup-take-a-break.webp" width="360" height="271" alt="" loading="lazy" draggable="false"><img src="/shots/ex-annotation-gdoc.webp" width="360" height="271" alt="" loading="lazy" draggable="false"></span><span class="coll-name"><b>Decisions in Umbrella</b> <span>(2)</span></span><figcaption>Its decision log</figcaption></figure>
   </div>
 </section>
+
+<div class="quiet">
+  <section class="q-row define" aria-labelledby="define-h">
+    <h2 id="define-h">Ghast is</h2>
+    <ol>
+      <li><span>a.</span>Where your design work keeps its reasons</li>
+      <li><span>b.</span>A memory your tools can read</li>
+      <li class="blank" hidden data-blank><span>c.</span><button type="button" aria-label="Add your own: Ghast is…">+</button></li>
+    </ol>
+    <p>Free and open source. Yours: private until you choose, and yours to take with you.</p>
+  </section>
+  <section class="q-row how" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <div class="steps" data-swap>
+      <ol class="step-list">
+        <li><button type="button" aria-current="step" data-shot="select" data-alt="Capture mode in Ghast: the screen dims and a box is drawn round a slide."><b>Capture</b><span>Double-tap, draw round anything on your screen.</span></button></li>
+        <li><button type="button" data-still="island" data-alt="The island: Kept in Umbrella, and one line typed in italic: This is the number that picked our audience."><b>Say why</b><span>One line, in your words, while you still remember.</span></button></li>
+        <li><button type="button" data-shot="blocks" data-alt="Umbrella in Ghast: the project, its decision card and its blocks, each with its why."><b>Choose</b><span>Mark the calls you made, and keep the ones you dropped.</span></button></li>
+        <li><button type="button" data-shot="web-room" data-alt="A public room on the web: Brand guidelines, by Mira Okafor, six blocks."><b>Share</b><span>A room at one address, when you choose. Nobody counts it.</span></button></li>
+      </ol>
+      <figure class="step-shot" data-swap-pic><picture><source srcset="/shots/select-dark.webp" media="(prefers-color-scheme: dark)"><img src="/shots/select-light.webp" width="1280" height="800" loading="lazy" alt="Capture mode in Ghast: the screen dims and a box is drawn round a slide."></picture></figure>
+    </div>
+  </section>
+  <section class="q-row" aria-labelledby="believe-h">
+    <h2 id="believe-h">Four things we believe</h2>
+    <ol class="beliefs">
+      <li><b>Keep the why.</b> A picture without its reason is a guess later.</li>
+      <li><b>Keep the dead ends.</b> What you dropped teaches the next person most.</li>
+      <li><b>Your work is yours.</b> Private until you choose, shared only when you say, and exportable whole.</li>
+      <li><b>Tools should read your taste, not replace it.</b> Agents get your words, never the pen.</li>
+    </ol>
+  </section>
+  <section class="q-row" aria-labelledby="price-h">
+    <h2 id="price-h">Pricing</h2>
+    <ul class="prices">
+      <li><span><b>Ghast</b> Every individual</span><b>Free, forever</b></li>
+      <li><span><b>Teams</b> In preview: no price set, nothing charged</span><b>Free while in preview</b></li>
+    </ul>
+    <p><a href="/pricing/">What each includes</a></p>
+  </section>
+</div>
 
 <section class="film-sec" aria-labelledby="film-h">
   <h2 id="film-h">One capture, start to finish.</h2>
@@ -174,7 +219,7 @@
 </section>
 
 <section class="call last" aria-label="Get Ghast, once more">
-  <a class="soft" href="/download/">Get Ghast</a>
+  <a class="soft" href="/download/"><img class="soft-ph" src="/photos/garnier.webp" width="1000" height="746" alt="" loading="lazy" decoding="async"><span>Get Ghast</span></a>
   <p>Free for one person, forever.</p>
 </section>
 </main>
@@ -209,6 +254,10 @@
         <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
       </ul>
     </nav>
+    <div class="foot-end">
+      <p class="foot-set">Set in Bricolage Grotesque, for what Ghast says, and Instrument Serif, for what it argues and for the words you write. <a href="/colophon/#type">Why these</a>.</p>
+      <label class="theme">Theme <select data-theme-pick aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    </div>
     <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
   </div>
 </footer>

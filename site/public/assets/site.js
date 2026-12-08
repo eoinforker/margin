@@ -1,5 +1,8 @@
-// Ghast, the website. Small and dependency-free. In order: which computer you
-// are on, whether there is a release, the film, the fade, and the search line.
+// Ghast, the website. Small and dependency-free. In order: the theme, which
+// computer you are on, whether there is a release, the film, the fade, the
+// manifesto's words, the hero's ghost and its file name, the island, the search
+// and its reasons, the soft button, the parts and steps that swap a picture,
+// and the blank in the definition.
 // Everything here is a nicety over a page that reads without it. Movement is
 // switched on with html.motion, and never for people who ask for less.
 (function () {
@@ -12,6 +15,26 @@
   var setMotion = function () { root.classList.toggle('motion', !still); };
   setMotion();
   if (calm.addEventListener) calm.addEventListener('change', function () { still = calm.matches; setMotion(); });
+
+  // The theme: System follows the computer; Light or Dark is remembered. The pictures of the app
+  // follow it too, since each one is the app as the day or the night draws it.
+  var darkMQ = win.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+  var theme = function () { return root.getAttribute('data-theme') || 'system'; };
+  var dark = function () { var t = theme(); return t === 'dark' || (t === 'system' && darkMQ.matches); };
+  var paint = function () {
+    var t = theme();
+    each('source[data-dark]', function (s) { s.media = t === 'dark' ? 'all' : t === 'light' ? 'not all' : '(prefers-color-scheme: dark)'; });
+  };
+  each('picture source[media="(prefers-color-scheme: dark)"]', function (s) { s.setAttribute('data-dark', ''); });
+  paint();
+  each('[data-theme-pick]', function (sel) {
+    sel.value = theme();
+    sel.addEventListener('change', function () {
+      if (sel.value === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', sel.value);
+      try { if (sel.value === 'system') localStorage.removeItem('ghast-theme'); else localStorage.setItem('ghast-theme', sel.value); } catch (e) {}
+      paint();
+    });
+  });
 
   // Which computer. Phones get told Ghast is a desktop app, not a dead button.
   var ua = navigator.userAgent, plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
@@ -81,8 +104,17 @@
     btn.addEventListener('click', function () { want = vid().paused; seen = seen || want; sync(); });
     if ('IntersectionObserver' in win) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; sync(); }, { threshold: .35 }).observe(film);
     else { seen = true; sync(); }
-    var dark = matchMedia('(prefers-color-scheme: dark)');
-    if (dark.addEventListener) dark.addEventListener('change', function () { sync(); label(); });
+    if (darkMQ.addEventListener) darkMQ.addEventListener('change', function () { sync(); label(); });
+    each('[data-theme-pick]', function (sel) { sel.addEventListener('change', function () { sync(); label(); }); });
+  });
+
+  // The manifesto's statements fill word by word with the scroll, where the browser can tie
+  // animation to it (CSS does the rest). Elsewhere they fade as one line, like the others.
+  var byScroll = win.CSS && CSS.supports && CSS.supports('animation-timeline: view()');
+  if (byScroll) each('[data-words]', function (el) {
+    el.removeAttribute('data-fade');
+    var words = el.textContent.trim().split(/\s+/);
+    el.innerHTML = words.map(function (w) { return '<span>' + w.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>'; }).join(' ');
   });
 
   // The fade: a line comes up to full as it reaches the middle of the screen,
@@ -109,5 +141,99 @@
       setTimeout(step, 300);
     }, { threshold: 1 });
     io2.observe(el);
+  });
+
+  // Once, when a thing is well on screen.
+  var seen = function (el, fn, t) {
+    if (!el) return;
+    if (!('IntersectionObserver' in win)) return fn();
+    var o = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { o.disconnect(); fn(); } }, { threshold: t || .6 });
+    o.observe(el);
+  };
+  // Types words into an element, then calls done. Under reduced motion the words are simply there.
+  var type = function (el, words, ms, done) {
+    if (still) { el.textContent = words; if (done) done(); return; }
+    var i = 0; el.textContent = '';
+    var step = function () { el.textContent = words.slice(0, ++i); if (i < words.length) setTimeout(step, ms + Math.random() * ms); else if (done) setTimeout(done, 380); };
+    setTimeout(step, 260);
+  };
+
+  // The hero's file name follows the pointer over the stone, where there is a pointer to follow.
+  var area = $('[data-chip-area]'), chip = $('[data-chip]');
+  if (area && chip && win.matchMedia && matchMedia('(hover: hover)').matches) {
+    var follow = function (on) { chip.classList.toggle('follow', on && !still); };
+    area.addEventListener('pointermove', function (e) {
+      if (still) return;
+      follow(true);
+      chip.style.transform = 'translate(' + (e.clientX + 14) + 'px,' + (e.clientY + 18) + 'px)';
+      chip.classList.add('on');
+    });
+    area.addEventListener('pointerleave', function () { chip.classList.remove('on'); });
+  }
+
+  // The island types the why it was given, and the block lands in the row.
+  var isleWhy = $('.isle [data-typed]'), landing = $('.landing');
+  if (isleWhy) {
+    var said = isleWhy.textContent;
+    if (!still && 'IntersectionObserver' in win) isleWhy.textContent = '';
+    seen(isleWhy.parentNode, function () {
+      isleWhy.classList.add('typing');
+      type(isleWhy, said, 26, function () { isleWhy.classList.remove('typing'); if (landing) landing.classList.add('landed'); });
+    });
+  }
+
+  // The search types a real reason and the capture it finds comes up; the reasons roll slowly past.
+  var hit = $('[data-hit]');
+  each('[data-type]', function (el) {
+    var words = el.getAttribute('data-type');
+    if (still || !('IntersectionObserver' in win)) { if (hit) hit.classList.add('on'); return; }
+    seen(el, function () { type(el, words, 40, function () { if (hit) hit.classList.add('on'); }); }, 1);
+  });
+  each('[data-roll]', function (row) {
+    if (still) return;
+    row.innerHTML += '<span aria-hidden="true" style="display:contents">' + row.innerHTML + '</span>';
+    row.classList.add('rolling');
+  });
+
+  // The soft button opens its photograph from where it is pointed at.
+  each('.soft', function (b) {
+    b.addEventListener('pointerenter', function (e) { var r = b.getBoundingClientRect(); b.style.setProperty('--x', e.clientX - r.left + 'px'); b.style.setProperty('--y', e.clientY - r.top + 'px'); });
+  });
+
+  // The parts of a feature, and the steps of how it works: choosing one swaps the picture,
+  // with a view transition where the browser has one and nobody asked for less.
+  each('[data-swap]', function (box) {
+    var fig = $('[data-swap-pic]', box), btns = $$('button[data-shot], button[data-still]', box);
+    var attr = btns[0] && btns[0].hasAttribute('aria-expanded') ? 'aria-expanded' : 'aria-current';
+    var show = function (b) {
+      btns.forEach(function (x) { if (attr === 'aria-expanded') x.setAttribute(attr, String(x === b)); else if (x === b) x.setAttribute(attr, 'step'); else x.removeAttribute(attr); });
+      var name = b.getAttribute('data-shot'), alt = b.getAttribute('data-alt');
+      var img = $('img', fig), src = $('source', fig);
+      if (name) {
+        if (!src) { var p = doc.createElement('picture'); src = doc.createElement('source'); src.setAttribute('data-dark', ''); p.appendChild(src); fig.insertBefore(p, img); p.appendChild(img); }
+        src.srcset = '/shots/' + name + '-dark.webp'; img.src = '/shots/' + name + '-light.webp';
+        paint();
+      } else {
+        if (src) src.srcset = '/shots/' + b.getAttribute('data-still') + '.webp';
+        img.src = '/shots/' + b.getAttribute('data-still') + '.webp';
+      }
+      img.removeAttribute('width'); img.removeAttribute('height'); img.alt = alt;
+    };
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (doc.startViewTransition && !still) doc.startViewTransition(function () { show(b); }); else show(b);
+      });
+    });
+  });
+
+  // The definition's blank: a moment of play. What is typed is kept nowhere.
+  each('[data-blank]', function (li) {
+    li.hidden = false;
+    var b = $('button', li);
+    b.addEventListener('click', function () {
+      var input = doc.createElement('input');
+      input.type = 'text'; input.placeholder = 'Ghast is…'; input.setAttribute('aria-label', 'Ghast is… (kept nowhere)');
+      li.replaceChild(input, b); input.focus();
+    });
   });
 })();

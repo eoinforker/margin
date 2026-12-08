@@ -80,7 +80,7 @@ a:hover { text-decoration-color: var(--go); }
 h1, h2, h3 { margin: 0; font-weight: 500; text-wrap: balance; }
 p { margin: 0; }
 code { font-family: var(--mono); font-size: .88em; }
-:focus-visible { outline: 2px solid var(--go); outline-offset: 3px; border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--go); outline-offset: 3px; }
 ::selection { background: var(--go); color: var(--go-ink); }
 [hidden] { display: none !important; }
 .skip { position: absolute; left: 8px; top: 8px; z-index: 40; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 14px; transform: translateY(-160%); }
@@ -126,10 +126,12 @@ code { font-family: var(--mono); font-size: .88em; }
 .stage { padding-top: clamp(40px, 7vh, 90px); }
 .hero h1, .page-hero h1 { position: relative; max-width: 10.4em; margin: 0 auto; font-size: clamp(46px, 8.6vw, 140px); line-height: .9; letter-spacing: -.055em; font-weight: 800; }
 .object { position: relative; z-index: 1; margin: 0 auto; }
-.hero .object { width: min(620px, 58vw, 52svh * 1.6); margin-top: calc(-1 * clamp(14px, 2.6vw, 42px)); }
+.hero .object { width: min(600px, 58vw, 42svh * 1.6); margin-top: calc(-1 * clamp(14px, 2.6vw, 42px)); }
 .object .chip { position: absolute; white-space: nowrap; }
-.hero .chip { right: -16%; top: 30%; }
-.perch { position: absolute; right: 3%; top: -9%; width: clamp(40px, 5vw, 64px); }
+.chip-at { position: absolute; right: -.15em; top: .92em; }
+.hero .chip { white-space: nowrap; letter-spacing: 0; }
+.perch { position: relative; z-index: 2; display: inline-block; width: 0; height: 0; vertical-align: top; }
+.perch .sketch { position: absolute; left: -.2em; top: -.3em; width: .42em; max-width: none; }
 .sketch { width: 100%; height: auto; overflow: visible; }
 .sk-body { fill: var(--bg); stroke: var(--ink); stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; }
 .sk-eye { fill: var(--ink); transform-box: fill-box; transform-origin: center; }
@@ -143,11 +145,11 @@ code { font-family: var(--mono); font-size: .88em; }
 
 /* The manifesto: one narrow column; the reasons in the serif, and each statement alone on its screen. */
 .mani { max-width: calc(29rem + 40px); margin: 0 auto; padding-top: 22vh; }
-.mani p { margin: 0 0 20px; color: var(--ink-2); font: 400 clamp(22px, 1.9vw, 26px)/1.28 var(--argue); letter-spacing: -.005em; }
+.mani p { margin: 0 0 22px; color: var(--ink-2); font: 400 clamp(24px, 2vw, 28px)/1.24 var(--argue); letter-spacing: -.005em; }
 .mani a { color: var(--ink); }
-.mani .say { display: grid; place-items: center; min-height: 100svh; margin: 0 -5rem; color: var(--ink); font: 400 clamp(38px, 4.4vw, 66px)/1.02 var(--argue); letter-spacing: -.02em; text-wrap: balance; }
+.mani .say { padding: 36svh 0; margin: 0 -5rem; color: var(--ink); font: 400 clamp(38px, 4.4vw, 66px)/1.02 var(--argue); letter-spacing: -.02em; text-wrap: balance; }
 .mani .say.big { font-size: clamp(60px, 8.4vw, 128px); line-height: .95; }
-.mani .say + .say { margin-top: -30svh; }
+.mani .say + .say { padding-top: 0; margin-top: -12svh; }
 
 /* The big soft button: a photograph of a drafting room opens inside it where it is pointed at. */
 .call { padding-top: 120px; padding-bottom: 40px; }
@@ -171,7 +173,7 @@ code { font-family: var(--mono); font-size: .88em; }
 /* Capture: the island types a real why, and the block lands in the row. */
 .isle { width: min(560px, 100%); margin: 44px auto 0; padding: 14px 16px 16px; border-radius: var(--r); background: #141514; color: #ededea; box-shadow: var(--float); text-align: left; }
 .isle-top { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #c6c7c3; }
-.isle-top img { width: 64px; height: 40px; object-fit: cover; border-radius: 6px; }
+.isle-top img { width: 64px; height: 40px; object-fit: cover; border-radius: var(--r); }
 .isle-top b { display: block; color: #3ddba4; font-weight: 500; }
 .isle-field { margin-top: 12px; padding: 10px 14px; border-radius: var(--r); outline: 1px solid rgba(237, 237, 234, .2); outline-offset: -1px; min-height: 50px; }
 .isle .why { color: #fff; font-size: 23px; }
@@ -201,7 +203,7 @@ code { font-family: var(--mono); font-size: .88em; }
 .field { display: flex; align-items: center; gap: 14px; width: 100%; height: 66px; padding: 0 24px; border-radius: 999px; background: var(--card); outline: 1px solid var(--line-2); outline-offset: -1px; color: var(--ink-2); font-size: clamp(20px, 2vw, 26px); letter-spacing: -.03em; text-align: left; white-space: nowrap; overflow: hidden; }
 .field svg { flex: none; color: var(--ink-3); }
 .motion .field [data-type]::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -.12em; background: var(--go); }
-.whys { max-width: 1100px; margin: 48px auto 0; overflow: hidden; }
+.whys { margin: 48px -20px 0; overflow: hidden; }
 .whys p { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 34px; }
 .whys .why { color: var(--ink-3); font-size: 21px; white-space: nowrap; }
 
@@ -291,7 +293,7 @@ code { font-family: var(--mono); font-size: .88em; }
 .theme { display: none; align-items: center; gap: 8px; }
 .js .theme { display: inline-flex; }
 .theme select { height: 30px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--bg); color: var(--ink); font: 500 13.5px/1 var(--sans); }
-.foot-legal { color: var(--ink-3); font-size: 13px; }
+.foot-legal { margin-top: 12px; color: var(--ink-3); font-size: 13px; }
 
 /* The other pages: a big line, sometimes a photograph, then one quiet column. */
 .page-hero { padding-top: clamp(40px, 7vh, 90px); }
@@ -419,13 +421,13 @@ code { font-family: var(--mono); font-size: .88em; }
    manifesto's statements fill word by word as they pass the middle of the screen. */
 @supports (animation-timeline: view()) {
   @media (min-width: 701px) and (min-height: 600px) {
-    .motion .hero { height: 150svh; }
-    .motion .stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
-    .motion .hero .object { animation: rise linear both; animation-timeline: view(); animation-range: exit -40% exit 30%; }
+    .motion .hero { height: 150svh; view-timeline: --hero block; }
+    .motion .stage { position: sticky; top: 60px; height: calc(100svh - 60px); overflow: clip; }
+    .motion .hero .object { animation: rise linear both; animation-timeline: --hero; animation-range: contain 0% contain 100%; }
   }
   .motion .mani [data-words] span { opacity: .14; animation: fill linear both; animation-timeline: view(); animation-range: entry 30% cover 48%; }
 }
-@keyframes rise { to { transform: translateY(-14svh) scale(1.06); } }
+@keyframes rise { to { transform: translateY(-9svh) scale(1.06); } }
 @keyframes fill { to { opacity: 1; } }
 
 @media (max-width: 1100px) {
@@ -444,10 +446,10 @@ code { font-family: var(--mono); font-size: .88em; }
 @media (max-width: 700px) {
   body { font-size: 17px; }
   .bar-pills .pill:not(.go) { display: none; }
-  .mani .say { margin-left: 0; margin-right: 0; min-height: 80svh; }
+  .mani .say { margin-left: 0; margin-right: 0; padding: 30svh 0; }
   .hero .object { width: 84vw; }
-  .hero .chip { right: 0; top: auto; bottom: -4%; }
-  .perch { right: 6%; top: -14%; }
+  .chip-at { right: 0; top: 1.05em; }
+  .perch .sketch { width: .62em; top: .12em; left: .1em; }
   .dream .object .chip { right: auto; left: -12%; top: 0; }
   .plans { grid-template-columns: 1fr; }
   .foot-top { grid-template-columns: auto 1fr; }
@@ -464,6 +466,5 @@ code { font-family: var(--mono); font-size: .88em; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 .prose ul + p, .prose ol + p { margin-top: 14px; }

@@ -7,8 +7,8 @@
 <meta name="description" content="The typefaces, tools and services Ghast is made with, how its pictures were made, and how AI was and was not used to build it.">
 
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f2ef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121312" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ghast">
 <meta property="og:title" content="Colophon. How Ghast is made.">
@@ -21,10 +21,10 @@
 
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
-<script>document.documentElement.classList.add('js')</script>
+<script>(function(r){r.classList.add('js');try{var t=localStorage.getItem('ghast-theme');if(t==='light'||t==='dark')r.setAttribute('data-theme',t)}catch(e){}})(document.documentElement)</script>
 </head>
 <body class="">
 <a class="skip" href="#main">Skip to the page</a>
@@ -50,11 +50,14 @@
   <div class="prose">
     <p class="first">Ghast is free and open source. Everything below can be checked in <a href="https://github.com/eoinforker/margin">its source</a>.</p>
 
-    <h2>Type</h2>
+    <h2 id="type">Type</h2>
+    <p>Two faces with two jobs, and two that stay out of the way. All four are under the SIL Open Font License, and their licences are served beside the files, in <a href="/fonts/BricolageGrotesque-OFL.txt">/fonts</a>.</p>
     <ul>
-      <li><b>Geist</b> and <b>Geist Mono</b>, by Vercel, under the SIL Open Font License. Geist sets everything Ghast says. Geist Mono is kept for things a machine wrote: times, hashes, signatures, keyboard shortcuts.</li>
-      <li><b>Newsreader</b>, by Production Type, under the SIL Open Font License. In the app its italic is kept for one thing only: the words you wrote. When a line is in that italic, a person typed it.</li>
+      <li><b>Bricolage Grotesque</b>, by Mathieu Triay. It says things: every headline on this site. A grotesque with a little ink in its corners, so a big tight line reads as made by hand, not by a template.</li>
+      <li><b>Instrument Serif</b>, by Instrument. It argues: the manifesto&rsquo;s statements, set upright. Its italic has one job only, the words a person wrote. When a line is in that italic, someone typed it.</li>
+      <li><b>Geist</b> and <b>Geist Mono</b>, by Vercel. Geist is the interface: buttons, links, small print. Geist Mono is kept for things a machine wrote: a file name, an address, a tool&rsquo;s name.</li>
     </ul>
+    <p>The app itself is set in Geist, with Newsreader (by Production Type) for its few big words and the italic of your whys.</p>
 
     <h2>Pictures</h2>
     <p>Every picture of the app on this site was taken from the app itself, by a script in the source that opens it, drives it and photographs it. The example project in those pictures ships with the app, so you can open the same screens. Nothing here is a mock-up.</p>
@@ -108,6 +111,10 @@
         <li><a href="https://github.com/eoinforker/margin/releases">Releases</a></li>
       </ul>
     </nav>
+    <div class="foot-end">
+      <p class="foot-set">Set in Bricolage Grotesque, for what Ghast says, and Instrument Serif, for what it argues and for the words you write. <a href="/colophon/#type">Why these</a>.</p>
+      <label class="theme">Theme <select data-theme-pick aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    </div>
     <p class="foot-legal">&copy; Ghast 2026 &middot; v0.7.0 &middot; No trackers, no cookies</p>
   </div>
 </footer>
