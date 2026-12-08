@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { AppState, call } from '../api';
 import { Icon, I } from '../parts';
 import { Sheet } from './sheets';
-import { ShareToTeam } from './team';
+import { ShareToTeam, useTeams } from './team';
+import { can } from '../../core/teams';
 import './share.css';
 
 export type How = 'private' | 'link' | 'public';
@@ -52,6 +53,7 @@ export function ShareSheet({ state, what, title, how, url, busy, setHow, team, a
   onAccount: () => void; onClose: () => void; toast: (t: string) => void;
 }) {
   const [teams, setTeams] = useState<string[]>([]);
+  const mayShare = (useTeams(state) ?? []).some(t => can(t.role, 'share'));
   const pick = (h: How) => { if (h === how || busy) return; if (h !== 'private' && !state.account) { onClose(); return onAccount(); } setHow(h); };
   const bare = url?.replace(/^https?:\/\//, '');
   return (
@@ -76,7 +78,7 @@ export function ShareSheet({ state, what, title, how, url, busy, setHow, team, a
           {extra}
         </section>
 
-        {team && state.account && <section className="sh-sec" aria-labelledby="sh-teams">
+        {team && state.account && mayShare && <section className="sh-sec" aria-labelledby="sh-teams">
           <h4 id="sh-teams">Your teams</h4>
           <ShareToTeam bare state={state} what={team.what} refName={team.refName} title={title} toast={toast} onShared={setTeams} />
           <p className="sh-note">A team reads it from your private copy. It stays yours.</p>
