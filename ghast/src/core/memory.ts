@@ -583,9 +583,10 @@ export function checkAgainst(m: Memory, description: string): Check {
     }
     if (clear.length) { keeps.push({ kind: 'rejected', key, text: line, on: clear.flatMap(x => lean.get(x.c)!.said), cites: [r.cite], reason: `${clear.map(x => asks(x.c, lean.get(x.c)!.stance, lean.get(x.c)!.said)).join('; ')}, and stays clear of what was ${HOW[r.how]}.`, confidence: 'medium' }); continue; }
     // No idea in common: only the same distinctive words, two or more and most of what was turned down, say it may be the same thing.
+    // A direction is a name the person gave: its one distinctive word, said again, is enough.
     const theirs = distinct(r.how === 'considered' ? r.what : r.what.replace(/^The “|” direction$/g, '')), mine = distinct(description);
     const shared = theirs.filter(w => holds(mine, w));
-    if (shared.length >= 2 && shared.length * 2 >= theirs.length) {
+    if ((shared.length >= 2 && shared.length * 2 >= theirs.length) || (r.how === 'abandoned' && theirs.length === 1 && shared.length === 1)) {
       breaks.push({ kind: 'rejected', key, text: line, on: shared, cites: [r.cite], reason: `The proposal shares the words ${shared.map(q).join(', ')} with what was ${HOW[r.how]}; it may be the same thing.`, confidence: 'low' });
     }
   }

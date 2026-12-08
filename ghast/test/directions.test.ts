@@ -209,10 +209,12 @@ describe('version control: design memory', () => {
     expect(dead).toMatchObject({ what: 'The “three tiers” direction', why: 'Three tiers made people compare, not choose. Too much table.', cite: { id: w.dead.id } });
     expect(m.decisions.some(d => d.cite.id === w.dead.id)).toBe(false);
     expect(m.decisions.find(d => d.cite.id === w.chose.id)?.why).toBe('People said what they use; the price followed. Calmer.');
-    expect(memoryMarkdown(m)).toContain('Direction abandoned: The “three tiers” direction');
+    expect(memoryMarkdown(m)).toContain('- Let go of the “three tiers” direction: “Three tiers made people compare, not choose. Too much table.”');
     // Proposing it again walks back into it.
     const c = checkAgainst(m, 'A pricing page with three tiers side by side');
-    expect(c.breaks.some(b => b.text === 'A direction abandoned: The “three tiers” direction')).toBe(true);
+    expect(c.breaks.find(b => b.kind === 'rejected')).toMatchObject({ text: 'Let go of the “three tiers” direction: “Three tiers made people compare, not choose. Too much table.”', on: ['tier'], confidence: 'low', cites: [expect.objectContaining({ id: w.dead.id })] });
+    // A different pricing page, with nothing of the direction's name, is not flagged.
+    expect(checkAgainst(m, 'A pricing page with a usage slider').breaks.some(b => b.kind === 'rejected')).toBe(false);
   });
   it('an agent lists directions and reads the decision log, with citations, and never what is marked never share', () => {
     const w = worked();
